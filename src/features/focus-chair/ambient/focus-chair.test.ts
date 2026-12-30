@@ -91,6 +91,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
       return () => log.push("gaze back");
     },
     reducedMotion: () => world.reducedMotion,
+    wakeFaces: () => ({ light: "surprised", deep: "sleepy" }),
   });
   return {
     world,

@@ -32,7 +32,7 @@ vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool as pool } from "../../../io/voice/filler/filler-test-helpers";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
@@ -73,7 +73,7 @@ interface SetupSurfaces {
 function setup(
   getSettings: () => FillerSettings,
   subscribe?: (cb: (s: FillerSettings) => void) => () => void,
-  opts?: { ttsEnabled?: boolean },
+  opts?: { ttsEnabled?: boolean; emotions?: FillerConfig["emotions"] },
 ): { voice: VoicePipeline; surfaces: SetupSurfaces } {
   const surfaces: SetupSurfaces = {
     beginSpeech: vi.fn(),
@@ -107,6 +107,7 @@ function setup(
       max_repeats: 3,
       gap_growth: 2,
       long_wait_ms: 40000,
+      emotions: opts?.emotions,
       pools: {},
     }),
     getTtsApiKey: vi.fn().mockResolvedValue(undefined),
@@ -224,6 +225,20 @@ describe("prewarmFailureLines", () => {
     await vi.advanceTimersByTimeAsync(0); // flushes the speak's own synth/playback microtasks
     expect(mocks.sink.play).toHaveBeenCalled();
     expect(synthCalls().length).toBe(before);
+  });
+
+  it("prepares each failure line with the emotion of its kind, and says it without a new synth call", async () => {
+    const { voice } = setup(
+      () => settingsOf(pool({ timeout: [TIMEOUT_PHRASE], unreachable: [UNREACHABLE_PHRASE] })),
+      undefined,
+      { emotions: { timeout: "angry", unreachable: "happy" } },
+    );
+    await vi.advanceTimersByTimeAsync(0); // the first prewarm runs immediately, no debounce
+    voice.speakFailure("network_drop");
+    await vi.advanceTimersByTimeAsync(0); // flushes the speak's own playback microtasks
+
+    expect(mocks.sink.play).toHaveBeenCalledOnce();
+    expect(synthInputs()).toEqual([`[angry]${TIMEOUT_PHRASE}`, `[happy]${UNREACHABLE_PHRASE}`]);
   });
 
   it("re-prewarms when filler settings notify a change, skipping what is already cached", async () => {

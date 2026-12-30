@@ -18,7 +18,7 @@ import {
   type SpeechPlaybackOptions,
 } from "./speech-playback";
 import { TTS_SKIP } from "./tts-pipeline";
-import type { TtsSynth } from "./tts-synth";
+import type { TtsSynth, TtsSynthOptions } from "./tts-synth";
 
 const ID: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
 const CALM: ExpressArgs = { emotion_id: "relaxed", motion_id: "calm" };
@@ -31,7 +31,7 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 function fakeSynth() {
   const requests: Array<{
     text: string;
-    opts?: TtsSynthCallOptions;
+    opts?: TtsSynthOptions;
     settled: boolean;
     answer: (skip: boolean) => void;
     fail: () => void;
@@ -384,7 +384,7 @@ describe("createSpeechPlayback — a line that is only written", () => {
     await turn.held;
 
     written = true;
-    const said = turn.say("One moment.");
+    const said = turn.say("One moment.", "ask_allow_interject");
     await settle();
     expect(h.synth.texts()).toEqual(["Spoken one.", "Spoken two."]);
     expect(await said).toBe("spoken");
@@ -464,7 +464,7 @@ describe("createSpeechPlayback — speech's own face", () => {
   it("leaves a backend cue for the reply's first sentence when an aside is submitted first", async () => {
     const h = setup();
     h.sp.setCue({ emotion_id: "happy" });
-    h.sp.speakAside("One moment.");
+    h.sp.speakAside("One moment.", "first");
     h.sp.onSpeech("Hello.", ID);
 
     await h.startClip();
@@ -483,7 +483,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     await h.startClip();
     await h.finishClip();
 
-    h.sp.speakAside("Aside.");
+    h.sp.speakAside("Aside.", "first");
     await h.startClip();
 
     expect(h.renderer.events).toEqual(["show:happy"]);
@@ -526,7 +526,7 @@ describe("createSpeechPlayback — speech's own face", () => {
 
   it("leaves the reply's face when an aside's completion fires after that reply started", async () => {
     const h = setup({ maxInflight: 2 });
-    h.sp.speakAside("Aside.");
+    h.sp.speakAside("Aside.", "first");
     h.sp.setCue({ emotion_id: "happy" });
     h.sp.onSpeechDelta("Reply. ", ID);
     h.sp.onSpeechDelta("\n", ID);
@@ -1417,7 +1417,7 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
   it("speaks the line as an aside and resolves spoken at its playback end", async () => {
     const h = setup();
     let result: string | undefined;
-    const done = h.sp.speakAsideAndWait("Let me open Threads.").then((r) => {
+    const done = h.sp.speakAsideAndWait("Let me open Threads.", "first").then((r) => {
       result = r;
     });
 
@@ -1443,7 +1443,7 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
     const h = setup();
     h.sp.onSpeech("Earlier.", ID);
     let result: string | undefined;
-    const done = h.sp.speakAsideAndWait("Let me open Threads.").then((r) => {
+    const done = h.sp.speakAsideAndWait("Let me open Threads.", "first").then((r) => {
       result = r;
     });
 
@@ -1458,7 +1458,7 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
 
   it.each(["interrupt", "abort", "dispose"] as const)("resolves cut on %s", async (method) => {
     const h = setup();
-    const done = h.sp.speakAsideAndWait("Let me open Threads.");
+    const done = h.sp.speakAsideAndWait("Let me open Threads.", "first");
     await h.startClip();
 
     h.sp[method]();
@@ -1470,7 +1470,7 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
     const h = setup();
     const pending = settle().then(() => "pending");
 
-    expect(await Promise.race([h.sp.speakAsideAndWait(""), pending])).toBe("spoken");
+    expect(await Promise.race([h.sp.speakAsideAndWait("", "first"), pending])).toBe("spoken");
   });
 });
 
@@ -1486,7 +1486,7 @@ describe("createSpeechPlayback — break-off", () => {
     expect(await turn.held).toBe("held");
     expect(h.sink.state.plays).toBe(1);
 
-    const said = turn.say("잠깐만, 이거부터.");
+    const said = turn.say("잠깐만, 이거부터.", "ask_allow_interject");
     await h.startLine("잠깐만, 이거부터.");
     await h.finishClip();
     expect(await said).toBe("spoken");
@@ -1518,6 +1518,44 @@ describe("createSpeechPlayback — break-off", () => {
     ]);
   });
 
+  it("sends a break-off line and its resume line with their tiers, and an aside that joins an open line with none", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    await turn.held;
+
+    const said = turn.say("This one?", "ask_allow_interject");
+    await h.startLine("This one?");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+
+    turn.release(() => "Back to it.");
+    await h.startLine("Back to it.");
+    await h.finishClip();
+    await settle();
+
+    expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual([
+      ["One.", undefined],
+      ["Two.", undefined],
+      ["This one?", { tier: "ask_allow_interject" }],
+      ["Back to it.", { tier: "resume" }],
+    ]);
+
+    const aside = setup({ maxInflight: 2 });
+    aside.sp.onSpeechDelta("Hello. ", ID);
+    aside.sp.speakAside("Aside.", "first");
+    await settle();
+
+    expect(aside.synth.requests.map((request) => [request.text, request.opts])).toEqual([
+      ["Hello.", undefined],
+      ["Aside.", undefined],
+    ]);
+  });
+
   it("finishes a break-off's last temporary line once, after it played, not after each line", async () => {
     const h = setup();
     h.sp.onSpeech("One.", ID);
@@ -1525,12 +1563,12 @@ describe("createSpeechPlayback — break-off", () => {
     const turn = h.sp.breakOff();
     expect(await turn.held).toBe("held");
 
-    let said = turn.say("First.");
+    let said = turn.say("First.", "ask_allow_interject");
     await h.startLine("First.");
     await h.finishClip();
     expect(await said).toBe("spoken");
 
-    said = turn.say("Second.");
+    said = turn.say("Second.", "ask_allow_interject");
     await h.startLine("Second.");
     await h.finishClip();
     expect(await said).toBe("spoken");
@@ -1558,7 +1596,7 @@ describe("createSpeechPlayback — break-off", () => {
     vi.useFakeTimers();
     try {
       // 35 characters read at 15 a second: 2334 ms, above the 1500 ms floor.
-      const said = turn.say("Before that, which one do you want?");
+      const said = turn.say("Before that, which one do you want?", "ask_allow_interject");
       // The line's synth request leaves in a microtask.
       await vi.advanceTimersByTimeAsync(0);
       h.synth.requests.find((request) => !request.settled)?.answer(true);
@@ -1592,7 +1630,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("First.");
+    const said = turn.say("First.", "ask_allow_interject");
     await h.startLine("First.");
     turn.release(() => "Resume?");
     await settle();
@@ -1605,7 +1643,7 @@ describe("createSpeechPlayback — break-off", () => {
     expect(await said).toBe("spoken");
     expect(h.bubbleCalls.filter((call) => call === "begin:aside:keep")).toEqual([]);
 
-    const second = turn.say("Second.");
+    const second = turn.say("Second.", "ask_allow_interject");
     await h.startLine("Second.");
     await h.finishClip();
     expect(await second).toBe("spoken");
@@ -1630,7 +1668,7 @@ describe("createSpeechPlayback — break-off", () => {
     const turn = h.sp.breakOff();
     await h.finishClip();
     expect(await turn.held).toBe("held");
-    const said = turn.say("First.");
+    const said = turn.say("First.", "ask_allow_interject");
     await h.startLine("First.");
     await h.finishClip();
     expect(await said).toBe("spoken");
@@ -1658,7 +1696,7 @@ describe("createSpeechPlayback — break-off", () => {
     const turn = h.sp.breakOff();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("Hold on.");
+    const said = turn.say("Hold on.", "ask_allow_interject");
     await h.startLine("Hold on.");
     await h.finishClip();
     await said;
@@ -1685,7 +1723,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("First.");
+    const said = turn.say("First.", "ask_allow_interject");
     await h.startLine("First.");
     turn.release(() => undefined);
     await settle();
@@ -1712,7 +1750,7 @@ describe("createSpeechPlayback — break-off", () => {
     vi.useFakeTimers();
     try {
       // 35 characters read at 15 a second: 2334 ms, above the 1500 ms floor.
-      const said = turn.say("Before that, which one do you want?");
+      const said = turn.say("Before that, which one do you want?", "ask_allow_interject");
       await vi.advanceTimersByTimeAsync(0);
       h.synth.requests.find((request) => !request.settled)?.answer(true);
       await vi.advanceTimersByTimeAsync(100);
@@ -1743,7 +1781,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await turn.held;
 
-    const said = turn.say("잠깐만.");
+    const said = turn.say("잠깐만.", "ask_allow_interject");
     await h.startLine("잠깐만.");
     await h.finishClip();
     await said;
@@ -1770,7 +1808,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("잠깐만.");
+    const said = turn.say("잠깐만.", "ask_allow_interject");
     await h.startLine("잠깐만.");
     await h.finishClip();
     await said;
@@ -1791,7 +1829,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("잠깐만.");
+    const said = turn.say("잠깐만.", "ask_allow_interject");
     await h.startLine("잠깐만.");
     h.sp.interrupt();
 
@@ -1814,7 +1852,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("Hold on.");
+    const said = turn.say("Hold on.", "ask_allow_interject");
     await h.startLine("Hold on.");
     await h.finishClip();
     expect(await said).toBe("spoken");
@@ -1837,7 +1875,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await turn.held;
 
-    const said = turn.say("잠깐만.");
+    const said = turn.say("잠깐만.", "ask_allow_interject");
     await h.startLine("잠깐만.");
     await h.finishClip();
     await said;
@@ -1859,7 +1897,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await turn.held).toBe("held");
 
-    const said = turn.say("잠깐만.");
+    const said = turn.say("잠깐만.", "ask_allow_interject");
     await h.startLine("잠깐만.");
     await h.finishClip();
     await said;
@@ -1886,7 +1924,7 @@ describe("createSpeechPlayback — break-off", () => {
     // The break is over (held settles "cut" below); the sentence playing is what is still owed.
     expect(h.sp.hasOutstandingSpeech()).toBe(true);
     expect(await turn.held).toBe("cut");
-    expect(await turn.say("잠깐만.")).toBe("cut");
+    expect(await turn.say("잠깐만.", "ask_allow_interject")).toBe("cut");
 
     await h.finishClip();
     await settle();
@@ -1907,7 +1945,7 @@ describe("createSpeechPlayback — break-off", () => {
     vi.useFakeTimers();
     try {
       // 35 characters read at the bubble's 15 a second: 2334 ms, above the 1500 ms floor.
-      const said = turn.say("Before that, which one do you want?");
+      const said = turn.say("Before that, which one do you want?", "ask_allow_interject");
       // The line's synth request leaves in a microtask.
       await vi.advanceTimersByTimeAsync(0);
       h.synth.requests.find((request) => !request.settled)?.answer(true);
@@ -2055,7 +2093,7 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
 
   it("leaves a line that was never backend speech out of every report", async () => {
     const h = setup();
-    h.sp.speakAside("잠깐만 기다려.");
+    h.sp.speakAside("잠깐만 기다려.", "first");
     h.sp.interrupt();
 
     expect(h.utterances).toEqual([]);
@@ -2097,11 +2135,11 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
 
   it("speakAside is untracked and does not take the reply's playback end", async () => {
     const h = setup();
-    h.sp.speakAside("잠깐만");
+    h.sp.speakAside("잠깐만", "first");
     await h.playOut();
     expect(h.utterances).toEqual([]);
 
-    h.sp.speakAside("조금만 더");
+    h.sp.speakAside("조금만 더", "first");
     h.sp.onSpeechDelta("답이야", ID);
     h.sp.onSpeechEnd();
     await h.playClip();
@@ -2116,7 +2154,7 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
 
   it("abort behind an untracked aside still ends the reply once", () => {
     const h = setup();
-    h.sp.speakAside("잠깐만");
+    h.sp.speakAside("잠깐만", "first");
     h.sp.onSpeechDelta("답이야", ID);
     h.sp.onSpeechEnd();
 
@@ -2200,7 +2238,7 @@ describe("speech display identity", () => {
 
   it("keeps client-side phrases unidentified", () => {
     const h = setup();
-    h.sp.speakAside("Wait.");
+    h.sp.speakAside("Wait.", "first");
 
     expect(h.bubble).toEqual({
       open: true,
@@ -2241,7 +2279,7 @@ describe("createSpeechPlayback — cue-less speech protects an external clip", (
 
   it("leaves an external clip alone on speakAside when speech owns no motion", async () => {
     const h = setup();
-    h.sp.speakAside("Thinking...");
+    h.sp.speakAside("Thinking...", "first");
     await h.startClip();
 
     expect(h.renderer.events).not.toContain("motion:idle");
@@ -2496,7 +2534,7 @@ describe("createSpeechPlayback — a co-speech gesture", () => {
 
   it("does not play a gesture on a client phrase, and the next backend sentence plays it", async () => {
     const h = gateSetup(() => true);
-    h.sp.speakAside("Wait.");
+    h.sp.speakAside("Wait.", "first");
     await h.startClip();
     await h.finishClip();
 
@@ -2602,7 +2640,7 @@ describe("createSpeechPlayback — reaction marks", () => {
 
     // Untracked aside speech never emits marks.
     h.sp.setCue({ emotion_id: "angry" });
-    h.sp.speakAside("Thinking...");
+    h.sp.speakAside("Thinking...", "first");
     await h.playClip();
 
     expect(h.renderer.marks).toEqual(["sweat", "blush", "sweat"]);

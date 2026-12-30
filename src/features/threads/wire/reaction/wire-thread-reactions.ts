@@ -67,7 +67,7 @@ export function wireThreadReactions(deps: {
     threadsWindow,
     slotRect: () => slotRect?.(),
     listWindows: () => invoke<WindowRect[]>("list_windows"),
-    speak: (text) => speechPlayback.speakAsideAndWait(text),
+    speak: (text, tier) => speechPlayback.speakAsideAndWait(text, tier),
     lines: () => effectiveFillerPool(settings.fillerSettings.get(), deps.config.get().filler),
     showFace: (signal) => renderer.showFace(signal),
     land: () => renderer.land(),

@@ -1,29 +1,33 @@
 /**
- * Session-scoped audio memo for filler phrases.
+ * Session-scoped audio memo for filler lines.
  *
- * Filler comes from a small fixed pool, so the same phrase is otherwise re-synthesized over the
- * network every turn. This wrapper keeps each pool phrase's audio in memory for the session, keyed
- * by text: a TTS params change stales every entry and drops the whole map, while a pool edit only
- * evicts the sentences that left the pool. Response sentences are unique per turn and pass straight
- * through.
+ * Filler comes from a small fixed pool, so the same line is otherwise re-synthesized over the
+ * network every turn. This wrapper keeps each line's audio in memory for the session, keyed by its
+ * sentence and its kind's voice: a TTS params change stales every entry and drops the whole map,
+ * while a pool or emotion edit only evicts the lines whose key left the submissions. Backend
+ * speech has no kind and passes straight through, reading and filling nothing.
  *
  * decodeAudioData detaches the buffer it receives, so the cache stores a copy and hands out copies.
  */
 
+import type { FillerTier } from "../../../config/validators/filler";
 import type { TtsSynth } from "../tts/tts-synth";
+import { fillerLineKey } from "./filler-pool";
 
 interface FillerAudioCacheDeps {
   synth: TtsSynth;
-  /** The sentences the current filler pools submit to TTS — the cacheable text. */
+  /** The keys of every sentence the current filler pools can submit, each with its kind's voice. */
   submissions: () => Set<string>;
   /** The TTS params that affect the rendered audio, as one comparable string. */
   paramsKey: () => string;
+  /** The voice a kind of filler line speaks in now; undefined when it has none. */
+  voiceOf: (tier: FillerTier) => Record<string, unknown> | undefined;
 }
 
 interface FillerAudioCache {
   synth: TtsSynth;
-  /** Whether this text can be spoken from the cache right now. Never synthesizes. */
-  has: (text: string) => boolean;
+  /** Whether this filler line can be spoken from the cache right now. Never synthesizes. */
+  has: (text: string, tier: FillerTier) => boolean;
 }
 
 export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioCache {
@@ -51,26 +55,31 @@ export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioC
 
   return {
     synth: async (input, signal, opts) => {
-      const { key, submissions } = sync();
-      // The key carries no voice, so a voiced sentence is never served from or stored in the cache.
-      if (!submissions.has(input) || opts?.voice) return deps.synth(input, signal, opts);
+      // A line with no kind is backend speech: it goes straight to the provider, options and all.
+      if (opts?.tier === undefined) return deps.synth(input, signal, opts);
 
-      const hit = audio.get(input);
+      const voice = deps.voiceOf(opts.tier);
+      const lineKey = fillerLineKey(input, voice);
+      const render = () =>
+        voice ? deps.synth(input, signal, { voice }) : deps.synth(input, signal);
+      const { key, submissions } = sync();
+      if (!submissions.has(lineKey)) return render();
+
+      const hit = audio.get(lineKey);
       if (hit) return hit.slice(0);
 
-      // Cached filler synth is deliberately voiceless: the cache key carries no voice, so a
-      // voiced render stored here would be replayed for every later plain filler.
-      const wav = await deps.synth(input, signal);
-      // The params or the pool may have moved on while this was in flight — audio for a phrase that
-      // is now stale or gone no longer belongs here, and no later prune would catch it.
+      const wav = await render();
+      // The params, pool or emotion may have changed in flight; no later prune would catch a stale line.
       const settled = sync();
-      if (settled.key === key && settled.submissions.has(input)) audio.set(input, wav.slice(0));
+      if (settled.key === key && settled.submissions.has(lineKey)) {
+        audio.set(lineKey, wav.slice(0));
+      }
       return wav;
     },
 
-    has(text) {
+    has(text, tier) {
       sync();
-      return audio.has(text);
+      return audio.has(fillerLineKey(text, deps.voiceOf(tier)));
     },
   };
 }

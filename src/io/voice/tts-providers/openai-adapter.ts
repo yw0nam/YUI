@@ -1,7 +1,7 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../http/server-check";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
@@ -37,6 +37,18 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     properties: {
       speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
     },
+  };
+  protected readonly emotionVoices: Record<EmotionId, Record<string, unknown>> = {
+    neutral: { instructions: "Use an even, matter-of-fact delivery." },
+    happy: { instructions: "Speak with bright warmth." },
+    angry: { instructions: "Speak with clipped irritation." },
+    sad: { instructions: "Speak softly with subdued energy." },
+    relaxed: { instructions: "Speak evenly and unhurriedly." },
+    surprised: { instructions: "Start with a brief, startled rise." },
+    thinking: { instructions: "Sound as though weighing your words." },
+    curious: { instructions: "Use a lightly questioning lilt." },
+    sleepy: { instructions: "Speak quietly with drowsy cadence." },
+    embarrassed: { instructions: "Speak softly and a little hesitantly." },
   };
 
   protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {

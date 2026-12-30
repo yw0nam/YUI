@@ -1,6 +1,6 @@
 /** Irodori: a local server's /v1/audio speech endpoint and its reference voices. */
 
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import type { ServerFailure } from "../../http/server-check";
 import {
   deleteVoice,
@@ -56,6 +56,18 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     },
   };
   readonly keepsVoiceId = true;
+  protected readonly emotionVoices: Record<EmotionId, Record<string, unknown>> = {
+    neutral: { tags: "neutral" },
+    happy: { tags: "happy" },
+    angry: { tags: "angry" },
+    sad: { tags: "sad", scope: "soft" },
+    relaxed: { tags: "relaxed" },
+    surprised: { tags: "surprised, startled" },
+    thinking: { tags: "thinking" },
+    curious: { tags: "curious" },
+    sleepy: { tags: "sleepy, groggy", scope: "soft" },
+    embarrassed: { tags: "embarrassed", scope: "soft" },
+  };
 
   protected voiceSchema(): VoiceSchema {
     return IRODORI_VOICE_SCHEMA;

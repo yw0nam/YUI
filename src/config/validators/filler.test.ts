@@ -307,3 +307,21 @@ describe("validateFiller — pools", () => {
     expect(out.pools.ja?.tool).toEqual({ _default: ["a"], terminal: ["b"], web_search: ["c"] });
   });
 });
+
+describe("validateFiller — emotions", () => {
+  it("returns the emotion of each kind of line, the tool kind included", () => {
+    const out = validateFiller(
+      FILE,
+      baseRaw({ emotions: { wake_deep: "sleepy", tool: "curious" } }),
+    );
+    expect(out.emotions).toEqual({ wake_deep: "sleepy", tool: "curious" });
+  });
+
+  it.each([
+    ["a value that is no object", ["sleepy"], "emotions must be an object"],
+    ["an unknown kind of line", { wake: "sleepy" }, "emotions.wake is an unknown key"],
+    ["an unknown emotion", { wake_deep: "drowsy" }, "emotions.wake_deep must be an emotion id"],
+  ])("rejects %s", (_case, emotions, issue) => {
+    expectIssue(baseRaw({ emotions }), issue);
+  });
+});

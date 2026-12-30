@@ -236,7 +236,7 @@ describe("speakTurn", () => {
     const state = setup();
     state.setPools(fillerPool({ timeout: ["少し待ってね"] }));
     state.voice.speakFailure("network_stall");
-    expect(mocks.speechPlayback.speakAside).toHaveBeenCalledWith("少し待ってね");
+    expect(mocks.speechPlayback.speakAside).toHaveBeenCalledWith("少し待ってね", "timeout");
     expect(mocks.speechPlayback.onSpeech).not.toHaveBeenCalled();
     expect(mocks.speechPlayback.onSpeechEnd).not.toHaveBeenCalled();
   });

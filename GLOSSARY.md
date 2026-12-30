@@ -132,7 +132,7 @@ The one-way `generate_express` instruction from brain to client, carried apart f
 _Avoid_: bare "cue", expression command, tag, control token
 
 **Voice direction**:
-The cue's `voice` object, per-sentence direction for the TTS voice, in the shape the active TTS provider declares.
+Per-sentence direction for the TTS voice, in the shape the active TTS provider declares: the `voice` object of an Express cue, or the adapter's own voice for a filler line's emotion.
 _Avoid_: voice tag, caption, emotion text
 
 **Voice schema**:

@@ -31,7 +31,8 @@ vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerConfig, FillerPool, FillerTier } from "../../../config/validators/filler";
+import type { ExpressArgs } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
@@ -61,6 +62,12 @@ function synthCalls(): number {
     .length;
 }
 
+function synthBodies(): Array<Record<string, unknown>> {
+  return mocks.fetchImpl.mock.calls
+    .filter(([url]) => String(url).endsWith("/v1/audio/speech"))
+    .map(([, init]) => JSON.parse(init.body as string));
+}
+
 const surfaces = {
   beginSpeech: vi.fn(),
   pushSpeech: vi.fn(),
@@ -80,6 +87,7 @@ function setup(
   gapMs = 1_000,
   getSpeaker: () => SpeakerOption = () => SPEAKER,
   getReadings: () => string = () => "",
+  getEmotions: () => FillerConfig["emotions"] = () => undefined,
 ): VoicePipeline {
   const pool = typeof customPool === "function" ? customPool : () => customPool;
   const voice = wireVoicePipeline({
@@ -106,6 +114,7 @@ function setup(
       max_repeats: 1000,
       gap_growth: 1,
       long_wait_ms: 40000,
+      ...(getEmotions() === undefined ? {} : { emotions: getEmotions() }),
       pools: {},
     }),
     getTtsApiKey: vi.fn().mockResolvedValue(undefined),
@@ -152,6 +161,11 @@ async function speak(voice: VoicePipeline, text: string, segments: number): Prom
   await vi.waitFor(() => expect(mocks.sink.play.mock.calls.length).toBe(before + segments));
 }
 
+// Speaks one whole filler line of a kind and waits until its playback ends.
+async function speakFiller(voice: VoicePipeline, text: string, tier: FillerTier): Promise<void> {
+  await voice.speechPlayback.speakAsideAndWait(text, tier);
+}
+
 describe("filler audio cache membership", () => {
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
@@ -160,20 +174,20 @@ describe("filler audio cache membership", () => {
   it("caches a filler phrase whose emoji the speech path strips before submission", async () => {
     const voice = setup(fillerPool({ first: [HESITATE], repeat: [] }));
 
-    await speak(voice, HESITATE, 1);
+    await speakFiller(voice, HESITATE, "first");
     expect(synthCalls()).toBe(1);
 
-    await speak(voice, HESITATE, 1);
+    await speakFiller(voice, HESITATE, "first");
     expect(synthCalls()).toBe(1);
   });
 
   it("caches every sentence a filler phrase splits into", async () => {
     const voice = setup(fillerPool({ first: [], repeat: [TWO_SENTENCES] }));
 
-    await speak(voice, TWO_SENTENCES, 2);
+    await speakFiller(voice, TWO_SENTENCES, "repeat");
     expect(synthCalls()).toBe(2);
 
-    await speak(voice, TWO_SENTENCES, 2);
+    await speakFiller(voice, TWO_SENTENCES, "repeat");
     expect(synthCalls()).toBe(2);
   });
 
@@ -199,23 +213,84 @@ describe("filler audio cache membership", () => {
     voice.turnOutput.thinkingEnd(1);
   });
 
-  it("re-synthesizes a cached filler phrase when the sentence carries a voice", async () => {
-    const voice = setup(fillerPool({ first: [HESITATE], repeat: [] }));
+  it("speaks a thinking line with the emotion of its kind and reuses its audio", async () => {
+    const voice = setup(
+      fillerPool({ first: ["うーん。"], repeat: [] }),
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => ({ first: "sleepy" }),
+    );
 
-    await speak(voice, HESITATE, 1);
+    voice.turnOutput.thinkingStart(1);
+    await vi.waitFor(() => expect(mocks.sink.play).toHaveBeenCalledTimes(1));
+    expect(synthBodies()[0]?.input).toBe("<soft>[sleepy, groggy]うーん。</soft>");
+    voice.turnOutput.thinkingEnd(1);
+
+    voice.turnOutput.thinkingStart(2);
+    await vi.waitFor(() => expect(mocks.sink.play).toHaveBeenCalledTimes(2));
     expect(synthCalls()).toBe(1);
-
-    voice.turnOutput.cueWithSpeech({ voice: { style_caption: "softly" } });
-    await speak(voice, HESITATE, 1);
-    expect(synthCalls()).toBe(2);
+    voice.turnOutput.thinkingEnd(2);
   });
 
-  it("still re-synthesizes a response sentence that is not in the pool", async () => {
-    const voice = setup(fillerPool({ first: [HESITATE], repeat: [] }));
+  it("says a sleep-talk line with the emotion of its kind", async () => {
+    const voice = setup(
+      fillerPool({ sleep_talk: ["むにゃ。"] }),
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => ({ sleep_talk: "sleepy" }),
+    );
 
-    await speak(voice, "今日はいい天気だね。", 1);
-    await speak(voice, "今日はいい天気だね。", 1);
-    expect(synthCalls()).toBe(2);
+    await voice.sleepTalk();
+
+    expect(synthBodies().map((body) => body.input)).toEqual([
+      "<soft>[sleepy, groggy]むにゃ。</soft>",
+    ]);
+  });
+
+  it.each<{
+    said: string;
+    emotions: FillerConfig["emotions"];
+    cue: ExpressArgs | undefined;
+    inputs: string[];
+  }>([
+    {
+      said: "no cue, after a plain filler line",
+      emotions: undefined,
+      cue: undefined,
+      inputs: ["うーん。", "うーん。"],
+    },
+    {
+      said: "an emotion_id alone, after a sleepy filler line",
+      emotions: { first: "sleepy" },
+      cue: { emotion_id: "happy" },
+      inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "うーん。"],
+    },
+    {
+      said: "a voice, after a sleepy filler line",
+      emotions: { first: "sleepy" },
+      cue: { emotion_id: "happy", voice: { tags: "cheerful, playful" } },
+      inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "[cheerful, playful]うーん。"],
+    },
+  ])("requests the backend's own sentence with $said of the same words", async ({
+    emotions,
+    cue,
+    inputs,
+  }) => {
+    const voice = setup(
+      fillerPool({ first: ["うーん。"], repeat: [] }),
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => emotions,
+    );
+
+    await speakFiller(voice, "うーん。", "first");
+    if (cue !== undefined) voice.turnOutput.cue(cue);
+    await speak(voice, "うーん。", 1);
+
+    expect(synthBodies().map((body) => body.input)).toEqual(inputs);
   });
 });
 
@@ -228,18 +303,18 @@ describe("filler audio cache invalidation", () => {
     let pool: FillerPool = fillerPool({ first: [PHRASE_A], repeat: [PHRASE_B] });
     const voice = setup(() => pool);
 
-    await speak(voice, PHRASE_A, 1);
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_A, "first");
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(2);
 
     pool = fillerPool({ first: [PHRASE_A_EDITED], repeat: [PHRASE_B] });
 
     // The untouched phrase keeps the audio it already has.
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(2);
 
     // Only the edited phrase is new to the cache.
-    await speak(voice, PHRASE_A_EDITED, 1);
+    await speakFiller(voice, PHRASE_A_EDITED, "first");
     expect(synthCalls()).toBe(3);
   });
 
@@ -250,14 +325,14 @@ describe("filler audio cache invalidation", () => {
       revision,
     }));
 
-    await speak(voice, PHRASE_A, 1);
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_A, "first");
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(2);
 
     revision = 2;
 
-    await speak(voice, PHRASE_A, 1);
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_A, "first");
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(4);
   });
 
@@ -265,20 +340,44 @@ describe("filler audio cache invalidation", () => {
     let pool: FillerPool = fillerPool({ first: [PHRASE_A], repeat: [PHRASE_B] });
     const voice = setup(() => pool);
 
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(1);
 
     // Out of the pool it is no longer cacheable text and goes straight to the provider.
     pool = fillerPool({ first: [PHRASE_A], repeat: [] });
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(2);
 
     // Re-added, it has no audio left to hit.
     pool = fillerPool({ first: [PHRASE_A], repeat: [PHRASE_B] });
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(3);
 
-    await speak(voice, PHRASE_B, 1);
+    await speakFiller(voice, PHRASE_B, "repeat");
+    expect(synthCalls()).toBe(3);
+  });
+
+  it("re-synthesizes the lines of a kind whose emotion changed, and not another kind's", async () => {
+    const pool = fillerPool({ first: [PHRASE_A], repeat: [PHRASE_B] });
+    let emotions: FillerConfig["emotions"] = { first: "sleepy", repeat: "happy" };
+    const voice = setup(
+      () => pool,
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => emotions,
+    );
+
+    await speakFiller(voice, PHRASE_A, "first");
+    await speakFiller(voice, PHRASE_B, "repeat");
+    expect(synthCalls()).toBe(2);
+
+    emotions = { first: "surprised", repeat: "happy" };
+
+    await speakFiller(voice, PHRASE_A, "first");
+    expect(synthCalls()).toBe(3);
+
+    await speakFiller(voice, PHRASE_B, "repeat");
     expect(synthCalls()).toBe(3);
   });
 });
@@ -337,9 +436,9 @@ describe("pronunciation list", () => {
       () => readings,
     );
 
-    await speak(voice, "秧秧、待ってね。", 1);
+    await speakFiller(voice, "秧秧、待ってね。", "first");
     readings = "秧秧=ヨウヨウ";
-    await speak(voice, "秧秧、待ってね。", 1);
+    await speakFiller(voice, "秧秧、待ってね。", "first");
 
     expect(synthInputs()).toEqual(["ヤンヤン、待ってね。", "ヨウヨウ、待ってね。"]);
   });

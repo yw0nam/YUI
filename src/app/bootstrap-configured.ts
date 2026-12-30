@@ -365,7 +365,9 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       availability: () => availability,
       posture: () => dispatcher.getPosture().state,
-      speech: { speakAsideAndWait: (text) => voice.speechPlayback.speakAsideAndWait(text) },
+      speech: {
+        speakAsideAndWait: (text, tier) => voice.speechPlayback.speakAsideAndWait(text, tier),
+      },
       voiceOn: () => voiceAvailable(),
       surfaces,
     });
@@ -742,6 +744,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onTurnAdmitted: core.onTurnAdmitted,
       bus,
       gaze,
+      getConfig: () => config.get(),
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       register,
     });

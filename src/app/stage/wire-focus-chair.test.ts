@@ -2,8 +2,10 @@
 /** Tests for src/app/stage/wire-focus-chair.ts with the real event bus, gaze holder and Focus chair rule. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FillerTier } from "../../config/validators/filler";
+import type { EmotionId } from "../../contract";
 import { createEventBus } from "../../dispatcher/core/event-bus";
-import type { ArmchairEvent } from "../../renderer";
+import type { ArmchairEvent, ArmchairPresentation } from "../../renderer";
 import { wireFocusChair } from "./wire-focus-chair";
 import { wireGaze } from "./wire-stage";
 
@@ -12,10 +14,17 @@ const register = (teardown: () => void) => {
   teardowns.push(teardown);
 };
 
-function wire(canStartMotion = true) {
+function wire(
+  canStartMotion = true,
+  emotions: Partial<Record<FillerTier, EmotionId>> = {
+    wake_light: "surprised",
+    wake_deep: "sleepy",
+  },
+) {
   const bus = createEventBus();
   const listeners = new Set<(event: ArmchairEvent) => void>();
   const asked: unknown[] = [];
+  const presentations: (ArmchairPresentation | null)[] = [];
   let gazeOn = true;
   const gaze = wireGaze({
     renderer: {
@@ -36,12 +45,16 @@ function wire(canStartMotion = true) {
       isConversationFree: () => true,
     },
     renderer: {
-      setArmchair: (presentation) => asked.push(presentation?.rest ?? null),
+      setArmchair: (presentation) => {
+        asked.push(presentation?.rest ?? null);
+        presentations.push(presentation);
+      },
       onArmchair(listener) {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
     },
+    getConfig: () => ({ filler: { emotions } }),
     stage: new EventTarget(),
     voice: {
       onUtteranceStart: () => () => {},
@@ -56,6 +69,7 @@ function wire(canStartMotion = true) {
   });
   return {
     asked,
+    presentations,
     gazeOn: () => gazeOn,
     pushed: () => bus.snapshot().map((env) => env.event_name),
     emit(event: ArmchairEvent) {
@@ -94,5 +108,23 @@ describe("wireFocusChair", () => {
     vi.advanceTimersByTime(60_000);
 
     expect(w.asked).toEqual([]);
+  });
+
+  it("puts the config's wake faces in the presentation, null for a missing entry", () => {
+    const emotions: Partial<Record<FillerTier, EmotionId>> = {
+      wake_light: "curious",
+      wake_deep: "happy",
+    };
+    const w = wire(true, emotions);
+    vi.advanceTimersByTime(1_750);
+    const both = w.presentations.at(-1)?.wakeFaces;
+    delete emotions.wake_deep;
+    vi.advanceTimersByTime(250);
+    const missing = w.presentations.at(-1)?.wakeFaces;
+
+    expect([both, missing]).toEqual([
+      { light: "curious", deep: "happy" },
+      { light: "curious", deep: null },
+    ]);
   });
 });

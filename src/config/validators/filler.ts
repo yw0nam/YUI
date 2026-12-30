@@ -1,9 +1,31 @@
 /** The filler.json phrase-pool and loop-timing types and their validation. */
+import type { EmotionId } from "../../contract";
+import { EMOTION_IDS } from "./emotion-registry";
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /** TTFT filler language — closed union, never crosses the backend wire. */
 export const FILLER_LANGS = ["ja", "en", "ko"] as const;
 export type FillerLang = (typeof FILLER_LANGS)[number];
+
+/** The tiers that hold one list of phrases; `tool` holds one list per tool. */
+export const LIST_TIERS = [
+  "first",
+  "sleep_talk",
+  "wake_light",
+  "wake_deep",
+  "repeat",
+  "long_wait",
+  "timeout",
+  "unreachable",
+  "threads_open",
+  "threads_raise",
+  "ask_allow",
+  "ask_choose",
+  "ask_allow_interject",
+  "ask_choose_interject",
+  "resume",
+  "quit_confirm",
+] as const;
 
 /** Per-language filler phrase pool, one list per waiting tier. */
 export interface FillerPool {
@@ -43,6 +65,9 @@ export interface FillerPool {
   quit_confirm: string[];
 }
 
+/** One kind of filler line. */
+export type FillerTier = keyof FillerPool;
+
 /** configs/filler.json — TTFT filler phrases + loop timing. */
 export interface FillerConfig {
   /** Silence (ms) between filler utterances — base. */
@@ -56,6 +81,8 @@ export interface FillerConfig {
   /** Silence (ms) after the last spoken filler/tool utterance or activity event before the
    * single long_wait phrase fires — once per turn, un-jittered. */
   long_wait_ms: number;
+  /** The emotion each kind of line is spoken with; a kind with no entry has none. */
+  emotions?: Partial<Record<FillerTier, EmotionId>>;
   /** Per-language filler phrase pools. */
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
@@ -100,6 +127,28 @@ function validateFillerToolTier(
   return clean ? out : {};
 }
 
+/** Validates the emotion of each kind of line — an object of tier to emotion id. */
+function validateFillerEmotions(
+  issues: string[],
+  raw: unknown,
+): Partial<Record<FillerTier, EmotionId>> {
+  const out: Partial<Record<FillerTier, EmotionId>> = {};
+  if (!isObject(raw)) {
+    issues.push(`emotions must be an object (got: ${JSON.stringify(raw)})`);
+    return out;
+  }
+  for (const [key, value] of Object.entries(raw)) {
+    if (key !== "tool" && !(LIST_TIERS as readonly string[]).includes(key)) {
+      issues.push(`emotions.${key} is an unknown key (allowed: tool | ${LIST_TIERS.join(" | ")})`);
+    } else if (!EMOTION_IDS.has(value as EmotionId)) {
+      issues.push(`emotions.${key} must be an emotion id (got: ${JSON.stringify(value)})`);
+    } else {
+      out[key as FillerTier] = value as EmotionId;
+    }
+  }
+  return out;
+}
+
 export function validateFiller(file: string, raw: unknown): FillerConfig {
   if (!isObject(raw)) throw new ConfigError(file, ["not an object"]);
   const issues: string[] = [];
@@ -142,6 +191,9 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
   }
 
   const long_wait_ms = nonNegNum("long_wait_ms");
+
+  const emotions =
+    raw.emotions === undefined ? undefined : validateFillerEmotions(issues, raw.emotions);
 
   // pools: object whose keys are restricted to FillerLang; each value is a full FillerPool —
   // every tier required (config is ours, no "old data" concern the way user settings have).
@@ -227,5 +279,13 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
   }
 
   assertValid(file, issues);
-  return { gap_ms, gap_jitter_ms, max_repeats, gap_growth, long_wait_ms, pools };
+  return {
+    gap_ms,
+    gap_jitter_ms,
+    max_repeats,
+    gap_growth,
+    long_wait_ms,
+    ...(emotions && { emotions }),
+    pools,
+  };
 }

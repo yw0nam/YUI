@@ -2,6 +2,7 @@
 
 import type { CharacterAvailability } from "../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
+import type { FillerConfig } from "../../config/validators/filler";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { WindowActiveHours } from "../../features/active-hours";
 import { createFocusChair, type FocusChair } from "../../features/focus-chair";
@@ -18,6 +19,7 @@ export function wireFocusChair(deps: {
   onTurnAdmitted(listener: () => void): () => void;
   bus: Pick<EventBus, "push">;
   gaze: { holdDisabled(holder: string): () => void };
+  getConfig: () => { filler: Pick<FillerConfig, "emotions"> };
   isEntranceRunning: () => boolean;
   register: (teardown: () => void) => void;
 }): Pick<FocusChair, "doze" | "isDozing" | "onAwake"> {
@@ -39,6 +41,13 @@ export function wireFocusChair(deps: {
     pushLeave: () => push("avatar.armchair_leave"),
     holdGazeDisabled: (holder) => deps.gaze.holdDisabled(holder),
     reducedMotion: prefersReducedMotion,
+    wakeFaces: () => {
+      const emotions = deps.getConfig().filler.emotions;
+      return {
+        light: emotions?.wake_light ?? null,
+        deep: emotions?.wake_deep ?? null,
+      };
+    },
   });
   deps.register(chair.dispose);
   return chair;

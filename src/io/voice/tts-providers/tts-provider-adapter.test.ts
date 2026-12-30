@@ -42,6 +42,22 @@ function okResponse(buf: ArrayBuffer): Response {
   } as unknown as Response;
 }
 
+function styleSchema(...styles: string[]): VoiceSchema {
+  return {
+    type: "object",
+    properties: {
+      style: {
+        type: "string",
+        enum: styles,
+        description:
+          "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
+      },
+    },
+    required: ["style"],
+    additionalProperties: false,
+  };
+}
+
 describe("Style-Bert-VITS2", () => {
   const adapter = TTS_ADAPTERS["style-bert-vits2"];
 
@@ -84,20 +100,6 @@ describe("Style-Bert-VITS2", () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "http://local/voice?text=Long&model_name=jvnv-F1-jp&style_weight=1&length=1",
     ]);
-  });
-
-  const styleSchema = (...styles: string[]): VoiceSchema => ({
-    type: "object",
-    properties: {
-      style: {
-        type: "string",
-        enum: styles,
-        description:
-          "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
-      },
-    },
-    required: ["style"],
-    additionalProperties: false,
   });
 
   it("sends the discovered style query parameter when the voice_spec_id matches", async () => {
@@ -804,6 +806,35 @@ describe("TtsProviderAdapter.voiceSpec", () => {
 
   it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
     expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  });
+});
+
+describe("TtsProviderAdapter.voiceForEmotion", () => {
+  it.each([
+    ["its tags", "irodori", {}, { tags: "surprised, startled" }],
+    ["its direction", "fish", {}, { direction: "surprised" }],
+    [
+      "its instructions",
+      "openai",
+      { model: "gpt-4o-mini-tts" },
+      { instructions: "Start with a brief, startled rise." },
+    ],
+    ["nothing on tts-1", "openai", { model: "tts-1" }, undefined],
+    [
+      "the style its model has",
+      "style-bert-vits2",
+      { model: "VoiceModel", serverVoiceSchema: styleSchema("Neutral", "Surprise") },
+      { style: "Surprise" },
+    ],
+    [
+      "nothing when its model lacks the style",
+      "style-bert-vits2",
+      { model: "VoiceModel", serverVoiceSchema: styleSchema("Neutral", "Happy") },
+      undefined,
+    ],
+    ["nothing", "qwen3-tts", { model: "Qwen/Qwen3-TTS-12Hz-0.6B-Base" }, undefined],
+  ] as const)("gives %s for surprised (%s)", (_gives, provider, snapshot, expected) => {
+    expect(TTS_ADAPTERS[provider].voiceForEmotion("surprised", snapshot)).toEqual(expected);
   });
 });
 

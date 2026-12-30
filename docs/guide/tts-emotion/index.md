@@ -8,9 +8,9 @@ description: "How each text-to-speech provider in YUI takes voice direction, suc
 
 ## What voice direction is
 
-Voice direction is the `voice` field of a `generate_express` cue: per-sentence direction for the TTS voice, in the shape the active TTS provider declares. It is separate from `emotion_id`, the VRM face blendshape. A happy face and a whispered line can fire at the same time.
+Voice direction is per-sentence direction for the TTS voice, in the shape the active TTS provider declares: the `voice` field of a `generate_express` cue, or the provider's own voice for [a filler line's emotion](#a-filler-lines-emotion). It is separate from `emotion_id`, the VRM face blendshape. A happy face and a whispered line can fire at the same time.
 
-The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas. On WebSocket, it arrives as a frame.
+For backend speech, the model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas. On WebSocket, it arrives as a frame.
 
 YUI hands it to the TTS provider beside the sentence. It is never spoken or shown in the speech bubble.
 
@@ -41,6 +41,14 @@ The sentence, `emotion_id` and `motion_id` still play. An invalid `voice` is nev
 | Fish Audio | `direction`: free text, at most 200 characters | one `[...]` pair ahead of the text; a `[` or `]` inside the direction is removed, because Fish reads it as the edge of a direction |
 
 The full rules of the schema subset are in [`client-context.md` § Voice schema](../../reference/client-context.md#voice-schema). To add a provider, see [Add a TTS provider](../add-a-tts-provider.md).
+
+## A filler line's emotion
+
+A filler line is client-side speech, not backend speech. Its kind can name an emotion in `emotions` in `configs/filler.json` ([configuration](../../reference/configuration.md#the-emotion-of-a-line)). The client asks the active provider adapter for that emotion's voice just before speaking the line, and the value passes the same schema check as a backend `voice`.
+
+A kind with no emotion, an emotion the adapter maps to `null`, or an emotion the active model cannot take gives no voice, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
+
+The filler audio cache keys a line by its sentence and its voice. A sentence that two kinds speak with the same voice has one entry, and an emotion or schema change drops the lines whose key changed. Backend speech never reads or fills this cache, with or without a `voice`.
 
 ## See also
 

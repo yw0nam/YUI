@@ -265,7 +265,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if (line !== undefined) {
       const token = takeToken;
       asideSettled = false;
-      asideSettlement = deps.speech.speakAsideAndWait(line).then(
+      asideSettlement = deps.speech.speakAsideAndWait(line, "quit_confirm").then(
         (outcome) => {
           if (token !== takeToken) return;
           if (outcome === "spoken") spokenAside = line;

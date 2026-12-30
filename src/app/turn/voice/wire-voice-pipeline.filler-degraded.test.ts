@@ -35,7 +35,7 @@ vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -74,7 +74,7 @@ async function drainTimers(cycles: number): Promise<void> {
 
 const wired: VoicePipeline[] = [];
 
-function setup(customPool: FillerPool): VoicePipeline {
+function setup(customPool: FillerPool, emotions?: FillerConfig["emotions"]): VoicePipeline {
   const voice = wireVoicePipeline({
     renderer: {
       setMouthOpen: vi.fn(),
@@ -100,6 +100,7 @@ function setup(customPool: FillerPool): VoicePipeline {
       max_repeats: 1000,
       gap_growth: 1,
       long_wait_ms: 40000,
+      emotions,
       pools: {},
     }),
     getTtsApiKey: vi.fn().mockResolvedValue(undefined),
@@ -133,10 +134,10 @@ function setup(customPool: FillerPool): VoicePipeline {
   return voice;
 }
 
-// Speaks one whole utterance while the server is up, leaving its audio in the cache.
+// Speaks one whole filler line while the server is up, leaving its audio in the cache.
 async function warm(voice: VoicePipeline, text: string, segments: number): Promise<void> {
   const before = plays();
-  voice.speechPlayback.onSpeech(text, { turn_id: "7", event_name: "user.text_submitted" });
+  void voice.speechPlayback.speakAsideAndWait(text, "repeat");
   await vi.waitFor(() => expect(plays()).toBe(before + segments));
 }
 
@@ -153,7 +154,7 @@ describe("filler scheduling after a synth failure with a warm cache", () => {
   });
 
   it("keeps playing cached filler for the rest of the window with no further synth attempts", async () => {
-    const voice = setup(fillerPool({ first: [UNCACHED], repeat: [CACHED] }));
+    const voice = setup(fillerPool({ first: [UNCACHED], repeat: [CACHED] }), { repeat: "sleepy" });
 
     await warm(voice, CACHED, 1);
     expect(synthCalls()).toBe(1);

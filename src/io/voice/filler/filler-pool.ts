@@ -10,8 +10,13 @@
  * filler.json or a settings change takes effect on the next turn.
  */
 
-import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
-import { type FillerSettings, LIST_TIERS } from "../../../settings/voice/filler-settings";
+import {
+  type FillerConfig,
+  type FillerPool,
+  type FillerTier,
+  LIST_TIERS,
+} from "../../../config/validators/filler";
+import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { createSentenceSegmenter } from "../tts/sentence-segmenter";
 import { createEmojiStripper } from "../tts/strip-emoji";
 
@@ -67,12 +72,26 @@ export function phraseSentences(phrase: string): string[] {
   return rest ? [...sentences, rest] : sentences;
 }
 
-/** Every sentence the current pools can submit — the cacheable text of this turn. */
-export function fillerSubmissions(pool: FillerPool): Set<string> {
+/** One filler line's cache key: its sentence with the voice that kind speaks it in. */
+export function fillerLineKey(
+  sentence: string,
+  voice: Record<string, unknown> | undefined,
+): string {
+  return JSON.stringify([sentence, voice ?? null]);
+}
+
+/** The keys of every sentence the current pools can submit, each with its kind's voice. */
+export function fillerSubmissions(
+  pool: FillerPool,
+  voiceOf: (tier: FillerTier) => Record<string, unknown> | undefined,
+): Set<string> {
   const submissions = new Set<string>();
-  const phrases = [...LIST_TIERS.flatMap((tier) => pool[tier]), ...Object.values(pool.tool).flat()];
-  for (const phrase of phrases) {
-    for (const sentence of phraseSentences(phrase)) submissions.add(sentence);
+  for (const tier of [...LIST_TIERS, "tool"] as const) {
+    const voice = voiceOf(tier);
+    const phrases = tier === "tool" ? Object.values(pool.tool).flat() : pool[tier];
+    for (const sentence of phrases.flatMap(phraseSentences)) {
+      submissions.add(fillerLineKey(sentence, voice));
+    }
   }
   return submissions;
 }

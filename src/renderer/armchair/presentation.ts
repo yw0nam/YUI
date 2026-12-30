@@ -1,5 +1,7 @@
 /** What the armchair scene shows, what it reports back, and the chair clips. */
 
+import type { EmotionId } from "../../contract";
+
 export type ArmchairRest = "watch" | "light_doze" | "deep_doze";
 
 /** What the armchair scene shows; the feature slice decides it and the renderer performs it. */
@@ -8,6 +10,8 @@ export interface ArmchairPresentation {
   reducedMotion: boolean;
   /** A turn has run, or speech was owed, since she last dozed; a wake by one does not nod back toward sleep. */
   turnSinceDoze: boolean;
+  /** The face she wakes with from each doze; null: none. */
+  wakeFaces: { light: EmotionId | null; deep: EmotionId | null };
 }
 
 /** `sat`: she is in the chair. `light_doze` / `deep_doze`: she comes to that doze loop. `awake`: her eyes are open again. `left`: she no longer sits in it, whether she stood up or was taken. `failed`: the chair or a clip did not load, and she stands. */

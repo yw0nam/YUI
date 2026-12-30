@@ -25,7 +25,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     emotion_registry.json            # emotion id -> candidate key maps and optional variants
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
-    filler.json                      # Backed-off filler schedule + first/sleep_talk/wake_light/wake_deep/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume/quit_confirm phrase pools
+    filler.json                      # Backed-off filler schedule + the emotion of each kind of line + first/sleep_talk/wake_light/wake_deep/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume/quit_confirm phrase pools
     guardrails.json                  # Dispatcher debounce and hourly caps + attachment caps (max_count, max_image_bytes)
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)

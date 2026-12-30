@@ -226,6 +226,7 @@ it("count reach with the window closed: speaks the open line, opens the window o
   ]);
   expect(h.present).toHaveBeenCalledWith(SLOT, { thread: "t2" });
   expect(h.command).toHaveBeenCalledWith({ action: "sit_on_window", app: "YUI" });
+  expect(h.speak).toHaveBeenCalledWith("Let me open Threads.", "threads_open");
 });
 
 it("a Thread entering input-required, completed or failed alone speaks nothing, presents nothing, sits nowhere and fires no turn", async () => {
@@ -516,6 +517,7 @@ it("a count reach during DND never starts its run, and runs on the retry once DN
     "emotion:curious",
     "hold:curious",
   ]);
+  expect(h.speak).toHaveBeenCalledWith("Here, up front.", "threads_raise");
 });
 
 it("a tap during DND runs at once and fires the held ids as the user's own turn", async () => {

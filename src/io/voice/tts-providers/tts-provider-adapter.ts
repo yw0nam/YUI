@@ -1,7 +1,7 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
 import { joinUrl } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import { shortHash, voiceIdFromName } from "../../assets/safe-id";
 import { createDeadlineSignal, untilAborted } from "../../http/deadline";
 import type { ServerCheck, ServerFailure } from "../../http/server-check";
@@ -81,6 +81,10 @@ export abstract class TtsProviderAdapter {
   readonly requiresConsentId: boolean = false;
   /** The voice list depends on the selected model even when the endpoint stays the same. */
   readonly voicesByModel: boolean = false;
+  /** This provider's voice for each emotion a filler line can carry; null: none. */
+  protected readonly emotionVoices: Readonly<
+    Record<EmotionId, Record<string, unknown> | null>
+  > | null = null;
   readonly importIdFromName = voiceIdFromName;
   get canReuploadVoice(): boolean {
     return this.keepsVoiceId && !this.requiresConsentId;
@@ -143,6 +147,15 @@ export abstract class TtsProviderAdapter {
     if (spec === null) return undefined;
     if (call.voice_spec_id !== undefined && call.voice_spec_id !== spec.id) return undefined;
     return validVoice(spec.schema, call.voice);
+  }
+
+  /** The voice this emotion carries for a filler line, if this provider's model accepts it. */
+  voiceForEmotion(
+    emotion: EmotionId,
+    snapshot: { model?: string; serverVoiceSchema?: VoiceSchema },
+  ): Record<string, unknown> | undefined {
+    const voice = this.emotionVoices?.[emotion] ?? undefined;
+    return this.acceptedVoice(snapshot.model, snapshot.serverVoiceSchema, { voice });
   }
 
   async synthesize(

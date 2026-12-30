@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerPool, FillerTier } from "../../../config/validators/filler";
 import { createFillerLoop, type FillerLoopDeps } from "./filler-loop";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,12 +73,17 @@ function pool(overrides: Partial<FillerPool> = {}): FillerPool {
 
 function makeDeps(overrides: Partial<FillerLoopDeps> = {}): FillerLoopDeps & {
   spoken: string[];
+  tiers: FillerTier[];
   timers: ReturnType<typeof makeTimers>;
 } {
   const spoken: string[] = [];
+  const tiers: FillerTier[] = [];
   const timers = makeTimers();
   return {
-    speak: (text) => spoken.push(text),
+    speak: (text, tier) => {
+      spoken.push(text);
+      tiers.push(tier);
+    },
     getPools: () => pool(),
     getTiming: () => ({ gapMs: 1000, jitterMs: 0, maxRepeats: 3, gapGrowth: 2, longWaitMs: 1000 }),
     isCached: () => true,
@@ -86,6 +91,7 @@ function makeDeps(overrides: Partial<FillerLoopDeps> = {}): FillerLoopDeps & {
     clearTimeout: timers.clearTimeout as typeof globalThis.clearTimeout,
     random: () => 0,
     spoken,
+    tiers,
     timers,
     ...overrides,
   };
@@ -135,6 +141,7 @@ describe("createFillerLoop — the full waiting schedule", () => {
     deps.timers.advance(60_000);
     expect(deps.spoken).toEqual(["first-a", "repeat-x", "repeat-x", "repeat-x", "long-wait-a"]);
     expect(deps.timers.hasPending()).toBe(false);
+    expect(deps.tiers).toEqual(["first", "repeat", "repeat", "repeat", "long_wait"]);
   });
 
   it("after tool activity (no repeats), long_wait fires long_wait_ms after the tool phrase is spoken", () => {
@@ -497,6 +504,7 @@ describe("createFillerLoop — start()", () => {
     loop.onUtteranceDone();
     deps.timers.advance(700);
     expect(deps.spoken).toEqual(["sleep", "wake", "searching"]);
+    expect(deps.tiers).toEqual(["sleep_talk", "wake_light", "tool"]);
   });
 
   it("wake(null) lets the repeat come after sleep talk", () => {
