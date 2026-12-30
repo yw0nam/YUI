@@ -95,7 +95,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
       bubbleDisplay: () => settings.bubbleDisplaySettings.get().mode,
       voiceAvailable: () => voiceAvailable(),
     }),
-    { setToolHidden: () => {}, setToolPanels: () => {} },
+    { setToolPanels: () => {} },
   );
   register(surfaces.dispose);
   const lease = () => ({ release: () => {}, releaseAfterHold: () => {} });

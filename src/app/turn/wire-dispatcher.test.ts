@@ -80,7 +80,7 @@ describe("wireDispatcher", () => {
     const turnNotice = { show: vi.fn(), clear: vi.fn() };
     const openSettings = vi.fn();
     const setToolPanels = vi.fn<(presentation: unknown) => void>();
-    const setToolHidden = vi.fn<(hidden: boolean) => void>();
+    const showTool = vi.fn<(toolId: string) => void>();
     let postureChanged: ((posture: Posture) => void) | null = null;
     const postureUnsubscribe = vi.fn();
     const toolPanelsSettings = createFlagSettings(true);
@@ -141,8 +141,7 @@ describe("wireDispatcher", () => {
         isInputOpen: () => inputOpen,
         showInputError,
         setBusy: vi.fn(),
-        setToolHidden,
-        showTool: vi.fn(),
+        showTool,
         finishTool: vi.fn(),
         hideTool: vi.fn(),
       } as never,
@@ -212,7 +211,7 @@ describe("wireDispatcher", () => {
       activeHoursGapSettings,
       onTurnDropped,
       setToolPanels,
-      setToolHidden,
+      showTool,
       toolPanelsSettings,
       dominantHandSettings,
       posture: (next: Posture) => postureChanged?.(next),
@@ -553,7 +552,7 @@ describe("wireDispatcher", () => {
         lookAtListener: true,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, true]);
+    expect(s.showTool).toHaveBeenCalledExactlyOnceWith("web_search");
   });
 
   it("hides the panels while she is not standing and brings them back for her return", () => {
@@ -582,7 +581,6 @@ describe("wireDispatcher", () => {
         lookAtListener: false,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
 
   it("hides the panels while the switch is off and brings them back when it is on", () => {
@@ -611,7 +609,6 @@ describe("wireDispatcher", () => {
         lookAtListener: false,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
 
   it("draws the panels with her dominant hand and follows a change of it", () => {
