@@ -391,7 +391,7 @@ While the posture is `sitting` or `peeking`, the line ends with `; the pose hold
 
 She dozes in the chair while nothing goes on. From her first doze until she leaves the chair, `body_state.doze` holds her last one, `{ for_min, woke_min_ago }`, and the line adds `, woke <n>min ago from a <n>min doze` after the duration.
 
-A turn wakes her. A turn that finds her dozing reads `woke 0min ago`, with `woke_min_ago` still `null` in the field.
+A turn wakes her, and so does a press on her. A turn that finds her dozing reads `woke 0min ago`, with `woke_min_ago` still `null` in the field.
 
 #### `falling`
 
@@ -723,7 +723,7 @@ reacted: face "happy", said "Wait, really?"
 
 The line follows the headline when the client's local reaction or the Quit take did something the backend should know. `face` is the emotion the character showed. `motion` is the motion clip that actually started; it is omitted when a held sitting or peeking posture dropped it. `said` quotes the aside the Quit take spoke and the user heard.
 
-The values appear in that order: `face`, `motion`, `said`. Each value is sanitized to one line. The line is omitted when none of the three was realized.
+The values appear in that order: `face`, `motion`, `said`. Each value is sanitized to one line. The line is omitted when none of the three was realized. A tap or a pat that wakes her from a doze in the armchair has no `reacted:` line: she shows how she wakes, and nothing for the touch.
 
 `trigger.reacted?: { face, motion, said }` is the matching `ClientContext` field. A waited item keeps its `reacted` field and renders the same line under its `waited:` line.
 

@@ -37,6 +37,8 @@ interface TapSourceDeps {
   /** The user's closeness to the character, read on each pat start and region tap. */
   getCloseness: () => Closeness;
   drainSignals?: () => SignalGroup[];
+  /** The press in hand woke her, so she shows how she wakes and nothing for the press. */
+  pressWoke?: () => boolean;
   now?: () => number;
 }
 
@@ -182,7 +184,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         const region = classified === "head" ? null : classified;
 
         const isSpam = clicks.length >= deps.config.spam_count;
-        const spamMark = isSpam ? deps.config.spam_mark : undefined;
+        const spamMark = isSpam && !deps.pressWoke?.() ? deps.config.spam_mark : undefined;
         if (isSpam) {
           clicks.length = 0;
           if (!region) {
@@ -231,6 +233,11 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
           });
         }
 
+        if (deps.pressWoke?.()) {
+          pushPlainTap(ts);
+          return;
+        }
+
         const motionId = motionFor(deps.config.region_motions[region]);
         let currentMotion: { id: string; vrma_path: string } | null = null;
         try {
@@ -276,6 +283,10 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
       try {
         const ts = now();
         patStartTs = ts;
+        if (deps.pressWoke?.()) {
+          pushPlainTap(ts);
+          return;
+        }
         const emotionId = emotionForRegion("head");
         const mark = takeTouchMark(ts, "head");
         deps.bus.push({

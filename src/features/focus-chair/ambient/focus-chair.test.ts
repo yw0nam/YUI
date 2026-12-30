@@ -60,11 +60,11 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
         if (presentation.rest === "watch") {
           if (dozing !== null) {
             dozing = null;
-            emit("awake");
+            if (world.reportsRest) emit("awake");
           }
         } else if (!presentation.reducedMotion) {
           dozing = presentation.rest;
-          emit(presentation.rest);
+          if (world.reportsRest) emit(presentation.rest);
         }
       },
       onArmchair(listener) {
@@ -118,6 +118,7 @@ const freeWorld = () => ({
   reducedMotion: false,
   pinned: false,
   seats: true,
+  reportsRest: true,
   talksInSleep: false,
   sleepTalk: () => Promise.resolve(),
 });
@@ -186,6 +187,27 @@ describe("createFocusChair", () => {
       "gaze back",
       "watch",
     ]);
+  });
+
+  it("tells whether the last press found her nodding off, dozing or stirring", async () => {
+    const s = setup({ reportsRest: false });
+    const told: Array<boolean | undefined> = [];
+    const press = () => {
+      s.press();
+      told.push(chair?.pressWoke());
+    };
+
+    await waitAsync(SAT_MS);
+    press();
+    await waitAsync(2 * MINUTE);
+    press();
+    s.emit("light_doze");
+    await waitAsync(250);
+    press();
+    s.emit("awake");
+    press();
+
+    expect(told).toEqual([false, true, true, false]);
   });
 
   it("tells a wake by a turn, however short, from a wake by a press", async () => {

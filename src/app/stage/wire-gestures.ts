@@ -47,6 +47,7 @@ export async function wireStageGestures(deps: {
   getConfig: () => AppConfig;
   getCloseness: () => Closeness;
   drainSignals: () => SignalGroup[];
+  pressWoke: () => boolean;
   hitTest: Pick<HitTestController, "suspend" | "resume">;
   locomotion: Pick<
     ReturnType<typeof wireLocomotion>,
@@ -62,6 +63,7 @@ export async function wireStageGestures(deps: {
     getConfig,
     getCloseness,
     drainSignals,
+    pressWoke,
     hitTest,
     locomotion,
     cameraSettings,
@@ -74,6 +76,7 @@ export async function wireStageGestures(deps: {
     config: getConfig().avatar.tap,
     getCloseness,
     drainSignals,
+    pressWoke,
   });
   const dragHold = createDragHoldSource({
     bus,

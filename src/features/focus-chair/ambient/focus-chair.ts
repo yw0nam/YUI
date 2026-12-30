@@ -43,6 +43,8 @@ export interface FocusChair {
   isDozing(): boolean;
   /** Calls `listener` when isDozing turns false: the depth on awake, null on the other ways. */
   onAwake(listener: (depth: "light" | "deep" | null) => void): () => void;
+  /** Whether the last press on her found her nodding off, dozing or stirring, so it is the press that wakes her. */
+  pressWoke(): boolean;
   dispose(): void;
 }
 
@@ -71,6 +73,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let doze: Doze | null = null;
   let turnSinceDoze = false;
   let depth: "light" | "deep" | null = null;
+  let woke = false;
   /** The rest last asked for; a stir holds it until she wakes. */
   let askedRest: ArmchairRest = "watch";
   let stirAt: number | null = null;
@@ -172,6 +175,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   /** A press on her drops the stir; a line of hers also counts as a wake by a turn. */
   const onPress = (): void => {
+    woke = depth !== null || askedRest !== "watch";
     quietSince = now();
     stirAt = null;
   };
@@ -219,6 +223,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   return {
     doze: () => doze,
     isDozing: () => depth !== null,
+    pressWoke: () => woke,
     onAwake(listener) {
       awakeListeners.add(listener);
       return () => {

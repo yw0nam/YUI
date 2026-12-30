@@ -177,7 +177,7 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 
 `sitting` and `peeking` are reported the same way on every surface. A sit in the armchair is `sitting` with `seat: "armchair"`, and holds the pose as a window sit does.
 
-Her doze in the chair is a fact of the past by the time a turn reads it, because a turn wakes her. `body:` says `woke <n>min ago from a <n>min doze`. A line in the present tense (`dozing for the last 4min`) made a small model answer the user with `[SILENT]`.
+Her doze in the chair is a fact of the past by the time a turn reads it, because a turn wakes her. `body:` says `woke <n>min ago from a <n>min doze`. A line in the present tense (`dozing for the last 4min`) made a small model answer the user with `[SILENT]`. A tap or a pat that wakes her runs no reflex of its own, so its touch cue carries no `reacted:`; how she takes the touch is the backend's to say.
 
 Her last window push is a past-tense fact too: `body:` says `pushed the Threads window aside 12min ago` (`kicked` for a kick; the app's name stands for another app's window), for at most 30 minutes and never for a kick that gave a turn of its own.
 
