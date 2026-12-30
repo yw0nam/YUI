@@ -1,5 +1,5 @@
 name: Install Hermes
-description: Installs Hermes Agent and exposes its virtualenv Python
+description: Installs Hermes Agent and exposes its paths
 
 inputs:
   tag:
@@ -8,6 +8,9 @@ inputs:
     default: ""
 
 outputs:
+  root:
+    description: Path to the Hermes checkout
+    value: ${{ steps.install.outputs.root }}
   python:
     description: Path to the Hermes virtualenv Python
     value: ${{ steps.install.outputs.python }}
@@ -43,8 +46,10 @@ runs:
         TAG: ${{ steps.pick.outputs.tag }}
       run: |
         set -euo pipefail
-        git clone --depth 1 --branch "$TAG" https://github.com/NousResearch/hermes-agent "$RUNNER_TEMP/hermes-agent"
-        echo "Hermes commit $(git -C "$RUNNER_TEMP/hermes-agent" rev-parse HEAD)"
-        cd "$RUNNER_TEMP/hermes-agent"
+        root="$RUNNER_TEMP/hermes-agent"
+        git clone --depth 1 --branch "$TAG" https://github.com/NousResearch/hermes-agent "$root"
+        echo "Hermes commit $(git -C "$root" rev-parse HEAD)"
+        cd "$root"
         uv sync --locked --python 3.14 --no-install-project --no-default-groups
-        echo "python=$RUNNER_TEMP/hermes-agent/.venv/bin/python" >> "$GITHUB_OUTPUT"
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+        echo "python=$root/.venv/bin/python" >> "$GITHUB_OUTPUT"

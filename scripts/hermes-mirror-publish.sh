@@ -19,8 +19,8 @@ if [ -z "$source_sha" ] || [ -z "$subject" ]; then
   echo "$usage" >&2
   exit 2
 fi
-if [ ! -d "$tree" ]; then
-  echo "hermes-mirror-publish: tree folder missing: $tree" >&2
+if [ ! -f "$tree/plugin.yaml" ]; then
+  echo "hermes-mirror-publish: plugin.yaml missing in $tree" >&2
   exit 1
 fi
 git_dir="$(git -C "$mirror" rev-parse --absolute-git-dir 2>/dev/null)" || {
@@ -50,12 +50,15 @@ fi
 tree_id="$(
   index="$(mktemp)"
   trap 'rm -f "$index"' EXIT
+  # mktemp creates an empty file, which git rejects as an index.
   rm -f "$index"
   GIT_INDEX_FILE="$index" GIT_DIR="$git_dir" GIT_WORK_TREE="$tree" git -C "$tree" add -A -f -- .
   GIT_INDEX_FILE="$index" GIT_DIR="$git_dir" git write-tree
 )"
 
-if git -C "$mirror" ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+lookup_status=0
+git -C "$mirror" ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1 || lookup_status=$?
+if [ "$lookup_status" -eq 0 ]; then
   git -C "$mirror" fetch --quiet origin "+refs/tags/$tag:refs/tags/$tag"
   remote_tree="$(git -C "$mirror" rev-parse "$tag^{tree}")"
   if [ "$remote_tree" = "$tree_id" ]; then
@@ -64,6 +67,10 @@ if git -C "$mirror" ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/n
   fi
   echo "hermes-mirror-publish: tag $tag points at another tree" >&2
   exit 1
+fi
+if [ "$lookup_status" -ne 2 ]; then
+  echo "hermes-mirror-publish: cannot look up tag $tag on origin (git ls-remote exit $lookup_status)" >&2
+  exit "$lookup_status"
 fi
 
 target=""

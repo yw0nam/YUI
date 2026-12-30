@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the published yui-hermes tree from one commit's tracked files.
+# Builds the published yui-hermes tree from one commit's files and prints the tree id.
 #   scripts/hermes-mirror.sh <commit> <out dir>
 set -euo pipefail
 
@@ -10,6 +10,7 @@ if [ "$#" -ne 2 ]; then
 fi
 
 root="$(git rev-parse --show-toplevel)"
+git_dir="$(git -C "$root" rev-parse --absolute-git-dir)"
 case "$2" in
   /*) out="$2" ;;
   *) out="$PWD/$2" ;;
@@ -64,3 +65,13 @@ requests. Open issues and pull requests at https://github.com/yw0nam/YUI.
 
 Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 MD
+
+tree_id="$(
+  index="$(mktemp)"
+  trap 'rm -f "$index"' EXIT
+  # mktemp creates an empty file, which git rejects as an index.
+  rm -f "$index"
+  GIT_INDEX_FILE="$index" GIT_DIR="$git_dir" GIT_WORK_TREE="$out" git -C "$out" add -A -f -- .
+  GIT_INDEX_FILE="$index" GIT_DIR="$git_dir" git write-tree
+)"
+echo "$tree_id"

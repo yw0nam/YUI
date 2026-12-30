@@ -32,14 +32,16 @@ jobs:
       - name: Import every plugin module
         env:
           HERMES_HOME: ${{ runner.temp }}/hermes-home
+          HERMES_ROOT: ${{ steps.hermes.outputs.root }}
           PYTHON: ${{ steps.hermes.outputs.python }}
         run: |
-          "$PYTHON" -I integrations/hermes/platform/yui/scripts/check_hermes_imports.py "$RUNNER_TEMP/hermes-agent"
+          "$PYTHON" -I integrations/hermes/platform/yui/scripts/check_hermes_imports.py "$HERMES_ROOT"
       - name: Scan the published plugin tree
         env:
           HERMES_HOME: ${{ runner.temp }}/hermes-home
+          HERMES_ROOT: ${{ steps.hermes.outputs.root }}
           PYTHON: ${{ steps.hermes.outputs.python }}
         run: |
           tree="$RUNNER_TEMP/yui-hermes"
           bash scripts/hermes-mirror.sh HEAD "$tree"
-          "$PYTHON" -I integrations/hermes/platform/yui/scripts/scan_plugin.py "$RUNNER_TEMP/hermes-agent" "$tree"
+          "$PYTHON" -I integrations/hermes/platform/yui/scripts/scan_plugin.py "$HERMES_ROOT" "$tree"
