@@ -59,6 +59,6 @@ One live region outside the rows reads the result of a delete out. It is always 
 
 ## The row it stands in for
 
-While noticing takes over, On app switches and long stretches shows "Remembering does this now" as its value, with the switch off and locked. The stored state stays and comes back. Quiet for a while keeps its own switch.
+While noticing takes over, On app switches and long stretches shows ""Remembers what I'm doing" handles this" as its value, with the switch off and locked. The stored state stays and comes back. Quiet for a while keeps its own switch.
 
 **Motion:** the controls' own transitions and `.yui-check__fade` on result lines. Rows open at once.

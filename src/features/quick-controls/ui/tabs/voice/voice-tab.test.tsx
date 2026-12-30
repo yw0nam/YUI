@@ -315,7 +315,7 @@ describe("what each kind of row opens or flips", () => {
     expect(advanced.open).toBe(true);
     expect(
       [...advanced.querySelectorAll(".yui-tabgroup__title")].map((el) => el.textContent),
-    ).toEqual(["Speaking server", "Fish Audio tuning", "Listening server"]);
+    ).toEqual(["Speech synthesis", "Fish Audio tuning", "Speech recognition"]);
     expect(
       advanced.querySelectorAll(".yui-tabgroup")[2]?.querySelector(".yui-tabgroup__scope")
         ?.textContent,

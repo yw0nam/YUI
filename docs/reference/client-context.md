@@ -1135,7 +1135,7 @@ generate_express({
 |---|---|
 | `emotion_id` | facial expression |
 | `strength` | optional modifier of `emotion_id`: `low` 0.45, `medium` 0.75, `high` 1.0 of the face's full weight; omitted means `high`; ignored without an `emotion_id` in the same cue; a value outside the scale shows the face at full weight |
-| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Places by situation |
+| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Motions by situation |
 | `voice` | voice direction, in the shape the active TTS provider declares |
 
 While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.

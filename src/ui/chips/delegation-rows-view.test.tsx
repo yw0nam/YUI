@@ -103,7 +103,7 @@ describe("DelegationRows — the row DOM", () => {
 
     const row = rows()[0]!;
     expect(row.dataset.status).toBe("unknown");
-    within(row).getByText("Outcome unverified · 9m ago");
+    within(row).getByText("Result unknown · 9m ago");
   });
 
   describe("with a summary disclosure", () => {

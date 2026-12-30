@@ -178,7 +178,7 @@ describe("wirePetFileDrop", () => {
     expect(discardDropped).toHaveBeenCalledWith(["t1", "t2"]);
     expect(setFilePills).toHaveBeenLastCalledWith(held);
     expect(summonInput).toHaveBeenCalled();
-    expect(showInputError).toHaveBeenCalledWith("Added none: 2 dropped (limit 8).");
+    expect(showInputError).toHaveBeenCalledWith("Nothing attached: 2 files dropped (limit 8).");
   });
 
   it("refuses a drop while the unified window shows and offers to turn it off", async () => {

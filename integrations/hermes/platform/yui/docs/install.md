@@ -99,7 +99,7 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same release as the app. The plugin's `ready` frame names its version, which is the app's, and `hermes plugins list` shows it. When the app is on another release, the connection stays up, and the status label and the Connection tab say so.
+Run the plugin from the same release as the app. The plugin's `ready` frame names its version, which is the app's, and `hermes plugins list` shows it. When the app is on a different version, the connection stays up, and the status label and the Connection tab say so.
 
 ## Without an agent
 
@@ -113,7 +113,7 @@ A person who runs the commands by hand follows these steps on the computer where
 4. Start the gateway, or restart it with `hermes -p <profile> gateway restart` when it runs.
 5. In YUI, open the Connection tab, pick Hermes Agent and paste the key.
 
-The Connection tab connects to the preset's address, `http://127.0.0.1:8646`. For another port, use its **Set it by hand** group under **Advanced** to give the address.
+The Connection tab connects to the preset's address, `http://127.0.0.1:8646`. For another port, use its **Set up manually** group under **Advanced** to give the address.
 
 ## Development
 
@@ -127,7 +127,7 @@ ln -s "$PWD/integrations/hermes/platform/yui" "<Hermes home>/plugins/yui"
 
 Expose the WebSocket port, and only that port: the gateway's own API server is a separate
 service and this transport does not use it. Most tunnels forward WebSocket upgrades on an
-ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, Advanced, Set it by hand) is enough. Keep `host` at
+ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, Advanced, Set up manually) is enough. Keep `host` at
 `127.0.0.1` with the tunnel connecting locally.
 
 ## Not measured

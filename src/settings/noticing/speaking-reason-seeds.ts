@@ -11,7 +11,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
       applies:
         "I'm searching for a document, page or note I've opened before, or I said I can't find it",
       skips: "",
-      does: "Find when and in which app I last had it, and tell me",
+      does: "Find when I last had it open and in which app, and tell me",
       timing: "now",
       readiness: "normal",
       enabled: true,
@@ -22,7 +22,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
       applies:
         "I'm still on something I said won't work or I can't figure out, or I keep searching for the same problem",
       skips: "I said it's solved",
-      does: "Look for a fix and show me only what's worth trying, in short",
+      does: "Look for a fix and briefly show me only what's worth trying",
       timing: "now",
       readiness: "normal",
       enabled: true,
@@ -43,7 +43,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
       applies:
         "I'm doing the same tedious task over and over, and it could be done for me or automated",
       skips: "I only opened an app I always use, like mail, chat or an editor",
-      does: "Get a way to take it over ready, then ask if I want to try it",
+      does: "Work out a way to do it for me, then ask if I want to try it",
       timing: "break",
       readiness: "normal",
       enabled: true,
@@ -81,7 +81,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
     },
     {
       id: "share",
-      label: "Fun to enjoy together",
+      label: "Something to enjoy together",
       applies:
         "I'm taking it easy with something the character likes, a game I often play, old photos, or a view that's only there now",
       skips: "I'm looking at it for work",
