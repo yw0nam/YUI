@@ -86,7 +86,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 
 | Field | Where |
 |---|---|
-| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `decision_model` | `yui.state.read()` only |
+| `vrm_id`, pixel `position`, full `output` object, `running_since`, full `relations`, `threads_waiting.by_source`, `decision_model` | `yui.state.read()` only |
 
 `GET /avatar/state` is an unauthenticated loopback route. It carries body and output state only: no relationships, mood reason or conversation text.
 

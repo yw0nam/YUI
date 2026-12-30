@@ -125,7 +125,7 @@ openclaw config get tools.alsoAllow
 
 ## 3a. Copy the briefing, routine and own-time skills into the agent's workspace
 
-The user can ask the character to set up a morning briefing, a reminder before each meeting, or regular free time for itself. Each needs its skill in the agent's workspace. `<workspace>` is the workspace of the agent in use, in its row of `openclaw agents list` (`main` unless the user names another). The skills come from the archive of the same release, `v<version>`. The download is about 80 MB, and only these folders are written. It overwrites a folder that is there: ask first if the user edited one:
+The user can ask the character to set up a morning briefing, a reminder before each meeting, or regular free time for itself. Each needs its skill in the agent's workspace. `<workspace>` is the workspace of the agent in use, in its row of `openclaw agents list` (`main` unless the user names another). The skills come from the archive of the same release, `v<version>`. The download is about 100 MB, and only these folders are written. It overwrites a folder that is there: ask first if the user edited one:
 
 ```bash
 mkdir -p "<workspace>/skills"

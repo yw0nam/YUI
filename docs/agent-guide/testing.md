@@ -54,12 +54,12 @@ A test is written at a seam: the public interface where a behaviour is observed 
 
 ## React components
 
-A surface built with React keeps a plain `create*` facade (`createHistory`), and its test calls the facade. The file is `x.test.tsx` and opens with `// @vitest-environment jsdom`; `unit` is the only project that picks `.test.tsx` up.
+A surface built with React keeps a plain `create*` facade (`createThreadsChip`), and its test calls the facade. The file is `x.test.tsx` and opens with `// @vitest-environment jsdom`; `unit` is the only project that picks `.test.tsx` up.
 
 - Set `IS_REACT_ACT_ENVIRONMENT = true` on `globalThis` at the top of the file. Without it `act()` warns and flushes nothing.
 - Query and fire through React Testing Library (`@testing-library/dom` `within`, `@testing-library/react` `fireEvent`). Wrap an action that changes React state, such as a store write or a subscription callback, in `act()`.
 - Dispose every root the test created in `afterEach`, inside `act()`, then clear `document.body`. A root left mounted keeps its subscriptions into the next test.
-- The facade renders with `flushSync` wherever a caller reads the DOM right after the call (`createHistory`, `refresh()`). A store write or subscription callback renders through React's scheduler, so the test wraps it in `act()`.
+- The facade renders with `flushSync` wherever a caller reads the DOM right after the call (`createThreadsChip`, `update()`). A store write or subscription callback renders through React's scheduler, so the test wraps it in `act()`.
 
 ## Visual regression
 

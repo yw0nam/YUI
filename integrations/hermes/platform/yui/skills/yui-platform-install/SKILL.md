@@ -91,7 +91,7 @@ and 2 too: they are safe to repeat.
 
 The user can ask the character to set up a morning briefing, a reminder before each meeting, or regular
 free time for itself. Each needs its skill in the profile. The skills come from the archive of the
-same release; `<version>` is `<tag>` without the `v`. The download is about 80 MB, and only these
+same release; `<version>` is `<tag>` without the `v`. The download is about 100 MB, and only these
 folders are written. It overwrites a folder that is there: ask first if the user edited one:
 
 ```bash
