@@ -167,13 +167,18 @@ class YuiAdapter(BasePlatformAdapter):
 
     def __init__(self, config: Any, **_kwargs: Any) -> None:
         super().__init__(config=config, platform=Platform("yui"))
-        extra = getattr(config, "extra", {}) or {}
+        extra = getattr(config, "extra", None)
+        if not isinstance(extra, dict):
+            extra = {}
+            config.extra = extra
         # The restart, startup and shutdown pings are the gateway talking about itself.
         if hasattr(config, "gateway_restart_notification"):
             config.gateway_restart_notification = False
             logger.info("yui: gateway restart notifications off for this platform")
         else:
             logger.warning("yui: config has no gateway_restart_notification; restart pings stay on")
+        # Hermes routes its own notices through send_private_notice when this is set.
+        extra["notice_delivery"] = "private"
         self.host = str(extra.get("host") or DEFAULT_HOST)
         self.port = int(extra.get("port") or DEFAULT_PORT)
         self._key = str(extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY") or "")
@@ -889,6 +894,20 @@ class YuiAdapter(BasePlatformAdapter):
     ) -> None:
         """A warning the gateway raises during a turn lands here, and none of it is speech."""
         logger.info("yui: warning not spoken chat=%s", chat_id)
+
+    async def send_private_notice(
+        self,
+        chat_id: str,
+        user_id: str | None,
+        content: str,
+        reply_to: str | None = None,
+        metadata: dict | None = None,
+    ) -> SendResult:
+        """A notice the gateway routes privately is dropped during an open turn and sent otherwise."""
+        if state.open_turns(chat_id):
+            logger.info("yui: private notice not spoken chat=%s", chat_id)
+            return SendResult(success=True, message_id=_message_id())
+        return await self.send(chat_id, content, reply_to=reply_to, metadata=metadata)
 
     async def send(
         self,
