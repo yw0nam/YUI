@@ -194,7 +194,7 @@ describe("createFocusChair", () => {
     const told: Array<boolean | undefined> = [];
     const press = () => {
       s.press();
-      told.push(chair?.pressWoke());
+      told.push(chair?.pressWokeFromDeep());
     };
 
     await waitAsync(SAT_MS);
