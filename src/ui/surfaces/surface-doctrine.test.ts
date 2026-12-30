@@ -46,7 +46,7 @@ describe("status-label.css — the status label's shape and colors come from tok
 
   it("sets the status label on the shared pill tokens, 1.75rem tall at the top edge", () => {
     const block = extractBlock(css(), ".yui-status");
-    expect(block).toMatch(/top:\s*4\.5%/);
+    expect(block).toMatch(/top:\s*10px/);
     expect(block).toMatch(/height:\s*1\.75rem/);
     expect(block).toMatch(/border:\s*1px solid var\(--yui-edge\)/);
     expect(block).toMatch(/box-shadow:\s*var\(--yui-float\)/);

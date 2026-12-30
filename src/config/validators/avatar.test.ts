@@ -1692,7 +1692,7 @@ describe("validateAvatar — characterization", () => {
     expect(validateAvatar(FILE, shipped)).toEqual({
       vrm_url: "/vrms/AvatarSample_A.vrm",
       framing: {
-        margin: 0.1,
+        margin: 0.2,
         fov: 30,
       },
       hit_test: {
