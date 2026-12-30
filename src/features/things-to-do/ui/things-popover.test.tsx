@@ -190,7 +190,7 @@ describe("createThingsPopover", () => {
       ]),
     ).toEqual([
       ["Focus together", ""],
-      ["Morning briefing", "She gives a short morning summary and shows the full list beside her."],
+      ["Morning briefing", "She sums up your morning, and can put the full list beside her."],
       ["A reminder 5 min before a meeting", "Spoken nudge 5 min before meetings."],
       ["Free time", "Time for her own interests, and she writes you letters about them."],
     ]);

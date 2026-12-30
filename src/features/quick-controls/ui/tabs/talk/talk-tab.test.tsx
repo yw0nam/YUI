@@ -549,7 +549,7 @@ describe("createQuickControls — Talk first tab", () => {
     };
 
     expect(await openHelp("When she speaks up")).toContain(
-      "Whether your screen is sent follows Send my screen with every message on Connection. She stays quiet during Rest and Focus.",
+      'Whether your screen is sent follows "Send my screen with every message" on Connection. She stays quiet during Rest and Focus.',
     );
     expect(await openHelp("When she speaks up")).toContain(
       "Tapping the Threads chip also seats her on the Threads window.",
@@ -560,10 +560,10 @@ describe("createQuickControls — Talk first tab", () => {
       "0 lets every source speak up without waiting.",
     );
     expect(await openHelp("Counts and pauses")).toContain(
-      "The hourly limit counts quiet stretches, greetings, signals, and replies to other characters together.",
+      "The hourly limit counts greetings, quiet stretches, app switches and long stretches, signals, and replies to other characters together.",
     );
     expect(await openHelp("Counts and pauses")).toContain(
-      "The other limit is how many times in a row each character can reply to another before you speak again.",
+      "Replies between characters are counted in a row, per character, until you speak again.",
     );
     expect(await openHelp("Signals from other programs")).toContain(
       "another program on this machine sends a signal",

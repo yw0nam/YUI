@@ -205,7 +205,7 @@ const en: Record<string, string> = {
   "cue.name_label": "Name",
   "cue.name_aria": "Name",
   "cue.ctx_label": "Note for her",
-  "cue.ctx_aria": "Context for the AI to read",
+  "cue.ctx_aria": "Note for her to read",
   "cue.ctx_placeholder": "e.g. Just finished dinner, ask how the day went",
   "cue.minutes_summary": "{list} min",
 
@@ -706,7 +706,7 @@ const en: Record<string, string> = {
   "screenshot.monitors_error": "Could not load the display list.",
   "screenshot.monitors_empty": "No displays found.",
   "screenshot.request_label": "Let her look at my screen",
-  "screenshot.look_help": "Each time she looks at your screen, the status label above her shows it.",
+  "screenshot.look_help": "Each time she looks at your screen, a sign beside her shows it.",
 
   // voice input
   "voice_input.label": "Listen on the mic",
@@ -979,11 +979,11 @@ const en: Record<string, string> = {
   "reactions.minutes_suffix": "min",
   "reactions.rate_tier2_label": "Max times she speaks up per hour",
   "reactions.rate_tier2_sub":
-    "The hourly limit counts quiet stretches, greetings, signals, and replies to other characters together.",
+    "The hourly limit counts greetings, quiet stretches, app switches and long stretches, signals, and replies to other characters together.",
   "reactions.rate_urgent_label": "Max urgent signal turns per hour",
   "reactions.rate_addressed_label": "Max replies between characters",
   "reactions.rate_addressed_sub":
-    "The other limit is how many times in a row each character can reply to another before you speak again.",
+    "Replies between characters are counted in a row, per character, until you speak again.",
   "talk.group_counts": "Counts and pauses",
   "talk.group_signals": "Signals from other programs",
 
@@ -995,7 +995,7 @@ const en: Record<string, string> = {
   "screen.settle_label": "Ignore glances under",
   "screen.long_session_label": "Long stretch after",
   "screen.foot":
-    "Whether your screen is sent follows Send my screen with every message on Connection. She stays quiet during Rest and Focus.",
+    'Whether your screen is sent follows "Send my screen with every message" on Connection. She stays quiet during Rest and Focus.',
 
   // pronunciation list
   "reading.section": "Pronunciation list",
@@ -1326,7 +1326,8 @@ const en: Record<string, string> = {
   "local_access.pill_folder": "Folder · {name}",
   "local_access.pills_aria": "Attached files",
   "local_access.pill_remove": "Remove {name}",
-  "local_access.cap_error": "Nothing attached: {dropped} files dropped (limit {max}).",
+  "local_access.cap_error":
+    "Nothing attached. You can attach up to {max} in total ({dropped} dropped just now).",
   "local_access.unified_refused": "Files can't be attached while Unified chat is on.",
   "local_access.unified_off": "Turn off Unified chat",
   "local_access.activate_failed": "A dropped file is no longer attached. Send again.",
@@ -1532,7 +1533,7 @@ const en: Record<string, string> = {
   "things.name": "Things to do",
   "things.focus_title": "Focus together",
   "things.briefing_title": "Morning briefing",
-  "things.briefing_sub": "She gives a short morning summary and shows the full list beside her.",
+  "things.briefing_sub": "She sums up your morning, and can put the full list beside her.",
   "things.briefing_request": "Set up a morning briefing for me.",
   "things.meeting_title": "A reminder 5 min before a meeting",
   "things.meeting_sub": "Spoken nudge 5 min before meetings.",

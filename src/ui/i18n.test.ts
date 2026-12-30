@@ -70,7 +70,9 @@ describe("t() — lookup and interpolation", () => {
 
   it("ko: every sentence is in the 해요 form, none in the 합니다 form", async () => {
     const { default: ko } = await import("./i18n/ko");
-    expect(Object.entries(ko).filter(([, value]) => /니다|니까/.test(value))).toEqual([]);
+    expect(
+      Object.entries(ko).filter(([, value]) => /니다|니까\?|십시오|시다[.!]/.test(value)),
+    ).toEqual([]);
   });
 });
 
