@@ -169,7 +169,7 @@ describe("wireStageGestures", () => {
         }) as never,
       getCloseness: () => "neutral",
       drainSignals: () => [],
-      pressWoke: () => false,
+      pressWokeFromDeep: () => false,
       hitTest,
       locomotion,
       cameraSettings: cameraSettings as never,

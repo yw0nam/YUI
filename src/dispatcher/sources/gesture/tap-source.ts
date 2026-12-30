@@ -37,8 +37,8 @@ interface TapSourceDeps {
   /** The user's closeness to the character, read on each pat start and region tap. */
   getCloseness: () => Closeness;
   drainSignals?: () => SignalGroup[];
-  /** The press in hand woke her, so she shows how she wakes and nothing for the press. */
-  pressWoke?: () => boolean;
+  /** The press in hand woke her from the deep doze, so she shows how she wakes and nothing for the press. */
+  pressWokeFromDeep?: () => boolean;
   now?: () => number;
 }
 
@@ -184,7 +184,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         const region = classified === "head" ? null : classified;
 
         const isSpam = clicks.length >= deps.config.spam_count;
-        const spamMark = isSpam && !deps.pressWoke?.() ? deps.config.spam_mark : undefined;
+        const spamMark = isSpam && !deps.pressWokeFromDeep?.() ? deps.config.spam_mark : undefined;
         if (isSpam) {
           clicks.length = 0;
           if (!region) {
@@ -233,7 +233,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
           });
         }
 
-        if (deps.pressWoke?.()) {
+        if (deps.pressWokeFromDeep?.()) {
           pushPlainTap(ts);
           return;
         }
@@ -283,7 +283,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
       try {
         const ts = now();
         patStartTs = ts;
-        if (deps.pressWoke?.()) {
+        if (deps.pressWokeFromDeep?.()) {
           pushPlainTap(ts);
           return;
         }

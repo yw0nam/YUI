@@ -22,7 +22,7 @@ export function wireFocusChair(deps: {
   getConfig: () => { filler: Pick<FillerConfig, "emotions"> };
   isEntranceRunning: () => boolean;
   register: (teardown: () => void) => void;
-}): Pick<FocusChair, "doze" | "isDozing" | "onAwake" | "pressWoke"> {
+}): Pick<FocusChair, "doze" | "isDozing" | "onAwake" | "pressWokeFromDeep"> {
   const push = (event_name: string): void => {
     deps.bus.push({ source: "timer_scheduler", event_name, ts: Date.now() });
   };

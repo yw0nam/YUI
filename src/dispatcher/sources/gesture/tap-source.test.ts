@@ -34,7 +34,7 @@ function harness(
     | (() => { id: string; vrma_path: string } | null) = null,
   configOverride: TapConfig = config,
   getCloseness: () => Closeness = () => "neutral",
-  pressWoke?: () => boolean,
+  pressWokeFromDeep?: () => boolean,
 ) {
   const pushed: BusEnvelope[] = [];
   const bus = {
@@ -57,7 +57,7 @@ function harness(
     getCloseness,
     now: () => time,
     drainSignals,
-    pressWoke,
+    pressWokeFromDeep,
   });
   return { source, pushed, renderer, setTime: (next: number) => (time = next) };
 }
@@ -497,7 +497,10 @@ describe("createTapSource", () => {
         },
       ],
     },
-  ])("a press that woke her shows only how she wakes: $name", ({ act, expected }) => {
+  ])("a press that woke her from the deep doze shows only how she wakes: $name", ({
+    act,
+    expected,
+  }) => {
     const touch = touchConfig();
     const wokeConfig: TapConfig = {
       ...touch,

@@ -763,7 +763,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           relationsSwitch: settings.relationsSwitch,
         }),
       drainSignals,
-      pressWoke: focusChair.pressWoke,
+      pressWokeFromDeep: focusChair.pressWokeFromDeep,
       hitTest,
       locomotion,
       cameraSettings: settings.cameraSettings,
