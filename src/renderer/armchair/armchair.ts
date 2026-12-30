@@ -273,11 +273,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (sleeping) {
       const clip = motion.current()?.id;
       const timeS = motion.currentTime();
-      if (
-        timeS !== null &&
-        ((clip === CHAIR_CLIP.wakeLight && timeS >= WAKE_LIGHT_AWAKE_S) ||
-          (clip === CHAIR_CLIP.wakeDeep && timeS >= WAKE_DEEP_AWAKE_S))
-      ) {
+      if (timeS !== null && clip === CHAIR_CLIP.wakeLight && timeS >= WAKE_LIGHT_AWAKE_S) {
+        wakeFace.hold("startled");
+        wakeUp();
+      } else if (timeS !== null && clip === CHAIR_CLIP.wakeDeep && timeS >= WAKE_DEEP_AWAKE_S) {
         wakeUp();
       }
     }
@@ -313,7 +312,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         wanted?.rest === "watch" &&
         motion.current()?.id === CHAIR_CLIP.watch
       ) {
-        wakeFace.hold();
+        wakeFace.hold("drowsy");
       }
     } else if (event.motion.id !== running.clip) {
       // Another clip took the body, so the one-shot never ends: she counts as arrived.

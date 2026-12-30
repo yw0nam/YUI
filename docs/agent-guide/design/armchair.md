@@ -24,7 +24,9 @@ The cursor gaze is off while she dozes.
 
 She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. A call that comes while she dozes waits out the stir of up to 1.2 s before the wake clip, or finishes the nod in hand.
 
-When `chair_wake_02` finishes into the watching loop, she holds a lingering drowsy face for 3.5 s unless reduced motion is on or another face is held, then eases back to the face beneath over 2 s. Leaving the chair, dozing again or another clip reveals the face beneath over 250 ms; reduced motion, a model swap or teardown drops it immediately.
+As her eyes open in `chair_wake_01`, she shows the `surprised` face for 1.5 s, until they droop again, then eases back to the face beneath over 400 ms. When `chair_wake_02` finishes into the watching loop, she holds a lingering drowsy face for 3.5 s, then eases back over 2 s. Neither shows while another face is held or reduced motion is on.
+
+Leaving the chair, dozing again or another clip reveals the face beneath over 250 ms; reduced motion, a model swap or teardown drops it immediately.
 
 ## Situations
 
