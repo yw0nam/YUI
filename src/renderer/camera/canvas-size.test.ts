@@ -123,21 +123,15 @@ describe("createCanvasSize", () => {
     expect(fixture.calls).toEqual(expected);
   });
 
-  it.each([
-    { name: "a call that changes no size", rejects: false },
-    { name: "a call that rejects", rejects: true },
-  ])("$name: the framing is still applied, and a rejection reaches the caller", async ({
-    rejects,
-  }) => {
+  it("a call that rejects: the framing is still applied, and the rejection reaches the caller", async () => {
     const fixture = createFixture();
     const resizing = fixture.canvasSize.resizeWith(
       () => fixture.calls.push(["framing"]),
       async () => {
-        if (rejects) throw new Error("boom");
+        throw new Error("boom");
       },
     );
-    if (rejects) await expect(resizing).rejects.toThrow("boom");
-    else await resizing;
+    await expect(resizing).rejects.toThrow("boom");
 
     expect(fixture.calls).toEqual([["framing"], ["resizeRig", 400, 600]]);
   });

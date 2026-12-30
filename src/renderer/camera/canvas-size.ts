@@ -10,12 +10,9 @@ export interface CanvasSizeDeps {
 export interface CanvasSize {
   /** Applies the mount's size to the camera, and sets and draws the canvas when the size is new. */
   resize(): void;
-  /**
-   * Stages `applyFraming` for the resize `resizeWindow` makes, applied when the new canvas
-   * size arrives and again when the resize settles, drawing her. A newer call replaces it.
-   */
+  /** Applies `applyFraming` with the new canvas size, drawing her, and again when `resizeWindow` settles; a newer call replaces it. */
   resizeWith(applyFraming: () => void, resizeWindow: () => Promise<void>): Promise<void>;
-  /** Resizes to the mount and draws her at the current size. */
+  /** Draws her, at the mount's size when that is new. */
   redraw(): void;
   /** The mount's viewport-relative rect. */
   rect(): DOMRect;
@@ -26,7 +23,7 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   const { mount, setSize, resizeRig, draw } = deps;
   let canvasWidth = 0;
   let canvasHeight = 0;
-  let stagedFraming: (() => void) | null = null;
+  let pendingFraming: (() => void) | null = null;
 
   function readMountSize(): [number, number] {
     return [mount.clientWidth || 1, mount.clientHeight || 1];
@@ -42,7 +39,7 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   function fitMount(): boolean {
     const [w, h] = readMountSize();
     if (w === canvasWidth && h === canvasHeight) return false;
-    stagedFraming?.();
+    pendingFraming?.();
     applySize(w, h);
     // setSize clears the canvas.
     draw();
@@ -59,12 +56,12 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
     applyFraming: () => void,
     resizeWindow: () => Promise<void>,
   ): Promise<void> {
-    stagedFraming = applyFraming;
+    pendingFraming = applyFraming;
     try {
       await resizeWindow();
     } finally {
-      if (stagedFraming === applyFraming) {
-        stagedFraming = null;
+      if (pendingFraming === applyFraming) {
+        pendingFraming = null;
         applyFraming();
         resize();
       }
