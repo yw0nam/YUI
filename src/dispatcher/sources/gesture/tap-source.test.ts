@@ -34,6 +34,7 @@ function harness(
     | (() => { id: string; vrma_path: string } | null) = null,
   configOverride: TapConfig = config,
   getCloseness: () => Closeness = () => "neutral",
+  pressWoke?: () => boolean,
 ) {
   const pushed: BusEnvelope[] = [];
   const bus = {
@@ -56,6 +57,7 @@ function harness(
     getCloseness,
     now: () => time,
     drainSignals,
+    pressWoke,
   });
   return { source, pushed, renderer, setTime: (next: number) => (time = next) };
 }
@@ -431,6 +433,93 @@ describe("createTapSource", () => {
 
     expect(pushed).toHaveLength(1);
     expect(pushed[0]?.payload).toEqual({ motion_id: "shy", emotion_id: "embarrassed" });
+  });
+
+  it.each([
+    {
+      name: "a chest tap",
+      act: (run: ReturnType<typeof harness>) => {
+        run.source.handleClick({ x: 50, y: 60 });
+      },
+      expected: [
+        {
+          source: "os_event_watcher",
+          event_name: "proactive.touch_chest",
+          ts: 1_000,
+          payload: {
+            cue_id: "touch_chest",
+            label: "chest poked",
+            context: "The user just poked my chest.",
+          },
+        },
+        { source: "os_event_watcher", event_name: "user.tap", ts: 1_000 },
+      ],
+    },
+    {
+      name: "a pat of 2 s",
+      act: (run: ReturnType<typeof harness>) => {
+        run.source.handlePatStart();
+        run.setTime(3_000);
+        run.source.handlePatEnd();
+      },
+      expected: [
+        { source: "os_event_watcher", event_name: "user.tap", ts: 1_000 },
+        { source: "os_event_watcher", event_name: "user.pat_end", ts: 3_000 },
+        {
+          source: "os_event_watcher",
+          event_name: "proactive.head_pat",
+          ts: 3_000,
+          payload: { cue_id: "head_pat", label: "head patted", duration_s: 2 },
+        },
+      ],
+    },
+    {
+      name: "four quick taps off any region",
+      act: (run: ReturnType<typeof harness>) => {
+        for (const time of [1_000, 1_200, 1_400, 1_600]) {
+          run.setTime(time);
+          run.source.handleClick({ x: 1, y: 2 });
+        }
+      },
+      expected: [
+        { source: "os_event_watcher", event_name: "user.tap", ts: 1_000 },
+        { source: "os_event_watcher", event_name: "user.tap", ts: 1_200 },
+        { source: "os_event_watcher", event_name: "user.tap", ts: 1_400 },
+        {
+          source: "os_event_watcher",
+          event_name: "proactive.tap_bored",
+          ts: 1_600,
+          payload: {
+            cue_id: "tap_bored",
+            label: "wants attention",
+            context: "The user is poking repeatedly.",
+          },
+        },
+      ],
+    },
+  ])("a press that woke her shows only how she wakes: $name", ({ act, expected }) => {
+    const wokeConfig: TapConfig = {
+      ...config,
+      region_emotions: { head: "relaxed", chest: "embarrassed", hips: "flustered" },
+      region_marks: { head: "note", chest: "blush", hips: "blush" },
+      region_cues: {
+        head: { label: "head patted" },
+        chest: { label: "chest poked", context: "The user just poked my chest." },
+        hips: { label: "butt poked" },
+      },
+      spam_mark: "anger",
+    };
+    const run = harness(
+      bothRegionsPoints(),
+      undefined,
+      null,
+      wokeConfig,
+      () => "neutral",
+      () => true,
+    );
+    act(run);
+
+    expect(run.pushed).toEqual(expected);
   });
 
   it("degrades malformed renderer results to a plain tap without throwing", () => {
