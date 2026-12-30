@@ -36,7 +36,7 @@ Leaving the chair, dozing again or another clip reveals the face beneath over 25
 | She is picked up from the chair | She dangles and the chair fades out. Put down on the floor, the chair comes back and she sits again. |
 | The backend moves her, or a Settings visit takes her | The chair fades out. She sits again once she stands free. |
 | Nothing goes on for 2 minutes | Light doze. After 5 minutes in all, the deep doze. |
-| She is tapped or patted in the light doze | She wakes with the touch's usual reaction: its face takes the place of the wake face. |
+| She is tapped or patted in the light doze | She wakes with the touch's usual reaction. A touch that has a face shows it in place of the wake face. |
 | She is tapped or patted in the deep doze, or on her way into it | She wakes and shows the wake face only, with no face, motion or mark for the touch, until that touch ends. A touch once her eyes are open gets its usual reaction, and so does a second one while she still nods off. |
 | A reply carries an emotion or a motion | The face plays and the pose holds, as on a window. Its Reaction mark shows. |
 | The Focus ends, by timer or End now | She stands up and the chair fades out. A panel in her hand goes back to the ring, and she pulls it again standing. |
