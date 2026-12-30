@@ -22,6 +22,7 @@ function wire(
     wake_deep: "sleepy",
   },
   customEmotions: CustomEmotions = {},
+  isToolsActive: () => boolean = () => false,
 ) {
   const bus = createEventBus();
   const listeners = new Set<(event: ArmchairEvent) => void>();
@@ -75,6 +76,7 @@ function wire(
     bus,
     gaze,
     isEntranceRunning: () => false,
+    isToolsActive,
     register,
   });
   return {
@@ -111,6 +113,19 @@ describe("wireFocusChair", () => {
     expect(dozing).toEqual(["light_doze", false]);
     expect(w.pushed()).toEqual(["avatar.armchair_sit", "avatar.armchair_leave"]);
     expect(w.gazeOn()).toBe(true);
+  });
+
+  it("wakes her silently from the doze when tool panels are active", () => {
+    let active = false;
+    const w = wire(true, undefined, undefined, () => active);
+    vi.advanceTimersByTime(1_750);
+    w.emit("sat");
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(w.asked.at(-1)).toBe("light_doze");
+    active = true;
+    vi.advanceTimersByTime(750);
+
+    expect([w.asked.at(-1), w.presentations.at(-1)?.turnSinceDoze]).toEqual(["watch", true]);
   });
 
   it("keeps her standing while she cannot start a motion", () => {

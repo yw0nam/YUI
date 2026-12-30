@@ -26,6 +26,8 @@ export interface FocusChairDeps {
   pushLeave(): void;
   holdGazeDisabled(holder: string): () => void;
   reducedMotion(): boolean;
+  /** Whether tool panels are showing; active panels keep her awake or wake her. */
+  isToolsActive?: () => boolean;
   now?: () => number;
 }
 
@@ -58,6 +60,8 @@ const LIGHT_DOZE_MS = 2 * 60_000;
 const DEEP_DOZE_MS = 5 * 60_000;
 /** How long a turn stirs her before she wakes. */
 const STIR_MS = 1_200;
+/** Two ticks, enough for the 200 ms panel fade-in and a short notice beat before tool work wakes her. */
+const PANEL_NOTICE_MS = 500;
 
 export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const now = deps.now ?? Date.now;
@@ -77,6 +81,8 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   /** The rest last asked for; a stir holds it until she wakes. */
   let askedRest: ArmchairRest = "watch";
   let stirAt: number | null = null;
+  /** When a dozing notice beat for active tool panels ends; null outside one. */
+  let noticeAt: number | null = null;
   /** Pending sleep-talk lines; the busy conversation they cause does not count. */
   let sleepTalks = 0;
   const awakeListeners = new Set<(depth: "light" | "deep" | null) => void>();
@@ -129,6 +135,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       noteDoze(false, at);
       askedRest = "watch";
       stirAt = null;
+      noticeAt = null;
       clearDepth(null);
       if (asked) {
         holdGaze(false);
@@ -137,6 +144,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       return;
     }
     if (!asked) {
+      noticeAt = null;
       if (!canSit()) {
         readySince = null;
         return;
@@ -148,6 +156,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       quietSince = at;
     } else if (!sat && !canSit()) {
       readySince = null;
+      noticeAt = null;
       deps.renderer.setArmchair(null);
       return;
     } else if (stirAt !== null && at >= stirAt) {
@@ -159,8 +168,24 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       turnSinceDoze = true;
     }
     const reducedMotion = deps.reducedMotion();
-    const rest = restAt(at, reducedMotion);
-    const shownRest = stirAt !== null && !reducedMotion ? askedRest : rest;
+    const toolsActive = asked && sat && (deps.isToolsActive?.() ?? false);
+    if (!toolsActive) noticeAt = null;
+    let rest = restAt(at, reducedMotion);
+    if (toolsActive) {
+      if (rest === "watch" && stirAt === null && noticeAt === null) {
+        quietSince = at;
+      } else if (rest !== "watch" && stirAt === null) {
+        if (noticeAt === null) {
+          noticeAt = at + PANEL_NOTICE_MS;
+        } else if (at >= noticeAt) {
+          noticeAt = null;
+          quietSince = at;
+          turnSinceDoze = true;
+          rest = restAt(at, reducedMotion);
+        }
+      }
+    }
+    const shownRest = (stirAt !== null || noticeAt !== null) && !reducedMotion ? askedRest : rest;
     if (shownRest !== "watch") turnSinceDoze = false;
     holdGaze(shownRest !== "watch");
     noteDoze(sat && shownRest !== "watch", at);
@@ -178,10 +203,12 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     wokeFromDeep = depth === "deep" || askedRest === "deep_doze";
     quietSince = now();
     stirAt = null;
+    noticeAt = null;
   };
   const onLineStart = (): void => {
     quietSince = now();
     stirAt = null;
+    noticeAt = null;
     turnSinceDoze = true;
   };
 
@@ -194,7 +221,13 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     }
     if (event === "light_doze" || event === "deep_doze") {
       depth = event === "light_doze" ? "light" : "deep";
-      if (doze?.wokeAt === null && deps.isConversationFree()) speakInSleep();
+      if (
+        doze?.wokeAt === null &&
+        deps.isConversationFree() &&
+        !(deps.isToolsActive?.() ?? false)
+      ) {
+        speakInSleep();
+      }
       return;
     }
     if (event === "awake") {
@@ -208,11 +241,13 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     doze = null;
     askedRest = "watch";
     stirAt = null;
+    noticeAt = null;
     failed = event === "failed";
     holdGaze(false);
     clearDepth(null);
   });
   const offTurnAdmitted = deps.onTurnAdmitted(() => {
+    noticeAt = null;
     if (depth === null || restAt(now(), deps.reducedMotion()) === "watch") return;
     if (stirAt === null) stirAt = now() + (deps.talksInSleep() ? STIR_MS : 0);
   });

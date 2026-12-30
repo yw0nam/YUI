@@ -41,6 +41,8 @@ const { createSttEngine, voiceDeps } = vi.hoisted(() => ({
   voiceDeps: [] as Array<Parameters<typeof import("./voice/wire-voice").wireTurnVoice>[0]>,
 }));
 
+let toolPanelsActive = false;
+
 import type { AttachedThread } from "../../contract";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import { createUserInputSource } from "../../dispatcher/sources/user-input-source";
@@ -94,7 +96,7 @@ const collaborators: TurnCoreCollaborators = {
   })) as unknown as TurnCoreCollaborators["wireVocabulary"],
   wireDispatcher: (() => ({
     dispatcher,
-    toolPanels: { speechOwed() {} },
+    toolPanels: { speechOwed() {}, isActive: () => toolPanelsActive },
     setPeek: () => {},
     onTurnAdmitted: () => () => {},
   })) as unknown as TurnCoreCollaborators["wireDispatcher"],
@@ -105,6 +107,7 @@ const collaborators: TurnCoreCollaborators = {
 
 beforeEach(() => {
   turnsState.reset();
+  toolPanelsActive = false;
 });
 
 function wire(over: Partial<TurnCorePhase1> = {}) {
@@ -276,6 +279,14 @@ describe("wireTurnCore", () => {
   it("does not create an STT engine in a bound pet", async () => {
     await wire({ bound: true }).core;
     expect(createSttEngine).not.toHaveBeenCalled();
+  });
+
+  it("reports whether the tool panels are active", async () => {
+    const core = await wire().core;
+    const before = core.isToolsActive();
+    toolPanelsActive = true;
+
+    expect([before, core.isToolsActive()]).toEqual([false, true]);
   });
 
   describe("main's attached Threads", () => {
