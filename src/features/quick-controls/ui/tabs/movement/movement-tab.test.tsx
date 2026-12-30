@@ -176,7 +176,7 @@ describe("createQuickControls — Movement tab", () => {
       "Sit on windows Experimental",
       "Fall when let go",
       "Hide while presenting",
-      "Playful reactions None",
+      "Let her act up None",
       "Bubble",
       "After she speaks Recede",
     ]);
@@ -209,9 +209,9 @@ describe("createQuickControls — Movement tab", () => {
     expect(switchByLabel(other.panel, "Hide while presenting")).toBeUndefined();
   });
 
-  it("opens Playful reactions in place, adds an excluded app, and shows the count on the closed row", async () => {
+  it("opens Let her act up in place, adds an excluded app, and shows the count on the closed row", async () => {
     const { panel, advanced } = buildMovement();
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     expect(disclosureValue(row)).toBe("None");
@@ -234,14 +234,14 @@ describe("createQuickControls — Movement tab", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("dims Mouth tape but not the excluded-apps list, which noticing shares, while Playful reactions is off", () => {
+  it("dims Mouth tape but not the excluded-apps list, which noticing shares, while Let her act up is off", () => {
     const { panel, advanced, qc, playfulReactionsSettings } = buildMovement();
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
     const list = row.querySelector<HTMLElement>(".yui-excluded-apps");
-    const sw = switchByLabel(row, "Playful reactions");
+    const sw = switchByLabel(row, "Let her act up");
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
     expect(list?.classList.contains("is-dim")).toBe(false);
@@ -334,9 +334,7 @@ describe("createQuickControls — Movement tab", () => {
       return text;
     };
 
-    expect(await openHelp("When alone")).toContain(
-      "react when you change her controls, or wear tape on her mouth when her voice cannot speak",
-    );
+    expect(await openHelp("When alone")).toContain("may say something when you change a setting");
     expect(await openHelp("When alone")).toContain(
       "Ordinary fullscreen apps and games keep her on screen.",
     );
@@ -364,11 +362,11 @@ describe("createQuickControls — Movement tab", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await settle();
 
-    expect(text).toContain("react when you change her controls");
+    expect(text).toContain("may say something when you change a setting");
     expect(text).not.toContain("presentation mode");
   });
 
-  it("opens the closed Advanced and Playful row from search and from a focus link", () => {
+  it("opens the closed Advanced and Let her act up rows from search and from a focus link", () => {
     const { panel, advanced, qc } = buildMovement();
     const input = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
     act(() => {
@@ -376,7 +374,7 @@ describe("createQuickControls — Movement tab", () => {
     });
     expect(panel.hidden).toBe(false);
     expect(advanced.open).toBe(false);
-    const playful = disclosureByLabel(panel, "Playful reactions");
+    const playful = disclosureByLabel(panel, "Let her act up");
     expect(detailsOf(playful)?.open).toBe(true);
 
     act(() => {
@@ -404,7 +402,7 @@ describe("createQuickControls — Movement tab", () => {
       windows,
       windowMovePermission,
     });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
@@ -433,7 +431,7 @@ describe("createQuickControls — Movement tab", () => {
       openSettings: vi.fn(),
     };
     const { panel } = buildMovement({ windows: false, windowMovePermission });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     fireEvent.click(summaryOf(row)!);
     await settle();
 
@@ -452,7 +450,7 @@ describe("createQuickControls — Movement tab", () => {
       openSettings: vi.fn(),
     };
     const { panel } = buildMovement({ windows: false, windowMovePermission });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
@@ -502,7 +500,7 @@ describe("createQuickControls — Movement tab", () => {
       windowPushOtherAppsSettings: createFlagSettings(true),
       windowMovePermission,
     });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
@@ -531,7 +529,7 @@ describe("createQuickControls — Movement tab", () => {
       windowPushOtherAppsSettings,
       windowMovePermission,
     });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
@@ -561,7 +559,7 @@ describe("createQuickControls — Movement tab", () => {
     ],
   ] as const)("shows the switch help for windows=%s", async (windows, expected) => {
     const { panel } = buildMovement({ windows });
-    const row = disclosureByLabel(panel, "Playful reactions");
+    const row = disclosureByLabel(panel, "Let her act up");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);

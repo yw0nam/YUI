@@ -86,7 +86,7 @@ describe("speakingReasonsSettings", () => {
     const rows = reasons.get().entries;
     expect(rows.find((r) => r.id === "again")).toMatchObject({
       label: "Looking for something again",
-      does: "Find when and in which app I last had it, and tell me",
+      does: "Find when I last had it open and in which app, and tell me",
     });
     expect(rows.find((r) => r.id === "stuck")?.label).toBe("My own reason");
   });

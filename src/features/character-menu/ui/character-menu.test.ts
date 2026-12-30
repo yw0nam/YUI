@@ -899,9 +899,7 @@ it("resists a keyboard pick on Reset chat without moving the pill, pins focus an
   expect(focused()).toBe("reset");
   const region = statusRegion();
   expect(region?.getAttribute("role")).toBe("status");
-  expect(region?.textContent).toBe(
-    "Yui playfully pushed back on Reset chat. Activate again to continue.",
-  );
+  expect(region?.textContent).toBe("Yui pushed Reset chat away. Choose it again to go ahead.");
   expect(menuRoot().contains(region)).toBe(false);
   expect(actions.reset).not.toHaveBeenCalled();
 

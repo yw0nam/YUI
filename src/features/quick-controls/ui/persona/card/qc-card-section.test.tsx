@@ -551,7 +551,7 @@ describe("createQuickControls — card section", () => {
     ["prohibited", ["VRM", "Left out", "This VRM does not allow redistribution"]],
     [
       "unknown",
-      ["VRM", "Check needed", "No license info. It goes in only if you have the right to share it"],
+      ["VRM", "Check needed", "No license info. Include it only if you have the right to share it"],
     ],
   ] as const)("the panel's VRM row for a user VRM whose license is %s", async (license, row) => {
     const inspectPresetVrm = vi.fn(async (_id: string) => ({ license, bytes: 9 }));
@@ -647,7 +647,7 @@ describe("createQuickControls — card section", () => {
     expect(panelRows()[1]).toEqual([
       "VRM",
       "Left out",
-      "This VRM is set in the config file, so it cannot go in the character file",
+      "This VRM is set in the config file, so it cannot be included in the character file",
     ]);
     expect(["vrm" in request, inspectPresetVrm.mock.calls.length]).toEqual([false, 0]);
   });
@@ -672,7 +672,7 @@ describe("createQuickControls — card section", () => {
     const notice = sec().querySelector<HTMLElement>(".yui-card-notice");
     expect([notice?.hidden, notice?.textContent]).toEqual([
       false,
-      "The voice could not be registered with your TTS. Add the character's voice on the Voice tab",
+      "Could not register the voice with your voice server. Add her voice on the Voice tab.",
     ]);
     expect(sessionStorage.getItem("yui.card-import-notice")).toBe(null);
   });

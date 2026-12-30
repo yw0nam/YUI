@@ -13,9 +13,9 @@ describe("createTurnNotice", () => {
   it("holds a notice with an action for 60 seconds", () => {
     const notice = createTurnNotice();
     const action = { label: "Change key", onClick: vi.fn() };
-    notice.show({ message: "Auth failed", action });
+    notice.show({ message: "The backend refused the key", action });
 
-    expect(notice.get()).toEqual({ message: "Auth failed", action });
+    expect(notice.get()).toEqual({ message: "The backend refused the key", action });
     vi.advanceTimersByTime(59_999);
     expect(notice.get()).not.toBeNull();
     vi.advanceTimersByTime(1);

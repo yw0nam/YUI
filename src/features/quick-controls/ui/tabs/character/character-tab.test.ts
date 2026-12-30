@@ -359,7 +359,7 @@ describe("createQuickControls — the Character tab", () => {
       ["Personality", "Greetings", "Example dialogue and instructions"].map((name) =>
         shownBy(fold(name)),
       ),
-    ).toEqual(["Uses the agent's own", "Not used", "Not used"]);
+    ).toEqual(["Uses the agent's personality", "Not used", "Not used"]);
     const send = topRows(advanced())[0]!;
     expect(send.querySelector<HTMLButtonElement>("[role=switch]")!.disabled).toBe(true);
     expect(send.textContent).toContain("On WebSocket the agent uses its own personality.");

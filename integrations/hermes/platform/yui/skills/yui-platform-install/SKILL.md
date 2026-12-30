@@ -192,7 +192,7 @@ Say this to the user, in your words:
 | What you see | Cause | Fix |
 |---|---|---|
 | YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 1's `plugins list` check |
-| `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: run step 2 again with `--port <other port>`, then tell the user to set the same address in YUI under Connection, "Set it by hand". Then steps 3 and 4 |
+| `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: run step 2 again with `--port <other port>`, then tell the user to set the same address in YUI under Connection, "Set up manually". Then steps 3 and 4 |
 | `agent.log` says `yui: refused a hello for chat`, and the socket closes with code `4401` | The key pasted in YUI differs from the gateway's | The user prints it again with `hermes -p <profile> yui key` and pastes it; nothing changes on the gateway |
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run steps 1 and 1a with the app's release tag, then steps 2 and 3 |
 | `agent.log` says `yui: refusing to serve without a key` | No key is set | Run step 2, which creates the key, then steps 3 and 4 |

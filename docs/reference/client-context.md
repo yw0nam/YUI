@@ -359,7 +359,7 @@ She takes it up only while standing with her body free, so `mouth taped` can sho
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
 - her voice is `off` or `unreachable`;
-- Playful reactions is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
+- **Let her act up** is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
 - the Mouth tape switch (`yui.mouth-tape`, default on) is on;
 - her model has a mouth (an `aa` expression).
 
@@ -1135,7 +1135,7 @@ generate_express({
 |---|---|
 | `emotion_id` | facial expression |
 | `strength` | optional modifier of `emotion_id`: `low` 0.45, `medium` 0.75, `high` 1.0 of the face's full weight; omitted means `high`; ignored without an `emotion_id` in the same cue; a value outside the scale shows the face at full weight |
-| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Places by situation |
+| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Motions by situation |
 | `voice` | voice direction, in the shape the active TTS provider declares |
 
 While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.

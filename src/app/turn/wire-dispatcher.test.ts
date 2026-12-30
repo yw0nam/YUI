@@ -430,7 +430,7 @@ describe("wireDispatcher", () => {
     [
       "http_4xx_drop",
       undefined,
-      "Auth failed",
+      "The backend refused the key",
       { label: "Change key", onClick: expect.any(Function) },
     ],
     [
@@ -466,7 +466,7 @@ describe("wireDispatcher", () => {
       "voice",
       "http_4xx_drop",
       undefined,
-      { message: "Auth failed", action: { label: "Change key" } },
+      { message: "The backend refused the key", action: { label: "Change key" } },
     ],
     [
       "text",

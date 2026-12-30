@@ -244,7 +244,7 @@ describe("createMotionsSection", () => {
     });
 
     expect(rows(host)).toEqual([
-      ["Places by situation", "All default"],
+      ["Motions by situation", "All default"],
       ["Motion files", "None"],
     ]);
     expect(host.querySelector(".yui-motions__scope")?.textContent).toBe(
@@ -435,7 +435,7 @@ describe("createMotionsSection", () => {
     await pickSelectOption(changeSelect!, "wave_hi");
     expect(motionSettings.current().clipOverrides).toEqual({ head_pat: "c1" });
     expect(touchToggle?.textContent).toContain("1 changed");
-    expect(rows(host)[0]).toEqual(["Places by situation", "1 changed"]);
+    expect(rows(host)[0]).toEqual(["Motions by situation", "1 changed"]);
 
     const playBtn = within(host).queryByRole("button", { name: "Play Head pat · Neutral" });
     expect(playBtn).not.toBeNull();

@@ -134,7 +134,7 @@ describe("createPushToTalkRow", () => {
 
     fireEvent.click(trigger!);
     expect(trigger!.textContent).toContain("Press a shortcut");
-    expect(trigger!.textContent).toContain("Now");
+    expect(trigger!.textContent).toContain("Current");
     expect(trigger!.textContent).toContain("⌃⌥K");
     expect(status!.textContent).toBe("Esc to cancel · Delete to clear");
 
@@ -348,7 +348,7 @@ describe("createPushToTalkRow", () => {
     expect(field!.querySelector('.yui-push-to-talk__trigger [data-icon="warn"]')).not.toBeNull();
     expect(status!.querySelector('[data-icon="warn"]')).toBeNull();
     expect(status!.textContent).toBe(
-      "Not active. The system refused this shortcut. Pick another one.",
+      "Not active. This shortcut could not be registered. Pick another one.",
     );
     expect(row.status()).toBe(status);
 

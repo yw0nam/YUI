@@ -305,7 +305,7 @@ describe("speaker list — ids another provider's voice holds", () => {
 
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(el.querySelector(".yui-spk-manual__error")!.textContent).toBe(
-      "A voice of another provider or server already uses this id",
+      "Another provider or server already uses this voice ID",
     );
     expect(speakerSelection.listUser()).toEqual([ayase]);
     expect(speakerSelection.getActiveId()).not.toBe("ayase");

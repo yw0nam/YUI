@@ -313,11 +313,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
             hand/                      # The Dominant hand row
             relations/                 # The feeling row: a slider per target
             viewpoint/                 # Camera view reset
-          excluded-apps/               # The excluded apps list and its open-app quick picks, shared by the Playful reactions row and the noticing row
+          excluded-apps/               # The excluded apps list and its open-app quick picks, shared by the Let her act up row and the noticing row
           motion/                      # The Movement tab's sections, rendered with React
             bubble/                    # The bubble display row
             gain/                      # Mouth gain
-            playful/                   # The Playful reactions row, with the other-apps switch and its Accessibility line
+            playful/                   # The Let her act up row, with the other-apps switch and its Accessibility line
           connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
             setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
             agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on

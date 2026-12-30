@@ -407,12 +407,12 @@ describe("createQuickControls — Talk first tab", () => {
     if (!turns) return;
     expect(disclosureValue(turns)).toBe("Off");
     fireEvent.click(summaryOf(turns)!);
-    const notable = cell(turns, "When it needs her");
+    const notable = cell(turns, "When it needs you or fails");
     expect(notable).toBeDefined();
     if (!notable) return;
     fireEvent.click(notable);
     expect(threadTurnsSettings.get().level).toBe("notable");
-    expect(disclosureValue(turns)).toBe("When it needs her");
+    expect(disclosureValue(turns)).toBe("When it needs you or fails");
   });
 
   it("disables Thread turns with its reason while signals from other programs are off", () => {
@@ -518,7 +518,7 @@ describe("createQuickControls — Talk first tab", () => {
       .querySelectorAll<HTMLElement>(".yui-row__label");
     expect([...counts].map((el) => normalize(el.textContent))).toEqual([
       "Wait after a conversation",
-      "Counts as present for",
+      "Treat me as present for",
       "Max times she speaks up per hour",
       "Max urgent signal turns per hour",
       "Max replies between characters",
@@ -549,7 +549,7 @@ describe("createQuickControls — Talk first tab", () => {
     };
 
     expect(await openHelp("When she speaks up")).toContain(
-      "Sending screen pixels follows the screenshot switch in Connection. Nothing is said while do-not-disturb is on.",
+      'Whether your screen is sent follows "Send my screen with every message" on Connection. She stays quiet during Rest and Focus.',
     );
     expect(await openHelp("When she speaks up")).toContain(
       "Tapping the Threads chip also seats her on the Threads window.",
@@ -560,16 +560,16 @@ describe("createQuickControls — Talk first tab", () => {
       "0 lets every source speak up without waiting.",
     );
     expect(await openHelp("Counts and pauses")).toContain(
-      "Quiet-for-a-while, greetings, signals and answers to another character, together",
+      "The hourly limit counts greetings, quiet stretches, app switches and long stretches, signals, and replies to other characters together.",
     );
     expect(await openHelp("Counts and pauses")).toContain(
-      "Before you speak again, how many times each character answers another character in a row",
+      "Replies between characters are counted in a row, per character, until you speak again.",
     );
     expect(await openHelp("Signals from other programs")).toContain(
       "another program on this machine sends a signal",
     );
     expect(await openHelp("Signals from other programs")).toContain(
-      "▶ runs it, and the first run doubles as your connection test.",
+      "▶ triggers it, and the first run also tests the connection.",
     );
   });
 

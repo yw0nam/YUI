@@ -15,7 +15,7 @@ describe("turnErrorMessage", () => {
   afterEach(() => setLocale("en"));
 
   it("names a refused key without the step its button offers", () => {
-    expect(turnErrorMessage("http_4xx_drop")).toBe("Auth failed");
+    expect(turnErrorMessage("http_4xx_drop")).toBe("The backend refused the key");
   });
 
   it("maps network_stall to the stall message, distinct from the network one", () => {
