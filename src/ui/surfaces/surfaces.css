@@ -12,6 +12,7 @@
   bottom: 0;
   left: 0;
   width: 100%;
+  --yui-input-width: min(42ch, 84%);
   --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
@@ -100,7 +101,7 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: min(42ch, 84%);
+  width: var(--yui-input-width);
   bottom: var(--yui-input-slot-bottom);
   display: flex; /* Keeps the chips flush with the slot instead of sitting on a text baseline. */
   justify-content: flex-end;
@@ -121,7 +122,7 @@
   bottom: var(--yui-input-slot-bottom);
   left: 50%;
   transform: translateX(-50%);
-  width: min(42ch, 84%);
+  width: var(--yui-input-width);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1138,7 +1139,7 @@
   left: 50%;
   bottom: var(--yui-input-bottom, 4%);
   transform: translate(-50%, 8px);
-  width: min(42ch, 84%);
+  width: var(--yui-input-width);
 
   display: flex;
   flex-direction: column;

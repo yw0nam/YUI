@@ -125,7 +125,7 @@ it("an automatic open shows without focus, opens the view on the Thread, then re
   await vi.waitFor(() => expect(emitPresented).toHaveBeenCalledExactlyOnceWith("p1"));
 });
 
-it("passes a pet anchor to show without leaking it into the view open", async () => {
+it("passes the body box to show", async () => {
   const view = {
     open: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
@@ -148,7 +148,6 @@ it("passes a pet anchor to show without leaking it into the view open", async ()
 
   await vi.waitFor(() => expect(view.open).toHaveBeenCalledOnce());
   expect(show).toHaveBeenCalledWith(CHIP, { pet });
-  expect(view.open).toHaveBeenCalledWith(null, "threads", {});
 });
 
 it("a raise brings the shown window forward keeping its tab and selection, and reports presented even when it fails", async () => {

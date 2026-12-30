@@ -1,4 +1,4 @@
-/** The box beside her pet window on its roomier side, in screen points: the one read of the Ask and Letters windows. */
+/** Her body box (falling back to her outer window frame) beside which Ask, Letters, Artifact, Message, Unified and Threads open, in screen points. */
 
 import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";

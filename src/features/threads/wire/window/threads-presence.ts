@@ -62,11 +62,7 @@ export function createThreadsPresence(deps: {
           try {
             const from = await deps.show(chip, opts);
             shown = true;
-            const viewOpts: PresenceOpen = {
-              ...(opts.thread !== undefined ? { thread: opts.thread } : {}),
-              ...(opts.focus !== undefined ? { focus: opts.focus } : {}),
-              ...(opts.present !== undefined ? { present: opts.present } : {}),
-            };
+            const { pet: _pet, ...viewOpts } = opts;
             await deps.view.open(from, tab, viewOpts);
           } catch (error) {
             log.error("threads_open_failed", { error: String(error) });

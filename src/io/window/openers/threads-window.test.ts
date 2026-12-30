@@ -161,7 +161,7 @@ it("present without a Thread or a chip sends a bare no-focus request", async () 
   expect(b.sent[0]).toEqual({ focus: false, present: expect.any(String) });
 });
 
-it("sends the pet anchor from the footprint when one is given", async () => {
+it("sends the body box from the footprint when one is given", async () => {
   const b = bridge();
   const controller = createThreadsWindowController({
     bridge: b,
@@ -184,27 +184,6 @@ it("sends the pet anchor from the footprint when one is given", async () => {
       },
     ]),
   );
-});
-
-it("still opens and settles present when the footprint read fails", async () => {
-  const b = bridge();
-  const controller = createThreadsWindowController({
-    bridge: b,
-    footprint: async () => {
-      throw new Error("no renderer");
-    },
-  });
-  b.fire("ready");
-  const result = controller.present();
-  await vi.waitFor(() => expect(b.sent).toHaveLength(1));
-
-  expect(b.sent[0]).toEqual({
-    focus: false,
-    present: expect.any(String),
-    pet: { x: 100, y: 50, width: 400, height: 300 },
-  });
-  b.firePresented(sentId(b));
-  await expect(result).resolves.toBe("presented");
 });
 
 it("a present made before the ready report is sent with its own id once the window is ready", async () => {

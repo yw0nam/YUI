@@ -1,7 +1,7 @@
 /**
- * Where a companion window (the message window, the unified chat window) opens beside the window
- * that opens it. initialCompanionPosition is the pure placement rule; resolveCompanionPosition reads
- * the opening window's frame and the monitors through the adapter.
+ * Where a companion window (the message window, the unified chat window) opens beside her body box.
+ * initialCompanionPosition is the pure placement rule; resolveCompanionPosition reads her body box
+ * (falling back to the opening window's frame) and the monitors through the adapter.
  */
 
 import type { ScreenRect } from "../../../contract";
@@ -10,7 +10,7 @@ import type { ReadFootprint } from "./footprint";
 import { clampToWorkArea, monitorAtLogical, type ScreenMonitor } from "./screen-geometry";
 import { listScreenMonitors } from "./tauri-frame-window";
 
-/** Gap (screen points) between the pet window's right edge and the companion window. */
+/** Gap (screen points) between her body box's right edge and the companion window. */
 const COMPANION_GAP_PX = 12;
 /** Fixed width (screen points) of a companion column window; its bubble and input size to it. */
 export const COMPANION_COLUMN_WIDTH = 340;
@@ -20,7 +20,7 @@ export const COMPANION_HANDLE_HEIGHT = 44;
 interface CompanionPlacement {
   /** Last stored origin in screen points, null until the window has been moved. */
   stored: { screenX: number | null; screenY: number | null };
-  /** Pet window outer frame in screen points. */
+  /** Her body box (outer frame fallback) in screen points. */
   pet: ScreenRect;
   monitors: ScreenMonitor[];
   /** The window box in screen points the position must keep on screen. */
@@ -29,8 +29,8 @@ interface CompanionPlacement {
 
 /**
  * Where a companion window opens, in screen points: the stored position when there
- * is one, else beside the pet window's top-right corner — clamped either way into
- * the work area of the monitor holding the candidate point or the pet window.
+ * is one, else beside her body box's top-right corner — clamped either way into
+ * the work area of the monitor holding the candidate point or her body box.
  */
 export function initialCompanionPosition({ stored, pet, monitors, size }: CompanionPlacement): {
   x: number;

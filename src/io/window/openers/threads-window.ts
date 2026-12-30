@@ -98,7 +98,7 @@ export function createThreadsWindowController(deps: {
   const offPresented = deps.bridge.onThreadsPresented(({ present }) =>
     settle(present, "presented"),
   );
-  /** Sends `request` once the chip rect and pet anchor are in screen px; false where no window opens. */
+  /** Sends `request` once the chip rect and body box are in screen px; false where no window opens. */
   function send(chip: ScreenRect | undefined, request: ThreadsOpen, id?: string): boolean {
     if (!isTauri()) return false;
     notify(true);

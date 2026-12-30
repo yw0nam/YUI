@@ -125,7 +125,7 @@ export type ThreadsTab = "threads" | "terminal";
 /** Main asking the Threads window to open on `tab`, grown out of the chip at `chip` (screen points) when there is one. */
 export interface ThreadsOpen {
   chip?: ScreenRect;
-  /** Her body anchor in screen points; the window opens beside it when given. */
+  /** Her body box in screen points (with outer-frame y and height); the window opens beside it when given. */
   pet?: ScreenRect;
   tab?: ThreadsTab;
   /** A Thread id to select on an automatic open. */

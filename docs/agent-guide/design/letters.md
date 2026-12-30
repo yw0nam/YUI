@@ -1,6 +1,6 @@
 # Letters
 
-A card window (`features/letters/ui/sheet/letters-sheet.css`, on the shared card-window chrome in `ui/controls/card-window/card-window.css`) 12px beside her pet window on its roomier side, 380px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
+A card window (`features/letters/ui/sheet/letters-sheet.css`, on the shared card-window chrome in `ui/controls/card-window/card-window.css`) 12px beside her body box on its roomier side (her pet window frame when no footprint is available), 380px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
 
 Korean text uses `word-break: keep-all` via `:lang(ko)`. Japanese and other locales keep default line breaking.
 

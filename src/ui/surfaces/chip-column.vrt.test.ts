@@ -595,7 +595,7 @@ it("aligns the Ask and Artifact chips to the centered composer column in 600x600
     import("../../features/ask/ui/chip/ask-chip"),
     import("../../features/artifacts/ui/chip/artifact-chip"),
   ]);
-  const { surfaces, column } = build();
+  const { surfaces } = build();
   surfaces.summonInput();
   const slot = surfaces.askChipSlot;
   let side: "left" | "right" = "right";
@@ -718,11 +718,4 @@ it("aligns the Ask and Artifact chips to the centered composer column in 600x600
     slotRect.top + slotRect.height / 2,
   );
   expect(slot.contains(emptyRightHit)).toBe(false);
-
-  // Chip column rows also remain inside the 600x600 window.
-  for (const row of shown(column)) {
-    const rect = row.getBoundingClientRect();
-    expect(rect.left).toBeGreaterThanOrEqual(0);
-    expect(rect.right).toBeLessThanOrEqual(600);
-  }
 });

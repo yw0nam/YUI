@@ -28,39 +28,34 @@ describe("createWindowGeometrySettings", () => {
 describe("localStorageWindowGeometryStorage", () => {
   afterEach(() => localStorage.clear());
 
-  it.each([
-    ["full bounds", { x: 30, y: 50, width: 600, height: 600 }],
-    ["position only", { x: 30, y: 50 }],
-  ])("ignores a legacy yui.window.main record and restores a v2 %s record", (_name, record) => {
+  it("ignores legacy yui.window.main, writes to yui.window.v2.main, and restores v2 records", () => {
     localStorage.setItem(
       "yui.window.main",
       JSON.stringify({ x: 1, y: 2, width: 400, height: 600 }),
     );
-    localStorage.setItem("yui.window.v2.main", JSON.stringify(record));
-    const store = createWindowGeometrySettings({
+    const first = createWindowGeometrySettings({
       storage: localStorageWindowGeometryStorage("main"),
     });
-    expect(store.get()).toEqual(record);
-    store.dispose();
-  });
-
-  it("starts empty when only the legacy key exists and saves to the v2 key", () => {
-    localStorage.setItem(
-      "yui.window.main",
-      JSON.stringify({ x: 1, y: 2, width: 400, height: 600 }),
-    );
-    const store = createWindowGeometrySettings({
-      storage: localStorageWindowGeometryStorage("main"),
+    expect(first.get()).toEqual({});
+    first.setBounds({ x: 30, y: 50, width: 600, height: 600 });
+    expect(JSON.parse(localStorage.getItem("yui.window.v2.main")!)).toEqual({
+      x: 30,
+      y: 50,
+      width: 600,
+      height: 600,
     });
-    expect(store.get()).toEqual({});
-    store.setPosition({ x: 30, y: 50 });
-    expect(JSON.parse(localStorage.getItem("yui.window.v2.main")!)).toEqual({ x: 30, y: 50 });
     expect(JSON.parse(localStorage.getItem("yui.window.main")!)).toEqual({
       x: 1,
       y: 2,
       width: 400,
       height: 600,
     });
-    store.dispose();
+    first.dispose();
+
+    const reloaded = createWindowGeometrySettings({
+      storage: localStorageWindowGeometryStorage("main"),
+    });
+    expect(reloaded.get()).toEqual({ x: 30, y: 50, width: 600, height: 600 });
+    reloaded.dispose();
   });
 });
