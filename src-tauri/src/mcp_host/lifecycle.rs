@@ -293,7 +293,6 @@ impl Host {
         };
         ls.entry.status = Status::Exited;
         ls.entry.reason = Some(reason);
-        ls.entry.code = None;
         // The child is gone; dropping the handle releases the connection.
         drop(ls.running.take());
         self.publish(&mut inner);
