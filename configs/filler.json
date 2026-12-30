@@ -5,9 +5,23 @@
   "gap_growth": 2,
   "long_wait_ms": 40000,
   "emotions": {
+    "first": "thinking",
     "sleep_talk": "sleepy",
     "wake_light": "surprised",
-    "wake_deep": "sleepy"
+    "wake_deep": "sleepy",
+    "repeat": "thinking",
+    "long_wait": "embarrassed",
+    "tool": "curious",
+    "timeout": "sad",
+    "unreachable": "sad",
+    "threads_open": "happy",
+    "threads_raise": "happy",
+    "ask_allow": "curious",
+    "ask_choose": "curious",
+    "ask_allow_interject": "surprised",
+    "ask_choose_interject": "surprised",
+    "resume": "happy",
+    "quit_confirm": "sad"
   },
   "pools": {
     "ja": {
