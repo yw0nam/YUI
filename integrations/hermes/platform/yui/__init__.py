@@ -45,11 +45,11 @@ def validate_config(config) -> bool:
 
 
 def is_connected(config) -> bool:
-    """Configured when the platform block enables it or Hermes's secret route holds a key."""
+    """Configured when the platform block enables it, or the block or Hermes's secret route has a key."""
     from gateway.platforms._shared import get_scoped_secret
 
     extra = getattr(config, "extra", {}) or {}
-    return bool(extra.get("enabled")) or bool(get_scoped_secret("YUI_PLATFORM_KEY"))
+    return bool(extra.get("enabled") or extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY"))
 
 
 def register(ctx) -> None:
