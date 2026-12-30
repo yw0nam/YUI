@@ -182,7 +182,7 @@ While the switch is off the rows dim and stay editable: the fold's summary reads
 
 The first snapshot after launch is the baseline: it starts no count. A Thread already waiting at launch reaches its wait T minutes after launch if it still waits.
 
-A count or wait reaction stays pending while the user is away or a hold is active (Rest, Step aside, a presentation or the screen lock). If a hold starts while the reaction is running, the reaction stops and runs again after the hold ends. A tap does not wait.
+A count or wait reaction stays pending while the user is away or a hold is active (Rest, Focus, an Active hours `off` span, Step aside, a presentation or the screen lock). If a hold starts while the reaction is running, the reaction stops and runs again after the hold ends. A tap does not wait.
 
 A cause arriving while a reaction runs waits in one slot and runs after it. A tap replaces a pending count or wait; a count or wait never replaces a pending tap. A pending or running tap is cancelled when the Threads window closes.
 

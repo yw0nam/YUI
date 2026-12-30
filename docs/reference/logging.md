@@ -87,7 +87,7 @@ The level comes from the reason:
 | `degraded_drop` | `warn` | A non-user turn reached the gate during the degraded state. |
 | `addressed_cap` | `info` | The third addressed turn in a row without a user turn, at arrival or when a waiting one would go out; the cap is `rate_limit.addressed_chain_max`. |
 | `waiting_evicted` | `info` | A keep rule pushed the entry out of the waiting list: a newer idle cue with the same cue id, a fourth screen reaction, or the eleventh entry (the lowest class, then the oldest, leaves). |
-| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture or screen reaction at the next user activity; a first meeting or addressed line at the end of its local day; a schedule cue after its grace window; a relation shift after 30 minutes or with Relations off; or a `noticed` line that can no longer be sent. |
+| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture or screen reaction, or `noticed` line at the next user activity; a first meeting or addressed line at the end of its local day; a schedule cue after its grace window; a relation shift after 30 minutes or with Relations off; or a `noticed` line once it can no longer be sent. |
 
 `recentDrops(n)` returns the last n records.
 
