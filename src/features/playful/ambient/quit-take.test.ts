@@ -2,6 +2,7 @@
 
 import { expect, it } from "vitest";
 import { createCharacterAvailability } from "../../../ambient/availability/character-availability";
+import type { FillerTier } from "../../../config/validators/filler";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { MenuHold } from "../../../io/bridge/settings-bridge";
 import type {
@@ -35,7 +36,7 @@ interface SetupOptions {
   setHeldPill?: (presentation: HeldPillPresentation | null) => boolean;
   lines?: () => string[];
   preload?: (id: string) => Promise<void>;
-  speakAsideAndWait?: (text: string) => Promise<"spoken" | "cut">;
+  speakAsideAndWait?: (text: string, tier: FillerTier) => Promise<"spoken" | "cut">;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -44,6 +45,7 @@ function setup(options: SetupOptions = {}) {
   const presentations: (HeldPillPresentation | null)[] = [];
   const preloaded: string[] = [];
   const spoken: string[] = [];
+  const spokenTiers: FillerTier[] = [];
   const pushes: BusEnvelope[] = [];
   const holds: (MenuHold | undefined)[] = [];
   const flags = {
@@ -57,10 +59,11 @@ function setup(options: SetupOptions = {}) {
     speakAside: (text: string) => {
       spoken.push(text);
     },
-    speakAsideAndWait: (text: string) => {
+    speakAsideAndWait: (text: string, tier: FillerTier) => {
       spoken.push(text);
+      spokenTiers.push(tier);
       return options.speakAsideAndWait
-        ? options.speakAsideAndWait(text)
+        ? options.speakAsideAndWait(text, tier)
         : Promise.resolve<"spoken" | "cut">("cut");
     },
   };
@@ -116,6 +119,7 @@ function setup(options: SetupOptions = {}) {
     presentations,
     preloaded,
     spoken,
+    spokenTiers,
     pushes,
     holds,
     listenerCount: () => listeners.size,
@@ -604,6 +608,7 @@ it("speaks one quit line for each of two takes in a row", async () => {
   h.emit({ beat: "at_chest", rect: CHEST });
 
   expect(h.spoken).toEqual(["Wait, really?", "Wait, really?"]);
+  expect(h.spokenTiers).toEqual(["quit_confirm", "quit_confirm"]);
 });
 
 it("waits for the in-flight quit aside before pushing the cancelled turn", async () => {

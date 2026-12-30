@@ -336,20 +336,20 @@ describe("wireVoicePipeline", () => {
     const { speechPlayback } = state.voice;
 
     // A filler phrase cached while TTS was on must still skip once TTS is switched off.
-    await speechPlayback.speakAsideAndWait("first");
+    await speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     state.setTtsEnabled(false);
-    await speechPlayback.speakAsideAndWait("first");
-    await speechPlayback.speakAsideAndWait("off");
+    await speechPlayback.speakAsideAndWait("first", "first");
+    await speechPlayback.speakAsideAndWait("off", "first");
 
     state.setTtsEnabled(true);
     state.setEndpoints(endpoints({ tts_base_url: "" }));
-    await speechPlayback.speakAsideAndWait("missing base");
+    await speechPlayback.speakAsideAndWait("missing base", "first");
 
     state.setEndpoints(endpoints());
     state.setActiveSpeaker({ id: "", ref_url: "/missing.wav" });
-    await speechPlayback.speakAsideAndWait("missing speaker");
+    await speechPlayback.speakAsideAndWait("missing speaker", "first");
 
     // None of the skip paths may have reached the network.
     expect(synthCalls()).toHaveLength(1);
@@ -360,7 +360,7 @@ describe("wireVoicePipeline", () => {
     const state = setup({ isWritten: () => written });
 
     state.voice.speechPlayback.onSpeech("During.", IDENTITY);
-    state.voice.speechPlayback.speakAside("Hmm.");
+    state.voice.speechPlayback.speakAside("Hmm.", "first");
     await drainTimers(5);
     expect(state.surfaces.beginSpeech.mock.calls).toEqual([
       [IDENTITY, { written: true }],
@@ -393,7 +393,7 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(async () => {
       throw new TypeError("fetch failed");
     });
-    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
     expect(state.voice.voiceAvailable()).toBe(false);
 
     mocks.fetchImpl.mockImplementation(async () => okResponse());
@@ -417,7 +417,7 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(async () => {
       throw new TypeError("fetch failed");
     });
-    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
     expect(state.voice.voiceStatus?.()).toBe("unreachable");
   });
 
@@ -427,7 +427,7 @@ describe("wireVoicePipeline", () => {
     // Nothing has looked for her voice yet: the list may still be on its way.
     expect(state.voice.voiceStatus?.()).toBe("on");
 
-    await state.voice.speechPlayback.speakAsideAndWait("Hello?");
+    await state.voice.speechPlayback.speakAsideAndWait("Hello?", "first");
 
     expect(state.voice.voiceStatus?.()).toBe("off");
     expect(state.voice.voiceAvailable()).toBe(false);
@@ -438,9 +438,9 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(async () => {
       throw new TypeError("fetch failed");
     });
-    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
     state.setActiveSpeaker({ id: "", ref_url: "" });
-    await state.voice.speechPlayback.speakAsideAndWait("Still there?");
+    await state.voice.speechPlayback.speakAsideAndWait("Still there?", "first");
 
     expect(state.voice.voiceStatus?.()).toBe("unreachable");
   });
@@ -474,7 +474,7 @@ describe("wireVoicePipeline", () => {
     const state = setup();
     state.setActiveSpeaker({ id: "ナツメ", ref_url: "/natsume.wav" });
 
-    await state.voice.speechPlayback.speakAsideAndWait("hello");
+    await state.voice.speechPlayback.speakAsideAndWait("hello", "first");
 
     expect(synthCalls()).toHaveLength(1);
     const [url, init] = synthCalls()[0];
@@ -491,7 +491,7 @@ describe("wireVoicePipeline", () => {
 
     // The key is resolved per request, not captured when the pipeline is wired.
     state.setTtsKey("tts-key-2");
-    await state.voice.speechPlayback.speakAsideAndWait("world");
+    await state.voice.speechPlayback.speakAsideAndWait("world", "first");
     const [, second] = synthCalls()[1];
     expect((second.headers as Record<string, string>).Authorization).toBe("Bearer tts-key-2");
   });
@@ -571,12 +571,12 @@ describe("wireVoicePipeline", () => {
     },
   ])("re-synthesizes cached filler audio when $name", async ({ apply }) => {
     const state = setup();
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     apply(state);
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
   });
 
@@ -584,14 +584,14 @@ describe("wireVoicePipeline", () => {
     let stored: Record<string, Record<string, number>> = {};
     const state = setup({ ttsParams: () => stored });
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     stored = { irodori: { speed: 1.2, num_steps: 20 } };
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
     expect(JSON.parse(synthCalls()[1][1].body as string)).toEqual({
       input: "first",
@@ -645,8 +645,8 @@ describe("wireVoicePipeline", () => {
 
     const state = setup({ getActive: () => windowB.getActive() });
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     // Window A re-imports "myvoice" under the same name it is already active under — same id,
@@ -657,15 +657,15 @@ describe("wireVoicePipeline", () => {
     // The store must have notified its own subscribers — without that, nothing wakes window B.
     expect(windowAChanged).toBe(true);
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
   });
 
   it("drops cached filler audio only for the phrase an edit removed from the pool", async () => {
     const state = setup();
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat", "repeat");
     expect(synthCalls()).toHaveLength(2);
 
     state.setFillerConfig({
@@ -678,7 +678,7 @@ describe("wireVoicePipeline", () => {
     });
 
     // The untouched phrase keeps its audio.
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
 
     // The edited-out phrase lost its audio: back in the pool, it synthesizes again.
@@ -690,7 +690,7 @@ describe("wireVoicePipeline", () => {
       long_wait_ms: 40000,
       pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
     });
-    await state.voice.speechPlayback.speakAsideAndWait("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat", "repeat");
     expect(synthCalls()).toHaveLength(3);
   });
 

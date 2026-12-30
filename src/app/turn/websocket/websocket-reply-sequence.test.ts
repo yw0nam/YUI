@@ -169,7 +169,7 @@ function setup() {
     /** Lets the sentence playing now reach its end, so the next one starts. */
     finishPlayback: sink.finish,
     /** A filler line, spoken the way the thinking loop speaks one. */
-    speakFiller: (text: string): void => speechPlayback.speakAside(text),
+    speakFiller: (text: string): void => speechPlayback.speakAside(text, "first"),
     /** A cue on its own, the way a streamed express cue arrives ahead of its speech. */
     cue: (args: ExpressArgs): void => turnOutput.cue(args),
     /** Sends a turn the way the backend call does, bridge and all, and waits for its end. */

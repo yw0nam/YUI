@@ -343,7 +343,7 @@ it("a reminder that comes while an Ask card holds her speech shows with its Got 
   const w = await open();
   const breakOff = w.core.voice.speechPlayback.breakOff();
   await w.settle();
-  void breakOff.say("Look at this card.");
+  void breakOff.say("Look at this card.", "ask_allow_interject");
   await w.settle();
   w.send("r1", REMINDER);
   await w.settle();
@@ -379,7 +379,7 @@ it("a reminder an Ask card's line spoke over comes back with its Got it", async 
   const breakOff = w.core.voice.speechPlayback.breakOff();
   sink.playing.shift()?.();
   await w.settle();
-  void breakOff.say("Look at this card.");
+  void breakOff.say("Look at this card.", "ask_allow_interject");
   await w.settle();
   const over = w.bubble();
 
