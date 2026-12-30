@@ -1,5 +1,5 @@
 /**
- * The card's `extensions.yui.filler` wire key: the filler phrase pools a card carries,
+ * The card's `extensions.yui.filler` wire key: the filler phrase pools and emotions a card carries,
  * and the card and extensions transforms import and export apply around it.
  */
 

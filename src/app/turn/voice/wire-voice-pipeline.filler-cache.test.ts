@@ -259,6 +259,7 @@ describe("filler audio cache membership", () => {
   it.each<{
     said: string;
     emotions: FillerConfig["emotions"];
+    custom?: CustomEmotions;
     cue: ExpressArgs | undefined;
     inputs: string[];
   }>([
@@ -280,8 +281,23 @@ describe("filler audio cache membership", () => {
       cue: { emotion_id: "happy", voice: { tags: "cheerful, playful" } },
       inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "[cheerful, playful]うーん。"],
     },
+    {
+      said: "the user's value over a different config value",
+      emotions: { first: "sleepy" },
+      custom: { first: "happy" },
+      cue: undefined,
+      inputs: ["[happy]うーん。", "うーん。"],
+    },
+    {
+      said: '"none" over a config emotion',
+      emotions: { first: "sleepy" },
+      custom: { first: "none" },
+      cue: undefined,
+      inputs: ["うーん。", "うーん。"],
+    },
   ])("requests the backend's own sentence with $said of the same words", async ({
     emotions,
+    custom,
     cue,
     inputs,
   }) => {
@@ -291,6 +307,7 @@ describe("filler audio cache membership", () => {
       () => SPEAKER,
       () => "",
       () => emotions,
+      () => custom ?? {},
     );
 
     await speakFiller(voice, "うーん。", "first");
@@ -304,45 +321,6 @@ describe("filler audio cache membership", () => {
 describe("filler emotion from the character's setting", () => {
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
-  });
-
-  it.each<{
-    said: string;
-    config: FillerConfig["emotions"];
-    custom: CustomEmotions;
-    input: string;
-  }>([
-    {
-      said: "the user's value over a different config value",
-      config: { first: "sleepy" },
-      custom: { first: "happy" },
-      input: "[happy]うーん。",
-    },
-    {
-      said: '"none" over a config emotion',
-      config: { first: "sleepy" },
-      custom: { first: "none" },
-      input: "うーん。",
-    },
-    {
-      said: "the config value when the setting is absent",
-      config: { first: "sleepy" },
-      custom: {},
-      input: "<soft>[sleepy, groggy]うーん。</soft>",
-    },
-  ])("speaks a filler line with $said", async ({ config, custom, input }) => {
-    const voice = setup(
-      fillerPool({ first: ["うーん。"], repeat: [] }),
-      1_000,
-      () => SPEAKER,
-      () => "",
-      () => config,
-      () => custom,
-    );
-
-    await speakFiller(voice, "うーん。", "first");
-
-    expect(synthBodies().map((body) => body.input)).toEqual([input]);
   });
 
   it("sends a new synth request when the setting changes on a warm cache", async () => {

@@ -146,6 +146,29 @@ it("does not hold runWrite active while waiting on an allow Ask", async () => {
   expect(active).toBe(0);
 });
 
+it("exposes a filler emotion row to settings.read() and help()", async () => {
+  const ports = wireYuiRun({
+    stores: createSettingsStores(),
+    asks: { put: vi.fn(), remove: vi.fn() },
+    name: () => "Yui",
+    state: { read: async () => SNAPSHOT },
+    vrm: {
+      vrmSelection: { list: () => [], getActiveId: () => "" },
+      swapVrm: vi.fn(async () => {}),
+    } as never,
+    speaker: {
+      speakerSelection: { list: () => [], getActiveId: () => "" },
+      swapSpeaker: vi.fn(async () => {}),
+    } as never,
+    getFillerConfig: () => ({ emotions: { first: "sleepy" } }),
+  });
+
+  expect(ports.settings.read().voice).toMatchObject({
+    filler: { emotions: { first: "sleepy" } },
+  });
+  expect(ports.help([])).toContain("first: FillerEmotion | null;");
+});
+
 it("reads yui.state.read() from the shared StateSnapshot reader", async () => {
   const read = vi.fn(async () => SNAPSHOT);
   const ports = wireYuiRun({

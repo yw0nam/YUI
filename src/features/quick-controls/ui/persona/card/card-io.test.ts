@@ -209,6 +209,15 @@ describe("createCardIo — filler emotions", () => {
       customEmotions: { first: "happy" },
     });
 
+    const emotionStorage = copiedStorage();
+    await importOver(emotionStorage, emotionOnly);
+    expect(storedFiller(emotionStorage)).toEqual({
+      enabled: true,
+      language: "ja",
+      customPools: {},
+      customEmotions: { first: "happy" },
+    });
+
     const phrasesStorage = copiedStorage();
     const phrasesOnly = await exportedCard({ ja: { first: ["B"] } }, {});
     await importOver(phrasesStorage, phrasesOnly);

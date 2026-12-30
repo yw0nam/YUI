@@ -2,7 +2,7 @@
  * Filler phrase and behaviour settings — reactive store.
  * Persists to localStorage(key "yui.filler"), notifies subscribers on change.
  *
- * Priority: stored > defaults (enabled:true, language:the app locale, "ja" without one, customPools:{})
+ * Priority: stored > defaults (enabled:true, language:the app locale, "ja" without one, customPools:{}, customEmotions:{})
  */
 
 import {
@@ -87,7 +87,7 @@ const DEFAULTS: FillerSettings = {
 };
 
 /** The stored filler value with `customPools` and `customEmotions` replaced; an absent or invalid stored value starts from the defaults. */
-export function withCustomPools(
+export function withCustomFiller(
   stored: unknown,
   pools: FillerSettings["customPools"],
   emotions: CustomEmotions,

@@ -10,7 +10,8 @@ import {
 import { createFillerSettings } from "../voice/filler-settings";
 import type { SettingRow } from "./rows";
 
-const DEFAULT_NOTE = "null goes back to the default; the value holds for every language";
+const DEFAULT_NOTE =
+  'null goes back to the default; the value holds for every language; "none" is no emotion';
 
 export function fillerEmotionRows(getEmotions: () => FillerConfig["emotions"]): SettingRow[] {
   return FILLER_TIERS.map((kind: FillerTier, index) => ({
@@ -32,10 +33,7 @@ export function fillerEmotionRows(getEmotions: () => FillerConfig["emotions"]): 
       ) ?? "none",
     valid: (_stores, value) => isFillerEmotionChoice(value),
     write: (stores, value) =>
-      stores.fillerSettings.setCustomEmotion(
-        kind,
-        value === null ? null : (value as FillerEmotionChoice),
-      ),
+      stores.fillerSettings.setCustomEmotion(kind, value as FillerEmotionChoice | null),
     factory: (storage) => createFillerSettings({ storage }),
   }));
 }

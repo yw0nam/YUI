@@ -391,11 +391,12 @@ describe("createQuickControls — card section", () => {
   it("export carries the preset's filler pools under extensions.yui.filler", async () => {
     const fillerSettings = createFillerSettings();
     fillerSettings.setCustomPool("ja", { first: ["A"] });
+    fillerSettings.setCustomEmotion("first", "happy");
     const exportPresetFile = vi.fn(async (_r: PresetExportRequest) => "cancelled" as const);
     build({ fillerSettings, exportPresetFile });
     const { cardJson } = await exportPreset(exportPresetFile);
     expect(JSON.parse(cardJson).data.extensions.yui).toEqual({
-      filler: { ja: { first: ["A"] } },
+      filler: { ja: { first: ["A"] }, emotions: { first: "happy" } },
     });
   });
 

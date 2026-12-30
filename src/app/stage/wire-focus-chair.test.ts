@@ -145,16 +145,10 @@ describe("wireFocusChair", () => {
     want: { light: EmotionId | null; deep: EmotionId | null };
   }>([
     {
-      name: "the light wake slot takes her emotion over the config",
-      custom: { wake_light: "happy" },
+      name: "each wake slot takes her emotion over the config",
+      custom: { wake_light: "happy", wake_deep: "curious" },
       config: { wake_light: "surprised", wake_deep: "sleepy" },
-      want: { light: "happy", deep: "sleepy" },
-    },
-    {
-      name: "the deep wake slot takes her emotion over the config",
-      custom: { wake_deep: "curious" },
-      config: { wake_light: "surprised", wake_deep: "sleepy" },
-      want: { light: "surprised", deep: "curious" },
+      want: { light: "happy", deep: "curious" },
     },
     {
       name: "a stored none wakes with no face",

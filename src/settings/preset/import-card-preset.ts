@@ -1,6 +1,6 @@
 /**
  * Creates a preset from an imported card: the name with a numeric suffix, the card merged
- * into the copied `yui.agent` with the send switch on, the card's filler pools onto the
+ * into the copied `yui.agent` with the send switch on, the card's filler pools and emotions onto the
  * copied filler value, the imported vrm/speaker onto their copied keys, the PNG thumbnail
  * retained onto the entry, the one-shot greeting marker, and activation. The two thumbnail
  * steps are ports the app wiring supplies from io, so this module imports no io. Any
@@ -13,7 +13,11 @@ import { createLogger } from "../../logger";
 import { coerceAgentSettings } from "../backend/agent-settings";
 import { cardWithoutFiller, readCardFiller } from "../voice/card-filler";
 import { readCustomEmotions } from "../voice/filler-emotions";
-import { type FillerSettings, isValidCustomPools, withCustomPools } from "../voice/filler-settings";
+import {
+  type FillerSettings,
+  isValidCustomPools,
+  withCustomFiller,
+} from "../voice/filler-settings";
 import type { PhotoCrop } from "./photo-crop";
 import { resolveStorageKey } from "./preset-keys";
 
@@ -50,7 +54,6 @@ function applyCardFiller(
   filler: unknown,
   locale: FillerLang,
 ): void {
-  if (filler === undefined) return;
   if (!isValidCustomPools(filler)) {
     log.warn("card_import_filler_invalid", { preset: presetId });
     return;
@@ -73,7 +76,7 @@ function applyCardFiller(
   } catch {
     // An unparsable copied filler value starts the preset from the defaults
   }
-  kv?.setItem(key, JSON.stringify(withCustomPools(copied, pools, emotions, locale)));
+  kv?.setItem(key, JSON.stringify(withCustomFiller(copied, pools, emotions, locale)));
 }
 
 /** Writes an imported asset id over the copied preset key; null removes the copy, absent keeps it. */
@@ -111,7 +114,7 @@ export async function createPresetFromCard(input: CreatePresetFromCardInput): Pr
     const filler = readCardFiller(card);
     agent.card = filler === undefined ? card : cardWithoutFiller(card);
     kv?.setItem(key, JSON.stringify(agent));
-    applyCardFiller(kv, id, filler, input.fillerLocale);
+    if (filler !== undefined) applyCardFiller(kv, id, filler, input.fillerLocale);
     writeImportedAsset(kv, id, "yui.vrm", input.vrmId);
     writeImportedAsset(kv, id, "yui.speaker", input.speakerId);
 
