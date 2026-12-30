@@ -25,6 +25,7 @@ import { RefMount } from "../../../../ui/ref-mount";
 import { CloseButton } from "./close-button";
 import type { TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";
+import { listShortcut } from "./threads-keys";
 import type { ThreadsTab } from "./threads-tab";
 import { ThreadsTabView } from "./threads-tab-view";
 import { type TurnsHandle, TurnsMenu } from "./turns-menu";
@@ -93,6 +94,7 @@ export function ThreadsWindow({
     handle: tabsHandle,
   });
   const sidebar = t("threads.sidebar");
+  const shortcut = listShortcut();
 
   return (
     <TooltipHost>
@@ -108,9 +110,9 @@ export function ThreadsWindow({
             variant="quiet"
             iconOnly
             aria-controls={THREADS_LIST_ID}
-            aria-keyshortcuts="Control+Meta+S"
+            aria-keyshortcuts={shortcut.aria}
             aria-label={sidebar}
-            title={`${sidebar} (⌃⌘S)`}
+            title={`${sidebar} (${shortcut.label})`}
           >
             <Glyph attrs={ICON_ATTRS} paths={SIDEBAR_PATHS} />
           </Button>

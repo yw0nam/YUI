@@ -34,7 +34,10 @@ vi.mock("@tauri-apps/api/window", () => ({
   primaryMonitor: vi.fn(async () => null),
 }));
 vi.mock("@tauri-apps/api/dpi", () => ({ LogicalSize: class {}, LogicalPosition: class {} }));
-vi.mock("../../../../tauri-env", () => ({ isTauri: () => true }));
+vi.mock("../../../../tauri-env", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../tauri-env")>()),
+  isTauri: () => true,
+}));
 vi.mock("../../../../logger", () => ({
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
