@@ -6,6 +6,7 @@ Before any UI/visual work, read [`PRODUCT.md`](../../PRODUCT.md) + [`DESIGN.md`]
 
 - **Register:** `product` — design serves the character, not marketing.
 - **Core tone:** **invisible-by-default, warm-when-present.**
+- **Korean interface text:** sentences use 해요체 (`~해요`, `~해 주세요`).
 - **5 principles:** ① character is protagonist ② warm when present ③ render state only, no invention ④ legible on anything (transparent window) ⑤ calm, non-intrusive (respect reduced-motion).
 - **Prohibited:** SaaS chatbot widget / messenger UI / retro mascot speech bubbles / decorative glass / gradient text.
 
