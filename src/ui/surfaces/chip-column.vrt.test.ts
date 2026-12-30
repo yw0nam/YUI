@@ -588,3 +588,141 @@ it("a details sheet holds still while the column slides down as the bubble hides
 
   expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 452 });
 });
+
+it("aligns the Ask and Artifact chips to the centered composer column in 600x600, passes empty-slot clicks through, and keeps both chips clickable inside the window", async () => {
+  await page.viewport(600, 600);
+  const [{ createAskChip }, { createArtifactChip }] = await Promise.all([
+    import("../../features/ask/ui/chip/ask-chip"),
+    import("../../features/artifacts/ui/chip/artifact-chip"),
+  ]);
+  const { surfaces, column } = build();
+  surfaces.summonInput();
+  const slot = surfaces.askChipSlot;
+  let side: "left" | "right" = "right";
+  let open = true;
+  let shownClicks = 0;
+  let reopenClicks = 0;
+  const shownListeners = new Set<(shown: boolean) => void>();
+  const askChip = createAskChip({
+    mount: slot,
+    window: {
+      send() {},
+      show() {
+        shownClicks += 1;
+        open = true;
+      },
+      isOpen: () => open,
+      side: () => side,
+      onShown(cb) {
+        shownListeners.add(cb);
+        return () => shownListeners.delete(cb);
+      },
+    },
+    name: () => "Yui",
+  });
+  const artifactChip = createArtifactChip({
+    mount: slot,
+    onReopen() {
+      reopenClicks += 1;
+    },
+    onDismiss() {},
+  });
+  disposers.push(askChip.dispose, artifactChip.dispose);
+
+  askChip.setFrames([
+    {
+      type: "ask",
+      ask: {
+        ask_id: "a1",
+        questions: [{ id: "q1", prompt: "Proceed?", choices: [], text: true }],
+      },
+    },
+  ]);
+  // Report window shown on right, then hidden via Later so clicking the Ask chip calls show().
+  for (const cb of shownListeners) cb(true);
+  for (const cb of shownListeners) cb(false);
+  artifactChip.setState({ last: { id: "art1", title: "Daily report" }, open: false });
+  await settle();
+
+  const input = surfaces.el.querySelector<HTMLElement>(".yui-input")!;
+  const inputStyle = getComputedStyle(input);
+  const inputRect = input.getBoundingClientRect();
+  const inputInnerLeft =
+    inputRect.left +
+    Number.parseFloat(inputStyle.borderLeftWidth) +
+    Number.parseFloat(inputStyle.paddingLeft);
+  const inputInnerRight =
+    inputRect.right -
+    Number.parseFloat(inputStyle.borderRightWidth) -
+    Number.parseFloat(inputStyle.paddingRight);
+
+  const askEl = slot.querySelector<HTMLElement>(".yui-askchip")!;
+  const artifactEl = slot.querySelector<HTMLElement>(".yui-artifact-chip")!;
+  const artifactOpenBtn = slot.querySelector<HTMLElement>(".yui-artifact-chip__open")!;
+  const slotRect = slot.getBoundingClientRect();
+  const rightAskRect = askEl.getBoundingClientRect();
+  const rightArtifactRect = artifactEl.getBoundingClientRect();
+  const rightMostEdge = Math.max(rightAskRect.right, rightArtifactRect.right);
+
+  // Right-aligned by default: slot and rightmost chip align with the centered composer column.
+  expect(Math.abs(slotRect.left - inputInnerLeft)).toBeLessThanOrEqual(1);
+  expect(Math.abs(slotRect.right - inputInnerRight)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rightMostEdge - inputInnerRight)).toBeLessThanOrEqual(1);
+
+  // Empty space on the left of the slot passes pointer events through to the stage behind it.
+  expect(getComputedStyle(slot).pointerEvents).toBe("none");
+  const emptyLeftHit = document.elementFromPoint(
+    slotRect.left + 8,
+    slotRect.top + slotRect.height / 2,
+  );
+  expect(slot.contains(emptyLeftHit)).toBe(false);
+
+  // Both chips sit inside the 600x600 window, do not overlap, and handle clicks together.
+  for (const rect of [rightAskRect, rightArtifactRect]) {
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(600);
+    expect(rect.top).toBeGreaterThanOrEqual(0);
+    expect(rect.bottom).toBeLessThanOrEqual(600);
+  }
+  expect(
+    rightAskRect.right <= rightArtifactRect.left || rightArtifactRect.right <= rightAskRect.left,
+  ).toBe(true);
+
+  const askHit = document.elementFromPoint(
+    rightAskRect.left + rightAskRect.width / 2,
+    rightAskRect.top + rightAskRect.height / 2,
+  );
+  const artifactOpenRect = artifactOpenBtn.getBoundingClientRect();
+  const artifactHit = document.elementFromPoint(
+    artifactOpenRect.left + artifactOpenRect.width / 2,
+    artifactOpenRect.top + artifactOpenRect.height / 2,
+  );
+  expect(askEl.contains(askHit)).toBe(true);
+  expect(artifactEl.contains(artifactHit)).toBe(true);
+  askEl.click();
+  artifactOpenBtn.click();
+  expect([shownClicks, reopenClicks]).toEqual([1, 1]);
+
+  // Switch Ask window side to left: leftmost chip aligns with the composer column's left edge.
+  side = "left";
+  for (const cb of shownListeners) cb(true);
+  await settle();
+
+  const leftAskRect = askEl.getBoundingClientRect();
+  const leftArtifactRect = artifactEl.getBoundingClientRect();
+  const leftMostEdge = Math.min(leftAskRect.left, leftArtifactRect.left);
+  expect(askEl.dataset.side).toBe("left");
+  expect(Math.abs(leftMostEdge - inputInnerLeft)).toBeLessThanOrEqual(1);
+  const emptyRightHit = document.elementFromPoint(
+    slotRect.right - 8,
+    slotRect.top + slotRect.height / 2,
+  );
+  expect(slot.contains(emptyRightHit)).toBe(false);
+
+  // Chip column rows also remain inside the 600x600 window.
+  for (const row of shown(column)) {
+    const rect = row.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(600);
+  }
+});

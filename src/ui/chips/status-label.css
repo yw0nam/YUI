@@ -3,7 +3,7 @@
 
 .yui-status {
   position: absolute;
-  top: 4.5%;
+  top: 10px;
   left: 50%;
   transform: translate(-50%, -6px);
   display: inline-flex;
