@@ -108,7 +108,7 @@ def _report(state: str, tool_name: object, task_id: object, session_id: object, 
         return
     if task and task != sid and not task.startswith("cron:"):
         return
-    chat_id = session.current_chat_id()
+    chat_id = session.tool_status_chat_id()
     sink = _sink
     if not chat_id or sink is None:
         return

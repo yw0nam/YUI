@@ -2332,35 +2332,46 @@ async def test_a_background_session_end_never_holds_a_turn_end_for_an_away_clien
     assert reports.take_renders(CHAT) == ([], 0)
 
 
-async def test_a_reply_with_no_client_turn_reuses_the_active_background_runs_turn(client, adapter):
+async def test_a_reply_with_no_client_turn_does_not_take_over_an_active_background_run(client, adapter):
     ws = await ready(client)
     STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
     tool_status.set_sink(adapter.push_tool_status)
     tool_status.set_end_sink(adapter.push_session_end)
     await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="read_file", task_id="s", session_id="s")
-    turn_id = (await recv(ws))["turn_id"]
+    background_turn = (await recv(ws))["turn_id"]
     await adapter.send(CHAT, "The nightly build passed.", metadata=None)
-    assert await recv(ws) == render_frame(turn_id, [{"cues": [], "speech": "The nightly build passed."}])
-    assert await recv(ws) == {"type": "turn_end", "turn_id": turn_id}
+    frame = await recv(ws)
+    assert frame["type"] == "render"
+    assert frame["turn_id"] != background_turn
+    assert frame["turn_id"].startswith("hermes-")
+    assert frame["segments"] == [{"cues": [], "speech": "The nightly build passed."}]
+    assert await recv(ws) == {"type": "turn_end", "turn_id": frame["turn_id"]}
+    assert background.active_turn_for_chat(CHAT) == background_turn
     await asyncio.to_thread(tool_status.on_session_end, session_id="s", task_id="s")
-    await quiet(adapter, ws)
-    assert background.get(("s", "s")) is None
-
-
-async def test_a_background_tool_call_does_not_mint_a_turn_while_an_open_turn_exists(
-    client, adapter, monkeypatch
-):
-    ws = await ready(client)
-    monkeypatch.setattr(state, "turn_id", lambda chat_id: None)
-    monkeypatch.setattr(state, "open_turns", lambda chat_id: ["t-1"])
-    await adapter._send_tool_status(CHAT, "running", "read_file", None, "files", run_key=("s", "t"))
-    await quiet(adapter, ws)
+    assert await recv(ws) == {"type": "turn_end", "turn_id": background_turn}
     assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_push_tool_status_mints_the_background_turn_before_the_event_loop_runs(client, adapter):
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    adapter.push_tool_status(CHAT, "running", "read_file", None, "files", ("s", "s"))
+    turn_id = background.active_turn_for_chat(CHAT)
+    assert turn_id is not None
+    assert turn_id.startswith("hermes-")
+    frame = await recv(ws)
+    assert frame == {
+        "type": "tool_status",
+        "turn_id": turn_id,
+        "state": "running",
+        "tool_id": "read_file",
+        "kind": "files",
+    }
 
 
 async def test_the_background_sweeper_closes_a_run_idle_for_the_ttl(client, adapter):
     ws = await ready(client)
-    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1", now=0.0)
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1", now=0.0, running=False)
     await adapter._sweep_background_once(now=179.9)
     await quiet(adapter, ws)
     await adapter._sweep_background_once(now=180.0)
@@ -2378,7 +2389,7 @@ async def test_a_reset_closes_the_chats_background_turns_and_clears_them(client,
     assert background.active_turn_for_chat(CHAT) is None
 
 
-async def test_disconnect_clears_background_runs(monkeypatch):
+async def test_disconnect_clears_background_runs():
     made = YuiAdapter(FakeConfig(key=KEY))
     made.host, made.port = "127.0.0.1", unused_port()
     assert await made.connect()
@@ -2387,7 +2398,7 @@ async def test_disconnect_clears_background_runs(monkeypatch):
     assert background.active_turn_for_chat(CHAT) is None
 
 
-async def test_connect_wires_the_session_end_sink(monkeypatch):
+async def test_connect_wires_the_session_end_sink():
     made = YuiAdapter(FakeConfig(key=KEY))
     made.host, made.port = "127.0.0.1", unused_port()
     try:

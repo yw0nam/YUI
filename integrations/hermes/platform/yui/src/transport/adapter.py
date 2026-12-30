@@ -70,8 +70,6 @@ CLOSE_REPLACED = 4409
 
 # A run the gateway starts on its own still names a turn; the client's ids are decimal digits only.
 _TURN_IDS = itertools.count(1)
-# A background run's minted turn closes after this long without a tool call or a session end.
-BACKGROUND_TTL_S = 180.0
 # How often the adapter loop looks for background runs that have gone idle.
 BACKGROUND_SWEEP_S = 30.0
 # One tool_call frame write; past it the client counts as gone.
@@ -836,15 +834,27 @@ class YuiAdapter(BasePlatformAdapter):
         tool_name: str,
         call_id: str | None,
         kind: str | None,
-        run_key: tuple[str, str] | None = None,
+        run_key: tuple[str, str],
     ) -> None:
         """Called from the tool hooks, which run on a hook worker thread, not this loop."""
         loop = self._loop
         if loop is None or not state.is_connected(chat_id):
             return
+        turn = state.turn_id(chat_id)
+        if tool_state == "running":
+            if turn is None:
+                turn = background.start_or_get(run_key, chat_id, _mint_turn_id)
+            else:
+                background.mark_running(run_key)
+        else:
+            finished = background.mark_finished(run_key)
+            if turn is None:
+                turn = finished
+        if turn is None:
+            return
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(
-                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind, run_key
+                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind, turn
             )
 
     def _collect_tool_status(
@@ -854,10 +864,10 @@ class YuiAdapter(BasePlatformAdapter):
         tool_name: str,
         call_id: str | None,
         kind: str | None,
-        run_key: tuple[str, str] | None,
+        turn: str,
     ) -> None:
         task = asyncio.create_task(
-            self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind, run_key)
+            self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind, turn)
         )
         self._sends.add(task)
         task.add_done_callback(self._sends.discard)
@@ -869,19 +879,9 @@ class YuiAdapter(BasePlatformAdapter):
         tool_name: str,
         call_id: str | None,
         kind: str | None,
-        run_key: tuple[str, str] | None = None,
+        turn: str,
     ) -> None:
-        """A call on a chat with an open turn names it; a run the gateway started on its own mints one."""
-        turn = state.turn_id(chat_id)
-        if turn is None and run_key is not None:
-            if tool_state == "running":
-                if state.open_turns(chat_id):
-                    return
-                turn = background.start_or_get(run_key, chat_id, _mint_turn_id)
-            else:
-                turn = background.get(run_key)
-        if turn is None:
-            return
+        """Sends one tool_status frame under the turn its hook resolved."""
         frame = {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name}
         if call_id:
             frame["call_id"] = call_id
@@ -918,7 +918,7 @@ class YuiAdapter(BasePlatformAdapter):
 
     async def _sweep_background_once(self, now: float | None = None) -> None:
         """Idle background turns close, like a run that ended without saying anything."""
-        for chat_id, turn_id in background.pop_expired(now=now, ttl_s=BACKGROUND_TTL_S):
+        for chat_id, turn_id in background.pop_expired(now=now):
             if state.is_connected(chat_id):
                 await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
 
@@ -1055,10 +1055,9 @@ class YuiAdapter(BasePlatformAdapter):
                     state.append_cue(chat_id, placement.cue, placement.sentence)
             state.mark_delivered(chat_id)
             client_turn = state.turn_id(chat_id)
-            turn_id = client_turn if client_turn is not None else background.pop_active_for_chat(chat_id)
-            frame = self._render(turn_id, segments, reasoning.live_text(chat_id))
+            frame = self._render(client_turn, segments, reasoning.live_text(chat_id))
             await self._send_render(chat_id, frame)
-            # A render with no client turn ends the turn it minted or took over; nothing else closes it.
+            # A render with no client turn ends the turn it minted; nothing else closes it.
             if client_turn is None:
                 await self._send_render(chat_id, {"type": "turn_end", "turn_id": frame["turn_id"]})
         return SendResult(success=True, message_id=_message_id())
