@@ -1,6 +1,6 @@
 /** The filler phrase lists a character's agent reads and writes, one row per tier of her current filler language. */
 
-import { LIST_TIERS } from "../../config/validators/filler";
+import { type FillerPool, LIST_TIERS } from "../../config/validators/filler";
 import { createFillerSettings } from "../voice/filler-settings";
 import type { SettingRow } from "./rows";
 
@@ -39,10 +39,8 @@ export const FILLER_PHRASE_ROWS: readonly SettingRow[] = LIST_TIERS.map((tier) =
   valid: (_stores, value) => isPhraseList(value),
   write: (stores, value) => {
     const s = stores.fillerSettings.current();
-    stores.fillerSettings.setCustomPool(s.language, {
-      ...s.customPools[s.language],
-      [tier]: value as string[],
-    });
+    const kinds: Partial<FillerPool> = { [tier]: value as string[] };
+    stores.fillerSettings.setCustomPool(s.language, kinds);
   },
   factory: (storage) => createFillerSettings({ storage }),
 }));

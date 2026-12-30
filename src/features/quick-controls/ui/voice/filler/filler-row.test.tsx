@@ -182,27 +182,13 @@ describe("the thinking-filler section", () => {
     textarea(root, "first").value = "음…\n\n  글쎄…  \n";
     textarea(root, "tool").value = "checking...\nterminal = running it";
     act(() => {
+      fireEvent.input(textarea(root, "first"));
       fireEvent.input(textarea(root, "tool"));
     });
 
     expect(fs.get().customPools).toEqual({
       ko: {
         first: ["음…", "글쎄…"],
-        sleep_talk: [],
-        wake_light: [],
-        wake_deep: [],
-        repeat: [],
-        long_wait: [],
-        timeout: [],
-        unreachable: [],
-        threads_open: [],
-        threads_raise: [],
-        ask_allow: [],
-        ask_choose: [],
-        ask_allow_interject: [],
-        ask_choose_interject: [],
-        resume: [],
-        quit_confirm: [],
         tool: { _default: ["checking..."], terminal: ["running it"] },
       },
     });
@@ -270,6 +256,31 @@ describe("the thinking-filler section", () => {
 
     expect(fs.get().customPools.en?.first).toEqual(["Hmm?", "Okay"]);
     expect(fs.get().customPools.ja).toEqual({ first: ["うーん"] });
+  });
+
+  it("typing in one field keeps a phrase of another kind that another store on the same storage just wrote", () => {
+    let stored: FillerSettings = {
+      enabled: true,
+      language: "ja",
+      customPools: {},
+      customEmotions: {},
+    };
+    const storage = {
+      load: () => stored,
+      save: (s: FillerSettings) => {
+        stored = s;
+      },
+    };
+    const fs = createFillerSettings({ storage });
+    const other = createFillerSettings({ storage });
+    const { el: root } = buildRoot(fs);
+    act(() => other.setCustomPool("ja", { repeat: ["あれ…"] }));
+
+    const first = textarea(root, "first");
+    first.value = "うーん";
+    act(() => fireEvent.input(first));
+
+    expect(stored.customPools.ja).toEqual({ first: ["うーん"], repeat: ["あれ…"] });
   });
 
   it("an open writes the store's values into the textareas", () => {

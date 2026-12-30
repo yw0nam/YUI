@@ -238,6 +238,15 @@ describe("createFillerSettings — two windows on one storage", () => {
         customEmotions: { first: "happy", wake_light: "curious" },
       },
     },
+    {
+      name: "the first stores a phrase of one kind and the second a phrase of another kind",
+      first: (store) => store.setCustomPool("ja", { first: ["A"] }),
+      second: (store) => store.setCustomPool("ja", { repeat: ["B"] }),
+      want: {
+        customPools: { ja: { first: ["A"], repeat: ["B"] } },
+        customEmotions: {},
+      },
+    },
   ])("keeps both writes when $name", ({ first, second, want }) => {
     const storage = makeMemStorage();
     const a = createFillerSettings({ storage });
