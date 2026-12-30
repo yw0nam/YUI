@@ -3,6 +3,7 @@
 mod preview;
 mod spec;
 
+use super::error::ErrorCode;
 use super::host::{writable, Host, Inner};
 use super::install::{remove_dir, remove_stopped_dir};
 use super::lifecycle::{Stopping, Ticket};
@@ -50,6 +51,8 @@ pub struct ServerOutcome {
     pub phase: Option<Phase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<ErrorCode>,
 }
 
 /// What the switch to a new generation hands back to finish outside the host lock.
@@ -251,6 +254,7 @@ fn outcome(inner: &Inner, plugin_id: &str) -> AgentOutcome {
             status: ls.entry.status,
             phase: ls.entry.phase,
             reason: ls.entry.reason.clone(),
+            code: ls.entry.code,
         })
         .collect();
     let tools = inner
@@ -762,7 +766,7 @@ mod tests {
         require_python();
         let (host, _) = host_at(&temp_dir());
         put(&host, "notes", "env", &[], &[]).await.unwrap();
-        let refused = host.install("notes").await;
+        let refused = host.install("notes").await.map_err(|e| e.message);
         host.shutdown().await;
         assert_eq!(refused, Err("plugin already listed: notes".to_string()));
     }

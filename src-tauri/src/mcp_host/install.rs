@@ -1,6 +1,7 @@
 //! Lists the Catalog and installs, updates, and removes plugins: download, sha256, unpack, switch.
 
 use super::catalog::{self, CatalogEntry, Release};
+use super::error::{ErrorCode, HostError};
 use super::host::{listed, unknown, writable, Host};
 use super::launch;
 use super::manifest;
@@ -11,18 +12,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 impl Host {
-    pub async fn catalog(&self) -> Result<Vec<CatalogEntry>, String> {
+    pub async fn catalog(&self) -> Result<Vec<CatalogEntry>, HostError> {
         catalog::list(&self.http, &self.catalog).await
     }
 
     /// Installs the Catalog version of the plugin, or switches an installed Catalog plugin to it.
-    pub async fn install(self: &Arc<Self>, plugin_id: &str) -> Result<(), String> {
+    pub async fn install(self: &Arc<Self>, plugin_id: &str) -> Result<(), HostError> {
         let _installs = self.installs.lock().await;
         if writable(&self.lock().state)?
             .plugin(plugin_id)
             .is_some_and(|p| matches!(p.source, Source::Local | Source::Agent))
         {
-            return Err(listed(plugin_id));
+            return Err(listed(plugin_id).into());
         }
         let release = catalog::resolve(&self.http, &self.catalog, plugin_id).await?;
         let current = self
@@ -37,7 +38,10 @@ impl Host {
         let bytes = catalog::download(&self.http, &release.url).await?;
         if !format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&release.sha256) {
             let asset = release.url.rsplit('/').next().unwrap_or(&release.url);
-            return Err(format!("checksum mismatch: {asset}"));
+            return Err(HostError {
+                code: Some(ErrorCode::ChecksumMismatch),
+                message: format!("checksum mismatch: {asset}"),
+            });
         }
         let stored_path = writable(&self.lock().state)?
             .plugin(plugin_id)
@@ -68,7 +72,7 @@ impl Host {
                 state.plugins.push(plugin);
                 if let Err(error) = self.save(&mut inner, state) {
                     let _ = remove_dir(&path);
-                    return Err(error);
+                    return Err(error.into());
                 }
                 inner.live.insert(plugin_id.to_string(), live);
                 self.publish(&mut inner);
@@ -77,7 +81,7 @@ impl Host {
             // An `add` or an agent's put ran while this one downloaded.
             if matches!(plugin.source, Source::Local | Source::Agent) {
                 let _ = remove_dir(&path);
-                return Err(listed(plugin_id));
+                return Err(listed(plugin_id).into());
             }
             let keeps_consent = release.source == Source::Official && plugin.consented();
             plugin.approved_path = keeps_consent.then(|| path.clone());
@@ -89,7 +93,7 @@ impl Host {
                 if old != path {
                     let _ = remove_dir(&path);
                 }
-                return Err(error);
+                return Err(error.into());
             }
             let stopping = inner.stop_servers(|id, _| id == plugin_id);
             inner.live.insert(plugin_id.to_string(), live);
@@ -261,9 +265,11 @@ pub(super) async fn remove_stopped_dir(path: &Path) -> std::io::Result<()> {
 
 #[cfg(all(test, unix))]
 mod tests {
+    use super::super::error::ErrorCode;
     use super::super::snapshot::{PluginEntry, Status};
     use super::super::test_support::{
-        eventually, fixture_copy, host_with, plugin_zip, require_python, temp_dir, TestServer,
+        cut_short_server, eventually, fixture_copy, host_with, plugin_zip, require_python,
+        temp_dir, TestServer,
     };
     use super::*;
     use serde_json::json;
@@ -368,7 +374,10 @@ mod tests {
         publish_official(&server, "0.1.0", None, None);
 
         let error = host.install("yui-test").await.unwrap_err();
-        assert!(error.starts_with("plugin state write failed: "), "{error}");
+        assert!(
+            error.message.starts_with("plugin state write failed: "),
+            "{error:?}"
+        );
         assert_eq!(std::fs::read(&state_path).ok(), before);
         let stored = host
             .lock()
@@ -434,11 +443,186 @@ mod tests {
         publish_official(&server, "0.1.0", None, Some(&"0".repeat(64)));
         let before = host.snapshot();
         let refused = host.install("yui-test").await.unwrap_err();
-        assert!(refused.starts_with("checksum mismatch: "), "{refused}");
+        assert!(
+            refused.message.starts_with("checksum mismatch: "),
+            "{refused:?}"
+        );
+        assert_eq!(refused.code, Some(ErrorCode::ChecksumMismatch));
         assert_eq!(host.snapshot(), before);
         let folders =
             std::fs::read_dir(app_data.join("plugins/installed/yui-test")).map_or(0, |d| d.count());
         assert_eq!(folders, 0);
+    }
+
+    #[tokio::test]
+    async fn installing_a_listed_plugin_with_no_build_here_gives_incompatible_platform() {
+        let catalogs = [
+            json!({"schema": 1, "official": [{"id": "yui-test", "version": "0.1.0",
+                "summary": "MCP host test plugin.", "assets": {"other-platform": {
+                    "url": "unused", "sha256": "unused"}}}],
+                "community": []}),
+            json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
+                "repo": "owner/yui-test", "platforms": ["other-platform"]}]}),
+        ];
+        for catalog in catalogs {
+            let (app_data, server) = (temp_dir(), TestServer::start());
+            server.put("/catalog.json", catalog.to_string());
+            let (host, _) = host_with(&app_data, server.config());
+            let error = host.install("yui-test").await.unwrap_err();
+            assert_eq!(
+                (error.code, error.message.as_str()),
+                (
+                    Some(ErrorCode::IncompatiblePlatform),
+                    "no plugin build for this platform: yui-test"
+                )
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn catalog_and_install_failures_carry_the_code_of_their_cause() {
+        #[derive(Clone, Copy)]
+        enum Call {
+            Catalog,
+            Install,
+        }
+        type Config = Box<dyn Fn() -> catalog::Config>;
+        fn catalog_at(catalog_url: String) -> catalog::Config {
+            catalog::Config {
+                catalog_url,
+                github: String::new(),
+                raw: String::new(),
+                platform: Some("test-platform"),
+            }
+        }
+        fn serve_official(server: &TestServer, url: &str) {
+            server.put(
+                "/catalog.json",
+                json!({"schema": 1, "official": [{"id": "yui-test", "version": "0.1.0",
+                    "summary": "MCP host test plugin.", "assets": {"test-platform": {
+                        "url": url, "sha256": "0".repeat(64)}}}], "community": []})
+                .to_string(),
+            );
+        }
+        fn with_server(files: impl FnOnce(&TestServer)) -> catalog::Config {
+            let server = TestServer::start();
+            files(&server);
+            server.config()
+        }
+        fn official_asset(url: &str) -> catalog::Config {
+            with_server(|server| serve_official(server, url))
+        }
+        let refused = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            format!("http://{}", listener.local_addr().unwrap())
+        };
+        let cut_short = cut_short_server(b"truncated");
+        let rows: Vec<(&str, Call, Option<ErrorCode>, Config)> = vec![
+            (
+                "refused connection in the catalog fetch",
+                Call::Catalog,
+                Some(ErrorCode::NetworkError),
+                {
+                    let url = refused.clone();
+                    Box::new(move || catalog_at(format!("{url}/catalog.json")))
+                },
+            ),
+            (
+                "refused connection in the download",
+                Call::Install,
+                Some(ErrorCode::NetworkError),
+                {
+                    let url = refused.clone();
+                    Box::new(move || official_asset(&format!("{url}/yui-test-0.1.0.zip")))
+                },
+            ),
+            (
+                "cut-short body in the catalog fetch",
+                Call::Catalog,
+                Some(ErrorCode::NetworkError),
+                {
+                    let url = cut_short.clone();
+                    Box::new(move || catalog_at(format!("{url}/catalog.json")))
+                },
+            ),
+            (
+                "cut-short body in the download",
+                Call::Install,
+                Some(ErrorCode::NetworkError),
+                {
+                    let url = cut_short.clone();
+                    Box::new(move || official_asset(&format!("{url}/yui-test-0.1.0.zip")))
+                },
+            ),
+            (
+                "HTTP 404 in the catalog fetch",
+                Call::Catalog,
+                None,
+                Box::new(|| with_server(|_| {})),
+            ),
+            (
+                "HTTP 404 in the download",
+                Call::Install,
+                None,
+                Box::new(|| {
+                    with_server(|server| {
+                        let url = format!("{}/missing.zip", server.url);
+                        serve_official(server, &url);
+                    })
+                }),
+            ),
+            (
+                "unreadable catalog in the catalog fetch",
+                Call::Catalog,
+                None,
+                Box::new(|| with_server(|server| server.put("/catalog.json", "not json"))),
+            ),
+            (
+                "unreadable catalog in the install",
+                Call::Install,
+                None,
+                Box::new(|| with_server(|server| server.put("/catalog.json", "not json"))),
+            ),
+            (
+                "invalid asset URL in the install",
+                Call::Install,
+                None,
+                Box::new(|| official_asset("not a url")),
+            ),
+            (
+                "missing checksum in the install",
+                Call::Install,
+                None,
+                Box::new(|| {
+                    with_server(|server| {
+                        server.put(
+                            "/catalog.json",
+                            json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
+                                "repo": "owner/yui-test", "platforms": ["test-platform"]}]})
+                            .to_string(),
+                        );
+                        server.put(
+                            "/owner/yui-test/HEAD/.claude-plugin/plugin.json",
+                            json!({"name": "yui-test", "version": "0.1.0"}).to_string(),
+                        );
+                        server.put(
+                            "/owner/yui-test/releases/download/v0.1.0/checksums.txt",
+                            "unrelated\n",
+                        );
+                    })
+                }),
+            ),
+        ];
+        for (name, call, expected, setup) in rows {
+            let app_data = temp_dir();
+            let (host, _) = host_with(&app_data, setup());
+            let result = match call {
+                Call::Catalog => host.catalog().await.map(|_| ()),
+                Call::Install => host.install("yui-test").await,
+            };
+            let error = result.expect_err(name);
+            assert_eq!(error.code, expected, "{name}: {error:?}");
+        }
     }
 
     #[tokio::test]
@@ -496,7 +680,7 @@ mod tests {
         publish_community(&server, "0.1.0", Some("../other"));
 
         let error = host.install("yui-test").await.unwrap_err();
-        assert!(error.contains("invalid plugin path"), "{error}");
+        assert!(error.message.contains("invalid plugin path"), "{error:?}");
         assert_eq!(*server.requests.lock().unwrap(), ["/catalog.json"]);
     }
 
@@ -540,7 +724,7 @@ mod tests {
             json!({"schema": 2, "official": [], "community": []}).to_string(),
         );
         assert_eq!(
-            host.catalog().await.map(|_| ()),
+            host.catalog().await.map(|_| ()).map_err(|e| e.message),
             Err("unsupported plugin catalog schema: 2".to_string())
         );
     }
