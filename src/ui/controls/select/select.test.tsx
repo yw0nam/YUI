@@ -159,6 +159,42 @@ describe("Select", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it("an item description shows in the popup as the option's description and stays off the closed trigger", async () => {
+    const onValueChange = vi.fn();
+    const items = [
+      { value: "apple" as const, label: "Apple", description: "Crisp and sweet" },
+      { value: "banana" as const, label: "Banana" },
+    ];
+    render(<Host onValueChange={onValueChange} items={items} />);
+    const select = trigger();
+    expect(select.textContent).toBe("Apple");
+
+    await open(select);
+    const [apple, banana] = shownOptions();
+    expect(apple.querySelector(".yui-select-item__desc")?.textContent).toBe("Crisp and sweet");
+    const descId = apple.getAttribute("aria-describedby");
+    expect(descId).not.toBeNull();
+    expect(document.getElementById(descId!)?.textContent).toBe("Crisp and sweet");
+    const labelId = apple.getAttribute("aria-labelledby");
+    expect(labelId).not.toBeNull();
+    expect(document.getElementById(labelId!)?.textContent).toBe("Apple");
+    expect(banana.getAttribute("aria-describedby")).toBeNull();
+
+    await act(async () => {
+      fireEvent.pointerDown(banana);
+      fireEvent.click(banana);
+    });
+    expect(select.textContent).toBe("Banana");
+    await open(select);
+    const [appleAgain] = shownOptions();
+    await act(async () => {
+      fireEvent.pointerDown(appleAgain);
+      fireEvent.click(appleAgain);
+    });
+    expect(select.textContent).toBe("Apple");
+    expect(onValueChange.mock.calls).toEqual([["banana"], ["apple"]]);
+  });
+
   it("the trigger's tip opens on keyboard focus, and the select still opens", async () => {
     vi.useFakeTimers();
     try {

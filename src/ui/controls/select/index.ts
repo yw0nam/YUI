@@ -1,2 +1,2 @@
-/** Re-exports the Select and its props type. */
-export { Select, type SelectProps } from "./select";
+/** Re-exports the Select and its props types. */
+export { Select, type SelectItem, type SelectProps } from "./select";

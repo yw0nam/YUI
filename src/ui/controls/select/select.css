@@ -84,3 +84,11 @@
   background: var(--yui-selected);
   font-weight: 600;
 }
+
+.yui-select-item__desc {
+  display: block;
+  font-size: var(--yui-fs-caption);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--yui-text-mute);
+}
