@@ -14,7 +14,7 @@ The model behind the active chat endpoint writes `voice` through a `generate_exp
 
 YUI hands it to the TTS provider beside the sentence. It is never spoken or shown in the speech bubble.
 
-In WebSocket mode the cue arrives in the `segments[].cues` of `render` and `speech` frames, and the client sends the vocabulary in its `hello` and `vocabulary` frames ([WebSocket transport](../../reference/websocket-transport.md)).
+On the WebSocket transport, the cue arrives in the `segments[].cues` of `render` and `speech` frames, and the client sends the vocabulary in its `hello` and `vocabulary` frames ([WebSocket transport](../../reference/websocket-transport.md)).
 
 ## The declared voice schema
 
@@ -28,7 +28,7 @@ The client validates a `voice` at one gate, for every transport, in `TtsProvider
 - the call carries a `voice_spec_id` that differs from the schema's id;
 - a field fails the schema.
 
-The sentence, `emotion_id` and `motion_id` still play. A failing voice is never trimmed, truncated or repaired.
+The sentence, `emotion_id` and `motion_id` still play. An invalid `voice` is never trimmed, truncated or repaired.
 
 ## Provider shapes
 

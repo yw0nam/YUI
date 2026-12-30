@@ -16,7 +16,7 @@ Take the community route when the plugin stays in your own GitHub repository. Ta
 
 ## Choose the right path
 
-Pick the one of the four tiers that fits:
+Pick whichever of these four fits your plugin:
 
 - **Official `YUI-hosted` plugin** (`plugins/<id>/`) ships in the YUI repository only when all three hold: it runs locally on the user's desktop with a remote backend, it uses features only YUI offers (per-character isolation, pushing signals to her, returning images, in-app consent and install; [Write a plugin](./write-a-plugin.md) names each contract), and it serves a proven multi-user workflow.
 - **`Backend-attached` MCP** covers external SaaS and API integrations (mail, calendar, Slack, Notion) and backend-machine tools. They attach directly to the backend agent, so YUI holds no third-party OAuth tokens.
