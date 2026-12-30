@@ -98,7 +98,7 @@
 - Sends a `tool_status` frame from the gateway's `pre_tool_call` and `post_tool_call` hooks for each tool call of a YUI turn or a run the gateway started on its own.
 - The frame carries the hook's `tool_call_id` as `call_id` when there is one, and a `kind` of `web`, `terminal` or `files` for a web, terminal or file tool.
 - A YUI turn is named by the chat's newest turn; a background run mints a `hermes-<n>` on its first tool call, and its `on_session_end` closes it with `turn_end`.
-- A non-YUI cron job, or a run with a sole client and no open turn, names no chat; a frame with no client or no turn to name is dropped.
+- A non-YUI cron job names no chat; with no session chat, the sole client is named only while it has an open turn. A frame with no client or no turn to name is dropped.
 - The sweeper closes a run idle for 180 s, or in flight for 600 s.
 - `generate_express` sends none, and neither does a tool call a delegated child makes.
 
