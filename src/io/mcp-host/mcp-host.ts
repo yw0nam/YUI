@@ -179,9 +179,7 @@ export interface McpHost {
 
 /** The settings window's managing commands; `catalog` and `install` reject with a `HostError`, the rest with the host's string. */
 export interface McpHostManage {
-  /** Rejects with a `HostError`. */
   catalog(): Promise<CatalogEntry[]>;
-  /** Rejects with a `HostError`. */
   install(pluginId: string): Promise<void>;
   remove(pluginId: string): Promise<void>;
   enable(pluginId: string): Promise<void>;

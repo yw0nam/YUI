@@ -92,13 +92,16 @@
 }
 
 .yui-plg-err > [data-variant="link"] {
-  flex: none;
   margin-left: auto;
 }
 
 .yui-plg-err--cause {
   flex-wrap: wrap;
   gap: 0.25rem 0.4rem;
+}
+
+.yui-plg-err--cause > [data-variant="link"] {
+  flex: none;
 }
 
 .yui-plg-err--cause > .yui-icon {

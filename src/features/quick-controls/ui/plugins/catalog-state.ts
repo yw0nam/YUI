@@ -65,8 +65,6 @@ export function createCatalogState(deps: {
     if (inFlight) return inFlight;
     // A list already shown stays while it reloads.
     if (state !== "ok") state = "loading";
-    error = "";
-    errorCode = undefined;
     const pending = manage.catalog().then(
       (loaded) => {
         entries = loaded;

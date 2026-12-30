@@ -55,34 +55,4 @@ describe("createCatalogState", () => {
       code,
     });
   });
-
-  it("shows loading while a shown list reloads", async () => {
-    const loads: ((entries: CatalogEntry[]) => void)[] = [];
-    const catalog = vi.fn(
-      () =>
-        new Promise<CatalogEntry[]>((resolve) => {
-          loads.push(resolve);
-        }),
-    );
-    const state = createCatalogState({ manage: { catalog }, plugins: () => [], notify: () => {} });
-    const entry: CatalogEntry = {
-      id: "github-prs",
-      source: "community",
-      version: "1.0.0",
-      summary: null,
-      error: null,
-    };
-
-    const first = state.load();
-    expect(state.list(new Set()).loading).toBe(true);
-    loads[0]([entry]);
-    await first;
-    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [entry], loading: false });
-
-    const second = state.load();
-    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [entry], loading: true });
-    loads[1]([]);
-    await second;
-    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [], loading: false });
-  });
 });

@@ -23,8 +23,8 @@ export function PluginCause({ code, place, detail, tail }: PluginCauseProps) {
 
   return (
     <>
-      <p className="yui-plugin-cause__line" role="alert">
-        <span>{pluginErrorText(code, place)}</span>{" "}
+      <p className="yui-plugin-cause__line">
+        <span role="alert">{pluginErrorText(code, place)}</span>{" "}
         <Button
           variant="link"
           className="yui-plugin-cause__toggle"

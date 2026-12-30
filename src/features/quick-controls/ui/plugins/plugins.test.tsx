@@ -438,6 +438,11 @@ describe("createPlugins", () => {
     await enter(page);
 
     const error = page.el.querySelector<HTMLElement>(".yui-plg-err")!;
+    expect(
+      within(error).queryByText(
+        "Couldn't get it from the internet. Check your connection and try again.",
+      ),
+    ).not.toBeNull();
     const retry = within(error).queryByRole<HTMLButtonElement>("button", { name: "Retry" });
     expect(retry).not.toBeNull();
     expect(retry!.disabled).toBe(false);
@@ -456,6 +461,51 @@ describe("createPlugins", () => {
     expect(within(error).getByRole<HTMLButtonElement>("button", { name: "Retry" }).disabled).toBe(
       false,
     );
+  });
+
+  it("shows a catalog load failure's sentence, and Retry loads the list again", async () => {
+    const { page, manage } = mountPage();
+    manage.catalog.mockRejectedValueOnce({
+      code: "network_error",
+      message: "plugin catalog unavailable: error sending request",
+    });
+    await enter(page);
+
+    const error = page.el.querySelector<HTMLElement>(".yui-plg-err")!;
+    const scope = within(error);
+    expect(
+      scope.queryByText("Couldn't get it from the internet. Check your connection and try again."),
+    ).not.toBeNull();
+    expect(scope.queryByText("plugin catalog unavailable: error sending request")).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(scope.getByRole("button", { name: "Retry" }));
+    });
+    expect(manage.catalog).toHaveBeenCalledTimes(2);
+    within(page.el).getByRole("button", { name: "Install calendar-ics" });
+  });
+
+  it("shows an update refused for this computer as its sentence and offers no Retry", async () => {
+    const weather = plugin({ id: "weather", version: "0.4.1", source: "community" });
+    const { page, manage } = mountPage({ revision: 1, plugins: [weather] });
+    manage.install.mockRejectedValueOnce({
+      code: "incompatible_platform",
+      message: "no plugin build for this platform: weather",
+    });
+    await enter(page);
+
+    await act(async () => {
+      fireEvent.click(
+        within(group(page.el, "weather")).getByRole("button", { name: "Update to v0.5.0" }),
+      );
+    });
+
+    const error = group(page.el, "weather").querySelector<HTMLElement>(".yui-plg-err")!;
+    const scope = within(error);
+    expect(scope.queryByText("This plugin has no version for this computer.")).not.toBeNull();
+    expect(scope.queryByText("no plugin build for this platform: weather")).toBeNull();
+    expect(scope.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(manage.install.mock.calls).toEqual([["weather"]]);
   });
 
   it("deletes a plugin only after its inline confirm", () => {
