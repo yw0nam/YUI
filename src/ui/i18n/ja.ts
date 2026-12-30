@@ -259,7 +259,7 @@ const ja: Record<string, string> = {
   "character_menu.quit_failed":
     "YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。",
   "character_menu.resisted_status":
-    "{name}が「{label}」をいたずらっぽく押し返しました。もう一度操作すると実行されます。",
+    "{name}が「{label}」を押し返しました。もう一度選ぶと実行されます。",
   "character_menu.label": "{name}のキャラクターメニュー",
   "character_menu.on": "オン",
   "character_menu.sure": "本当に？",
@@ -841,9 +841,9 @@ const ja: Record<string, string> = {
   "presentation.label": "発表中は隠れる",
   "presentation.sub":
     "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
-  "playful.label": "いたずら",
+  "playful.label": "わがまま",
   "playful.sub":
-    "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、近づいたカーソルから顔を背けたり、操作の変更に反応したり、声が出せないときに口にテープを貼ったりします。",
+    "ときどきメニューのボタンやウィンドウを押しのけ、終了しようとするとボタンを抱えて離しません。カーソルがうっとうしいと顔をそむけ、設定を変えるとひとこと言うこともあります。声が出せないときは口にテープを貼ります。",
   "playful.excluded_count": "除外 {n}件",
   "playful.excluded_none": "なし",
   "window_push.label": "他のアプリのウィンドウを押す",
@@ -1676,7 +1676,7 @@ const ja: Record<string, string> = {
   "noticing.agent_gets_apps":
     "キャラクターが記録から見つけた内容。先に話しかけるときは、そのウィンドウのアプリ名も渡します。",
   "noticing.excluded_note":
-    "保存も送信もしません。使っている間はいたずらもしません。以前の記録はすぐに隠し、14日後に削除します。",
+    "保存も送信もしません。使っている間はわがままも控えます。以前の記録はすぐに隠し、14日後に削除します。",
   "noticing.trouble_agent": "エージェント未接続",
   "noticing.fix_agent": "接続する",
   "noticing.google.rest_refused": "キーを最後までコピーしたか確認してください。",

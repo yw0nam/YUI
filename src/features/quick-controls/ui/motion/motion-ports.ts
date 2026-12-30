@@ -28,7 +28,7 @@ export interface MotionPorts {
   entrance?: SwitchRowStore;
   idleThrottle: SwitchRowStore;
   stepAsidePresentations: SwitchRowStore;
-  /** Device-wide Playful reactions switch (menu resistance and control reactions). */
+  /** Device-wide Let her act up switch (menu resistance and control reactions). */
   playfulReactions: SwitchRowStore;
   /** Device-wide switch: her idle push may move other apps' windows. */
   windowPushOtherApps: SwitchRowStore;

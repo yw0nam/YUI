@@ -254,8 +254,7 @@ const en: Record<string, string> = {
   "character_menu.quit_held": "Quit?",
   "character_menu.hold_status": "{name} is holding Quit. Put it back, or Quit?",
   "character_menu.quit_failed": "Could not quit YUI. Use Quit YUI in the system tray.",
-  "character_menu.resisted_status":
-    "{name} playfully pushed back on {label}. Activate again to continue.",
+  "character_menu.resisted_status": "{name} pushed {label} away. Choose it again to go ahead.",
   "character_menu.label": "Character menu for {name}",
   "character_menu.on": "On",
   "character_menu.sure": "Sure?",
@@ -836,9 +835,9 @@ const en: Record<string, string> = {
   "presentation.label": "Hide while presenting",
   "presentation.sub":
     "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
-  "playful.label": "Playful reactions",
+  "playful.label": "Let her act up",
   "playful.sub":
-    "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
+    "Now and then she pushes a menu button or a window away, and hugs the Quit button when you pick it. She turns her head from a cursor that bothers her, may say something when you change a setting, and tapes her mouth when her voice can't speak.",
   "playful.excluded_count": "{n} excluded",
   "playful.excluded_none": "None",
   "window_push.label": "Push other apps' windows",
@@ -1665,7 +1664,7 @@ const en: Record<string, string> = {
   "noticing.agent_gets_apps":
     "What she looks up in this record. When she speaks first, also that window's app name.",
   "noticing.excluded_note":
-    "Never stored or sent, and she won't play around while you use them. Older records are hidden now and deleted after 14 days.",
+    "Never stored or sent, and she won't act up while you use them. Older records are hidden now and deleted after 14 days.",
   "noticing.trouble_agent": "Agent not connected",
   "noticing.fix_agent": "Connect",
   "noticing.google.rest_refused": "Make sure you copied the whole key.",

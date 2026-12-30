@@ -11,11 +11,11 @@ const ko: Record<string, string> = {
   "command.group_commands": "명령",
   "command.list_label": "명령과 스킬",
   "command.busy_self": "답변이 끝날 때까지 기다려 주세요.",
-  "command.pending": "{name}이(가) 아직 /{command}을(를) 실행 중입니다.",
+  "command.pending": "{name}이(가) 아직 /{command}을(를) 실행 중이에요.",
   "command.list_label_for": "{name}의 명령어",
-  "command.busy": "{name}이(가) 답변 중입니다. 끝난 뒤 다시 시도하세요.",
-  "command.busy_reply": "실행하지 않았습니다. 아직 답변이 진행 중입니다.",
-  "command.not_sent": "전송되지 않았습니다. 백엔드가 연결되어 있지 않습니다.",
+  "command.busy": "{name}이(가) 답변 중이에요. 끝난 뒤 다시 시도해 주세요.",
+  "command.busy_reply": "아직 답변 중이라 실행하지 않았어요.",
+  "command.not_sent": "전송하지 못했어요. 백엔드가 연결되어 있지 않아요.",
 
   // tool labels (English — not translated)
   "tool.web_search": "Searching…",
@@ -159,10 +159,10 @@ const ko: Record<string, string> = {
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
 
   // boot-failure notice
-  "boot.error_title": "YUI를 시작하지 못했습니다",
-  "boot.error_config": "설정을 불러오지 못했습니다: {file}",
+  "boot.error_title": "YUI를 시작하지 못했어요",
+  "boot.error_config": "설정을 불러오지 못했어요: {file}",
   "boot.error_vrm":
-    "VRM 모델을 찾을 수 없습니다. resources/vrms/에 .vrm 파일을 넣고 다시 시작하세요.",
+    "VRM 모델을 찾을 수 없어요. resources/vrms/에 .vrm 파일을 넣고 다시 시작해 주세요.",
   "boot.error_dismiss": "닫기",
   "boot.error_detail": "자세히",
 
@@ -254,9 +254,9 @@ const ko: Record<string, string> = {
   "character_menu.quit_held": "종료?",
   "character_menu.hold_status": "{name}이(가) 종료 버튼을 안고 있어요. 돌려놓기 또는 종료?",
   "character_menu.quit_failed":
-    "YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.",
+    "YUI를 종료하지 못했어요. 시스템 트레이의 YUI 종료를 사용해 주세요.",
   "character_menu.resisted_status":
-    "{name}이(가) {label} 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
+    "{name}이(가) {label} 버튼을 밀어냈어요. 한 번 더 누르면 바로 실행돼요.",
   "character_menu.label": "{name}의 캐릭터 메뉴",
   "character_menu.on": "켜짐",
   "character_menu.sure": "정말요?",
@@ -287,13 +287,13 @@ const ko: Record<string, string> = {
   "devtools.nav.motion": "모션 미리보기",
   "devtools.loading_motion": "모션 미리보기 불러오는 중…",
   "devtools.motion_load_failed":
-    "모션 미리보기를 불러오지 못했습니다. 이 탭을 다시 선택하면 재시도합니다.",
+    "모션 미리보기를 불러오지 못했어요. 이 탭을 다시 선택하면 다시 불러와요.",
   "devtools.inspector.turns_aria": "최근 턴",
   "devtools.inspector.empty_title": "아직 전송된 컨텍스트가 없어요",
   "devtools.inspector.empty_sub": "성공한 턴이 여기에 표시돼요.",
   "devtools.advanced.wording_heading": "클라이언트 컨텍스트 문구",
   "devtools.advanced.wording_note":
-    "<observation> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
+    "<observation> 안의 설명 문구를 바꿔요. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
   "devtools.advanced.wording_group_triggers": "트리거",
   "devtools.advanced.wording_group_status": "상태 및 대기",
   "devtools.advanced.wording_reset_all": "모두 재설정",
@@ -832,19 +832,19 @@ const ko: Record<string, string> = {
   "motion.group_expression": "표정과 동작",
   "motion.group_quiet": "방해하지 않기",
   "perf.idle_sub":
-    "캐릭터가 가만히 있을 때 프레임을 30fps로 낮춰 전력을 아낍니다. 말하거나 움직일 땐 자동으로 부드러워집니다.",
+    "캐릭터가 가만히 있을 때 프레임을 30fps로 낮춰 전력을 아껴요. 말하거나 움직일 땐 자동으로 부드러워져요.",
   "presentation.label": "발표 중 숨기기",
   "presentation.sub":
-    "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
-  "playful.label": "장난치기",
+    "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춰요. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있어요.",
+  "playful.label": "투정 부리기",
   "playful.sub":
-    "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 가까이 온 커서를 피해 고개를 돌리거나, 제어 변경에 반응하거나, 목소리를 낼 수 없을 때 입에 테이프를 붙입니다.",
+    "가끔 메뉴 버튼이나 창을 밀어내고, 종료하려 하면 버튼을 안고 버텨요. 커서가 귀찮으면 고개를 돌리고, 설정을 바꾸면 한마디 하기도 해요. 목소리가 안 나올 땐 입에 테이프를 붙여요.",
   "playful.excluded_count": "제외 {n}개",
   "playful.excluded_none": "없음",
   "window_push.label": "다른 앱 창 밀기",
   "window_push.help":
-    "컴퓨터를 잠시 쓰지 않으면 다른 앱 창을 옆으로 밀기도 하며, 창은 그 자리에 남습니다. 전체 화면 창과 제외할 앱은 건드리지 않습니다.",
-  "window_push.help_win": "관리자 권한으로 실행한 앱의 창은 움직일 수 없습니다.",
+    "컴퓨터를 잠시 쓰지 않으면 다른 앱 창을 옆으로 밀기도 해요. 밀린 창은 옮겨진 자리에 그대로 있어요. 전체 화면 창과 제외할 앱은 건드리지 않아요.",
+  "window_push.help_win": "관리자 권한으로 실행한 앱의 창은 움직일 수 없어요.",
   "window_push.trouble": "macOS에서 허용하지 않았어요",
   "window_push.fix": "시스템 설정 열기",
   "window_push.rest":
@@ -858,7 +858,8 @@ const ko: Record<string, string> = {
   "mouthTape.label": "목소리 끄면 입에 테이프",
   "gaze.label": "커서 바라보기",
   "toolPanels.label": "도구 쓰는 모습 보이기",
-  "toolPanels.sub": "도구를 쓰는 동안 캐릭터 둘레에 패널이 돌고, 앞에 꺼내 조작합니다.",
+  "toolPanels.sub":
+    "도구를 쓰는 동안 캐릭터 주위로 패널이 돌고, 캐릭터가 하나씩 앞으로 꺼내 조작해요.",
   "reactionMarks.label": "머리 옆 감정 표시",
   "climb.label": "창에 올라가 앉기",
   "climb.badge": "실험",
@@ -949,7 +950,7 @@ const ko: Record<string, string> = {
   "release.next_host": "YUI {mine} 릴리스에서 그쪽을 설치해 주세요.",
   "release.done": "{name} 쪽도 이제 {mine} 버전이에요.",
   "start.voice_server_title": "음성 서버",
-  "start.voice_wait_brain": "두뇌를 연결하면 말하기 시작합니다.",
+  "start.voice_wait_brain": "에이전트를 연결하면 말하기 시작해요.",
   "start.voice_make_label": "Fish Audio 키 만들기",
   "start.voice_make_caution": "보낸 글이 Fish Audio 학습에 쓰일 수 있어요",
   "start.voice_make_cost": "무료 제공은 끝날 수 있어요.",
@@ -957,10 +958,10 @@ const ko: Record<string, string> = {
   "start.voice_paste_label": "키 붙여넣기",
   "start.voice_on": "음성 켜기",
   "start.voice_checking": "키를 확인하는 중…",
-  "start.voice_refused": "Fish Audio가 이 키를 받지 않았습니다. 복사한 키를 다시 붙여 넣어 주세요.",
+  "start.voice_refused": "Fish Audio가 이 키를 받지 않았어요. 복사한 키를 다시 붙여 넣어 주세요.",
   "start.voice_failed":
-    "Fish Audio에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
-  "start.voice_is_on": "음성을 켰습니다. 기본 목소리는 {name}입니다.",
+    "Fish Audio에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+  "start.voice_is_on": "음성을 켰어요. 기본 목소리: {name}",
 
   // reactions tab
   "reactions.port_label": "로컬 알림 포트",
@@ -1168,8 +1169,8 @@ const ko: Record<string, string> = {
   "artifact_window.copy_failed": "복사하지 못했어요",
   "artifact_window.close": "닫기",
   "artifact_window.updated": "업데이트됨",
-  "artifact_window.announce_updated": "아티팩트를 제자리에서 업데이트했습니다.",
-  "artifact_window.announce_copied": "클립보드에 복사했습니다.",
+  "artifact_window.announce_updated": "아티팩트가 업데이트됐어요.",
+  "artifact_window.announce_copied": "클립보드에 복사했어요.",
   "artifact_window.announce_copy_failed": "클립보드에 복사하지 못했어요.",
   "artifact_window.dismiss_chip": "최근 아티팩트 닫기",
   "artifact_window.reopen_chip": "아티팩트 다시 열기: {title}",
@@ -1653,7 +1654,7 @@ const ko: Record<string, string> = {
   "noticing.agent_gets_apps":
     "캐릭터가 기억에서 찾은 내용. 먼저 말을 걸 때는 그 창의 앱 이름도 전달해요.",
   "noticing.excluded_note":
-    "기억하지도, 보내지도 않아요. 이 앱을 쓰는 동안에는 장난도 치지 않아요. 예전 기록은 바로 숨기고 14일 뒤 지워요.",
+    "기억하지도, 보내지도 않아요. 이 앱을 쓰는 동안에는 투정도 부리지 않아요. 예전 기록은 바로 숨기고 14일 뒤 지워요.",
   "noticing.trouble_agent": "에이전트 연결 안 됨",
   "noticing.fix_agent": "연결하기",
   "noticing.google.rest_refused": "키가 끝까지 복사됐는지 확인해 주세요.",

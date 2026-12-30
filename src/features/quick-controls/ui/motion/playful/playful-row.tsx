@@ -1,4 +1,4 @@
-/** Playful reactions: the switch row with the excluded-apps count, opening the list in place. */
+/** The Let her act up switch row with the excluded-apps count, opening the list in place. */
 
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";

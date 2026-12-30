@@ -335,7 +335,7 @@ describe("createQuickControls — Movement tab", () => {
     };
 
     expect(await openHelp("When alone")).toContain(
-      "react when you change her controls, or wear tape on her mouth when her voice cannot speak",
+      "may say something when you change a setting",
     );
     expect(await openHelp("When alone")).toContain(
       "Ordinary fullscreen apps and games keep her on screen.",
@@ -364,7 +364,7 @@ describe("createQuickControls — Movement tab", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await settle();
 
-    expect(text).toContain("react when you change her controls");
+    expect(text).toContain("may say something when you change a setting");
     expect(text).not.toContain("presentation mode");
   });
 

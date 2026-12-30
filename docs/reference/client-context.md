@@ -359,7 +359,7 @@ She takes it up only while standing with her body free, so `mouth taped` can sho
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
 - her voice is `off` or `unreachable`;
-- Playful reactions is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
+- **Let her act up** is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
 - the Mouth tape switch (`yui.mouth-tape`, default on) is on;
 - her model has a mouth (an `aa` expression).
 
