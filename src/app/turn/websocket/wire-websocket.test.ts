@@ -173,7 +173,7 @@ const RENDER: RenderFrame = {
 };
 
 function fakeLog() {
-  return { info: vi.fn(), warn: () => {}, error: () => {}, debug: () => {} };
+  return { info: vi.fn(), warn: () => {}, error: () => {}, debug: vi.fn() };
 }
 
 let socket: ReturnType<typeof fakeSocket>;
@@ -855,6 +855,34 @@ describe("wireWebSocketTransport — tool calls", () => {
     expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "done", tool_id: "look" });
   });
 
+  it("keeps a background tool-only turn's call and render playing after a user message cuts", async () => {
+    wire(turnFeed, [look]);
+    webSocketTurns.opened("7", "user.text_submitted");
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-bg",
+      state: "running",
+      tool_id: "web_search",
+    });
+    webSocketTurns.cut({ includeBackgroundTools: false });
+
+    socket.pushToolCall(frame("c-bg", "hermes-bg"));
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-bg",
+        turn_id: "hermes-bg",
+        result: '{"moving":false}',
+      }),
+    );
+
+    socket.pushRender({ ...RENDER, turn_id: "hermes-bg" });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-bg",
+      event_name: "backend",
+    });
+  });
+
   it("refuses a tool_call of a turn the user cut", () => {
     wire(turnFeed, [look]);
     webSocketTurns.opened("9", "user.text_submitted");
@@ -1423,7 +1451,7 @@ describe("wireWebSocketMode", () => {
 });
 
 describe("wireWebSocketTransport — hold gate", () => {
-  it("drops an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
+  it("plays a held unsolicited turn's tool_status, drops its reasoning, speech, render and error, and keeps turn_end usage", () => {
     let held = true;
     webSocketTurns = createWebSocketTurns({ isHeld: () => held });
     wire(turnFeed);
@@ -1434,24 +1462,24 @@ describe("wireWebSocketTransport — hold gate", () => {
       tool_id: "web_search",
       state: "running",
     });
-    held = false;
     socket.pushReasoning({ type: "reasoning", turn_id: "hermes-1", delta: "Thinking" });
-    expect(reasoning.get()).toEqual({ text: "", live: false });
-
     socket.pushSpeech({
       type: "speech",
       turn_id: "hermes-1",
       segments: [{ speech: "One." }],
     });
     socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+    socket.pushError({ type: "error", turn_id: "hermes-1", message: "provider down" });
 
-    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(toolStatusSink.mock.calls).toEqual([[{ state: "running", tool_id: "web_search" }]]);
     expect(reasoning.get()).toEqual({ text: "", live: false });
     expect(turnOutput.delta).not.toHaveBeenCalled();
     expect(turnOutput.cueWithSpeech).not.toHaveBeenCalled();
     expect(transcript).toEqual([]);
     expect(records).toEqual([]);
+    expect(log.info).not.toHaveBeenCalledWith("websocket.error", expect.anything());
 
+    held = false;
     const usage: Usage = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
     socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-1", usage });
     expect(onUsage).toHaveBeenCalledExactlyOnceWith(usage);
@@ -1462,6 +1490,25 @@ describe("wireWebSocketTransport — hold gate", () => {
       event_name: "backend",
     });
     expect(records).toHaveLength(1);
+  });
+
+  it("abandons a held turn's live reasoning without closing its running tool", () => {
+    const held = true;
+    webSocketTurns = createWebSocketTurns({ isHeld: () => held });
+    wire(turnFeed);
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-1",
+      tool_id: "web_search",
+      state: "running",
+    });
+    turnFeed.reasoning("websocket:turn:hermes-1", "Thinking");
+    socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+
+    expect(reasoning.get()).toEqual({ text: "", live: false });
+    expect(toolStatusSink.mock.calls).toEqual([[{ state: "running", tool_id: "web_search" }]]);
+    expect(turnsOver).toEqual([]);
   });
 
   it("keeps an admitted unsolicited turn playing and settles the feed when a hold starts mid-turn", () => {
@@ -1614,7 +1661,7 @@ describe("wireWebSocketTransport — hold gate", () => {
     expect(records).toEqual([]);
   });
 
-  it("runs a held unsolicited local-status tool_call and sends tool_result without lighting the status label or tool panels", async () => {
+  it("runs a held unsolicited local-status tool_call and lights the status label and tool panels", async () => {
     let held = true;
     let finish: ((result: string) => void) | undefined;
     let report: (id: string) => void = () => {};
@@ -1660,6 +1707,99 @@ describe("wireWebSocketTransport — hold gate", () => {
         type: "tool_result",
         id: "c-held",
         turn_id: "hermes-tool",
+        result: "ok",
+      }),
+    );
+    expect(toolStatusSink.mock.calls).toEqual([
+      [{ state: "running", tool_id: "yui_run" }],
+      [{ state: "running", tool_id: "look" }],
+      [{ state: "running", tool_id: "threads" }],
+      [{ state: "done", tool_id: "threads" }],
+    ]);
+    expect(activities).toEqual([
+      { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "running", panel: "terminal" },
+      { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "running", panel: "terminal" },
+      { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "running", panel: "terminal" },
+      { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "done", panel: "terminal" },
+    ]);
+  });
+
+  it("refreshes an opened turn's frame wait on a suspended tool_status without lighting the tool sink", () => {
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => true });
+    webSocketTurns.opened("7", "user.text_submitted");
+    const onFrame = vi.fn();
+    void webSocketTurns.awaitTurnEnd("7", { onFrame });
+    wire(turnFeed);
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      tool_id: "read_file",
+      state: "running",
+    });
+
+    expect(onFrame).toHaveBeenCalledOnce();
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
+  });
+
+  it("drops a tool_status frame while she is suspended and logs the drop", () => {
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => true });
+    wire(turnFeed);
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-1",
+      tool_id: "web_search",
+      state: "running",
+    });
+
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
+    expect(log.debug).toHaveBeenCalledWith("websocket.tool_status", {
+      turn_id: "hermes-1",
+      tool_id: "web_search",
+      dropped: "suspended",
+    });
+  });
+
+  it("keeps a local-status tool_call silent while she is suspended", async () => {
+    let finish: ((result: string) => void) | undefined;
+    const run: ClientTool = {
+      name: "yui_run",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_run",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      localStatus: true,
+      panel: "terminal",
+      execute: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      waitMs: 2000,
+    };
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => true });
+    wire(turnFeed, [run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-away",
+      turn_id: "hermes-away",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+    finish?.("ok");
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-away",
+        turn_id: "hermes-away",
         result: "ok",
       }),
     );

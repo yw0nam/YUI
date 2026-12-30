@@ -196,7 +196,7 @@ export function wireTurnVoice(deps: {
       previousTurn.utteranceEnd(ended, split, identity);
       for (const cb of utteranceEndListeners) cb(identity, ended);
     },
-    onBargeIn: () => webSocketTurns.cut(),
+    onBargeIn: () => webSocketTurns.cut({ includeBackgroundTools: false }),
     onAudioOwed: deps.onAudioOwed,
     onSpeechActive: deps.onVoiceTurnStart,
   });

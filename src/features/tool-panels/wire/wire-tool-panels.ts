@@ -5,14 +5,11 @@ import type { Dispatcher } from "../../../dispatcher/dispatcher";
 import type { Renderer } from "../../../renderer";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { FlagSettingsStore } from "../../../settings/persisted-store";
-import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createPanelState, type PanelState } from "../dispatcher/panel-state";
 
 /** The panel state and its drawing side; built before the turn feed, which it serves. */
 export function createToolPanels(deps: {
   renderer: Pick<Renderer, "setToolPanels" | "markToolPanelOutcome">;
-  /** The status label, which draws no tool segment while panels show. */
-  label: Pick<Surfaces, "setToolHidden">;
   inTurnReactionFree(): boolean;
 }): PanelState {
   return createPanelState({
@@ -20,7 +17,6 @@ export function createToolPanels(deps: {
     markOutcome: (kind, outcome) => deps.renderer.markToolPanelOutcome(kind, outcome),
     present(presentation) {
       deps.renderer.setToolPanels(presentation);
-      deps.label.setToolHidden(presentation !== null);
     },
   });
 }

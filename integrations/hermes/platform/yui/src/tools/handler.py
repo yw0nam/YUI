@@ -7,7 +7,7 @@ import logging
 import uuid
 from typing import Any
 
-from ..turns import session, state
+from ..turns import background, session, state
 from . import pending
 from .image_result import ImageResult, model_result
 
@@ -57,7 +57,7 @@ def _call(name: str, args: object) -> str | dict:
         return pending.DISCONNECTED
     call_id = uuid.uuid4().hex
     # Entered before the lock, so a stop or a close reaches a call still waiting its turn on it.
-    turn_id = state.turn_id(chat_id) or ""
+    turn_id = state.turn_id(chat_id) or background.active_turn_for_chat(chat_id) or ""
     future = pending.register(chat_id, call_id, turn_id)
     try:
         with pending.chat_lock(chat_id):

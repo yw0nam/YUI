@@ -15,7 +15,7 @@ A failed call flashes a cross badge on its kind's panel and dims the panel. A ca
 
 One device-wide switch, Settings › Movement → Advanced → Show her using tools, defaults on. With it off, panels do not show.
 
-While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
+While panels show, the status label keeps its tool segment visible, so the running tool and its state stay readable beside them. A backend cannot read or change the switch.
 
 ## While she sits
 

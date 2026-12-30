@@ -13,7 +13,7 @@ from yui.src.express import tools
 from yui.src.express.gate import Vocabulary
 from yui.src.tools import handler, pending, registry
 from yui.src.transport.adapter import YuiAdapter
-from yui.src.turns import state
+from yui.src.turns import background, state
 
 CHAT = "yui-3f9a2c1d"
 
@@ -26,8 +26,10 @@ class FakeConfig:
 @pytest.fixture(autouse=True)
 def clean():
     state.set_connected(CHAT, True)
+    background.clear()
     yield
     handler.set_sink(None)
+    background.clear()
     pending._calls.clear()
     pending._locks.clear()
     state.set_connected(CHAT, False)
@@ -156,6 +158,19 @@ async def test_the_handler_sends_one_tool_call_and_returns_the_result(monkeypatc
         )
     ]
     assert sends[0]["turn_id"] == "t1"
+
+
+async def test_the_handler_names_the_active_background_turn_when_no_client_turn_is_open(monkeypatch):
+    sends: list[dict] = []
+    made = made_adapter(monkeypatch, sends)
+    handler.set_sink(made)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-9", now=10.0)
+
+    result = await asyncio.to_thread(handler.handle("body_action"), {"action": "stand"})
+
+    assert result == "ok"
+    assert sends[0]["turn_id"] == "hermes-9"
 
 
 async def test_the_handler_answers_disconnected_with_no_ready_socket(monkeypatch):

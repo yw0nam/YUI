@@ -762,6 +762,46 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
   });
 
   it.each([
+    {
+      name: "signals_urgent",
+      env: {
+        seq_id: 9,
+        source: "urgent_signal_source" as const,
+        event_name: "signals.urgent",
+        ts: 1_717_000_000_000,
+      },
+    },
+    {
+      name: "signals_timer_batch",
+      env: {
+        seq_id: 9,
+        source: "timer_scheduler" as const,
+        event_name: "signals.batch",
+        ts: 1_717_000_000_000,
+      },
+    },
+    {
+      name: "signals_thread_reaction",
+      env: {
+        seq_id: 9,
+        source: "os_event_watcher" as const,
+        event_name: "signals.batch",
+        ts: 1_717_000_000_000,
+      },
+    },
+  ])("a $name turn holds the reply wait and never starts thinking", async ({ env }) => {
+    caller = makeCaller(true);
+    script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
+    const res = await caller.call(turnOf(env, 9));
+    expect(res).toBe("ok");
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 9 },
+      { kind: "waitingEnd", turnId: 9 },
+    ]);
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
+  });
+
+  it.each([
     { name: "an inactive filler", filler: false, env: userEnv },
     {
       name: "an instant reply (proactive.ui_quit_cancelled)",

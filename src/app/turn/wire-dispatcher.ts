@@ -92,7 +92,6 @@ export function wireDispatcher(deps: {
     | "showTool"
     | "finishTool"
     | "hideTool"
-    | "setToolHidden"
     | "setBusy"
     | "showInputError"
     | "isInputOpen"
@@ -228,7 +227,6 @@ export function wireDispatcher(deps: {
   let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
   const toolPanels = createToolPanels({
     renderer,
-    label: surfaces,
     inTurnReactionFree: () => availabilityRef?.isInTurnReactionFree() ?? false,
   });
   // One feed for both transports, so a transport's frames never reach the chip or the
@@ -288,7 +286,7 @@ export function wireDispatcher(deps: {
     webSocketTurn: (frame) => webSocketClient?.sendTurn(frame) ?? false,
     webSocketImageRoom: (frame) => webSocketClient?.imageRoom(frame),
     webSocketTurnSize: (frame) => webSocketClient?.turnSize(frame),
-    onWebSocketTurnCut: () => webSocketTurns.cut(),
+    onWebSocketTurnCut: () => webSocketTurns.cut({ includeBackgroundTools: false }),
     onWebSocketTurnSent: webSocketTurns.opened,
     webSocketTurns,
     onWebSocketClientNotReady: (cb) =>
