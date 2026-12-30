@@ -65,10 +65,10 @@ A small line over the pills tells the state, "Remembering apps and windows" or "
 | --- | --- | --- |
 | Pause, or Resume | `pause`, `play` | Pauses or resumes remembering in every window; the menu stays open |
 | Delete memories | `bin` | Turns into "Last hour" and "Everything" in its place |
-| Don't remember this app, or Remember this app again | `hide` | Leaves out the app that was in front before the menu opened, named in the value line; absent when none was seen |
+| Exclude this app, or Remember this app again | `hide` | Leaves out the app that was in front before the menu opened, named in the value line; absent when none was seen |
 | Settings | `gear` | Closes the menu and opens the page that holds the noticing settings |
 
-Each delete choice turns into a card that asks once more: the question, "What was already sent can't be called back.", Cancel first with the focus, and Delete in the Danger look. The pill is back at once with "Deleting…" as its value line, then "The last hour is deleted", "Everything is deleted", or "Not everything was deleted" in Danger. The result goes when the menu closes; one that arrives after that shows at the next open.
+Each delete choice turns into a card that asks once more: the question, "What was already sent can't be deleted.", Cancel first with the focus, and Delete in the Danger look. The pill is back at once with "Deleting…" as its value line, then "Deleted the last hour", "Deleted everything", or "Some of it couldn't be deleted" in Danger. The result goes when the menu closes; one that arrives after that shows at the next open.
 
 A polite `role="status"` line reads each result out once: a delete's end, a pause, and an app left out or taken back. The second click of a double-click does nothing. ← and → move between the two choices or the two answers, ↑ and ↓ leave them, and Esc goes back one step.
 

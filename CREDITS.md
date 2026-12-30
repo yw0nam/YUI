@@ -30,7 +30,7 @@ The locomotion clips `walk`, `jump`, `falling`, `landing` and the climb set (`cl
 
 ### Made for YUI
 
-The remaining clips were made for YUI with AI: the launch entrance (`entrance_*`), the tool panels (`tool_*`), the Quit button (`quit_*`), the Notepad (`note_*`) and the armchair (`chair_*`).
+The remaining clips were made for YUI with AI: the launch entrance (`entrance_*`), the tool panels (`tool_*`), the Quit button (`quit_*`), the Notepad (`note_*`), the armchair (`chair_*`) and the window push (`window_*`).
 
 They are under the [PolyForm Noncommercial License 1.0.0](LICENSE), as YUI's source code is: free for noncommercial use, modification and redistribution with attribution. Commercial use requires permission from the author. Every copy, changed or not, carries this credit:
 

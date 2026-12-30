@@ -1,5 +1,5 @@
 # Local access request card
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of [`ask-window.md`](ask-window.md). It shares the Settings request card's note field, and adds no selected state or checkbox.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of `docs/agent-guide/design/ask-window.md`. It shares the Settings request card's note field, and adds no selected state or checkbox.
 
 ## Folder access (`folder_read` and `folder_write`)
 

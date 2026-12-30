@@ -40,7 +40,7 @@ The group stands after When she speaks up and has no heading, so it keeps a head
 
 A key being edited shows no line until it is saved. No answer leaves the row's value at On. Check again shows Checking… in its line, then what it found: Key checked, or the trouble.
 
-One line stands under the switch at a time: the record first, then the agent, then the titles. While the record is not open, no line says that she remembers. After the switch turns on the record gets 1.5 seconds to open before it is asked.
+One line stands under the switch at a time: the record first, then the agent, then the titles. While the record is not open, no line says that she remembers.
 
 One live region outside the rows reads the result of a delete out. It is always in the page and only visually hidden.
 

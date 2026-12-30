@@ -291,7 +291,7 @@ A character's own window beside her pet window that shows the cards waiting for 
 _Avoid_: request window, Ask slot, prompt window
 
 **Ask chip**:
-The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once 나중에 hides the window, and offers a retry when the open failed.
+The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once Later hides the window, and offers a retry when the open failed.
 _Avoid_: pending chip, request chip
 
 **Artifact window**:
@@ -368,7 +368,7 @@ The vendor's model that answers yes-or-no questions with probabilities and write
 _Avoid_: classifier, judge, router
 
 **Moment**:
-A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, or a due idle cue while noticing takes over.
+A change that may ask the decision model: a window that has held for 20 seconds, or the user's return after 5 minutes away.
 _Avoid_: event, trigger
 
 **Speaking reason**:
@@ -574,11 +574,11 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, set_mood, address_character, yui_look_screen, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, set_mood, address_character, yui_look_screen, show_artifact, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
 _Avoid_: in-app tool, local tool
 
 **yui API**:
-What a `yui_run` script reaches: settings, state, info, guide, letters, terminal and plugins in every Tauri pet window; look and threads in main. A yui call is one call a script makes into it.
+What a `yui_run` script reaches: settings, state, info, guide, letters, terminal, plugins and waiting in every Tauri pet window, and activity while noticing is on; look and threads in main. A yui call is one call a script makes into it.
 _Avoid_: SDK, bridge
 
 **Image handle**:

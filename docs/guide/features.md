@@ -32,9 +32,9 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
 | Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
-| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns her head from a cursor she does not want near, and sometimes pushes a window aside, kicking Settings when angry; with **Push other apps' windows** on, another's too. **Movement** switch turns these off, with mouth tape and paper bubble; **Excluded apps** keeps them out of listed apps |
+| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns her head from an unwanted cursor, and sometimes pushes a window aside, kicking Settings when angry. **Push other apps' windows** adds other apps. **Playful reactions** on **Movement** turns all of this off, along with mouth tape and paper bubble; **Excluded apps** keeps it out of listed apps |
 | Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
-| Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet |
+| Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet. She talks in her sleep, and a message wakes her |
 | Launch entrance | She climbs up from the bottom of the screen when YUI starts |
 | Summon and tray | A global summon shortcut, and a tray menu with Settings, Terminal, and Quit |
 
@@ -77,7 +77,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Feature | What it does |
 | --- | --- |
 | Greetings and Quiet for a while | Greetings at 09:00, 12:00, 18:00, and 23:00, and reactions after 5, 10, or 30 quiet minutes |
-| Rest and Focus | Holds her own turns on a Rest or a 25- or 50-minute Focus, with a break after a Focus. A Focus asks whether her voice goes off for it |
+| Rest and Focus | Holds her own turns during a Rest or a 25- or 50-minute Focus, with a break after a Focus. When a Focus starts and she can speak aloud, she asks whether to turn her voice off for it |
 | Screen changes | App switches after 10 minutes, and every 45 minutes in one app; shows a still eye icon on the status label while on; off by default |
 | First activity of the day | A cue on your first activity of the day; part of Greetings, and off when they are off |
 | Guardrails | Per-source debounce, hourly caps, a 2-turn chain cap, and a 10-minute proactive gap |

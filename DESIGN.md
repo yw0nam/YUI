@@ -236,7 +236,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
-- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
+- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu, the selected settings tab and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
 - **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the Past conversations row's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, and Replay.
 - **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
@@ -271,7 +271,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 | `--yui-crop-stage` / `--yui-crop-shade` / `--yui-crop-ring` | `oklch(0.32 0.005 303)` / `oklch(0.15 0.01 303 / 0.62)` / `oklch(0.99 0.005 55 / 0.9)` | the same: a photo is judged on one neutral ground in either theme |
 
 ### Named Rules
-**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card, the last two as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
+**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu, the selected settings tab and the selected card, the last three as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
 
 **The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is cream under dark ink, at 0.95 opacity: the character window's speech bubble on Surface (Scrim), the message and unified windows' speech bubble and the text input on Cloud plate, and the name plate and the status label on Plate. In Hearth it is plum at 0.95 under light text. Text, Text dim, Text mute, Accent ink, Danger and Ok hold at least 4.5:1 on the Panel, on a group and, in both themes, over the Surface composited on a white and on a black desktop window; Control edge and Accent hold at least 3:1 on the Panel and on a group (`tokens.test.ts`). Legibility never depends on the desktop background.
 
@@ -334,7 +334,7 @@ The primary floating surface (`surfaces.css`), with a positioning wrapper that p
 
 ### Trigger line
 
-The trigger line is the quote slot's first line on a turn she started, in the signal-line style. It names a schedule cue by its time and label, an idle cue by its label, the first meeting, a screen switch, or another character's name.
+The trigger line is the quote slot's first line on a turn she started, in the signal-line style. It names a schedule cue by its time and label, an idle cue or a speaking reason by its label, the first meeting, a screen switch, another character's name, or the end of a Focus or its break.
 
 - **Spec:** [`docs/agent-guide/design/trigger-line.md`](docs/agent-guide/design/trigger-line.md)
 - **Surface:** `src/ui/message`
@@ -428,7 +428,7 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 ### Render-failure fallback
 
-When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
+When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads, Developer Tools or the Ask window), a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
 
 A settings tab that fails shows the fallback in its tab area under the tab title; the header, search and tab row keep working. Selecting the tab renders it again.
 
@@ -521,7 +521,7 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Local access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of [`ask-window.md`](ask-window.md). It shares the Settings request card's note field, and adds no selected state or checkbox.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of `docs/agent-guide/design/ask-window.md`. It shares the Settings request card's note field, and adds no selected state or checkbox.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
@@ -570,7 +570,7 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip (`src/ui/chips/floating-chip/`): a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves when a line of a turn that ran with its state (the same event id and occurred time) begins, a line cut short included, and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed or until its plugin takes the group back.
+One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip (`src/ui/chips/floating-chip/`): a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text dim, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves when a line of a turn that ran with its state (the same event id and occurred time) begins, a line cut short included, and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed or until its plugin takes the group back.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
 - **Surface:** `src/features/signals/ui`
@@ -584,7 +584,7 @@ The strip at the avatar's upper right, or upper left for a left-handed character
 
 ### Threads chip
 
-The main character's floating chip (`src/ui/chips/floating-chip/`) for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label, and the count as an Accent badge in tabular figures. In a narrow column the label ellipsizes first.
+The main character's floating chip (`src/ui/chips/floating-chip/`) for waiting Threads and access requests (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label, and the count as an Accent badge in tabular figures. In a narrow column the label ellipsizes first.
 
 - **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
 - **Surface:** `src/features/threads/ui/chip`
@@ -661,7 +661,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, a cast chip's dot, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
 - **Do** keep the tool panels' ring at a steady turn, one revolution in 20 s, and let it keep turning while she holds a panel.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
-- **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its tabs, segments and rows neutral when selected. Rose fills its switches, sliders, primary buttons and the selected card.
+- **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its segments and rows neutral when selected. Rose fills its switches, sliders, primary buttons, the selected tab and the selected card.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of small buttons under the text that wraps with a 6px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
 - **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
 - **Do** finish frequent picks in place in the Character menu, and confirm Reset chat and Turn off inline, with focus on Cancel. A resisted Reset chat or Turn off runs on its immediate second click, with no inline `Sure?` step; that bypass is disarmed once used, and a neutral or reduced-motion pick keeps the inline `Sure?`/`Cancel`. Quit asks her first: she takes the pill when she can, and the inline `Sure?`/`Cancel` row is the fallback.

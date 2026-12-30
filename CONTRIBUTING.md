@@ -53,7 +53,9 @@ within 14 days; after that a maintainer may unassign it so anyone can take it.
   PR adds more than 20 source lines. [`docs/agent-guide/testing.md`](docs/agent-guide/testing.md)
   says what a good test looks like here.
 - **Green CI.** Locally, `pnpm test`, `pnpm lint` and `pnpm typecheck:test`
-  catch most failures; `pnpm gates` runs every app check CI runs. A Python
+  catch most failures; `pnpm gates` runs the same app checks as CI, except the
+  screenshot tests (`pnpm test:vrt`) and the Windows, plugin and OpenClaw
+  channel jobs. A Python
   project under `integrations/` that the PR touches adds its own
   `uv run pytest`.
 - **"Allow edits by maintainers"** left on.

@@ -13,7 +13,7 @@
 
 [ブラウザで試す](https://yw0nam.github.io/YUI/) · [インストール](#インストール) · [デモ動画](https://youtu.be/dIOQdoAp0GE) · [ドキュメント](https://yw0nam.github.io/YUI/docs/) · [Discussions](https://github.com/yw0nam/YUI/discussions) · [English](README.md)
 
-<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="YUI：透過・常に最前面のオーバーレイとして、ブラウザウィンドウの上に立つVRMキャラクター。頭と視線がマウスカーソルを追い、画面の内容について入力された質問に吹き出しで答える" width="820"></a>
+<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="ブラウザウィンドウの上に透過・最前面表示で立つVRMキャラクターのYUI。頭と視線でマウスカーソルを追い、画面の内容を文字で尋ねると吹き出しで答える" width="820"></a>
 
 </div>
 
@@ -21,7 +21,7 @@
 
 ## インストール
 
-用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。そして、彼女の頭脳になるエージェントかモデルサーバー。
+用意するもの: Apple Silicon搭載のMacまたはWindows x64のPCと、頭脳になるエージェントかモデルサーバー。
 
 | | [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からダウンロード | 初回起動 |
 | --- | --- | --- |
@@ -30,9 +30,9 @@
 
 続いて、エージェントをつなぎます。
 
-1. YUIを開きます。彼女が画面の下から登ってきて、まだ接続していないと伝えてきます。**接続する** を選びます。
-2. すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。
-3. エージェントに言われたらゲートウェイを再起動し、タブに表示されるコマンドを実行して、出力されたキーを貼り付けます。
+1. YUIを起動します。画面の下から登ってきて、まだ接続されていないことを知らせてくれるので、**接続する** を選びます。
+2. お使いのエージェント(**OpenClaw** か **Hermes Agent**)を選び、**プロンプトをコピー** を押します。そのプロンプトを渡すと、エージェントが自分の側の設定を進めてくれます。
+3. エージェントの案内に従ってゲートウェイを再起動し、タブに表示されるコマンドを実行して、出力されたキーを貼り付けます。
 4. どこからでも `Cmd/Ctrl+Shift+Y`(ウィンドウを選んでいるときは `/`)で話しかけられます。
 
 まだエージェントがない場合は、**まだエージェントがない** から各エージェントのインストールガイドを開けます。OpenAI互換のサーバーやAPIのアドレスとキーを入れて、手軽に始めることもできます。
@@ -43,11 +43,11 @@
 
 **ウィンドウの上が定位置です。**
 
-<img src="docs/public/yui-locomotion.gif" alt="画面の下端を歩き、画面の端をよじ登り、ウィンドウの上に飛び乗ってその縁に座り、空中で放されると床まで落ちるYUI" width="720">
+<img src="docs/public/yui-locomotion.gif" alt="画面の下端を歩き、画面の端をよじ登り、ウィンドウの上に飛び乗ってその縁に座り、空中で手を離されると床まで落ちるYUI" width="720">
 
 **働いている姿が見えます。**
 
-<img src="docs/public/yui-tool-panels.gif" alt="ターミナルのウィンドウに座るYUI。ユーザーがチェックアウトのテストの実行を頼むと、まわりを回るパネルのひとつを操作し、テストが通ったことを吹き出しで伝え、PRを開くか尋ねる" width="720">
+<img src="docs/public/yui-tool-panels.gif" alt="ターミナルのウィンドウに座るYUI。ユーザーがチェックアウトのテスト実行を頼むと、周囲を回るパネルのひとつをタップし、テストが通ったことを吹き出しで伝えてPRを開くか尋ねる" width="720">
 
 **あまり静かだと……**
 
@@ -66,13 +66,13 @@
 
 | | |
 | --- | --- |
-| **話す** | 入力、音声、またはどのアプリからでも使えるプッシュトゥトーク。話の途中でも割り込めます。画像も送れます。 |
+| **話す** | 文字でも声でも話せます。プッシュトゥトークはどのアプリからでも使えます。話の途中でも割り込め、画像も送れます。 |
 | **見た目** | 自分のVRMモデルと `.vrma` モーションを読み込めます。キャラクターカードのインポートと書き出しもできます。 |
 | **知らせる** | あいさつ、朝のブリーフィング、会議の5分前のリマインダー。一度頼めば設定してくれます。 |
 | **集中** | 集中モードにすると、隣のアームチェアで見守ってくれます。 |
-| **気づく** | 自分のGoogleかAlibaba Cloudのキーを入れて **していたことを覚える** をオンにすると、何度も出るエラーのように、話しかける理由が見つかったときに声をかけます。 |
+| **気づく** | 自分のGoogleかAlibaba Cloudのキーを設定して **していたことを覚える** をオンにすると、同じエラーが何度も出るときなど、話しかける理由が見つかったときに声をかけてくれます。 |
 | **コーディングエージェントを追う** | プラグインを使うと、Claude CodeとCodexの会話をYUIの中でスレッドとして読めます。 |
-| **ツールを使う** | プラグインでブラウザなどのツールを追加できます。あなたが許可すれば、ターミナルも共有します。 |
+| **ツールを使う** | プラグインでブラウザなどのツールを追加でき、許可すればターミナルも共有できます。 |
 | **表示と言語** | 日本語・英語・韓国語、昼と夜のテーマ、文字サイズの調整。 |
 
 すべての項目は[機能一覧](docs/guide/features.md)、最新のリリースは[更新情報](docs/guide/whats-new.md)にあります。
@@ -81,17 +81,17 @@
 
 ## 仕組み
 
-- **YUIは体です。** デスクトップで起きたことに気づいて頭脳に伝え、返ってきた答えに表情と声としぐさをつけます。モデルは同梱せず、返事も書きません。
-- **エージェントが頭脳です。** [OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)は、記憶、ペルソナ、バックグラウンドの作業、自分から始めるターンを備えています。おすすめの構成です。
-- **モデルサーバーだけでも動きます。** OpenAI互換のエンドポイントならチャットができ、モデルがツールを呼び出す場合は表情も使えます([バックエンドをつなぐ](docs/guide/connect-a-backend.md))。
+- **YUIは体です。** デスクトップで起きたことに気づいて頭脳に伝え、返ってきた答えに表情と声としぐさをつけます。モデルは同梱せず、返事も作りません。
+- **エージェントが頭脳です。** [OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)なら、記憶とペルソナを持ち、バックグラウンドで作業し、自分から話しかけることもできます。おすすめの構成です。
+- **モデルサーバーだけでも動きます。** OpenAI互換のエンドポイントならチャットができ、モデルがツールを呼び出せば表情もつきます([バックエンドをつなぐ](docs/guide/connect-a-backend.md))。
 - **声は自由に選べます。** 音声はIrodori、OpenAI、Fish Audio、Qwen3-TTS、Style-Bert-VITS2、音声認識はOpenAI互換の文字起こしサーバーに対応しています([音声の入力と出力](docs/guide/voice.md))。
 - **頭脳は誰でも作れます。** エージェントの開発者向けに[WebSocketの仕様](docs/guide/write-a-backend.md)を公開しています。
 
 ## プライバシー
 
-YUIにはテレメトリー、アクセス解析、クラッシュレポートの送信機能はなく、自動では更新されません。あなたが話した内容はつないだエージェントかサーバーに、音声は設定した音声サーバーに送られます。
+YUIにはテレメトリー、アクセス解析、クラッシュレポートの送信機能がなく、自動更新もしません。話した内容は接続先のエージェントかサーバーに、音声は設定した音声サーバーに送られます。
 
-彼女が画面を見るのは、あなたが許可したときだけです。送る情報が増える **話すたびに画面を送る** と **していたことを覚える** は、オンにするまで動きません。APIキーはお使いのコンピューターに平文で保存されます。
+画面を見るのは、許可したときだけです。送る情報が増える **話すたびに画面を送る** と **していたことを覚える** は、初期設定ではオフです。APIキーはお使いのコンピューターに平文で保存されます。
 
 何がどこへ送られ、何がコンピューターに残るかは[プライバシー](docs/guide/privacy.md)にまとめています。
 
@@ -100,17 +100,17 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 | やりたいこと | ここから |
 | --- | --- |
 | エージェントやモデルをつなぐ | [バックエンドをつなぐ](docs/guide/connect-a-backend.md) · [YUIの仕組み](docs/guide/how-it-works.md) |
-| 声と耳をつける | [音声の入力と出力](docs/guide/voice.md) · [声の演出](docs/guide/tts-emotion/) |
+| 声と音声入力を設定する | [音声の入力と出力](docs/guide/voice.md) · [声の演出](docs/guide/tts-emotion/) |
 | 操作と設定を知る | [YUIと一緒にできること](docs/guide/capabilities.md) · [操作方法](docs/guide/controls.md) · [設定](docs/guide/settings.md) |
 | 見た目、ペルソナ、モーションを変える | [カード](docs/guide/cards.md) · [モーション](docs/guide/motions.md) |
-| ツール、スキル、コーディングエージェントを足す | [プラグイン](plugins/README.md) · [スキル](skills/README.md) · [コーディングエージェント](coding-agents/README.md) |
-| YUI向けに作る | [プラグインを書く](docs/guide/write-a-plugin.md) · [バックエンドを書く](docs/guide/write-a-backend.md) · [TTSプロバイダーを追加する](docs/guide/add-a-tts-provider.md) |
+| ツールやスキル、コーディングエージェントを追加する | [プラグイン](plugins/README.md) · [スキル](skills/README.md) · [コーディングエージェント](coding-agents/README.md) |
+| YUI向けに開発する | [プラグインを作る](docs/guide/write-a-plugin.md) · [バックエンドを作る](docs/guide/write-a-backend.md) · [TTSプロバイダーを追加する](docs/guide/add-a-tts-provider.md) |
 | YUI本体を開発する | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [ビルド・実行・ログ](docs/agent-guide/build-run.md) · [`AGENTS.md`](AGENTS.md)(コーディングエージェント向け) |
 
 ## 既知の制限
 
 - Intel MacとLinuxは公式サポート外です。
-- 自分でウィンドウによじ登る **ウィンドウに座る** は、アプリ内で **実験** と表示されます。
+- ウィンドウに自分でよじ登る機能(**ウィンドウに座る**)は、アプリ内で **実験** と表示されます。
 - Irodoriは日本語専用で、v5のチェックポイントを提供するサーバーが必要です。
 
 ## コミュニティ
@@ -120,6 +120,6 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 ## クレジットとライセンス
 
-モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://necocoya.booth.pm/)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。既定のキャラクターが映っているのは、ツールパネル、アームチェア、終了の3つのクリップだけです。デモ動画とそのほかのクリップでは、YUIに含まれていないVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
+モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://necocoya.booth.pm/)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。既定のキャラクターが映っているのは、ツールパネル、アームチェア、終了の3つの映像だけです。デモ動画とそのほかの映像では、YUIに含まれていないVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
 
-YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。YUIのために作ったモーションにも同じ条件が適用されます。そのほかのモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。
+YUIはソースアベイラブルで、[PolyForm Noncommercial License 1.0.0](LICENSE)のもとで公開しています。クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。YUIのために作ったモーションにも同じ条件が適用されます。そのほかのモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。

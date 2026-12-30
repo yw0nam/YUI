@@ -18,14 +18,14 @@ Speech out and speech in are two separate services. Both are optional.
 
 When a Focus starts, she asks in her speech bubble whether to turn her voice off for it. **Turn voice off** writes her replies as text until the Focus ends, and **Keep it on** leaves her voice on. She asks at each Focus, unless her voice cannot speak then. A reminder you asked for is still spoken.
 
-While a Focus holds her voice off, **Speak replies aloud** on **Voice** shows off with the line "Off until this Focus ends". Turning it on speaks again in that Focus. The status label shows a muted speaker with **Turn on** while the Focus runs.
+While a Focus holds her voice off, **Speak replies aloud** on **Voice** shows off with the line "Off until this Focus ends". Turning it on lets her speak again during that Focus. The status label shows a muted speaker with **Turn on** while the Focus runs.
 
 ### Voice server
 
 The **Voice server** section works before a chat server is connected. Until a voice server is set, she answers in text.
 
 - Until then, the **Voice** row offers Fish Audio setup: **Make a Fish Audio key** with **Open key page**, which opens Fish Audio's API key page in your browser, and **Paste the key**.
-- **Turn on voice** checks the pasted key with a voice list read. Only a key that Fish Audio accepts is written: the Fish Audio provider, its URL and model, the key, and TTS on.
+- **Turn on voice** tests the pasted key by reading your voice list. If Fish Audio accepts the key, YUI saves it with the Fish Audio provider, URL and model, and turns TTS on.
 - The default voice for your app language joins the voice list and is selected. It is picked once, when voice is turned on. A later language change keeps it.
 - Right after **Turn on voice**, a line says the voice is on. When her brain is not connected yet, that line adds that she will speak once it is, with a link to **Connection**.
 - Once a voice server is set, the **Voice server** row shows its provider and **connected**. Its line under the fields shows the refused and unreachable states.
@@ -49,7 +49,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 1. Start [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)'s `server_fastapi.py` with a trained model. Under **Voice server**, pick **Style-Bert-VITS2** as the **Provider**. The default URL is `http://localhost:5000`.
 2. Set **TTS model** to the model's folder name (default `jvnv-F1-jp`). Pick a speaker from that model's list. If the saved speaker is missing, YUI uses the first speaker in the list.
-3. Each sentence uses the server's default `Neutral` style. **Style weight** controls its strength. Raising **Length** slows speech. Both settings default to 1.
+3. Her agent can pick one of the model's styles for a sentence. If it picks none, the server uses its default, `Neutral`. **Style weight** controls the style's strength. Raising **Length** slows speech. Both settings default to 1.
 
 ### Voice tuning
 
@@ -65,9 +65,9 @@ If part of her reply cannot be spoken (a deleted voice, an expired key, a quota 
 
 It appears once per pet window run, and its action opens the **Voice** tab.
 
-A thinking phrase or the greeting that cannot be spoken shows nothing.
+A thinking phrase or greeting that cannot be spoken shows no notice.
 
-A reply that fails while the unified chat window shows, which hides the pet bubble, does not use up the action either. The next failed reply shows it.
+A reply that fails while the unified chat window is open shows none either, because that window hides her speech bubble. The notice is kept for the next failed reply.
 
 When the voice server does not answer at all, the bubble shows **Voice server not connected · Reconnect** under that reply, once until the server answers again.
 
@@ -77,7 +77,7 @@ In **Voice only** mode, any reply that fails to speak or plays no audio reveals 
 
 **Reconnect** checks the server again without replaying the reply. The next reply also checks it by itself.
 
-**Couldn't speak this reply** stays for a server that answered with an error.
+When the server answers with an error, the bubble shows **Couldn't speak this reply** instead.
 
 ## Listen
 
@@ -91,7 +91,7 @@ The STT address, model, and language are one setting for every character.
 
 ### Push to talk
 
-Hold a shortcut while you speak and let go to send, from any app. It is meant for when **Listen on the mic** is off: while it listens, it sends what you say and the hold only interrupts her. It is off until you set a shortcut. It needs the STT server from step 1.
+Hold a shortcut while you speak and let go to send, from any app. Use it with **Listen on the mic** off: with that switch on, YUI already sends what you say, and holding the shortcut only interrupts her. Push to talk is off until you set a shortcut, and it needs the STT server from step 1.
 
 1. In the main character's settings, on **Voice**, under **When I speak**, click **Set shortcut** in the **Push to talk** row.
 2. Press the keys: a letter, a number or Space with Control, Option or Command (Ctrl or Alt on Windows), or F1 to F20 alone. `Esc` keeps the old shortcut.

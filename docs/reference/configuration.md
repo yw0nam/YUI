@@ -96,7 +96,7 @@ The card rows work the same way: their fields stay in place, disabled, with a re
 | `stt_language` | unset | `language` sent to the STT server, an ISO-639-1 code such as `ja`; omitted when unset or `auto`, and the server detects the language |
 | `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, `fish`, `qwen3-tts`, or `style-bert-vits2` |
 | `tts_base_url` | unset | TTS server root without `/v1` |
-| `tts_model` | `irodori-tts` | The request's `model` field for Irodori, OpenAI and Qwen3-TTS, the `model` header for Fish (an S2-family id), or the model folder name for Style-Bert-VITS2 |
+| `tts_model` | `irodori-tts` | The request's `model` field for Irodori, OpenAI and Qwen3-TTS, the `model` header for Fish, or the model folder name for Style-Bert-VITS2 |
 | `tts_speaker` | unset | Voice id the client starts with when the server lists it, until another is picked in the panel |
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests. If omitted, YUI uses `1`. |
@@ -178,7 +178,7 @@ Fish Audio is a hosted service. To set it up:
 2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
-The model field takes any S2-family model id (`s2-pro`, `s2.1-pro`, `s2.1-pro-free`, `drama-3-preview`). An unknown id falls back to `s2.1-pro` on Fish's side.
+The model field takes a [Fish model id](https://docs.fish.audio/developer-guide/models-pricing/models-overview), such as `s3-pro-free`. Fish serves and bills an unknown id as `s3-pro`. The free models accept only the default **Speed**. On `s3-pro`, **Variation** and **Top P** have no effect.
 
 The voice section lists the models in your Fish account (`GET /model?self=true`) by their titles.
 
@@ -188,7 +188,7 @@ A voice from Fish's public library that is not in your list can still be used. P
 
 Imported and pasted voices belong to the provider they were added under, so they are listed only while that provider is selected.
 
-YUI sends the spoken text as `text` to `POST <tts_base_url>/v1/tts` and the model as a `model` HTTP header. The voice's `direction` rides in one `[...]` pair ahead of the sentence (S2 inline direction). Its parameters are `prosody.speed`, `temperature` and `top_p` (see [Voice](#voice)).
+YUI sends the spoken text as `text` to `POST <tts_base_url>/v1/tts` and the model as a `model` HTTP header. The voice's `direction` rides in one `[...]` pair ahead of the sentence. Its parameters are `prosody.speed`, `temperature` and `top_p` (see [Voice](#voice)).
 
 ### STT
 
@@ -253,6 +253,9 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 `playful` in `configs/avatar.json` tunes the playful gate and the window push.
 
+- `resist_cooldown_ms` (`1800000`) is how long she waits before she pushes a button away again.
+- `control_reaction_cooldown_ms` (`1800000`) is the minimum time between reactions to the same control.
+- `look_away_cooldown_ms` (`30000`) is the minimum time between Look-aways.
 - `window_kick_cooldown_ms` (`1800000`) is the gap between Settings window kicks.
 - `window_push_wait_min` (`[20, 40]`) is the shortest and longest wait, in minutes, between idle pushes.
 - `window_push_idle_ms` (`10000`) is how long the user must be idle before an idle push.
@@ -337,7 +340,9 @@ These are the device and per-character settings that noticing reads. Through `yu
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 
-Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed. A `rest_until` date of today or earlier is dropped when the list is read, and an agent write may leave a row `urgent` only if it was already `urgent` under the same id.
+Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed. A `rest_until` date of today or earlier is dropped when the list is read.
+
+An agent write may leave a row `urgent` only if the row was already `urgent` under the same id, its `applies`, `skips` and `readiness` are unchanged, and the write does not turn the row on.
 
 The decision model's provider, address and key are not agent rows. They are set in Settings only.
 

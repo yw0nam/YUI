@@ -25,10 +25,11 @@ Every key, click, and menu that moves her.
 | Drop behind a window's side edge | She peeks out |
 | Click | She reacts, and the reaction differs when you tap her head, chest, or hips |
 | Press and hold on the head | A head pat |
+| Click the letter mark, the envelope beside her | Opens the Letters window |
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Things to do, Listen, Rest (Do not disturb), Step aside, and **More** (Body, Voice, Pace, Click-through, Settings, Threads, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
+| Right-click | Opens the Character menu around her: Talk, Things to do, Listen, Rest (Do not disturb), Step aside, and **More** (Body, Voice, Pace, Click-through, Settings, Threads, Letters, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
 
 ## Text input
 
@@ -82,7 +83,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, leave the screen where they stand; she stops moving and talking, and her own turns wait |
+| Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and any message, Character menu and Ask windows she has open, leave the screen and keep their places; she stops moving and talking, and her own turns wait |
 | Resume | The tray's first item while she has stepped aside, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
 
 Step aside does not start or end a Rest, and it is not kept when YUI restarts. On Windows, **Hide while presenting** on **Movement** also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
@@ -96,6 +97,6 @@ When the screen locks she stops moving and talking until it unlocks, and her win
 | Click-through | **Click-through** under the Character menu's **More**: her window ignores the mouse, so clicks reach the app behind her. It is kept across restarts |
 | Tray check | **Click-through** in the tray turns it on or off for every character window at once |
 
-While it is on, the status label reads "Click-through". The mouse cannot reach her, so type through the summon hotkey: `CmdOrCtrl+Shift+Y` by default ([change it](../reference/configuration.md)). It shows and focuses her window, then type. `/` works only while her window already has focus.
+While it is on, the status label reads "Click-through". The mouse cannot reach her, so press the summon hotkey to type: `CmdOrCtrl+Shift+Y` by default ([change it](../reference/configuration.md)). It shows and focuses her window. `/` works only while her window already has focus.
 
 Next: [Settings](settings.md), [Cards](cards.md), [Plugins](plugins.md).

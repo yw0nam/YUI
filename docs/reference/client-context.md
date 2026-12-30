@@ -94,6 +94,8 @@ A preset that has no card of its own sends the default card of the UI language f
 
 After a session reset, and once when the **Connection** tab connects a chat server on an empty session (an agent), the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
 
+A preset created by importing a card performs a greeting when it first starts.
+
 A preset on WebSocket, or with **Send personality to the agent** off, has no card and performs no greeting.
 
 ## Wording
@@ -169,7 +171,7 @@ Everything between `<observation>` and `</observation>` is a sequence of `key: v
 14. `tool switches`
 15. `previous turn`
 16. `overheard`
-17. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
+17. One or more `trigger:`, `reacted:`, `cue note`, `last together`, `exchange`, `waited`, or `signal` lines, depending on what fired.
 18. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
 19. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
@@ -357,7 +359,7 @@ She takes it up only while standing with her body free, so `mouth taped` can sho
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
 - her voice is `off` or `unreachable`;
-- Playful reactions is on and not paused (Rest, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
+- Playful reactions is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
 - the Mouth tape switch (`yui.mouth-tape`, default on) is on;
 - her model has a mouth (an `aa` expression).
 
@@ -462,7 +464,7 @@ The client stores one of three values and renders two of them:
 An `interrupted` line carries what the listener heard of the reply, and what is still owed:
 
 ```text
-previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), already spoken: "Three logs are left.", never spoken: "Two of them are from yesterday."
+previous turn: the reply to user message was cut off mid-speech (0min ago), already spoken: "Three logs are left.", never spoken: "Two of them are from yesterday."
 ```
 
 1. `already spoken`: the last 50 characters of the sentences whose playback had started.
@@ -855,7 +857,7 @@ The departed window's title is not carried. A title the user has already left is
 trigger: noticed; Stuck: The same error comes back.; does: Check the error log.; now: "Safari" — "Error 500"; earlier: "Safari" — "Error 500" (2026-12-20)
 ```
 
-A decision model picked a speaking reason when a window settled, the user came back, or it was quiet for a while. The client writes no words; the backend decides whether and what to say.
+A decision model picked a speaking reason when a window settled or the user came back. The client writes no words; the backend decides whether and what to say.
 
 The headline names the reason's `label` and `applies` text after `noticed;`. When `does` is not blank, it adds `does: <does>` (the reason's "what she does about it").
 
@@ -1339,7 +1341,7 @@ Take the values from the tool's declared schema, whose `enum`s list the valid id
 
 ### What does `generate_express({})` mean?
 
-It is an error. Do not call `generate_express` with no arguments.
+Nothing. The call is accepted and carries no cue. Do not call `generate_express` with no arguments.
 
 To keep the sentence neutral, stream the text without calling `generate_express`.
 
