@@ -455,31 +455,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn installing_a_listed_plugin_with_no_build_here_gives_incompatible_platform() {
-        let catalogs = [
-            json!({"schema": 1, "official": [{"id": "yui-test", "version": "0.1.0",
-                "summary": "MCP host test plugin.", "assets": {"other-platform": {
-                    "url": "unused", "sha256": "unused"}}}],
-                "community": []}),
-            json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
-                "repo": "owner/yui-test", "platforms": ["other-platform"]}]}),
-        ];
-        for catalog in catalogs {
-            let (app_data, server) = (temp_dir(), TestServer::start());
-            server.put("/catalog.json", catalog.to_string());
-            let (host, _) = host_with(&app_data, server.config());
-            let error = host.install("yui-test").await.unwrap_err();
-            assert_eq!(
-                (error.code, error.message.as_str()),
-                (
-                    Some(ErrorCode::IncompatiblePlatform),
-                    "no plugin build for this platform: yui-test"
-                )
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn catalog_and_install_failures_carry_the_code_of_their_cause() {
         #[derive(Clone, Copy)]
         enum Call {
@@ -588,6 +563,36 @@ mod tests {
                 server_config(&|server| serve_official(server, "not a url")),
             ),
             (
+                "official plugin with no build here",
+                Call::Install,
+                Some(ErrorCode::IncompatiblePlatform),
+                "no plugin build for this platform: ",
+                server_config(&|server| {
+                    server.put(
+                        "/catalog.json",
+                        json!({"schema": 1, "official": [{"id": "yui-test", "version": "0.1.0",
+                            "summary": "MCP host test plugin.", "assets": {"other-platform": {
+                                "url": "unused", "sha256": "unused"}}}],
+                            "community": []})
+                        .to_string(),
+                    );
+                }),
+            ),
+            (
+                "community plugin with no build here",
+                Call::Install,
+                Some(ErrorCode::IncompatiblePlatform),
+                "no plugin build for this platform: ",
+                server_config(&|server| {
+                    server.put(
+                        "/catalog.json",
+                        json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
+                            "repo": "owner/yui-test", "platforms": ["other-platform"]}]})
+                        .to_string(),
+                    );
+                }),
+            ),
+            (
                 "missing checksum in the install",
                 Call::Install,
                 None,
@@ -686,7 +691,13 @@ mod tests {
     #[tokio::test]
     async fn catalog_lists_this_platform_and_refuses_an_unknown_schema() {
         let (app_data, server) = (temp_dir(), TestServer::start());
-        let (host, _) = host_with(&app_data, server.config());
+        let refused = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            format!("http://{}", listener.local_addr().unwrap())
+        };
+        let mut config = server.config();
+        config.raw = refused;
+        let (host, _) = host_with(&app_data, config);
         let asset = |platform: &str| json!({platform: {"url": "unused", "sha256": "unused"}});
         server.put(
             "/catalog.json",
@@ -702,12 +713,14 @@ mod tests {
         );
         let mut listed = serde_json::to_value(host.catalog().await.unwrap()).unwrap();
         let error = listed[1]["error"].take();
+        let code = listed[1].as_object_mut().unwrap().remove("code");
         assert!(
             error
                 .as_str()
                 .is_some_and(|e| e.starts_with("plugin download failed: ")),
             "{error}"
         );
+        assert_eq!(code, Some(json!("network_error")));
         assert_eq!(
             listed,
             json!([
