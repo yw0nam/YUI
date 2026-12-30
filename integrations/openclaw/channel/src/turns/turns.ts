@@ -2,6 +2,7 @@
 import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 import type { Cues } from "../express/cues.js";
 import type { Replies } from "../replies/replies.js";
+import { sentenceSegments } from "../replies/sentences.js";
 import { ReplyStream } from "../replies/stream.js";
 import type { Frame, Segment } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
@@ -65,6 +66,8 @@ export type TurnsDeps = {
   present: (chatId: string, payload: { channelData?: Record<string, unknown> }) => Promise<string | false | undefined>;
   /** Called when a chat's conversation is reset. */
   onReset: (chatId: string) => void;
+  /** Takes the turn id of a background run the send answers, so it ends under that id instead of a new one. */
+  takeBackgroundTurn?: (chatId: string, sessionKey: string | undefined) => string | undefined;
   log?: { warn?: (message: string) => void };
 };
 
@@ -87,12 +90,24 @@ export class Turns {
       if (chat.active?.stopped) return "";
       if (chat.open.length) return this.render(chatId, chat, chat.active, text, (rest) => this.deps.cues.send(chatId, rest));
     }
+    const backgroundTurnId = this.deps.takeBackgroundTurn?.(chatId, sessionKey);
+    if (backgroundTurnId) {
+      this.deps.replies.render(chatId, backgroundTurnId, sentenceSegments(text));
+      this.deps.replies.end(chatId, backgroundTurnId);
+      return backgroundTurnId;
+    }
     return this.deps.replies.started(chatId, text);
   }
 
   /** The newest turn the chat has not ended, which the running run's frames go under. */
   runningTurn(chatId: string): string | undefined {
     return this.chats.get(chatId)?.open.at(-1);
+  }
+
+  /** Whether the chat has a client turn open or a run still settling. */
+  hasRunningWork(chatId: string): boolean {
+    const chat = this.chats.get(chatId);
+    return !!chat && (chat.open.length > 0 || chat.runs.size > 0);
   }
 
   ofSession(sessionKey: string | undefined): SessionChat | undefined {

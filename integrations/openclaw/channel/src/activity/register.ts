@@ -1,8 +1,8 @@
-// The OpenClaw hooks that report a YUI chat's sub-agents and tool calls.
+// The OpenClaw hooks that report a YUI chat's sub-agents and tool calls, and close background runs.
 import type { OpenClawPluginApi } from "openclaw/plugin-sdk/core";
-import { closeDelegation, locate } from "./hub.js";
+import { closeDelegation, endBackgroundRuns, locate } from "./hub.js";
 import { SpawnTasks } from "./spawn-tasks.js";
-import { toolFailed, toolStatus } from "./tool-status.js";
+import { toolFinished, toolStarted } from "./tool-status.js";
 
 const SPAWN_TOOL = "sessions_spawn";
 
@@ -22,10 +22,17 @@ export function registerActivity(api: OpenClawPluginApi): void {
   });
   api.on("before_tool_call", (event, ctx) => {
     if (event.toolName === SPAWN_TOOL && ctx.sessionKey && locate(ctx.sessionKey)) tasks.note(ctx.sessionKey, event.toolCallId, event.params);
-    toolStatus(ctx.sessionKey, event.toolName, "running", event.toolCallId);
+    toolStarted(event, ctx);
   });
   api.on("after_tool_call", (event, ctx) => {
     if (event.toolName === SPAWN_TOOL) tasks.settle(event.toolCallId);
-    toolStatus(ctx.sessionKey, event.toolName, toolFailed(event) ? "failed" : "done", event.toolCallId);
+    toolFinished(event, ctx);
+  });
+  api.on("agent_end", (event, ctx) => {
+    const runId = event.runId ?? ctx.runId;
+    endBackgroundRuns(runId ? [runId] : [], ctx.sessionKey ? [ctx.sessionKey] : []);
+  });
+  api.on("run_stopped", (event) => {
+    endBackgroundRuns(event.runIds, event.sessions.map((session) => session.sessionKey));
   });
 }
