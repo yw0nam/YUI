@@ -38,14 +38,20 @@ async function readMonitors(): Promise<ScreenMonitor[]> {
 }
 
 /** The box beside main's pet window, for the first open. */
-async function besidePet(panel: { width: number; height: number }): Promise<ScreenRect> {
-  const owner = await WebviewWindow.getByLabel("main");
-  if (!owner) throw new Error("main window not found");
-  const pet = await screenWindow(owner).frame();
-  const centre = { x: pet.x + pet.width / 2, y: pet.y + pet.height / 2 };
+async function besidePet(
+  panel: { width: number; height: number },
+  pet?: ScreenRect,
+): Promise<ScreenRect> {
+  let anchor = pet;
+  if (!anchor) {
+    const owner = await WebviewWindow.getByLabel("main");
+    if (!owner) throw new Error("main window not found");
+    anchor = await screenWindow(owner).frame();
+  }
+  const centre = { x: anchor.x + anchor.width / 2, y: anchor.y + anchor.height / 2 };
   const workArea = nearestWorkArea(centre, await readMonitors());
   if (!workArea) throw new Error("no monitor");
-  return threadsWindowRect({ pet, workArea, panel });
+  return threadsWindowRect({ pet: anchor, workArea, panel });
 }
 
 /** Orders the window front without key status or app activation, showing it when hidden. */
@@ -112,12 +118,15 @@ export function createThreadsPlacement(deps: {
 
   return {
     /** Places, shows and focuses the window (`focus: false` only orders it front); resolves where the grow from `chip` starts (window-local px), or null without one. */
-    async open(chip?: ScreenRect, opts?: { focus?: false }): Promise<ScreenRect | null> {
+    async open(
+      chip?: ScreenRect,
+      opts?: { focus?: false; pet?: ScreenRect },
+    ): Promise<ScreenRect | null> {
       const { x, y, width, height } = deps.settings.get();
       const next =
         x !== undefined && y !== undefined
           ? restoreThreadsBox({ x, y, width, height }, await readMonitors())
-          : await besidePet({ width, height });
+          : await besidePet({ width, height }, opts?.pet);
       await apply(next);
       save();
       if (opts?.focus === false) {

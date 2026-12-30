@@ -2,6 +2,7 @@
 
 import { type StepAsideClient, wirePresentationHold } from "../../features/step-aside";
 import { wireUnifiedWindow } from "../../features/unified";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { createUnifiedWindowController } from "../../io/window/openers/unified-window";
 import type { Logger } from "../../logger";
 import type { RestSettingsStore } from "../../settings/rest/rest-settings";
@@ -18,12 +19,13 @@ export function wireMainOnly(deps: {
   stepAside: Pick<StepAsideClient, "setPresentation">;
   stepAsidePresentationsSettings: Parameters<typeof wirePresentationHold>[0]["setting"];
   log: Logger;
+  footprint?: ReadFootprint;
 }): void {
   const { register, log } = deps;
   register(
     wireUnifiedWindow({
       shown: deps.unifiedShown,
-      window: createUnifiedWindowController(createUnifiedWindowSettings()),
+      window: createUnifiedWindowController(createUnifiedWindowSettings(), deps.footprint),
     }),
   );
   register(wireTrayDnd({ rest: deps.activeHours, restSettings: deps.restSettings, log }));

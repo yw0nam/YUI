@@ -5,8 +5,10 @@
  */
 
 import type { ScreenRect } from "../../../contract";
+import { petAnchorRect } from "./beside-pet";
+import type { ReadFootprint } from "./footprint";
 import { clampToWorkArea, monitorAtLogical, type ScreenMonitor } from "./screen-geometry";
-import { listScreenMonitors, screenWindow } from "./tauri-frame-window";
+import { listScreenMonitors } from "./tauri-frame-window";
 
 /** Gap (screen points) between the pet window's right edge and the companion window. */
 const COMPANION_GAP_PX = 12;
@@ -56,11 +58,14 @@ export function initialCompanionPosition({ stored, pet, monitors, size }: Compan
 }
 
 /** Where to open, in screen points, beside the current window. */
-export async function resolveCompanionPosition(stored: {
-  screenX: number | null;
-  screenY: number | null;
-}): Promise<{ x: number; y: number }> {
-  const [pet, monitors] = await Promise.all([screenWindow().frame(), listScreenMonitors()]);
+export async function resolveCompanionPosition(
+  stored: {
+    screenX: number | null;
+    screenY: number | null;
+  },
+  footprint?: ReadFootprint,
+): Promise<{ x: number; y: number }> {
+  const [pet, monitors] = await Promise.all([petAnchorRect(footprint), listScreenMonitors()]);
   return initialCompanionPosition({
     stored,
     pet,

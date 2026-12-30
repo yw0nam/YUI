@@ -125,6 +125,8 @@ export type ThreadsTab = "threads" | "terminal";
 /** Main asking the Threads window to open on `tab`, grown out of the chip at `chip` (screen points) when there is one. */
 export interface ThreadsOpen {
   chip?: ScreenRect;
+  /** Her body anchor in screen points; the window opens beside it when given. */
+  pet?: ScreenRect;
   tab?: ThreadsTab;
   /** A Thread id to select on an automatic open. */
   thread?: string;
@@ -708,16 +710,19 @@ export const channels = {
     name: "yui://threads-open",
     scope: "shared",
     read(request, deliver: (request: ThreadsOpen) => void) {
-      const { chip, tab, thread, focus, present } = (request ?? {}) as Record<string, unknown>;
+      const { chip, pet, tab, thread, focus, present } = (request ?? {}) as Record<string, unknown>;
       const { x, y, width, height } = (chip ?? {}) as Record<string, unknown>;
       const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
       if (chip !== undefined && ![x, y, width, height].every(finite)) return;
+      const petRect = pet === undefined ? undefined : screenRect(pet);
+      if (pet !== undefined && (!petRect || petRect.width <= 0 || petRect.height <= 0)) return;
       if (tab !== undefined && !isThreadsTab(tab)) return;
       if (thread !== undefined && !isNonEmptyString(thread)) return;
       if (focus !== undefined && focus !== false) return;
       if (present !== undefined && !isNonEmptyString(present)) return;
       deliver({
         ...(chip === undefined ? {} : { chip: { x, y, width, height } as ScreenRect }),
+        ...(petRect ? { pet: petRect } : {}),
         ...(tab === undefined ? {} : { tab }),
         ...(thread === undefined ? {} : { thread }),
         ...(focus === undefined ? {} : { focus }),

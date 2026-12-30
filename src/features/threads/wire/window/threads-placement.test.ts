@@ -137,6 +137,24 @@ it("reopens at its stored frame", async () => {
   expect(frames()).toEqual([{ x: 100, y: 200, width: 656, height: 576 }]);
 });
 
+it("opens beside a passed pet anchor on its first open", async () => {
+  const { placement: p } = placement({ width: 880, height: 680 });
+  const pet = { x: 620, y: 60, width: 300, height: 600 };
+
+  await p.open(CHIP, { pet });
+
+  expect(frames()).toEqual([{ x: 932, y: 60, width: 896, height: 696 }]);
+});
+
+it("opens at its stored frame even when a pet anchor is passed", async () => {
+  const { placement: p } = placement({ x: 108, y: 208, width: 640, height: 560 });
+  const pet = { x: 620, y: 60, width: 300, height: 600 };
+
+  await p.open(CHIP, { pet });
+
+  expect(frames()).toEqual([{ x: 100, y: 200, width: 656, height: 576 }]);
+});
+
 it("saves a move the user made once it settles, but not its own placement", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { placement: p, setFrame } = placement({ x: 920, y: 108, width: 880, height: 680 });

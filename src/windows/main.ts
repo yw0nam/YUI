@@ -63,6 +63,8 @@ import { storePortrait } from "../io/assets/card/card-portrait";
 import { appendRecord } from "../io/chat/record/turn-record-log";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
+import { createFootprintReader } from "../io/window/geometry/footprint";
+import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
@@ -158,6 +160,13 @@ async function bootstrap(): Promise<BootstrapHandle> {
     settings: settingsStores,
     register,
   });
+  const footprint = createFootprintReader({
+    renderer,
+    contentOrigin: () =>
+      screenWindow()
+        .contentFrame()
+        .then(({ x, y }) => ({ x, y })),
+  });
 
   const voiceInputStatus = createVoiceInputStatus();
   register(() => voiceInputStatus.dispose());
@@ -227,6 +236,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     leadingButton: THINGS_LEADING_BUTTON,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
+    footprint,
     register,
   });
   register(
@@ -340,6 +350,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     bound,
     bridge: windowBridge,
     register,
+    footprint,
   });
   openCharacterMenuWindow({
     bound,
@@ -380,6 +391,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       openSettings,
       turnNotice,
       statusLabel,
+      footprint,
       onSessionReset: windowBridge.onSessionReset,
       onFirstConversationConnected: windowBridge.onFirstConversationConnected,
       onFirstConversationReplay: windowBridge.onFirstConversationReplay,
