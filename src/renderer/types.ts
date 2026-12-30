@@ -170,6 +170,18 @@ export interface Renderer {
    * while she moves inside the parked canvas.
    */
   setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
+  /**
+   * Set this view window — and stage framing when given — for the window resize
+   * `resizeWindow` makes, applying them and drawing her with the new canvas size in
+   * one step; a newer call supersedes this one's framing.
+   */
+  resizeWith(
+    framing: {
+      viewWindow: { x: number; y: number; width: number; height: number } | null;
+      stageFraming?: number;
+    },
+    resizeWindow: () => Promise<void>,
+  ): Promise<void>;
   /** Cuts everything below this world y out of the render; null (or a non-finite value) clears the cut. */
   setFloorClipY(y: number | null): void;
   /**

@@ -102,11 +102,6 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(clampPixelRatio(window.devicePixelRatio));
-  // setPixelRatio resizes the drawing buffer itself.
-  const stopPixelRatio = watchPixelRatio((ratio) => {
-    const next = clampPixelRatio(ratio);
-    if (next !== renderer.getPixelRatio()) renderer.setPixelRatio(next);
-  });
   renderer.setClearColor(0x000000, 0); // transparent background — character only in pet window.
   mount.appendChild(renderer.domElement);
 
@@ -225,6 +220,14 @@ export function createRenderer(options: RendererOptions): Renderer {
     setSize: (w, h) => renderer.setSize(w, h, false),
     resizeRig: rig.resize,
     draw: () => renderer.render(scene, camera),
+  });
+  // setPixelRatio resizes the drawing buffer itself.
+  const stopPixelRatio = watchPixelRatio((ratio) => {
+    const next = clampPixelRatio(ratio);
+    if (next !== renderer.getPixelRatio()) {
+      renderer.setPixelRatio(next);
+      canvasSize.redraw();
+    }
   });
 
   const tickHooks = new Set<TickFn>();
@@ -409,6 +412,16 @@ export function createRenderer(options: RendererOptions): Renderer {
     canvasSize.resize();
   }
 
+  function resizeWith(
+    framing: { viewWindow: ViewWindow | null; stageFraming?: number },
+    resizeWindow: () => Promise<void>,
+  ): Promise<void> {
+    return canvasSize.resizeWith(() => {
+      rig.setViewWindow(framing.viewWindow);
+      if (framing.stageFraming !== undefined) rig.setStageFraming(framing.stageFraming);
+    }, resizeWindow);
+  }
+
   return {
     loadVRM,
     onTick(fn) {
@@ -473,6 +486,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     canResolveEmotion: emotion.canResolveEmotion,
     setFraming: rig.setFraming,
     setViewWindow,
+    resizeWith,
     setFloorClipY(y) {
       renderer.clippingPlanes =
         y === null || !Number.isFinite(y) ? [] : [new THREE.Plane(new THREE.Vector3(0, 1, 0), -y)];

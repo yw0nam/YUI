@@ -49,7 +49,12 @@ function cycle(at = { x: -48, y: 860 }) {
   const events: string[] = [];
   const travel = createTravelFrame({
     frame: win,
-    renderer: { setViewWindow: () => {} },
+    renderer: {
+      setViewWindow: () => {},
+      resizeWith: async (_framing, resizeWindow) => {
+        await resizeWindow();
+      },
+    },
     setKeepOnScreenPaused: () => {},
   });
   const items = new Map<string, string>();
