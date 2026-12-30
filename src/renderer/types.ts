@@ -171,9 +171,9 @@ export interface Renderer {
    */
   setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
   /**
-   * Set this view window — and stage framing when given — for the window resize
-   * `resizeWindow` makes, applying them and drawing her with the new canvas size in
-   * one step; a newer call supersedes this one's framing.
+   * Stages this view window (and stage framing when given) for the resize `resizeWindow`
+   * makes, applied when the new canvas size arrives and again when the resize settles,
+   * drawing her. A newer call replaces it.
    */
   resizeWith(
     framing: {

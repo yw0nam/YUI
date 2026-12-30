@@ -80,10 +80,26 @@ describe("createCanvasSize", () => {
   });
 
   it.each([
-    { name: "the observer fires before the resize call settles", observerFirst: true },
-    { name: "the observer fires after the resize call settles", observerFirst: false },
-  ])("a window resize draws its new size once, with its own framing: $name", async ({
+    {
+      name: "the observer fires before the resize call settles",
+      observerFirst: true,
+      expected: [
+        ["framing"],
+        ["setSize", 800, 600],
+        ["resizeRig", 800, 600],
+        ["draw"],
+        ["framing"],
+        ["resizeRig", 800, 600],
+      ],
+    },
+    {
+      name: "the observer fires after the resize call settles",
+      observerFirst: false,
+      expected: [["framing"], ["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]],
+    },
+  ])("her new size is drawn once, with its framing, and that framing stands when the call settles: $name", async ({
     observerFirst,
+    expected,
   }) => {
     const fixture = createFixture();
     let settle!: () => void;
@@ -104,12 +120,7 @@ describe("createCanvasSize", () => {
     await resizing;
     if (!observerFirst) fixture.runObserver();
 
-    expect(fixture.calls).toEqual([
-      ["framing"],
-      ["setSize", 800, 600],
-      ["resizeRig", 800, 600],
-      ["draw"],
-    ]);
+    expect(fixture.calls).toEqual(expected);
   });
 
   it.each([
