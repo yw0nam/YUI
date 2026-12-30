@@ -78,6 +78,7 @@ mod calls;
 mod catalog;
 mod client;
 pub mod commands;
+mod error;
 mod host;
 mod install;
 mod launch;

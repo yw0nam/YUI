@@ -2,6 +2,7 @@
 
 use super::agent::{AgentOutcome, AgentPreview, AgentSpec, Approval};
 use super::catalog::CatalogEntry;
+use super::error::HostError;
 use super::host::Host;
 use super::snapshot::Snapshot;
 use crate::caller_preset::CallerPresets;
@@ -78,7 +79,9 @@ pub fn plugin_host_reveal_log(app: AppHandle, host: State<'_, Arc<Host>>) -> Res
 }
 
 #[tauri::command]
-pub async fn plugin_host_catalog(host: State<'_, Arc<Host>>) -> Result<Vec<CatalogEntry>, String> {
+pub async fn plugin_host_catalog(
+    host: State<'_, Arc<Host>>,
+) -> Result<Vec<CatalogEntry>, HostError> {
     host.catalog().await
 }
 
@@ -86,7 +89,7 @@ pub async fn plugin_host_catalog(host: State<'_, Arc<Host>>) -> Result<Vec<Catal
 pub async fn plugin_host_install(
     host: State<'_, Arc<Host>>,
     plugin_id: String,
-) -> Result<(), String> {
+) -> Result<(), HostError> {
     host.install(&plugin_id).await
 }
 
