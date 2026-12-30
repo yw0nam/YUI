@@ -36,6 +36,7 @@ function harness(
     holdFrames?: boolean;
     peekDuration?: number | null;
     floorSeamShare?: number;
+    missingProbes?: boolean;
   } = {},
 ) {
   const events: string[] = [];
@@ -101,8 +102,9 @@ function harness(
       events.push(`framing ${k}`);
     },
     // The window fit alone would put her feet at 0.95, so the peek view can only stage from the seam probe.
-    getFrameFit: (_width, _height, _k) => ({ feetShare: normalFeetShare, scale: 1 }),
-    getFloorSeamShare: () => opts.floorSeamShare ?? peekFeetShare,
+    getFrameFit: (_width, _height, _k) =>
+      opts.missingProbes ? null : { feetShare: normalFeetShare, scale: 1 },
+    getFloorSeamShare: () => (opts.missingProbes ? null : (opts.floorSeamShare ?? peekFeetShare)),
     setBottomEdgeGrip: (on) => {
       events.push(`bottomEdgeGrip ${on}`);
     },
@@ -277,6 +279,22 @@ describe("createBottomEdgeEntrance", () => {
       "framing 0",
       "refit 400x600",
     ]);
+  });
+
+  it("stages the fallback landing at the 1.2-distance fit when the probes are missing", async () => {
+    const h = harness({ missingProbes: true });
+    const playing = h.variant.play(monitor, new AbortController().signal);
+    await flush();
+    h.tick(0.5);
+    await flush();
+    h.tick(2);
+    await flush();
+    h.end(ENTRANCE_POP_ID, "finished");
+    await playing;
+    // 11/12 of her 600 pt window puts her feet 550 pt above the 1080 pt floor.
+    expect(h.frame()).toEqual({ x: 400, y: 530, width: 400, height: 600 });
+    const peekView = h.events.find((e) => e.startsWith("view "))!;
+    expect(Number(peekView.split(",")[1])).toBeCloseTo(-879.1667, 4);
   });
 
   it("restores her saved frame and clears the stage when aborted mid-peek", async () => {
