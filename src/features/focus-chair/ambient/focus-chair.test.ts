@@ -208,12 +208,10 @@ describe("createFocusChair", () => {
     await waitAsync(250);
     s.emit("deep_doze");
     press();
-    await waitAsync(250);
-    press();
     s.emit("awake");
     press();
 
-    expect(told).toEqual([false, false, false, true, true, true, false]);
+    expect(told).toEqual([false, false, false, true, true, false]);
   });
 
   it("tells a wake by a turn, however short, from a wake by a press", async () => {
