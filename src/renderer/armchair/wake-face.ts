@@ -1,50 +1,53 @@
-/** The lingering drowsy face held after the deep wake finishes into the watch rest. */
+/** The face held over a wake: startled as the light wake opens her eyes, drowsy once the deep wake reaches the watch rest. */
 
+import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease, FaceLeases } from "../expression/face-leases";
 
-const WAKE_DROWSY_HOLD_S = 3.5;
-const WAKE_DROWSY_REVEAL_MS = 2000;
-const WAKE_DROWSY_CUT_MS = 250;
+export type WakeFaceKind = "startled" | "drowsy";
+
+const WAKE_FACES: Record<
+  WakeFaceKind,
+  { signal: RenderEmotionSignal; holdS: number; revealMs: number }
+> = {
+  // Starts at 0.2 s of `chair_wake_01`; the hold ends at 2 s, where a wake by a turn moves her to the watching pose.
+  startled: { signal: { id: "surprised" }, holdS: 1.8, revealMs: 400 },
+  drowsy: {
+    signal: { id: "sleepy", variant: 0, transition_ms: 0 },
+    holdS: 3.5,
+    revealMs: 2000,
+  },
+};
+const WAKE_FACE_CUT_MS = 250;
 
 export interface WakeFace {
-  /** Shows the drowsy face over the rest, releasing any lease before it. */
-  hold(): void;
-  /** Advances the hold by `dt` while the watching rest plays live. */
-  step(dt: number, watchingLive: boolean): void;
-  /** Gives the drowsy face back now, revealing the rest over `revealMs`. */
+  /** Shows the face over the rest, releasing any lease before it. */
+  hold(kind: WakeFaceKind): void;
+  /** Advances the hold by `dt` while the clip she is in plays live. */
+  step(dt: number, clipLive: boolean): void;
+  /** Gives the face back now, revealing the rest over `revealMs`. */
   release(revealMs?: number): void;
 }
 
 export function createWakeFace(expression: Pick<FaceLeases, "showIfResting">): WakeFace {
-  let lease: FaceLease | null = null;
-  let remainingS = 0;
+  let held: { lease: FaceLease; remainingS: number; revealMs: number } | null = null;
 
-  function clear(): void {
-    lease = null;
-    remainingS = 0;
-  }
-
-  function release(revealMs: number = WAKE_DROWSY_CUT_MS): void {
-    const held = lease;
-    clear();
-    held?.release(revealMs);
+  function release(revealMs: number = WAKE_FACE_CUT_MS): void {
+    const lease = held?.lease;
+    held = null;
+    lease?.release(revealMs);
   }
 
   return {
-    hold() {
-      release(WAKE_DROWSY_CUT_MS);
-      const next = expression.showIfResting({ id: "sleepy", variant: 0, transition_ms: 0 });
-      if (!next) return;
-      lease = next;
-      remainingS = WAKE_DROWSY_HOLD_S;
+    hold(kind) {
+      release();
+      const { signal, holdS, revealMs } = WAKE_FACES[kind];
+      const lease = expression.showIfResting(signal);
+      if (lease) held = { lease, remainingS: holdS, revealMs };
     },
-    step(dt, watchingLive) {
-      if (!lease || !watchingLive) return;
-      remainingS -= dt;
-      if (remainingS > 0) return;
-      const held = lease;
-      clear();
-      held.release(WAKE_DROWSY_REVEAL_MS);
+    step(dt, clipLive) {
+      if (!held || !clipLive) return;
+      held.remainingS -= dt;
+      if (held.remainingS <= 0) release(held.revealMs);
     },
     release,
   };

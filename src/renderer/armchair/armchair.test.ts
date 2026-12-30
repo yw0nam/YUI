@@ -937,17 +937,38 @@ describe("createArmchair", () => {
   });
 
   it.each([
-    ["the light wake settles into watching", "light"],
-    ["the Focus ends during the deep doze", "focus-ended"],
-  ] as const)("does not hold a lingering face when %s", async (_case, kind) => {
-    const h = await setup();
-    if (kind === "light") {
-      await h.rest("light_doze");
-      h.show("watch");
-    } else {
-      await h.rest("deep_doze");
-      h.show(null);
+    ["a turn, asleep", true, "light_doze"],
+    ["a press, asleep", false, "light_doze"],
+    ["a turn, while she still nods off", true, "nodding"],
+  ] as const)("shows a surprised face from 0.2 s to 2 s when the light wake follows %s", async (_by, turnSinceDoze, from) => {
+    const h = await setup({ durations: { chair_wake_01: 5 } });
+    await h.rest(from === "nodding" ? "watch" : from);
+    if (from === "nodding") {
+      h.show("light_doze");
+      await h.run(0.5);
     }
+    h.show("watch", false, turnSinceDoze);
+    while (h.motion.current()?.id !== "chair_wake_01") await h.run(0.1);
+    // The face starts at 0.2 s of the clip and ends at 2 s, where a wake by a turn moves her to watching.
+    const seen: [string[], (number | undefined)[]][] = [];
+    for (const seconds of [0.15, 0.2, 1.55, 0.3, 3]) {
+      await h.run(seconds, 0.05);
+      seen.push([h.faceCalls.map((face) => face.id), [...h.faceReleases]]);
+    }
+
+    expect(seen).toEqual([
+      [[], []],
+      [["surprised"], []],
+      [["surprised"], []],
+      [["surprised"], [400]],
+      [["surprised"], [400]],
+    ]);
+  });
+
+  it("does not hold a lingering face when the Focus ends during the deep doze", async () => {
+    const h = await setup();
+    await h.rest("deep_doze");
+    h.show(null);
     await h.run(2, 0.5);
 
     expect([h.faceCalls, h.faceReleases]).toEqual([[], []]);
