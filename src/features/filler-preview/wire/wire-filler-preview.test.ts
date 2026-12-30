@@ -11,18 +11,14 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 describe("wireFillerPreview", () => {
   it("ends the line and answers cut when Settings closes", async () => {
     const answers: FillerPreviewEnded[] = [];
+    const receipts: string[] = [];
     const events: string[] = [];
     let onRequest: ((request: FillerPreview) => void) | undefined;
     let closed: (() => void) | undefined;
-    let settleLine!: (result: "cut") => void;
     const line = {
-      done: new Promise<"played" | "silent" | "failed" | "cut">((resolve) => {
-        settleLine = resolve;
-      }),
+      done: new Promise<"played" | "silent" | "failed" | "cut">(() => {}),
       cancel: () => {
         events.push("cancel");
-        settleLine("cut");
-        return Promise.resolve();
       },
     };
     const wired = wireFillerPreview({
@@ -34,9 +30,10 @@ describe("wireFillerPreview", () => {
         },
         onFillerPreviewStop: () => () => {},
         emitFillerPreviewEnded: (ended) => answers.push(ended),
+        emitFillerPreviewReceived: ({ id }) => receipts.push(id),
       },
       speech: {
-        sayLine: (text) => {
+        startAside: (text) => {
           events.push(`say:${text}`);
           return line;
         },
@@ -58,6 +55,7 @@ describe("wireFillerPreview", () => {
     await settle();
 
     onRequest!({ id: "a", text: "Line.", emotion: null, voiceOn: true });
+    expect(receipts).toEqual(["a"]);
     expect(events).toEqual(["say:Line."]);
     closed!();
     expect(events).toEqual(["say:Line.", "cancel"]);

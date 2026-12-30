@@ -74,7 +74,7 @@ export function createFillerTry(deps: {
   function noteFor(req: ActiveRequest, ended: FillerPreviewEnded): FillerTryNote | null {
     switch (ended.result) {
       case "spoken":
-        return ended.plain ? "plain" : null;
+        return ended.noVoiceDirection ? "plain" : null;
       case "off":
         return !req.voiceOn || !(deps.voiceOutput?.get().enabled ?? true)
           ? "voice_off"

@@ -94,8 +94,8 @@ export interface TtsPipeline {
   ): Promise<"spoken" | "cut">;
   /** Ends the hold and resumes the pump. */
   release(): void;
-  /** Drops those sentences: never played, with boundaries firing as always. */
-  skip(indices: readonly number[]): void;
+  /** Cancels those sentences: never played, with boundaries firing as always. */
+  cancelSentences(indices: readonly number[]): void;
   /** The tracked text split at what playback reached. Read it before dispose(); after, both halves are empty. */
   spokenSplit(): SpokenSplit;
 }
@@ -103,7 +103,7 @@ export interface TtsPipeline {
 export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   const log: Logger = options.logger ?? createLogger("tts-pipeline");
   const synth: TtsSynth = options.synth;
-  const skip: TtsSynth = () => Promise.reject(TTS_SKIP);
+  const skipSynth: TtsSynth = () => Promise.reject(TTS_SKIP);
   const sink: AudioSink = options.sink ?? createWebAudioSink();
   const gate = options.gate;
   // Evaluated at drain time — the function form reads the hot-reload config value each time.
@@ -319,7 +319,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       const controller = new AbortController();
       synths.set(index, controller);
       inFlight++;
-      (written ? skip : synth)(
+      (written ? skipSynth : synth)(
         input,
         AbortSignal.any([abort.signal, controller.signal]),
         opts,
@@ -395,7 +395,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     if (disposed) return "cut";
     let wav: ArrayBuffer;
     try {
-      wav = await (written ? skip : synth)(
+      wav = await (written ? skipSynth : synth)(
         text,
         abort.signal,
         tier === undefined ? undefined : { tier },
@@ -497,7 +497,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       void pump();
     },
 
-    skip(indices) {
+    cancelSentences(indices) {
       if (disposed) return;
       const targets = new Set(
         indices.filter(

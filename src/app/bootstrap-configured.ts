@@ -188,6 +188,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onFillerPreviewStop: SettingsBridge["onFillerPreviewStop"];
   /** Answers one Try press to the settings window of this preset. */
   emitFillerPreviewEnded: SettingsBridge["emitFillerPreviewEnded"];
+  /** Receives one Try press at once, before anything else. */
+  emitFillerPreviewReceived: SettingsBridge["emitFillerPreviewReceived"];
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Main's side of the push-to-talk refusal channel. */
@@ -764,6 +766,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           onFillerPreview: phase1.onFillerPreview,
           onFillerPreviewStop: phase1.onFillerPreviewStop,
           emitFillerPreviewEnded: phase1.emitFillerPreviewEnded,
+          emitFillerPreviewReceived: phase1.emitFillerPreviewReceived,
         },
         speech: voice.speechPlayback,
         voice,

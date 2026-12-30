@@ -408,6 +408,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       onFillerPreview: windowBridge.onFillerPreview,
       onFillerPreviewStop: windowBridge.onFillerPreviewStop,
       emitFillerPreviewEnded: windowBridge.emitFillerPreviewEnded,
+      emitFillerPreviewReceived: windowBridge.emitFillerPreviewReceived,
       bridgeListening: windowBridge.listening,
       characterMenu: windowBridge,
       pushToTalkBridge: windowBridge,

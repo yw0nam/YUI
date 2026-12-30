@@ -163,7 +163,12 @@ const rows: Record<keyof typeof channels, Row> = {
   FillerPreviewEnded: {
     name: "yui://filler-preview-ended",
     scope: "preset",
-    ...same({ id: "p1", result: "spoken", plain: true }),
+    ...same({ id: "p1", result: "spoken", noVoiceDirection: true }),
+  },
+  FillerPreviewReceived: {
+    name: "yui://filler-preview-received",
+    scope: "preset",
+    ...same({ id: "p1" }),
   },
   RelationPreview: {
     name: "yui://relation-preview",
@@ -324,6 +329,7 @@ describe("every channel", () => {
     ["FillerPreview", { id: "p1", text: "One moment.", emotion: "loud", voiceOn: true }, []],
     ["FillerPreviewStop", { id: "" }, []],
     ["FillerPreviewEnded", { id: "p1", result: "lost" }, []],
+    ["FillerPreviewReceived", { id: "" }, []],
     ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
     ["RelationPreview", { from: "warm", to: "none" }, [[{ from: "warm", to: "none" }]]],
     ["RelationPreview", "warm", []],

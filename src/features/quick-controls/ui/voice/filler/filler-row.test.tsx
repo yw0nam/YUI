@@ -687,7 +687,7 @@ describe("the thinking-filler section", () => {
     {
       name: "spoken with plain shows no-tone note when an emotion is set",
       voiceEnabled: true,
-      ended: { result: "spoken", plain: true },
+      ended: { result: "spoken", noVoiceDirection: true },
       wantText: "This voice server has no tone for this emotion. Her face still shows it.",
     },
     {

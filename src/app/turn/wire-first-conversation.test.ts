@@ -53,7 +53,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
         hold: () => Promise.resolve("cut" as const),
         interject: () => Promise.resolve("cut" as const),
         release: vi.fn(),
-        skip: vi.fn(),
+        cancelSentences: vi.fn(),
         spokenSplit: () => ({ spoken: "", unspoken: "" }),
         dispose: vi.fn(),
       };

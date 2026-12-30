@@ -3036,7 +3036,7 @@ describe("createSpeechPlayback — reaction marks", () => {
   });
 });
 
-describe("createSpeechPlayback — sayLine", () => {
+describe("createSpeechPlayback — startAside", () => {
   const VOICE = { tone: "soft" };
 
   it.each<{
@@ -3046,7 +3046,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "played",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {})!;
+        const line = h.sp.startAside("Hello.", {})!;
         await h.startClip();
         await h.finishClip();
         const result = await line.done;
@@ -3059,7 +3059,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "silent",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {})!;
+        const line = h.sp.startAside("Hello.", {})!;
         await h.startClip(true);
         return line.done;
       },
@@ -3067,7 +3067,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "failed",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {})!;
+        const line = h.sp.startAside("Hello.", {})!;
         await h.startClip(false, true);
         return line.done;
       },
@@ -3075,7 +3075,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "cut",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {})!;
+        const line = h.sp.startAside("Hello.", {})!;
         await h.startClip();
         h.sp.interrupt();
         return line.done;
@@ -3093,7 +3093,7 @@ describe("createSpeechPlayback — sayLine", () => {
     const pushes = h.pushes.length;
     const calls = h.bubbleCalls.length;
 
-    const line = h.sp.sayLine("Hello.", { face: "happy" });
+    const line = h.sp.startAside("Hello.", { face: "happy" });
 
     expect(line).toBeNull();
     expect(h.synth.texts()).toEqual([]);
@@ -3104,30 +3104,31 @@ describe("createSpeechPlayback — sayLine", () => {
     expect(h.synth.texts()).toEqual(["Partial"]);
   });
 
-  it("cancel returns a promise that settles when the line leaves the pipeline, while done is cut at once", async () => {
+  it("cancel returns nothing and done settles cut when the line leaves the pipeline", async () => {
     const h = setup({ stopDelays: true });
-    const line = h.sp.sayLine("Line.", { face: "happy" })!;
+    const line = h.sp.startAside("Line.", { face: "happy" })!;
     await h.startLine("Line.");
-    let left = false;
-
-    const cancelled = line.cancel();
-    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
-    expect(cancelled).toBeInstanceOf(Promise);
-    void cancelled.then(() => {
-      left = true;
+    let settled = false;
+    void line.done.then(() => {
+      settled = true;
     });
-    expect(await line.done).toBe("cut");
+
+    expect(line.cancel()).toBeUndefined();
+    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
+    expect(line.cancel()).toBeUndefined();
+    expect(h.sink.state.stops).toBe(1);
     await settle();
-    expect(left).toBe(false);
+    expect(settled).toBe(false);
 
     await h.finishClip();
-    await cancelled;
-    expect(left).toBe(true);
+    await settle();
+    expect(settled).toBe(true);
+    expect(await line.done).toBe("cut");
   });
 
   it.each(["abort", "dispose"] as const)("done settles cut on %s", async (method) => {
     const h = setup();
-    const line = h.sp.sayLine("Hello.", {})!;
+    const line = h.sp.startAside("Hello.", {})!;
     await h.startClip();
     h.sp[method]();
     expect(await line.done).toBe("cut");
@@ -3136,7 +3137,7 @@ describe("createSpeechPlayback — sayLine", () => {
 
   it("settles a written line silent without synthesizing or playing it", async () => {
     const h = setup();
-    const line = h.sp.sayLine("Hello.", { written: true })!;
+    const line = h.sp.startAside("Hello.", { written: true })!;
     expect(h.bubbleCalls[0]).toBe("begin:aside:written");
     await settle();
 
@@ -3147,7 +3148,7 @@ describe("createSpeechPlayback — sayLine", () => {
 
   it("settles at its own playback end while a reply queued behind it still plays", async () => {
     const h = setup({ maxInflight: 4 });
-    const line = h.sp.sayLine("Line one. Line two.", {})!;
+    const line = h.sp.startAside("Line one. Line two.", {})!;
     let settled = false;
     void line.done.then(() => {
       settled = true;
@@ -3181,7 +3182,7 @@ describe("createSpeechPlayback — sayLine", () => {
       isWritten: () => true,
       asideEmotion: () => "happy",
     });
-    const line = h.sp.sayLine("Hello.", { voice: VOICE, face: "curious" })!;
+    const line = h.sp.startAside("Hello.", { voice: VOICE, face: "curious" })!;
     expect(h.bubbleCalls[0]).toBe("begin:aside");
     await settle();
     expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual([
@@ -3198,7 +3199,7 @@ describe("createSpeechPlayback — sayLine", () => {
 
   it("cancel gives the face back and the reply behind it keeps its own face and words", async () => {
     const h = setup({ maxInflight: 4 });
-    const line = h.sp.sayLine("Line.", { face: "happy" })!;
+    const line = h.sp.startAside("Line.", { face: "happy" })!;
     h.sp.setCue({ emotion_id: "curious" });
     h.sp.onSpeech("Reply.", ID);
 

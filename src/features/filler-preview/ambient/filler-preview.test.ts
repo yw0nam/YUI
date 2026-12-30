@@ -33,10 +33,9 @@ function setup(
     text: string;
     opts: { voice?: Record<string, unknown>; face?: EmotionId; written?: boolean } | undefined;
     done: ReturnType<typeof deferred<LineResult>>;
-    left: ReturnType<typeof deferred<void>>;
   }> = [];
   const reconnects: Array<ReturnType<typeof deferred<boolean>>> = [];
-  const away = over.away ?? false;
+  let away = over.away ?? false;
   let free = over.free ?? true;
   let voiceEnabled = over.voiceEnabled ?? true;
   const status = over.status ?? "on";
@@ -46,19 +45,16 @@ function setup(
 
   const preview = createFillerPreview({
     speech: {
-      sayLine(text, opts) {
+      startAside(text, opts) {
         const written = opts?.written === true;
         events.push(written ? `say:${text}:written` : `say:${text}`);
         const done = deferred<LineResult>();
-        const left = deferred<void>();
         if (written) done.resolve("silent");
-        lines.push({ text, opts, done, left });
+        lines.push({ text, opts, done });
         return {
           done: done.promise,
           cancel() {
             events.push(`cancel:${text}`);
-            done.resolve("cut");
-            return left.promise;
           },
         };
       },
@@ -99,7 +95,12 @@ function setup(
     },
     onEnded: (ended) => {
       answers.push(ended);
-      events.push(`end:${ended.id}:${ended.result}${ended.plain ? ":plain" : ""}`);
+      events.push(
+        `end:${ended.id}:${ended.result}${ended.noVoiceDirection ? ":noVoiceDirection" : ""}`,
+      );
+    },
+    onReceived: (id) => {
+      events.push(`received:${id}`);
     },
   });
 
@@ -112,6 +113,9 @@ function setup(
     setFree: (next: boolean) => {
       free = next;
     },
+    setAway: (next: boolean) => {
+      away = next;
+    },
     setVoiceEnabled: (next: boolean) => {
       voiceEnabled = next;
       for (const cb of [...subscribers]) cb();
@@ -123,14 +127,20 @@ describe("createFillerPreview", () => {
   it("ends the line a new request interrupts and waits for it to leave before speaking", async () => {
     const h = setup({ voices: { happy: { style: "warm" } } });
     h.preview.request({ id: "a", text: "First.", emotion: "happy", voiceOn: true });
-    expect(h.events).toEqual(["say:First."]);
+    expect(h.events).toEqual(["received:a", "say:First."]);
 
     h.setFree(false);
     h.preview.request({ id: "b", text: "Second.", emotion: "happy", voiceOn: true });
-    expect(h.events).toEqual(["say:First.", "cancel:First.", "end:a:cut"]);
+    expect(h.events).toEqual([
+      "received:a",
+      "say:First.",
+      "received:b",
+      "cancel:First.",
+      "end:a:cut",
+    ]);
 
     h.setFree(true);
-    h.lines[0].left.resolve();
+    h.lines[0].done.resolve("cut");
     await settle();
     h.lines[1].done.resolve("played");
     await settle();
@@ -140,7 +150,9 @@ describe("createFillerPreview", () => {
       { voice: { style: "warm" }, face: "happy" },
     ]);
     expect(h.events).toEqual([
+      "received:a",
       "say:First.",
+      "received:b",
       "cancel:First.",
       "end:a:cut",
       "say:Second.",
@@ -148,12 +160,24 @@ describe("createFillerPreview", () => {
     ]);
   });
 
+  it("sends a receipt before anything else, also when the answer is busy or away", async () => {
+    const h = setup({ free: false });
+    h.preview.request({ id: "a", text: "Line.", emotion: null, voiceOn: true });
+    await settle();
+    h.setFree(true);
+    h.setAway(true);
+    h.preview.request({ id: "b", text: "Line.", emotion: null, voiceOn: true });
+    await settle();
+
+    expect(h.events).toEqual(["received:a", "end:a:busy", "received:b", "end:b:away"]);
+  });
+
   it("answers busy when a turn or speech is in progress", async () => {
     const h = setup({ free: false });
     h.preview.request({ id: "a", text: "Line.", emotion: null, voiceOn: true });
     await settle();
 
-    expect(h.events).toEqual(["end:a:busy"]);
+    expect(h.events).toEqual(["received:a", "end:a:busy"]);
   });
 
   it("answers away before busy when she is away", async () => {
@@ -161,7 +185,7 @@ describe("createFillerPreview", () => {
     h.preview.request({ id: "a", text: "Line.", emotion: null, voiceOn: true });
     await settle();
 
-    expect(h.events).toEqual(["end:a:away"]);
+    expect(h.events).toEqual(["received:a", "end:a:away"]);
   });
 
   it("answers unreachable when reconnect fails, then speaks when it works", async () => {
@@ -173,10 +197,10 @@ describe("createFillerPreview", () => {
       voiceOn: true,
       reconnect: true,
     });
-    expect(h.events).toEqual(["reconnect"]);
+    expect(h.events).toEqual(["received:a", "reconnect"]);
     h.reconnects[0].resolve(false);
     await settle();
-    expect(h.events).toEqual(["reconnect", "end:a:unreachable"]);
+    expect(h.events).toEqual(["received:a", "reconnect", "end:a:unreachable"]);
 
     h.preview.request({
       id: "b",
@@ -191,8 +215,10 @@ describe("createFillerPreview", () => {
     await settle();
 
     expect(h.events).toEqual([
+      "received:a",
       "reconnect",
       "end:a:unreachable",
+      "received:b",
       "reconnect",
       "say:Line.",
       "end:b:spoken",
@@ -210,12 +236,12 @@ describe("createFillerPreview", () => {
     });
     h.preview.stop("a");
     await settle();
-    expect(h.events).toEqual(["reconnect", "end:a:cut"]);
+    expect(h.events).toEqual(["received:a", "reconnect", "end:a:cut"]);
 
     h.reconnects[0].resolve(true);
     await settle();
 
-    expect(h.events).toEqual(["reconnect", "end:a:cut"]);
+    expect(h.events).toEqual(["received:a", "reconnect", "end:a:cut"]);
     expect(h.lines).toEqual([]);
   });
 
@@ -223,14 +249,14 @@ describe("createFillerPreview", () => {
     const h = setup({ voiceEnabled: false });
     h.preview.request({ id: "a", text: "Line.", emotion: null, voiceOn: true });
     await settle();
-    expect(h.events).toEqual([]);
+    expect(h.events).toEqual(["received:a"]);
 
     h.setVoiceEnabled(true);
     await settle();
     h.lines[0].done.resolve("played");
     await settle();
 
-    expect(h.events).toEqual(["say:Line.", "end:a:spoken"]);
+    expect(h.events).toEqual(["received:a", "say:Line.", "end:a:spoken"]);
   });
 
   it("keeps a line silent and answers off while a Focus holds her voice", async () => {
@@ -239,7 +265,13 @@ describe("createFillerPreview", () => {
     await settle();
 
     expect(h.lines[0].opts).toEqual({ voice: undefined, face: "happy", written: true });
-    expect(h.events).toEqual(["say:Line.:written", "show:happy", "hold:happy", "end:a:off"]);
+    expect(h.events).toEqual([
+      "received:a",
+      "say:Line.:written",
+      "show:happy",
+      "hold:happy",
+      "end:a:off",
+    ]);
   });
 
   it("answers unreachable, shows her face with the silent hold, and stop gives it back", async () => {
@@ -248,9 +280,16 @@ describe("createFillerPreview", () => {
     h.lines[0].done.resolve("silent");
     await settle();
 
-    expect(h.events).toEqual(["say:Line.", "show:happy", "hold:happy", "end:a:unreachable"]);
+    expect(h.events).toEqual([
+      "received:a",
+      "say:Line.",
+      "show:happy",
+      "hold:happy",
+      "end:a:unreachable",
+    ]);
     h.preview.stop("a");
     expect(h.events).toEqual([
+      "received:a",
       "say:Line.",
       "show:happy",
       "hold:happy",
@@ -259,14 +298,14 @@ describe("createFillerPreview", () => {
     ]);
   });
 
-  it("answers spoken plain when her provider has no voice for the emotion", async () => {
+  it("answers spoken without a voice direction when her provider has none for the emotion", async () => {
     const h = setup();
     h.preview.request({ id: "a", text: "Line.", emotion: "happy", voiceOn: true });
     expect(h.lines[0].opts).toEqual({ voice: undefined, face: "happy" });
     h.lines[0].done.resolve("played");
     await settle();
 
-    expect(h.events).toEqual(["say:Line.", "end:a:spoken:plain"]);
+    expect(h.events).toEqual(["received:a", "say:Line.", "end:a:spoken:noVoiceDirection"]);
   });
 
   it("answers failed when the server is reachable but the line could not be said", async () => {
@@ -275,7 +314,13 @@ describe("createFillerPreview", () => {
     h.lines[0].done.resolve("failed");
     await settle();
 
-    expect(h.events).toEqual(["say:Line.", "show:happy", "hold:happy", "end:a:failed"]);
+    expect(h.events).toEqual([
+      "received:a",
+      "say:Line.",
+      "show:happy",
+      "hold:happy",
+      "end:a:failed",
+    ]);
   });
 
   it("waits at most 1000 ms for a missing voice setting, then speaks written only and answers off", async () => {
@@ -284,11 +329,17 @@ describe("createFillerPreview", () => {
       const h = setup({ voiceEnabled: false });
       h.preview.request({ id: "a", text: "Line.", emotion: "happy", voiceOn: true });
       await vi.advanceTimersByTimeAsync(999);
-      expect(h.events).toEqual([]);
+      expect(h.events).toEqual(["received:a"]);
 
       await vi.advanceTimersByTimeAsync(1);
       await vi.advanceTimersByTimeAsync(0);
-      expect(h.events).toEqual(["say:Line.:written", "show:happy", "hold:happy", "end:a:off"]);
+      expect(h.events).toEqual([
+        "received:a",
+        "say:Line.:written",
+        "show:happy",
+        "hold:happy",
+        "end:a:off",
+      ]);
     } finally {
       vi.useRealTimers();
     }

@@ -1,6 +1,6 @@
 /** Tests for the Try preview over the real speech playback: replacing a sounding or gated line, and an open reply. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
 import type { FillerPreviewEnded } from "../../../io/bridge/settings-bridge";
 import { fakeLocks } from "../../../io/locks/fake-lock-manager";
@@ -68,6 +68,7 @@ function playbackPreview(opts: { gate?: VoiceGate } = {}) {
     isAway: () => false,
     availability: { isConversationFree: () => !sp.hasOutstandingSpeech() },
     renderer: { showFaceIfResting: () => null },
+    onReceived: () => {},
     onEnded: (ended) => answers.push(ended),
   });
   return {
@@ -86,6 +87,15 @@ function playbackPreview(opts: { gate?: VoiceGate } = {}) {
 }
 
 describe("createFillerPreview over speech playback", () => {
+  it("keeps a Try written only and answers off when voiceOn is false even while her voice reads on", async () => {
+    const h = playbackPreview();
+    h.preview.request({ id: "a", text: "Line.", emotion: null, voiceOn: false });
+    await h.flush();
+
+    expect(h.synthTexts).toEqual([]);
+    expect(h.answers).toEqual([{ id: "a", result: "off" }]);
+  });
+
   it("says another Try whole when it replaces a line that still sounds", async () => {
     const h = playbackPreview();
     h.preview.request({ id: "a", text: "First.", emotion: null, voiceOn: true });
@@ -153,6 +163,38 @@ describe("createFillerPreview over speech playback", () => {
       { id: "a", result: "cut" },
       { id: "b", result: "spoken" },
     ]);
+  });
+
+  it("answers busy after the wait when a cancelled line is parked by an Ask, and nothing is said when it ends", async () => {
+    const h = playbackPreview();
+    h.preview.request({ id: "a", text: "First.", emotion: null, voiceOn: true });
+    await h.flush();
+    expect(h.isPlaying()).toBe(true);
+
+    const turn = h.sp.breakOff();
+    h.preview.stop("a");
+    expect(await turn.held).toBe("held");
+    expect(h.answers).toEqual([{ id: "a", result: "cut" }]);
+
+    vi.useFakeTimers();
+    try {
+      h.preview.request({ id: "b", text: "Second.", emotion: null, voiceOn: true });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(h.answers).toEqual([{ id: "a", result: "cut" }]);
+      await vi.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.answers).toEqual([
+        { id: "a", result: "cut" },
+        { id: "b", result: "busy" },
+      ]);
+
+      turn.release(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.synthTexts).toEqual(["First."]);
+      expect(h.isPlaying()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers busy while the reply has text but no whole sentence yet", async () => {

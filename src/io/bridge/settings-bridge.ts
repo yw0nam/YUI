@@ -61,11 +61,16 @@ export interface FillerPreviewStop {
   id: string;
 }
 
-/** What became of one Try press. `plain` marks a line said with no direction for its emotion. */
+/** What became of one Try press. `noVoiceDirection` marks a line said with no direction for its emotion. */
 export interface FillerPreviewEnded {
   id: string;
   result: "spoken" | "off" | "unreachable" | "failed" | "busy" | "away" | "cut";
-  plain?: true;
+  noVoiceDirection?: true;
+}
+
+/** The pet window's receipt for one Try request, sent before anything else. */
+export interface FillerPreviewReceived {
+  id: string;
 }
 
 /** A Help-section press: the guide asked for and the request text in the pressing window's language. */
@@ -858,10 +863,23 @@ export const channels = {
     name: "yui://filler-preview-ended",
     scope: "preset",
     read(v: unknown, deliver: (ended: FillerPreviewEnded) => void) {
-      const { id, result, plain } = (v ?? {}) as Record<string, unknown>;
+      const { id, result, noVoiceDirection } = (v ?? {}) as Record<string, unknown>;
       if (!isNonEmptyString(id) || !isFillerPreviewResult(result)) return;
-      if (plain !== undefined && plain !== true) return;
-      deliver({ id, result, ...(plain === true ? { plain: true as const } : {}) });
+      if (noVoiceDirection !== undefined && noVoiceDirection !== true) return;
+      deliver({
+        id,
+        result,
+        ...(noVoiceDirection === true ? { noVoiceDirection: true as const } : {}),
+      });
+    },
+  },
+  /** The pet window's receipt for a Try press, filtered by preset id. */
+  FillerPreviewReceived: {
+    name: "yui://filler-preview-received",
+    scope: "preset",
+    read(v: unknown, deliver: (received: FillerPreviewReceived) => void) {
+      const { id } = (v ?? {}) as { id?: unknown };
+      if (isNonEmptyString(id)) deliver({ id });
     },
   },
   /** The user relation slider sends both ends of each crossing, including its final value on release. */

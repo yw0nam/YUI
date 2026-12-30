@@ -1804,8 +1804,8 @@ describe("createTtsPipeline — Irodori request bodies", () => {
   });
 });
 
-describe("createTtsPipeline — skip(indices)", () => {
-  function skipHarness(opts: { maxInflight?: number; gate?: boolean } = {}) {
+describe("createTtsPipeline — cancelSentences", () => {
+  function cancelHarness(opts: { maxInflight?: number; gate?: boolean } = {}) {
     const base = deferredSynth();
     const events: string[] = [];
     const gate = opts.gate === true ? stubGate() : undefined;
@@ -1859,7 +1859,7 @@ describe("createTtsPipeline — skip(indices)", () => {
     maxInflight: number;
     gate?: true;
     expected: string[];
-    run: (h: ReturnType<typeof skipHarness>) => Promise<void>;
+    run: (h: ReturnType<typeof cancelHarness>) => Promise<void>;
   }>([
     {
       name: "waiting",
@@ -1885,7 +1885,7 @@ describe("createTtsPipeline — skip(indices)", () => {
         h.pipe.end();
         await tick();
 
-        h.pipe.skip([1]);
+        h.pipe.cancelSentences([1]);
         await tick();
         expect(h.base.inputs).toEqual(["Earlier."]);
 
@@ -1918,7 +1918,7 @@ describe("createTtsPipeline — skip(indices)", () => {
         h.pipe.end();
         await tick();
 
-        h.pipe.skip([0]);
+        h.pipe.cancelSentences([0]);
         await tick();
         expect(h.base.inputs).toEqual(["Skip.", "Next."]);
         expect(h.base.signals[0]?.aborted).toBe(true);
@@ -1962,7 +1962,7 @@ describe("createTtsPipeline — skip(indices)", () => {
         h.base.resolvers[2].resolve(bufFor(2));
         await tick();
 
-        h.pipe.skip([1]);
+        h.pipe.cancelSentences([1]);
         await tick();
         h.finish();
         await tick();
@@ -1996,7 +1996,7 @@ describe("createTtsPipeline — skip(indices)", () => {
         h.base.resolvers[1].resolve(bufFor(1));
         await tick();
 
-        h.pipe.skip([0]);
+        h.pipe.cancelSentences([0]);
         await tick();
         h.finish();
         await tick();
@@ -2025,7 +2025,7 @@ describe("createTtsPipeline — skip(indices)", () => {
         h.base.resolvers[1].resolve(bufFor(1));
         await tick();
 
-        h.pipe.skip([0]);
+        h.pipe.cancelSentences([0]);
         await tick();
         expect(h.events).toEqual([
           "synth:Skip.",
@@ -2041,13 +2041,13 @@ describe("createTtsPipeline — skip(indices)", () => {
         await tick();
       },
     },
-  ])("skips a sentence $name, and the next line is said whole", async ({
+  ])("cancels a sentence $name, and the next line is said whole", async ({
     expected,
     maxInflight,
     gate,
     run,
   }) => {
-    const h = skipHarness({ maxInflight, gate });
+    const h = cancelHarness({ maxInflight, gate });
     await run(h);
     expect(h.events).toEqual(expected);
   });

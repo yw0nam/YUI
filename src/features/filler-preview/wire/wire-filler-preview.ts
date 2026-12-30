@@ -14,7 +14,10 @@ export function wireFillerPreview(deps: {
   boundId: string | null;
   bridge: Pick<
     SettingsBridge,
-    "onFillerPreview" | "onFillerPreviewStop" | "emitFillerPreviewEnded"
+    | "onFillerPreview"
+    | "onFillerPreviewStop"
+    | "emitFillerPreviewEnded"
+    | "emitFillerPreviewReceived"
   >;
   speech: FillerPreviewDeps["speech"];
   voice: FillerPreviewDeps["voice"];
@@ -32,6 +35,7 @@ export function wireFillerPreview(deps: {
     isAway: deps.isAway,
     availability: deps.availability,
     renderer: deps.renderer,
+    onReceived: (id) => deps.bridge.emitFillerPreviewReceived({ id }),
     onEnded: (ended) => deps.bridge.emitFillerPreviewEnded(ended),
   });
   const offRequest = deps.bridge.onFillerPreview((request) => preview.request(request));
