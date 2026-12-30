@@ -21,6 +21,8 @@ export interface QuitTakeDeps {
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** The quit_confirm tier in the current language. */
   lines(): string[];
+  /** The emotion in use for quit_confirm, or null for no emotion. */
+  askingFace(): EmotionId | null;
   labels(): { label: string; heldLabel: string };
   now?: () => number;
 }
@@ -101,6 +103,13 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     const previous = faceLease;
     faceLease = next;
     previous?.release();
+  }
+
+  /** Shows quit_confirm's emotion, or gives her face back so she rests on her own. */
+  function showAskingFace(): void {
+    const id = deps.askingFace();
+    if (id === null) releaseFace();
+    else showFace(id);
   }
 
   function releaseFace(): void {
@@ -228,7 +237,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if (disposed || phase !== "held" || returning) return;
     if (over === "slot") showFace("happy");
     else if (over === "held") showFace("surprised");
-    else showFace("sad");
+    else showAskingFace();
   }
 
   function drop(): void {
@@ -257,7 +266,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if (phase !== "carry" || returning) return;
     phase = "held";
     setHold({ phase: "held", rect });
-    showFace("sad");
+    showAskingFace();
     if (lineSaid) return;
     lineSaid = true;
     if (!deps.availability.isConversationFree()) return;
