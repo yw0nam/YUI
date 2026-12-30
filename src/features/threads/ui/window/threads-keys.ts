@@ -1,4 +1,18 @@
-/** The Threads window's keys: Control+Command+S toggles the list, Escape closes, ↑/↓ move through the list; a terminal keeps every key. */
+/** The Threads window's keys: the list shortcut toggles the list, Escape closes, ↑/↓ move through the list; a terminal keeps every key. */
+
+import { isWindows } from "../../../../tauri-env";
+
+/** The list shortcut as the toggle names it; Windows takes Win+Ctrl+S for speech recognition. */
+export function listShortcut(): { label: string; aria: string } {
+  return isWindows()
+    ? { label: "Ctrl+B", aria: "Control+B" }
+    : { label: "⌃⌘S", aria: "Control+Meta+S" };
+}
+
+function isListShortcut(e: KeyboardEvent): boolean {
+  if (!e.ctrlKey || e.shiftKey || e.altKey) return false;
+  return isWindows() ? !e.metaKey && e.code === "KeyB" : e.metaKey && e.code === "KeyS";
+}
 
 export function attachThreadsKeys(deps: {
   onToggleList(): void;
@@ -8,7 +22,7 @@ export function attachThreadsKeys(deps: {
   function onKeydown(e: KeyboardEvent): void {
     const target = e.target as Element | null;
     if (target?.closest?.(".xterm")) return;
-    if (e.ctrlKey && e.metaKey && !e.shiftKey && !e.altKey && e.code === "KeyS") {
+    if (isListShortcut(e)) {
       e.preventDefault();
       deps.onToggleList();
       return;
