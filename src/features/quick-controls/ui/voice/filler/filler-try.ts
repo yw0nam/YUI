@@ -1,4 +1,4 @@
-/** Page-side state for filler Try: one request at a time, fresh id per press, last note, and stop cleanup. */
+/** Page-side state for filler Try: one request at a time, UUID per press, last note, and held-face stop. */
 
 import type { FillerTier } from "../../../../../config/validators/filler";
 import type { EmotionId } from "../../../../../contract";
@@ -9,13 +9,13 @@ import type {
 } from "../../../../../io/bridge/settings-bridge";
 import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
 
-export interface FillerPreviewPort {
+export interface FillerTryPort {
   send(request: FillerPreview): void;
   stop(stop: FillerPreviewStop): void;
   onEnded(cb: (ended: FillerPreviewEnded) => void): () => void;
 }
 
-export type FillerPreviewNote =
+export type FillerTryNote =
   | "voice_off"
   | "no_voice"
   | "unreachable"
@@ -24,13 +24,13 @@ export type FillerPreviewNote =
   | "busy"
   | "away";
 
-export interface FillerPreviewSnapshot {
+export interface FillerTrySnapshot {
   speakingKind: FillerTier | null;
-  note: { kind: FillerTier; kindNote: FillerPreviewNote } | null;
+  note: { kind: FillerTier; kindNote: FillerTryNote } | null;
 }
 
-export interface FillerPreviewController {
-  get(): FillerPreviewSnapshot;
+export interface FillerTryController {
+  get(): FillerTrySnapshot;
   subscribe(cb: () => void): () => void;
   tryKind(
     kind: FillerTier,
@@ -47,18 +47,23 @@ export interface FillerPreviewController {
 interface ActiveRequest {
   id: string;
   kind: FillerTier;
-  emotion: EmotionId | null;
   voiceOn: boolean;
 }
 
-export function createFillerPreviewController(deps: {
-  port?: FillerPreviewPort;
+/** Silent and failed answers leave a held face in her window until its timer or Stop clears it. */
+function holdsFaceAfterEnd(result: FillerPreviewEnded["result"]): boolean {
+  return result === "off" || result === "unreachable" || result === "failed";
+}
+
+export function createFillerTry(deps: {
+  port?: FillerTryPort;
   voiceOutput?: Pick<VoiceOutput, "get" | "setEnabled">;
-}): FillerPreviewController {
+}): FillerTryController {
   let disposed = false;
   let active: ActiveRequest | null = null;
-  let note: FillerPreviewSnapshot["note"] = null;
-  let snapshot: FillerPreviewSnapshot = { speakingKind: null, note: null };
+  let heldId: string | null = null;
+  let note: FillerTrySnapshot["note"] = null;
+  let snapshot: FillerTrySnapshot = { speakingKind: null, note: null };
   const listeners = new Set<() => void>();
 
   function publish(): void {
@@ -66,10 +71,10 @@ export function createFillerPreviewController(deps: {
     for (const cb of [...listeners]) cb();
   }
 
-  function noteFor(req: ActiveRequest, ended: FillerPreviewEnded): FillerPreviewNote | null {
+  function noteFor(req: ActiveRequest, ended: FillerPreviewEnded): FillerTryNote | null {
     switch (ended.result) {
       case "spoken":
-        return ended.plain && req.emotion !== null ? "plain" : null;
+        return ended.plain ? "plain" : null;
       case "off":
         return !req.voiceOn || !(deps.voiceOutput?.get().enabled ?? true)
           ? "voice_off"
@@ -91,16 +96,19 @@ export function createFillerPreviewController(deps: {
     if (disposed || active === null || active.id !== ended.id) return;
     const req = active;
     active = null;
+    heldId = holdsFaceAfterEnd(ended.result) ? req.id : null;
     const kindNote = noteFor(req, ended);
     note = kindNote ? { kind: req.kind, kindNote } : null;
     publish();
   });
 
   function stop(): void {
-    if (active === null) return;
-    const { id } = active;
+    const id = active?.id ?? heldId;
+    if (id === null) return;
+    const wasActive = active !== null;
     active = null;
-    publish();
+    heldId = null;
+    if (wasActive) publish();
     deps.port?.stop({ id });
   }
 
@@ -117,7 +125,8 @@ export function createFillerPreviewController(deps: {
     }
     const id = crypto.randomUUID();
     const voiceOn = deps.voiceOutput ? deps.voiceOutput.get().enabled : true;
-    active = { id, kind, emotion, voiceOn };
+    active = { id, kind, voiceOn };
+    heldId = null;
     note = null;
     publish();
     deps.port?.send({

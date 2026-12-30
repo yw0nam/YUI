@@ -1,16 +1,18 @@
 /** One filler kind row: expandable phrase editor, Try/Stop button, emotion picker, and polite status note. */
 
 import { clsx } from "clsx";
-import type { Ref } from "react";
+import { type Ref, useRef } from "react";
 import type { FillerTier } from "../../../../../config/validators/filler";
 import type { FillerEmotionChoice } from "../../../../../settings/voice/filler-emotions";
 import { Button } from "../../../../../ui/controls/button/button";
 import { Chevron } from "../../../../../ui/controls/disclosure/chevron";
 import { Select, type SelectItem } from "../../../../../ui/controls/select";
+import { Tip } from "../../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { FILL_ICON_ATTRS, PLAY_PATHS, STOP_PATHS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
-import type { FillerPreviewNote } from "./filler-preview";
+import type { FillerTryNote } from "./filler-try";
+import "./filler-kind-row.css";
 
 const PLAY_GLYPH = { attrs: FILL_ICON_ATTRS, paths: PLAY_PATHS } as const;
 const STOP_GLYPH = { attrs: FILL_ICON_ATTRS, paths: STOP_PATHS } as const;
@@ -24,7 +26,7 @@ export interface FillerKindRowProps {
   emotionItems: readonly SelectItem<FillerEmotionChoice>[];
   open: boolean;
   playing: boolean;
-  note: FillerPreviewNote | null;
+  note: FillerTryNote | null;
   selectRef?: Ref<HTMLButtonElement>;
   textareaRef(el: HTMLTextAreaElement | null): void;
   onToggleOpen(): void;
@@ -35,7 +37,7 @@ export interface FillerKindRowProps {
   onPhraseInput(): void;
 }
 
-function noteText(note: FillerPreviewNote): string {
+function noteText(note: FillerTryNote): string {
   switch (note) {
     case "voice_off":
       return t("filler.note.voice_off");
@@ -73,11 +75,17 @@ export function FillerKindRow({
   onReconnect,
   onPhraseInput,
 }: FillerKindRowProps) {
+  const tryRef = useRef<HTMLButtonElement>(null);
   const label = t(`filler.${kind}_label`);
   const panelId = `yui-filler-panel-${cls}`;
   const actionAria = t(playing ? "filler.stop_aria" : "filler.try_aria", { kind: label });
   const tryLabel = t("filler.try");
   const stopLabel = t("filler.stop");
+
+  function handleAction(run: () => void): void {
+    run();
+    tryRef.current?.focus();
+  }
 
   return (
     <div className="yui-filler-kind" data-kind-row={kind}>
@@ -98,24 +106,25 @@ export function FillerKindRow({
           </span>
         </button>
         <div className="yui-filler-kind__controls">
-          <Button
-            variant="quiet"
-            size="sm"
-            className="yui-filler-kind__try"
-            aria-pressed={playing}
-            aria-label={actionAria}
-            title={actionAria}
-            disabled={!playing && previewText === ""}
-            onClick={onTry}
-          >
-            <Glyph {...(playing ? STOP_GLYPH : PLAY_GLYPH)} />
-            <span
-              className="yui-filler-kind__try-label"
-              data-other={playing ? tryLabel : stopLabel}
+          <Tip text={actionAria}>
+            <Button
+              ref={tryRef}
+              variant="quiet"
+              size="sm"
+              className={clsx("yui-filler-kind__try", playing && "is-playing")}
+              aria-label={actionAria}
+              disabled={!playing && previewText === ""}
+              onClick={onTry}
             >
-              <span>{playing ? stopLabel : tryLabel}</span>
-            </span>
-          </Button>
+              <Glyph {...(playing ? STOP_GLYPH : PLAY_GLYPH)} />
+              <span
+                className="yui-filler-kind__try-label"
+                data-other={playing ? tryLabel : stopLabel}
+              >
+                <span>{playing ? stopLabel : tryLabel}</span>
+              </span>
+            </Button>
+          </Tip>
           <Select
             ref={selectRef}
             className={clsx("yui-filler-kind__select", emotion === "none" && "is-empty")}
@@ -136,11 +145,11 @@ export function FillerKindRow({
           >
             <span>{noteText(note)}</span>
             {note === "voice_off" ? (
-              <Button variant="link" onClick={onTurnOnVoice}>
+              <Button variant="link" onClick={() => handleAction(onTurnOnVoice)}>
                 {t("filler.note.turn_on_voice")}
               </Button>
             ) : note === "unreachable" ? (
-              <Button variant="link" onClick={onReconnect}>
+              <Button variant="link" onClick={() => handleAction(onReconnect)}>
                 {t("voice.unreachable_reconnect")}
               </Button>
             ) : null}

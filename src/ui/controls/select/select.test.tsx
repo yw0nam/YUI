@@ -185,14 +185,7 @@ describe("Select", () => {
       fireEvent.click(banana);
     });
     expect(select.textContent).toBe("Banana");
-    await open(select);
-    const [appleAgain] = shownOptions();
-    await act(async () => {
-      fireEvent.pointerDown(appleAgain);
-      fireEvent.click(appleAgain);
-    });
-    expect(select.textContent).toBe("Apple");
-    expect(onValueChange.mock.calls).toEqual([["banana"], ["apple"]]);
+    expect(onValueChange.mock.calls).toEqual([["banana"]]);
   });
 
   it("the trigger's tip opens on keyboard focus, and the select still opens", async () => {

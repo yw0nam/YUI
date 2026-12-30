@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * filler-section.test.tsx — the thinking-filler section of the Voice page: language segment,
- * the seventeen pool textareas, and the store→DOM redraw.
+ * filler-row.test.tsx — the thinking-filler section of the Voice page: grouped kind rows,
+ * emotion picks and Reset, Try/Stop with polite status notes and cleanup, language segment,
+ * and phrase textareas.
  */
 
 import { fireEvent, within } from "@testing-library/react";
@@ -22,7 +23,7 @@ import {
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls, type QuickControlsOptions } from "../../quick-controls";
 import { defaultQcArgs, makeVoiceOutput, pickOption } from "../../test-helpers";
-import type { FillerPreviewPort } from "./filler-preview";
+import type { FillerTryPort } from "./filler-try";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -155,11 +156,11 @@ const SHIPPED_CONFIG: FillerConfig = {
   },
 };
 
-function fakePreviewPort() {
+function fakeTryPort() {
   const sent: FillerPreview[] = [];
   const stops: FillerPreviewStop[] = [];
   const listeners = new Set<(ended: FillerPreviewEnded) => void>();
-  const port: FillerPreviewPort = {
+  const port: FillerTryPort = {
     send: (req) => {
       sent.push(req);
     },
@@ -447,6 +448,13 @@ describe("the thinking-filler section", () => {
     const { el: root } = buildRoot(fs);
     const filler = root.querySelector<HTMLElement>(".yui-filler")!;
 
+    expect(
+      within(filler)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["While you wait", "In the armchair", "Asking you", "Threads and Quit"]);
+    expect(within(filler).getByRole("region", { name: "While you wait" })).not.toBeNull();
+
     const longWaitSelect = within(filler).getByRole("combobox", {
       name: "Emotion for Taking a while",
     });
@@ -474,8 +482,11 @@ describe("the thinking-filler section", () => {
     expect(longWaitSelect.textContent).toBe("No emotion");
     expect(firstSelect.textContent).toBe("Neutral");
 
+    const resetBtn = within(filler).getByRole("button", { name: "Reset emotions" });
+    resetBtn.focus();
+    expect(document.activeElement).toBe(resetBtn);
     act(() => {
-      within(filler).getByRole("button", { name: "Reset emotions" }).click();
+      resetBtn.click();
     });
 
     expect(fs.get().customEmotions).toEqual({});
@@ -526,13 +537,15 @@ describe("the thinking-filler section", () => {
       },
       customEmotions: { first: "none" },
     });
-    const preview = fakePreviewPort();
+    const preview = fakeTryPort();
     const voiceOutput = makeVoiceOutput();
-    const { el: root } = buildRoot(fs, { fillerPreview: preview.port, voiceOutput });
+    const { el: root } = buildRoot(fs, { fillerTry: preview.port, voiceOutput });
     const filler = root.querySelector<HTMLElement>(".yui-filler")!;
 
     // Custom phrase + shipped emotion, even with fillers switched off.
     const tryLongWait = within(filler).getByRole("button", { name: "Try Taking a while" });
+    expect(tryLongWait.getAttribute("aria-pressed")).toBeNull();
+    expect(tryLongWait.getAttribute("title")).toBeNull();
     act(() => tryLongWait.click());
 
     expect(preview.sent).toEqual([
@@ -545,7 +558,8 @@ describe("the thinking-filler section", () => {
     ]);
     const firstId = preview.sent[0].id;
     const stopLongWait = within(filler).getByRole("button", { name: "Stop Taking a while" });
-    expect(stopLongWait.getAttribute("aria-pressed")).toBe("true");
+    expect(stopLongWait.getAttribute("aria-pressed")).toBeNull();
+    expect(stopLongWait.classList.contains("is-playing")).toBe(true);
     expect(stopLongWait.textContent).toBe("Stop");
 
     // Try another kind (emptied phrases fall back to shipped; No emotion sends null).
@@ -564,21 +578,21 @@ describe("the thinking-filler section", () => {
     expect(
       within(filler)
         .getByRole("button", { name: "Try Taking a while" })
-        .getAttribute("aria-pressed"),
-    ).toBe("false");
+        .classList.contains("is-playing"),
+    ).toBe(false);
     expect(
       within(filler)
         .getByRole("button", { name: "Stop When waiting starts" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+        .classList.contains("is-playing"),
+    ).toBe(true);
 
     // Answer for the old id changes nothing.
     preview.emitEnded({ id: firstId, result: "failed" });
     expect(
       within(filler)
         .getByRole("button", { name: "Stop When waiting starts" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+        .classList.contains("is-playing"),
+    ).toBe(true);
     expect(filler.querySelector('[data-kind-row="long_wait"] [role="status"]')?.textContent).toBe(
       "",
     );
@@ -589,8 +603,8 @@ describe("the thinking-filler section", () => {
     expect(
       within(filler)
         .getByRole("button", { name: "Try When waiting starts" })
-        .getAttribute("aria-pressed"),
-    ).toBe("false");
+        .classList.contains("is-playing"),
+    ).toBe(false);
     preview.emitEnded({ id: secondId, result: "failed" });
     expect(filler.querySelector('[data-kind-row="first"] [role="status"]')?.textContent).toBe("");
 
@@ -608,7 +622,6 @@ describe("the thinking-filler section", () => {
     name: string;
     voiceEnabled: boolean;
     focusHold?: boolean;
-    emotion?: "none";
     ended: Omit<FillerPreviewEnded, "id">;
     wantText: string;
     wantError?: boolean;
@@ -678,13 +691,6 @@ describe("the thinking-filler section", () => {
       wantText: "This voice server has no tone for this emotion. Her face still shows it.",
     },
     {
-      name: "spoken with plain shows no note when set to No emotion",
-      voiceEnabled: true,
-      emotion: "none",
-      ended: { result: "spoken", plain: true },
-      wantText: "",
-    },
-    {
       name: "busy says she is in a conversation",
       voiceEnabled: true,
       ended: { result: "busy" },
@@ -699,7 +705,6 @@ describe("the thinking-filler section", () => {
   ])("Try note: $name", ({
     voiceEnabled,
     focusHold,
-    emotion,
     ended,
     wantText,
     wantError,
@@ -707,10 +712,7 @@ describe("the thinking-filler section", () => {
     checkAction,
   }) => {
     setLocale("en");
-    const fs = seededFiller({
-      language: "en",
-      ...(emotion ? { customEmotions: { long_wait: emotion } } : {}),
-    });
+    const fs = seededFiller({ language: "en" });
     const ttsSettings = createFlagSettings(voiceEnabled);
     const restSettings = createRestSettings();
     if (focusHold) {
@@ -718,8 +720,8 @@ describe("the thinking-filler section", () => {
       restSettings.setVoiceOff(true);
     }
     const voiceOutput = makeVoiceOutput(ttsSettings, restSettings);
-    const preview = fakePreviewPort();
-    const { el: root } = buildRoot(fs, { fillerPreview: preview.port, voiceOutput });
+    const preview = fakeTryPort();
+    const { el: root } = buildRoot(fs, { fillerTry: preview.port, voiceOutput });
     const row = root.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
 
     act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
@@ -727,17 +729,18 @@ describe("the thinking-filler section", () => {
     preview.emitEnded({ id: preview.sent[0].id, ...ended });
 
     const live = within(row).getByRole("status");
-    if (wantText === "") {
-      expect(live.textContent).toBe("");
-    } else {
-      expect(live.textContent).toContain(wantText);
-      const p = live.querySelector<HTMLElement>(".yui-filler-kind__status")!;
-      expect(p.classList.contains("is-error")).toBe(Boolean(wantError));
-    }
+    expect(live.textContent).toContain(wantText);
+    const p = live.querySelector<HTMLElement>(".yui-filler-kind__status")!;
+    expect(p.classList.contains("is-error")).toBe(Boolean(wantError));
     if (wantAction) {
       const btn = within(live).getByRole("button", { name: wantAction });
+      btn.focus();
+      expect(document.activeElement).toBe(btn);
       act(() => btn.click());
       expect(live.textContent).toBe("");
+      expect(document.activeElement).toBe(
+        within(row).getByRole("button", { name: "Stop Taking a while" }),
+      );
       checkAction?.({ voiceOutput, sent: preview.sent });
     } else {
       expect(within(live).queryByRole("button")).toBeNull();
@@ -747,8 +750,8 @@ describe("the thinking-filler section", () => {
   it("leaving the Voice page, closing the fold, and dispose each send Stop", () => {
     setLocale("en");
     const fs = seededFiller({ language: "en" });
-    const preview = fakePreviewPort();
-    const { el: root, qc } = buildRoot(fs, { fillerPreview: preview.port });
+    const preview = fakeTryPort();
+    const { el: root, qc } = buildRoot(fs, { fillerTry: preview.port });
     const filler = root.querySelector<HTMLElement>(".yui-filler")!;
     const details = filler.querySelector<HTMLDetailsElement>("details")!;
     act(() => {
@@ -792,8 +795,8 @@ describe("the thinking-filler section", () => {
   it("a remounted controller on the same port ignores a late answer for the previous controller's Try", () => {
     setLocale("en");
     const fs = seededFiller({ language: "en" });
-    const preview = fakePreviewPort();
-    const first = buildRoot(fs, { fillerPreview: preview.port });
+    const preview = fakeTryPort();
+    const first = buildRoot(fs, { fillerTry: preview.port });
 
     act(() => within(first.el).getByRole("button", { name: "Try Taking a while" }).click());
     expect(preview.sent).toHaveLength(1);
@@ -802,7 +805,7 @@ describe("the thinking-filler section", () => {
     // Simulates a display-language remount: first panel disposes, second mounts on the same port.
     act(() => first.qc.dispose());
     pages.pop();
-    const second = buildRoot(fs, { fillerPreview: preview.port });
+    const second = buildRoot(fs, { fillerTry: preview.port });
     const row = second.el.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
 
     act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
@@ -812,8 +815,58 @@ describe("the thinking-filler section", () => {
     preview.emitEnded({ id: firstId, result: "failed" });
 
     expect(
-      within(row).getByRole("button", { name: "Stop Taking a while" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+      within(row)
+        .getByRole("button", { name: "Stop Taking a while" })
+        .classList.contains("is-playing"),
+    ).toBe(true);
     expect(within(row).getByRole("status").textContent).toBe("");
+  });
+
+  it("after a silent or failed answer, leaving the tab, closing the fold, and closing the window each send Stop once", () => {
+    setLocale("en");
+    const fs = seededFiller({ language: "en" });
+    const preview = fakeTryPort();
+    const onCloseWindow = vi.fn();
+    const { el: root } = buildRoot(fs, { fillerTry: preview.port, onCloseWindow });
+    const filler = root.querySelector<HTMLElement>(".yui-filler")!;
+    const details = filler.querySelector<HTMLDetailsElement>("details")!;
+    act(() => {
+      details.open = true;
+    });
+
+    // 1. After a silent ("off") answer, leaving the Voice tab sends Stop once.
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    const id1 = preview.sent[0].id;
+    preview.emitEnded({ id: id1, result: "off" });
+    act(() => root.querySelector<HTMLButtonElement>("#yui-tab-general")!.click());
+    expect(preview.stops).toEqual([{ id: id1 }]);
+    // Leaving again sends no duplicate Stop.
+    act(() => root.querySelector<HTMLButtonElement>("#yui-tab-voice")!.click());
+    act(() => root.querySelector<HTMLButtonElement>("#yui-tab-general")!.click());
+    expect(preview.stops).toEqual([{ id: id1 }]);
+
+    // 2. After an unreachable answer, closing the fold sends Stop once.
+    act(() => root.querySelector<HTMLButtonElement>("#yui-tab-voice")!.click());
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    const id2 = preview.sent[1].id;
+    preview.emitEnded({ id: id2, result: "unreachable" });
+    act(() => {
+      details.open = false;
+      fireEvent(details, new Event("toggle"));
+    });
+    expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }]);
+
+    // 3. After a failed answer, closing the window (Escape) sends Stop once.
+    act(() => {
+      details.open = true;
+    });
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    const id3 = preview.sent[2].id;
+    preview.emitEnded({ id: id3, result: "failed" });
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(onCloseWindow).toHaveBeenCalledTimes(1);
+    expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }, { id: id3 }]);
   });
 });

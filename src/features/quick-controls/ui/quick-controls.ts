@@ -110,7 +110,7 @@ import type { TabContext, TabController } from "./tabs/tab-controller";
 import { eachTab } from "./tabs/tab-controller";
 import { createTalkTab } from "./tabs/talk/talk-tab";
 import { createVoiceTab } from "./tabs/voice/voice-tab";
-import type { FillerPreviewPort } from "./voice/filler/filler-preview";
+import type { FillerTryPort } from "./voice/filler/filler-try";
 
 type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
 type AgentNotifySettingsStore = ReturnType<typeof createAgentNotifySettings>;
@@ -268,7 +268,7 @@ export interface QuickControlsOptions {
   /** Bundled filler config for shipped phrases and emotions (undefined if not loaded). */
   getFillerConfig?: () => FillerConfig | undefined;
   /** Sends filler Try and Stop to her pet window and listens for its answer. */
-  fillerPreview?: FillerPreviewPort;
+  fillerTry?: FillerTryPort;
   /** Each character's TTS parameter values, edited in the Voice tuning section. */
   ttsParamsSettings: TtsParamsSettingsStore;
   /** Per-character active hours store. With it, the Talk first tab renders the Active hours editor. */
