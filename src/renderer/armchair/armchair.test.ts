@@ -10,7 +10,7 @@ import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { createMotionPlayback } from "../motion/playback/motion-playback";
 import { createArmchair } from "./armchair";
 import { ARMCHAIR_ROOT_AT } from "./armchair-model";
-import type { ArmchairEvent, ArmchairRest } from "./presentation";
+import type { ArmchairEvent, ArmchairPresentation, ArmchairRest } from "./presentation";
 
 /** One-shots last 1 s. */
 const CLIP_S = 1;
@@ -82,8 +82,11 @@ async function setup(
     scale?: number;
     /** How far the grounding has lifted the model to stand its soles on the floor. */
     lift?: number;
+    /** The faces held as she wakes; the shipped faces by default. */
+    wakeFaces?: ArmchairPresentation["wakeFaces"];
   } = {},
 ) {
+  const wakeFaces = options.wakeFaces ?? { light: "surprised", deep: "sleepy" };
   const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
   const scene = new THREE.Scene();
   const surface = new THREE.MeshBasicMaterial();
@@ -188,7 +191,7 @@ async function setup(
     }
   }
   const show = (rest: ArmchairRest | null, reducedMotion = false, turnSinceDoze = false) =>
-    chairScene.set(rest === null ? null : { rest, reducedMotion, turnSinceDoze });
+    chairScene.set(rest === null ? null : { rest, reducedMotion, turnSinceDoze, wakeFaces });
   /** Seats her and lets the scene reach `rest`, then forgets what that played. */
   async function rest(at: ArmchairRest) {
     show("watch");
@@ -963,6 +966,25 @@ describe("createArmchair", () => {
       [["surprised"], [400]],
       [["surprised"], [400]],
     ]);
+  });
+
+  it.each([
+    ["light curious", "light_doze", { light: "curious", deep: "sleepy" }, [{ id: "curious" }]],
+    ["light null", "light_doze", { light: null, deep: "sleepy" }, []],
+    [
+      "deep happy",
+      "deep_doze",
+      { light: "surprised", deep: "happy" },
+      [{ id: "happy", variant: 0, transition_ms: 0 }],
+    ],
+    ["deep null", "deep_doze", { light: "surprised", deep: null }, []],
+  ] as const)("holds the configured wake face: %s", async (_case, from, wakeFaces, shown) => {
+    const h = await setup({ wakeFaces });
+    await h.rest(from);
+    h.show("watch");
+    await h.run(2, 0.5);
+
+    expect(h.faceCalls).toEqual(shown);
   });
 
   it("does not hold a lingering face when the Focus ends during the deep doze", async () => {
