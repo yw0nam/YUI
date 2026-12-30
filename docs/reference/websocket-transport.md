@@ -504,13 +504,15 @@ The `render`, `speech`, `tool_status`, `reasoning`, and `error` frames still to 
 
 #### Unsolicited turns during a hold
 
-When a hold is active (Rest, Focus, an Active hours `off` span shown as Quiet, Step aside, presentation mode, or the screen lock), the client drops `render`, `speech`, `tool_status`, `reasoning`, and `error` for a `turn_id` not among the newest 200 client-opened turns.
+During a hold (Rest, Focus, Quiet, Step aside, presentation mode, or screen lock), the client drops `render`, `speech`, `reasoning`, and `error` for unsolicited turns (ids not among the newest 200 client-opened turns).
 
-A `tool_call` on a held unsolicited turn still runs and answers `tool_result`, while suppressing local tool status (`yui_run`, `show_artifact`) on the status label and tool panels.
+`tool_status` and local tool status (`yui_run`, `show_artifact`) still show during Rest, Focus, and Quiet, suppressed only when cut or suspended (Step aside, presentation mode, or screen lock).
 
-During a Focus, a `show_artifact` call from a turn the client did not open is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`, whatever `open` says. Other holds keep running such a call.
+A `tool_call` on a held unsolicited turn still runs and answers `tool_result`.
 
-The hold is sampled on the turn's first admission check (one of those five frames or a local-status tool call start) and kept in a 200-entry least-recently-used table, refreshed per check, until `turn_end`, `reset`, leaving `ready`, or disposal.
+During a Focus, an unsolicited `show_artifact` call is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`.
+
+The hold is sampled on the first `render`, `speech`, `reasoning`, or `error` check (never by `tool_status`) in a 200-entry LRU table until `turn_end`, `reset`, leaving `ready`, or disposal.
 
 A [marked reminder](#reminders-the-user-asked-for) is not dropped.
 
@@ -629,7 +631,7 @@ With `call_id`, a `done` or `failed` matches its `running` by `call_id`; without
 
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn or the tool panels show, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows on the tool panels and status label in every visible state (idle, Focus, Rest, Quiet), is suppressed only when cut or suspended, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming `yui_run` or `show_artifact` leaves the status label as it is. The status of these two tools comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
