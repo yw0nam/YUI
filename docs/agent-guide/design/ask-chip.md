@@ -4,7 +4,7 @@ The pill above a pet window's input while any card waits: a floating chip (`src/
 
 The speech bubble clears the chip by at least 10px with the input open or closed. This gap also clears the Backlog pill when it shows. The bubble slides up as needed when the chip appears and returns to its usual anchor after the chip fades out.
 
-The pill sits 30px in from the input's right edge; while the Ask window is on her left it sits 30px in from the left instead. Its arrow points toward the window, before the text on the left and after it on the right. Until the window first shows the side is unknown, so the waiting label has no arrow.
+The pill aligns to the input's right edge; while the Ask window is on her left it aligns to the input's left edge instead. Its arrow points toward the window, before the text on the left and after it on the right. Until the window first shows the side is unknown, so the waiting label has no arrow.
 
 Three states:
 

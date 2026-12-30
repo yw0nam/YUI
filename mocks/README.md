@@ -7,6 +7,7 @@ Standalone HTML mocks of YUI screens, kept so the next change to a screen starts
 - Open a mock straight from disk in a browser; it needs no server and no build.
 - The mock's header names its issue.
 - A mock is written in English; UI strings that already exist use the exact wording in `src/ui/i18n/en.ts`.
+- New character-window mocks use the default 600×600 pet window size.
 
 | Mock | Screen | Issue |
 |---|---|---|

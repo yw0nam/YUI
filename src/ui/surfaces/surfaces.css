@@ -95,20 +95,20 @@
 }
 
 /* ── Ask chip slot ──
-   Above the input on its line, at the window's right edge; on her left, the left edge. The slot
-   rides the input's lift and anchor. */
+   Aligned to the centered composer column above the input, right-aligned by default and left-aligned for a left Ask window. */
 .yui-askchip-slot {
   position: absolute;
-  right: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(42ch, 84%);
   bottom: var(--yui-input-slot-bottom);
   display: flex; /* Keeps the chips flush with the slot instead of sitting on a text baseline. */
+  justify-content: flex-end;
   gap: 6px;
-  max-width: calc(100% - 60px);
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
-  right: auto;
-  left: 30px;
+  justify-content: flex-start;
 }
 
 /* ── Command reply slot ──

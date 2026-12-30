@@ -314,3 +314,27 @@ it.each([
     true,
   ]);
 });
+
+it("anchors the settled status label at top 10px, centered inside a 600x600 window", async () => {
+  await page.viewport(600, 600);
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({ mount, voice });
+  disposers.push(() => statusLabel.dispose());
+
+  voice.set("listening");
+  await settle();
+  for (const animation of document.getAnimations()) {
+    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) {
+      animation.finish();
+    }
+  }
+  await new Promise(requestAnimationFrame);
+
+  const rect = statusLabel.el.getBoundingClientRect();
+  expect(Math.round(rect.top)).toBe(10);
+  expect(Math.round(rect.height)).toBe(28);
+  expect(Math.abs((rect.left + rect.right) / 2 - 300)).toBeLessThanOrEqual(1);
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(600);
+});
