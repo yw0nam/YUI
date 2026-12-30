@@ -67,9 +67,12 @@ def register(ctx) -> None:
     except Exception:
         logger.warning("YUI: failed to declare generate_express", exc_info=True)
     hooks.declare()
-    from .src.setup.skills import register_skills
+    try:
+        from .src.setup.skills import register_skills
 
-    register_skills(ctx, Path(__file__).resolve().parent)
+        register_skills(ctx, Path(__file__).resolve().parent)
+    except Exception:
+        logger.warning("YUI: failed to register the plugin skills", exc_info=True)
     try:
         from .src.setup.setup import interactive_setup
         from .src.transport.adapter import YuiAdapter
