@@ -35,7 +35,7 @@ Check: `hermes skills list -p <id>` lists `<id>-tastes` as `enabled`.
 
 Hermes names a plugin's skill `<plugin>:<skill>`. In the last section of `<profile dir>/SOUL.md`, write the shared skills as `yui:yui-speaking` and `yui:yui-control`; `<id>-tastes` keeps its name.
 
-Check: `grep -c 'yui:yui-' "<profile dir>/SOUL.md"` prints 1 or more.
+Check: `grep -oE 'yui:yui-(speaking|control)' "<profile dir>/SOUL.md" | sort -u` prints both names.
 
 ## 4. Install the yui platform
 

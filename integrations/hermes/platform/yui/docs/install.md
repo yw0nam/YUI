@@ -34,8 +34,9 @@ does not find them, in `skill_view` or in a saved job, and `hermes skills list` 
 ### Follow `main`
 
 Without `--ref` the plugin is not pinned, and the gateway updates it by itself: once a day
-(`plugins.auto_update_check_hours`, default 24) it looks for a new commit, scans it, installs it and
-restarts only the yui platform. The plugin can then be newer than the app.
+(`plugins.auto_update_check_hours`, default 24) it looks for a new commit, scans it and installs it. Hermes
+v1.1.0 or later then restarts only the yui platform; on an older one, restart the gateway to finish the
+update. The plugin can be newer than the app.
 
 ```bash
 hermes -p <profile> plugins install yw0nam/yui-hermes --force --enable --yes-deps
@@ -45,8 +46,9 @@ hermes -p <profile> config set agent.restart_drain_timeout 60
 
 - Hermes refuses the install when the plugin it replaces is pinned (`Plugin 'yui' is pinned`). Run
   `hermes -p <profile> plugins remove yui` first. The removal takes `yui` out of
-  `platform_toolsets.yui`, and the install does not put it back: run `yui setup` as in
-  [Enable](#enable) afterwards, or the character has no expressions and no app tools.
+  `platform_toolsets.yui`, and the install does not put it back: run `hermes -p <profile> yui setup`
+  afterwards, or the character has no expressions and no app tools. Without `--port` it keeps the port
+  that is set. Then restart the gateway.
 - `plugins.auto_apply` is off by default on Hermes v1.0.0.
 - With `agent.restart_drain_timeout` at its default, 0, an update that lands during a reply loses that
   reply; with 60 the reply arrives first (each measured 3 of 3 on v1.1.2). Keep a higher value that is set.
@@ -61,21 +63,22 @@ A profile set up from v0.9.0 or older can hold copies of the six skills in `<Her
 longer update, and they stand beside the plugin's own. Move in this order:
 
 1. Install the plugin, as above.
-2. In `SOUL.md`, and in the `skills` of every saved job, change each of the six names to `yui:<skill>`.
+2. In `SOUL.md`, and in the prompt and the `skills` of every saved job, change each of the six names to `yui:<skill>`.
    `hermes -p <profile> cron edit <job id> --skill yui:yui-own-time` replaces a job's whole list, so repeat
    `--skill` for each skill it keeps. A job that names a bare skill runs without it once the copy is gone.
-3. Point every path to `briefing.py` or `meeting_reminder.py`, and `SKILL_DIR` in the profile's `.env`, at
-   `<Hermes home>/plugins/yui/skills/`. Hermes runs a job's script only from `<Hermes home>/scripts/`, so
-   such a job keeps a small script there that starts the plugin's file:
+3. Point every path to `briefing.py` or `meeting_reminder.py` at the same file under
+   `<Hermes home>/plugins/yui/skills/`, and set `SKILL_DIR` in the profile's `.env` to
+   `<Hermes home>/plugins/yui/skills/yui-daily-briefing`. Hermes runs a job's script only from
+   `<Hermes home>/scripts/`, and picks the interpreter by the file's extension. Such a job keeps a small
+   `.sh` file there, set with `hermes -p <profile> cron edit <job id> --script <name>.sh`:
 
    ```sh
-   #!/bin/sh
    exec python3 "$HERMES_HOME/plugins/yui/skills/yui-routine/scripts/meeting_reminder.py" --plan <plan file> due
    ```
 
 4. Restart the gateway and run one job of each kind: `hermes -p <profile> cron run <job id>`.
 5. Show the user the copies and where they differ from the plugin's (`diff -r`), and remove them once the
-   user agrees. Text the user wrote into a copy moves to a skill of its own first.
+   user agrees. Text or files the user added to a copy move to a skill of their own first.
 6. Run the same jobs again.
 
 ## Enable

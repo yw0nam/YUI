@@ -30,7 +30,7 @@ The agent picks the model in this mode, so **Model and thinking depth** reads **
 - While `platform_toolsets.yui` names no MCP server, the platform gets every enabled one. Naming servers there limits the platform to those (`no_mcp` gives it none), as the plugin's [Enable](platform/yui/docs/install.md#enable) section describes. The list must include `skills` for the model to read any skill.
 - Persona: [build an agent profile](../../skills/yui-profile-build/SKILL.md) from a character card, then follow [Place an agent profile on Hermes](persona/place.md) to put `SOUL.md` and the character's tastes skill on a Hermes profile.
 - Two client presets that talk to two personas need one Hermes profile, one port, and one key per persona; each preset's chat server URL and key point at its own profile.
-- The [daily briefing skill](../../skills/yui-daily-briefing/SKILL.md) reads `SKILL_DIR`, `YUI_BRIEFING_SPOOL`, and `YUI_BRIEFING_LINK` from the environment its shell commands run in. On Hermes, set them in the profile's `.env` and list the three names under `terminal.env_passthrough` in the profile's `config.yaml`.
+- The [daily briefing skill](../../skills/yui-daily-briefing/SKILL.md) reads `SKILL_DIR`, `YUI_BRIEFING_SPOOL`, and `YUI_BRIEFING_LINK` from the environment its shell commands run in. On Hermes, set them in the profile's `.env`, `SKILL_DIR` as `<Hermes home>/plugins/yui/skills/yui-daily-briefing`, and list the three names under `terminal.env_passthrough` in the profile's `config.yaml`.
 
 ## Express cues (api-server)
 
