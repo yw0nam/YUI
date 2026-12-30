@@ -413,7 +413,7 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 ### Armchair
 
-While a Focus runs, an armchair appears under her and she sits in it. Her body says whether she keeps watch or dozes. It shows in every character window, during a Focus only. As she wakes she shows the `filler.emotions.wake_light` or `wake_deep` emotion, `surprised` and `sleepy` as shipped; a kind with no entry shows no wake face.
+While a Focus runs, an armchair appears under her and she sits in it. Her body says whether she keeps watch or dozes. It shows in every character window, during a Focus only.
 
 - **Spec:** [`docs/agent-guide/design/armchair.md`](docs/agent-guide/design/armchair.md)
 - **Surface:** `src/renderer/armchair`

@@ -57,10 +57,10 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
-/** Where chair_wake_01 starts to nod her back toward sleep. */
+/** Where `chair_wake_01` starts to nod her back toward sleep. */
 const LIGHT_WAKE_NOD_S = 2;
-/** Where `chair_wake_01`'s startled face starts, in seconds of the clip. */
-const WAKE_LIGHT_STARTLED_S = 0.2;
+/** Where the light wake's face starts, in seconds of `chair_wake_01`. */
+const WAKE_LIGHT_FACE_S = 0.2;
 /** Where `chair_wake_01`'s blink track opens her eyes, in seconds of the clip. */
 const WAKE_LIGHT_AWAKE_S = 0.5;
 /** Where `chair_wake_02`'s blink track opens her eyes, in seconds of the clip. */
@@ -97,7 +97,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let dozeS = 0;
   /** She is in a doze loop and has not yet been reported awake. */
   let sleeping = false;
-  /** Set whenever the light wake clip is asked for, a wake during the first nod included, until its startled face shows. */
+  /** Set whenever the light wake clip is asked for, a wake during the first nod included, until its face is due. */
   let startling = false;
   /** The last clip and time that posed her in the chair, which the armrest correction follows. */
   let posed: { clip: string; timeS: number; durationS: number } | null = null;
@@ -278,7 +278,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (
       startling &&
       motion.current()?.id === CHAIR_CLIP.wakeLight &&
-      (motion.currentTime() ?? 0) >= WAKE_LIGHT_STARTLED_S
+      (motion.currentTime() ?? 0) >= WAKE_LIGHT_FACE_S
     ) {
       startling = false;
       const face = wanted?.wakeFaces.light ?? null;
