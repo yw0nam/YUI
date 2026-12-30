@@ -1,5 +1,5 @@
 ---
-description: "Add a text-to-speech provider to YUI by writing one adapter class."
+description: "Add a text-to-speech provider to YUI: the adapter class, its voice schema, its tests and its docs."
 ---
 
 # Add a TTS provider

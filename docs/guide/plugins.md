@@ -1,5 +1,5 @@
 ---
-description: "Add tools and skills to your YUI character with plugins, such as a browser."
+description: "Add tools and skills to your YUI characters with plugins: install, approve, update and remove them."
 ---
 
 # Plugins
