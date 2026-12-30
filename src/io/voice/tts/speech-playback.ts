@@ -45,6 +45,8 @@ import {
 const UNVOICED_LINE_MIN_MS = 1500;
 const UNVOICED_CHARS_PER_SEC = 15;
 
+export type SayLineResult = "played" | "silent" | "failed" | "cut";
+
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
@@ -125,8 +127,8 @@ export interface SpeechPlayback {
   /** One client-side line with its own voice and face; done settles at its playback end, cancel skips it and gives its face back. */
   sayLine(
     text: string,
-    opts?: { voice?: Record<string, unknown>; face?: EmotionId },
-  ): { done: Promise<"played" | "silent" | "failed" | "cut">; cancel(): void };
+    opts?: { voice?: Record<string, unknown>; face?: EmotionId; written?: boolean },
+  ): { done: Promise<SayLineResult>; cancel(): void };
   /**
    * Forwards a per-beat cue to the pipeline. `withSpeech` marks a cue whose own sentence follows
    * it in the same stretch of work, so the motion hold has nothing to protect it from.
@@ -189,7 +191,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     /** The sentence indices a sayLine submitted, for cancel. */
     indices?: number[];
     /** Settles a sayLine handle at this utterance's boundary or on a cut. */
-    lineDone?: (result: "played" | "silent" | "failed" | "cut") => void;
+    lineDone?: (result: SayLineResult) => void;
     /** The pipeline index of its last submitted sentence. */
     lastIndex?: number;
     /** Asked once at the first sound: undefined not asked yet; null refused, no emotion or given back. */
@@ -236,17 +238,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     for (const utterance of queued) releaseLineFace(utterance);
   }
 
-  function askLineFace(tier: FillerTier): FaceLease | null {
-    const emotion = options.asideEmotion?.(tier);
+  function askFace(emotion: EmotionId | undefined): FaceLease | null {
     return emotion === undefined ? null : renderer.showFaceIfResting({ id: emotion });
-  }
-
-  function askUtteranceFace(utterance: Utterance): FaceLease | null {
-    if (utterance.sayLine !== undefined) {
-      const face = utterance.sayLine.face;
-      return face === undefined ? null : renderer.showFaceIfResting({ id: face });
-    }
-    return utterance.tier === undefined ? null : askLineFace(utterance.tier);
   }
 
   function settleLineDones(result: "cut"): void {
@@ -376,7 +369,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     surfaces.endSpeech({ defer: true });
     let lineFace: FaceLease | null | undefined;
     const pending = pipeline.interject(spoken, options.isWritten?.(), tier, () => {
-      lineFace = askLineFace(tier);
+      lineFace = askFace(options.asideEmotion?.(tier));
     });
     reportAudioOwed();
     const result = await pending;
@@ -485,10 +478,16 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           if (utterance) {
             utterance.sentenceStartFired = true;
             if (
-              (utterance.tier !== undefined || utterance.sayLine !== undefined) &&
-              utterance.face === undefined
+              utterance.face === undefined &&
+              (utterance.tier !== undefined || utterance.sayLine !== undefined)
             ) {
-              utterance.face = askUtteranceFace(utterance);
+              const emotion =
+                utterance.sayLine !== undefined
+                  ? utterance.sayLine.face
+                  : utterance.tier === undefined
+                    ? undefined
+                    : options.asideEmotion?.(utterance.tier);
+              utterance.face = askFace(emotion);
             }
           }
           options.onSentenceStart?.();
@@ -605,7 +604,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   type SayLineSubmission = {
     voice?: Record<string, unknown>;
     face?: EmotionId;
-    done: (result: "played" | "silent" | "failed" | "cut") => void;
+    written?: boolean;
+    done: (result: SayLineResult) => void;
   };
 
   function delta(
@@ -619,7 +619,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const aside = tier !== undefined || sayLine !== undefined;
       lineTier = tier;
       lineVoice = sayLine?.voice;
-      const written = sayLine !== undefined ? false : (options.isWritten?.(identity) ?? false);
+      const written =
+        sayLine !== undefined
+          ? (sayLine.written ?? false)
+          : (options.isWritten?.(identity) ?? false);
       const opts =
         aside || written ? { ...(aside && { aside }), ...(written && { written }) } : undefined;
       emit(() => surfaces.beginSpeech(identity, opts));
@@ -699,17 +702,22 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return done;
     },
     sayLine(text, opts = {}) {
-      let resolveDone!: (result: "played" | "silent" | "failed" | "cut") => void;
-      const done = new Promise<"played" | "silent" | "failed" | "cut">((resolve) => {
+      let resolveDone!: (result: SayLineResult) => void;
+      const done = new Promise<SayLineResult>((resolve) => {
         resolveDone = resolve;
       });
       let finished = false;
-      const settle = (result: "played" | "silent" | "failed" | "cut"): void => {
+      const settle = (result: SayLineResult): void => {
         if (finished) return;
         finished = true;
         resolveDone(result);
       };
-      delta(text, undefined, undefined, { voice: opts.voice, face: opts.face, done: settle });
+      delta(text, undefined, undefined, {
+        voice: opts.voice,
+        face: opts.face,
+        written: opts.written,
+        done: settle,
+      });
       const utterance = open;
       end();
       return {

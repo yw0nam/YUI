@@ -31,7 +31,7 @@ function setup(
   const answers: unknown[] = [];
   const lines: Array<{
     text: string;
-    opts: { voice?: Record<string, unknown>; face?: EmotionId } | undefined;
+    opts: { voice?: Record<string, unknown>; face?: EmotionId; written?: boolean } | undefined;
     done: ReturnType<typeof deferred<LineResult>>;
   }> = [];
   const reconnects: Array<ReturnType<typeof deferred<boolean>>> = [];
@@ -46,8 +46,10 @@ function setup(
   const preview = createFillerPreview({
     speech: {
       sayLine(text, opts) {
-        events.push(`say:${text}`);
+        const written = opts?.written === true;
+        events.push(written ? `say:${text}:written` : `say:${text}`);
         const done = deferred<LineResult>();
+        if (written) done.resolve("silent");
         lines.push({ text, opts, done });
         return {
           done: done.promise,
@@ -68,7 +70,7 @@ function setup(
         return next.promise;
       },
     },
-    ttsSettings: {
+    voiceOutput: {
       get: () => ({ enabled: voiceEnabled }),
       subscribe(cb) {
         subscribers.add(cb);
@@ -220,6 +222,15 @@ describe("createFillerPreview", () => {
     await settle();
 
     expect(h.events).toEqual(["say:Line.", "end:a:spoken"]);
+  });
+
+  it("keeps a line silent and answers off while a Focus holds her voice", async () => {
+    const h = setup({ voiceEnabled: false });
+    h.preview.request({ id: "a", text: "Line.", emotion: "happy", voiceOn: false });
+    await settle();
+
+    expect(h.lines[0].opts).toEqual({ voice: undefined, face: "happy", written: true });
+    expect(h.events).toEqual(["say:Line.:written", "show:happy", "hold:happy", "end:a:off"]);
   });
 
   it("answers unreachable, shows her face with the silent hold, and stop gives it back", async () => {

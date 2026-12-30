@@ -767,7 +767,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         },
         speech: voice.speechPlayback,
         voice,
-        ttsSettings: settings.ttsSettings,
+        settings,
         isAway: hold.away,
         availability,
         renderer,

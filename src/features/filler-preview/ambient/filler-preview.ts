@@ -5,6 +5,7 @@ import type { EmotionId, OutputState } from "../../../contract";
 import type { FillerPreview, FillerPreviewEnded } from "../../../io/bridge/settings-bridge";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { FaceLease, Renderer } from "../../../renderer";
+import type { VoiceOutput } from "../../../settings/voice/output/voice-output";
 
 /** How long a Try waits for this window's voice switch to catch up with the request. */
 const VOICE_SETTING_WAIT_MS = 1000;
@@ -16,8 +17,8 @@ export interface FillerPreviewDeps {
     voiceStatus(): OutputState["voice"];
     reconnectTts(): Promise<boolean>;
   };
-  /** This window's own voice switch. */
-  ttsSettings: { get(): { enabled: boolean }; subscribe(cb: () => void): () => void };
+  /** Whether her voice is on now: the switch and any Focus holding it off. */
+  voiceOutput: Pick<VoiceOutput, "get" | "subscribe">;
   isAway(): boolean;
   availability: Pick<CharacterAvailability, "isConversationFree">;
   renderer: Pick<Renderer, "showFaceIfResting">;
@@ -37,7 +38,7 @@ interface Token {
 
 export function createFillerPreview(deps: FillerPreviewDeps): {
   request(request: FillerPreview): void;
-  stop(id: string): void;
+  stop(id?: string): void;
   dispose(): void;
 } {
   let disposed = false;
@@ -62,9 +63,9 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
     deps.onEnded({ id: token.id, result, ...(plain ? { plain: true } : {}) });
   }
 
-  function stop(id: string): void {
+  function stop(id?: string): void {
     const token = current;
-    if (token !== null && token.id === id) {
+    if (token !== null && (id === undefined || token.id === id)) {
       const line = token.line;
       token.line = undefined;
       line?.cancel();
@@ -87,8 +88,8 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
         resolve();
       };
       token.cancelWait = finish;
-      off = deps.ttsSettings.subscribe(() => {
-        if (deps.ttsSettings.get().enabled) finish();
+      off = deps.voiceOutput.subscribe(() => {
+        if (deps.voiceOutput.get().enabled) finish();
       });
       if (settled) {
         off();
@@ -119,19 +120,19 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
         endToken(token, "unreachable");
         return;
       }
-      if (blocked()) return;
     }
-    if (request.voiceOn && !deps.ttsSettings.get().enabled) {
+    if (request.voiceOn && !deps.voiceOutput.get().enabled) {
       await waitForVoiceSetting(token);
-      if (blocked()) return;
     }
     if (blocked()) return;
+    const voiceOff = !deps.voiceOutput.get().enabled;
     const voice =
       request.emotion === null ? undefined : deps.voice.voiceForEmotion(request.emotion);
     const plain = request.emotion !== null && voice === undefined;
     const line = deps.speech.sayLine(request.text, {
       voice,
       face: request.emotion ?? undefined,
+      ...(voiceOff ? { written: true } : {}),
     });
     token.line = line;
     const outcome = await line.done;
@@ -145,8 +146,13 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
       return;
     }
     const status = deps.voice.voiceStatus();
-    const result: Result =
-      status === "unreachable" ? "unreachable" : status === "off" ? "off" : "failed";
+    const result: Result = voiceOff
+      ? "off"
+      : status === "unreachable"
+        ? "unreachable"
+        : status === "off"
+          ? "off"
+          : "failed";
     if (request.emotion !== null) {
       releaseHeldFace();
       const lease = deps.renderer.showFaceIfResting({ id: request.emotion });
@@ -161,8 +167,7 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
   return {
     request(request) {
       if (disposed) return;
-      if (current !== null) stop(current.id);
-      releaseHeldFace();
+      stop();
       const token: Token = { id: request.id, answered: false };
       current = token;
       void run(request, token);
@@ -171,8 +176,7 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (current !== null) stop(current.id);
-      releaseHeldFace();
+      stop();
     },
   };
 }

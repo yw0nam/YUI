@@ -4,6 +4,8 @@ import type { SettingsBridge } from "../../../io/bridge/settings-bridge";
 import { settingsWindowLabel } from "../../../io/window/openers/settings-window";
 import { onSettingsStageEnded } from "../../../io/window/pet/window-dock";
 import { createLogger } from "../../../logger";
+import type { SettingsStores } from "../../../settings/settings-stores";
+import { createVoiceOutput } from "../../../settings/voice/output/voice-output";
 import { createFillerPreview, type FillerPreviewDeps } from "../ambient/filler-preview";
 
 const log = createLogger("wire-filler-preview");
@@ -16,7 +18,7 @@ export function wireFillerPreview(deps: {
   >;
   speech: FillerPreviewDeps["speech"];
   voice: FillerPreviewDeps["voice"];
-  ttsSettings: FillerPreviewDeps["ttsSettings"];
+  settings: Pick<SettingsStores, "ttsSettings" | "restSettings">;
   isAway: FillerPreviewDeps["isAway"];
   availability: FillerPreviewDeps["availability"];
   renderer: FillerPreviewDeps["renderer"];
@@ -26,25 +28,19 @@ export function wireFillerPreview(deps: {
   const preview = createFillerPreview({
     speech: deps.speech,
     voice: deps.voice,
-    ttsSettings: deps.ttsSettings,
+    voiceOutput: createVoiceOutput(deps.settings),
     isAway: deps.isAway,
     availability: deps.availability,
     renderer: deps.renderer,
     onEnded: (ended) => deps.bridge.emitFillerPreviewEnded(ended),
   });
-  let lastId: string | null = null;
-  const offRequest = deps.bridge.onFillerPreview((request) => {
-    lastId = request.id;
-    preview.request(request);
-  });
+  const offRequest = deps.bridge.onFillerPreview((request) => preview.request(request));
   const offStop = deps.bridge.onFillerPreviewStop(({ id }) => preview.stop(id));
   let disposed = false;
   let offEnded: (() => void) | undefined;
   void (async () => {
     const listen = deps.listenSettingsEnded ?? onSettingsStageEnded;
-    const off = await listen(settingsWindowLabel(deps.boundId), () => {
-      if (lastId !== null) preview.stop(lastId);
-    });
+    const off = await listen(settingsWindowLabel(deps.boundId), () => preview.stop());
     if (disposed) off();
     else offEnded = off;
   })().catch((error: unknown) => {

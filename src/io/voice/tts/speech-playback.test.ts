@@ -3075,6 +3075,17 @@ describe("createSpeechPlayback — sayLine", () => {
     expect(h.synth.texts()).toEqual(["Hello."]);
   });
 
+  it("settles a written line silent without synthesizing or playing it", async () => {
+    const h = setup();
+    const line = h.sp.sayLine("Hello.", { written: true });
+    expect(h.bubbleCalls[0]).toBe("begin:aside:written");
+    await settle();
+
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.sink.state.plays).toBe(0);
+    expect(await line.done).toBe("silent");
+  });
+
   it("settles at its own playback end while a reply queued behind it still plays", async () => {
     const h = setup({ maxInflight: 4 });
     const line = h.sp.sayLine("Line one. Line two.", {});
