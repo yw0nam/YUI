@@ -1,0 +1,111 @@
+name: Hermes mirror
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/hermes/platform/yui/**"
+      - "skills/**"
+      - "LICENSE"
+      - "scripts/hermes-mirror*.sh"
+      - ".github/workflows/hermes-mirror.yml"
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hermes-mirror-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # A dispatch from another branch publishes nothing.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      subject: ${{ steps.source.outputs.subject }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A branch run publishes main's current head, not the event's older sha.
+          ref: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.ref_name || 'main' }}
+
+      - name: Read the source commit
+        id: source
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          delimiter="YUI_SUBJECT_$(openssl rand -hex 16)"
+          {
+            echo "subject<<$delimiter"
+            git log -1 --format=%s
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install Hermes
+        id: hermes
+        uses: ./.github/actions/install-hermes
+
+      - name: Build the published plugin tree
+        run: bash scripts/hermes-mirror.sh HEAD "$RUNNER_TEMP/yui-hermes"
+
+      - name: Scan the published plugin tree
+        env:
+          HERMES_HOME: ${{ runner.temp }}/hermes-home
+          PYTHON: ${{ steps.hermes.outputs.python }}
+        run: |
+          "$PYTHON" -I integrations/hermes/platform/yui/scripts/scan_plugin.py "$RUNNER_TEMP/hermes-agent" "$RUNNER_TEMP/yui-hermes"
+
+      - name: Pack the published plugin tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/yui-hermes-package"
+          tar -C "$RUNNER_TEMP/yui-hermes" -cf "$RUNNER_TEMP/yui-hermes-package/yui-hermes.tar" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yui-hermes-tree
+          path: ${{ runner.temp }}/yui-hermes-package
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yui-hermes-tree
+          path: ${{ runner.temp }}/package
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: yw0nam/yui-hermes
+          path: mirror
+          ssh-key: ${{ secrets.YUI_HERMES_DEPLOY_KEY }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Extract the published plugin tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/yui-hermes"
+          tar -C "$RUNNER_TEMP/yui-hermes" -xf "$RUNNER_TEMP/package/yui-hermes.tar"
+
+      - name: Publish the published plugin tree
+        env:
+          SOURCE_SHA: ${{ needs.build.outputs.sha }}
+          SUBJECT: ${{ needs.build.outputs.subject }}
+          TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          args=("$RUNNER_TEMP/yui-hermes" mirror "$SOURCE_SHA" "$SUBJECT")
+          if [ -n "$TAG" ]; then
+            args+=("$TAG")
+          fi
+          bash scripts/hermes-mirror-publish.sh "${args[@]}"
