@@ -95,6 +95,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let dozeS = 0;
   /** She is in a doze loop and has not yet been reported awake. */
   let sleeping = false;
+  /** `chair_wake_01` was asked for and has not yet opened her eyes; also true when no doze loop came before it. */
+  let startling = false;
   /** The last clip and time that posed her in the chair, which the armrest correction follows. */
   let posed: { clip: string; timeS: number; durationS: number } | null = null;
   let opacity = 0;
@@ -180,6 +182,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       return;
     }
     running = step;
+    startling = step.clip === CHAIR_CLIP.wakeLight;
     motion.playMotion({ id: step.clip, fade_ms: joining ? XFADE_CLIP_JOIN_MS : step.fadeMs });
     if (step.mark) marks.showCue(step.mark);
   }
@@ -270,13 +273,23 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       enterLoop("watch", 400);
     }
 
+    if (
+      startling &&
+      motion.current()?.id === CHAIR_CLIP.wakeLight &&
+      (motion.currentTime() ?? 0) >= WAKE_LIGHT_AWAKE_S
+    ) {
+      startling = false;
+      wakeFace.hold("startled");
+    }
+
     if (sleeping) {
       const clip = motion.current()?.id;
       const timeS = motion.currentTime();
-      if (timeS !== null && clip === CHAIR_CLIP.wakeLight && timeS >= WAKE_LIGHT_AWAKE_S) {
-        wakeFace.hold("startled");
-        wakeUp();
-      } else if (timeS !== null && clip === CHAIR_CLIP.wakeDeep && timeS >= WAKE_DEEP_AWAKE_S) {
+      if (
+        timeS !== null &&
+        ((clip === CHAIR_CLIP.wakeLight && timeS >= WAKE_LIGHT_AWAKE_S) ||
+          (clip === CHAIR_CLIP.wakeDeep && timeS >= WAKE_DEEP_AWAKE_S))
+      ) {
         wakeUp();
       }
     }
