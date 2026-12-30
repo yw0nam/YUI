@@ -940,7 +940,7 @@ describe("createArmchair", () => {
     ["a turn, asleep", true, "light_doze"],
     ["a press, asleep", false, "light_doze"],
     ["a turn, while she still nods off", true, "nodding"],
-  ] as const)("shows a surprised face only while her eyes are wide when the light wake follows %s", async (_by, turnSinceDoze, from) => {
+  ] as const)("shows a surprised face from 0.2 s to 2 s when the light wake follows %s", async (_by, turnSinceDoze, from) => {
     const h = await setup({ durations: { chair_wake_01: 5 } });
     await h.rest(from === "nodding" ? "watch" : from);
     if (from === "nodding") {
@@ -949,19 +949,19 @@ describe("createArmchair", () => {
     }
     h.show("watch", false, turnSinceDoze);
     while (h.motion.current()?.id !== "chair_wake_01") await h.run(0.1);
-    // Her eyes open at 0.5 s of the clip and droop from 2 s.
-    const seen: [string[], number][] = [];
-    for (const seconds of [0.3, 0.6, 0.8, 0.8, 3]) {
-      await h.run(seconds);
-      seen.push([h.faceCalls.map((face) => face.id), h.faceReleases.length]);
+    // The face starts at 0.2 s of the clip and ends at 2 s, where a wake by a turn moves her to watching.
+    const seen: [string[], (number | undefined)[]][] = [];
+    for (const seconds of [0.15, 0.2, 1.55, 0.3, 3]) {
+      await h.run(seconds, 0.05);
+      seen.push([h.faceCalls.map((face) => face.id), [...h.faceReleases]]);
     }
 
     expect(seen).toEqual([
-      [[], 0],
-      [["surprised"], 0],
-      [["surprised"], 0],
-      [["surprised"], 1],
-      [["surprised"], 1],
+      [[], []],
+      [["surprised"], []],
+      [["surprised"], []],
+      [["surprised"], [400]],
+      [["surprised"], [400]],
     ]);
   });
 
