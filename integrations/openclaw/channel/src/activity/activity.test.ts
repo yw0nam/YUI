@@ -39,7 +39,7 @@ function registeredHooks(): Record<string, Handler | undefined> {
 
 /** Reads frames while advancing fake timers, so a frame a timer sends arrives. */
 async function takeWithClock(client: Client, count: number, advanceMs = 0): Promise<Frame[]> {
-  const pending = client.take(count, 30);
+  const pending = client.take(count, advanceMs + 100);
   let done = false;
   pending.then(
     () => {
@@ -52,12 +52,6 @@ async function takeWithClock(client: Client, count: number, advanceMs = 0): Prom
   if (advanceMs > 0) await vi.advanceTimersByTimeAsync(advanceMs);
   for (let i = 0; i < 20 && !done; i++) {
     await new Promise((resolve) => setImmediate(resolve));
-    await vi.advanceTimersByTimeAsync(10);
-  }
-  if (!done) {
-    // Let the take's real-time deadline pass, then wake its timer so it returns what it has.
-    const deadline = Date.now() + 40;
-    while (Date.now() < deadline) await new Promise((resolve) => setImmediate(resolve));
     await vi.advanceTimersByTimeAsync(10);
   }
   return pending;
