@@ -168,7 +168,7 @@ describe("helpText", () => {
         path: "voice.filler.emotions.first",
         type: "FillerEmotion | null",
         comment:
-          'L(filler.first_label) [char, direct]; null goes back to the default; the value holds for every language; "none" is no emotion',
+          'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
       },
       {
         path: "voice.filler.emotions.sleep_talk",
@@ -581,11 +581,11 @@ describe("helpText", () => {
       path: "voice.filler.emotions.first",
       type: "FillerEmotion | null",
       comment:
-        'L(filler.first_label) [char, direct]; null goes back to the default; the value holds for every language; "none" is no emotion',
+        'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
     });
   });
 
-  it("declares the yui API and nine rules, under 16,412", () => {
+  it("declares the yui API and nine rules, under 16,441", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -608,6 +608,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(16412);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(16441);
   });
 });

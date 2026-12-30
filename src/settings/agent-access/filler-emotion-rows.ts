@@ -11,7 +11,7 @@ import { createFillerSettings } from "../voice/filler-settings";
 import type { SettingRow } from "./rows";
 
 const DEFAULT_NOTE =
-  'null goes back to the default; the value holds for every language; "none" is no emotion';
+  'reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion';
 
 export function fillerEmotionRows(getEmotions: () => FillerConfig["emotions"]): SettingRow[] {
   return FILLER_TIERS.map((kind: FillerTier, index) => ({
