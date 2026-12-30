@@ -133,10 +133,10 @@ function setup(customPool: FillerPool): VoicePipeline {
   return voice;
 }
 
-// Speaks one whole utterance while the server is up, leaving its audio in the cache.
+// Speaks one whole filler line while the server is up, leaving its audio in the cache.
 async function warm(voice: VoicePipeline, text: string, segments: number): Promise<void> {
   const before = plays();
-  voice.speechPlayback.onSpeech(text, { turn_id: "7", event_name: "user.text_submitted" });
+  void voice.speechPlayback.speakAsideAndWait(text, "repeat");
   await vi.waitFor(() => expect(plays()).toBe(before + segments));
 }
 

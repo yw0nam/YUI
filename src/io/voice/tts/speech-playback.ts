@@ -18,6 +18,7 @@
  * then resumes the queue; a resume line restores the interrupted line before it plays on.
  */
 
+import type { FillerTier } from "../../../config/validators/filler";
 import type {
   EmotionId,
   ExpressArgs,
@@ -71,7 +72,7 @@ export interface SpeechBreakOff {
   /** Resolved whenever the handle is cut, before or after "held". */
   readonly cut: Promise<void>;
   /** Speaks one line while held: the bubble parks the interrupted line and shows this one. "spoken" when it played, failed or was skipped; "cut" on interrupt/abort/dispose. Ignored (resolves "cut") unless held. */
-  say(line: string): Promise<"spoken" | "cut">;
+  say(line: string, tier: FillerTier): Promise<"spoken" | "cut">;
   /** Ends the break-off. `resumeLine` is drawn only when she will speak it: a line was said and speech is queued. */
   release(resumeLine: () => string | undefined): void;
 }
@@ -115,9 +116,9 @@ export interface SpeechPlayback {
   /** One speech-text unit (whole): sugar for onSpeechDelta + onSpeechEnd. */
   onSpeech(text: string, identity: UtteranceIdentity): void;
   /** One client-side phrase (thinking filler, failure): spoken like onSpeech, never tracked as backend speech. */
-  speakAside(text: string): void;
+  speakAside(text: string, tier: FillerTier): void;
   /** speakAside that resolves "spoken" at the first playback end after which no speech is owed, "cut" on interrupt, abort or dispose. */
-  speakAsideAndWait(text: string): Promise<"spoken" | "cut">;
+  speakAsideAndWait(text: string, tier: FillerTier): Promise<"spoken" | "cut">;
   /**
    * Forwards a per-beat cue to the pipeline. `withSpeech` marks a cue whose own sentence follows
    * it in the same stretch of work, so the motion hold has nothing to protect it from.
@@ -309,7 +310,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Speaks one aside line while held: the bubble parks the interrupted line and shows this one.
   // "new" parks the line showing now, replacing an earlier break-off's park; "keep" shows this one over that park.
   // Returns the line's voicing once it played, without finishing it: the break-off's end makes one terminal call.
-  async function speakLine(line: string, parks: "new" | "keep"): Promise<PlaybackOutcome | "cut"> {
+  async function speakLine(
+    line: string,
+    parks: "new" | "keep",
+    tier: FillerTier,
+  ): Promise<PlaybackOutcome | "cut"> {
     const began = Date.now();
     surfaces.beginSpeech(undefined, { aside: true, parks });
     const shown = createEmojiStripper().push(line);
@@ -317,7 +322,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const spoken = aside.push(shown).text + aside.flush().text;
     surfaces.pushSpeech(shown);
     surfaces.endSpeech({ defer: true });
-    const pending = pipeline.interject(spoken, options.isWritten?.());
+    const pending = pipeline.interject(spoken, options.isWritten?.(), tier);
     reportAudioOwed();
     const result = await pending;
     renderer.stopMouth();
@@ -399,7 +404,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     // The resume line plays without a finish; the interrupted line comes back once it is done.
-    const run = speakLine(resumeLine, "keep");
+    const run = speakLine(resumeLine, "keep", "resume");
     session.lineRun = run;
     session.resumed = true;
     const result = await run;
@@ -462,16 +467,21 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let sentences = createSpeechSentences();
   // Whether the sentence now being cut is backend speech; a client line's delta marks its own.
   let lineTracked = false;
+  // The filler kind a client line opened with; a backend line and a joined aside carry none.
+  let lineTier: FillerTier | undefined;
 
   function resetLine(): void {
     sentences = createSpeechSentences();
     lineTracked = false;
+    lineTier = undefined;
   }
 
   // Hands the bubble one sentence's raw slice and the voice its spoken text, with the index it gave it.
   function pushSentence(sentence: SpeechSentence): void {
     const display = open?.displayIdentity;
-    const index = muted ? -1 : pipeline.pushSentence(sentence.spoken, lineTracked, open?.written);
+    const index = muted
+      ? -1
+      : pipeline.pushSentence(sentence.spoken, lineTracked, open?.written, lineTier);
     if (index !== -1 && open) sentenceUtterances.set(index, open);
     emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
@@ -513,9 +523,16 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     options.onSpeaking?.(next);
   }
 
-  function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
+  function delta(
+    text: string,
+    identity?: UtteranceIdentity,
+    aside = false,
+    tier?: FillerTier,
+  ): void {
     if (open === null) {
       resetLine();
+      // Only a client line that opens here carries its tier; an aside joining an open line has none.
+      lineTier = aside ? tier : undefined;
       const written = options.isWritten?.(identity) ?? false;
       const opts =
         aside || written ? { ...(aside && { aside }), ...(written && { written }) } : undefined;
@@ -564,8 +581,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
   }
 
-  function speakAside(text: string): void {
-    delta(text, undefined, true);
+  function speakAside(text: string, tier: FillerTier): void {
+    delta(text, undefined, true, tier);
     end();
   }
 
@@ -581,10 +598,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       end();
     },
     speakAside,
-    speakAsideAndWait(text) {
+    speakAsideAndWait(text, tier) {
       // Registered first: an empty line ends inside end().
       const done = new Promise<"spoken" | "cut">((resolve) => asideWaiters.push(resolve));
-      speakAside(text);
+      speakAside(text, tier);
       return done;
     },
     setCue(cue, options) {
@@ -700,12 +717,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       session.handle = {
         held: session.held,
         cut: session.cut,
-        say: (line) => {
+        say: (line, tier) => {
           if (session.state !== "held") return Promise.resolve("cut" as const);
           const parks = session.lineSaid ? "keep" : "new";
           session.lineSaid = true;
           session.resumed = false;
-          const run = speakLine(line, parks);
+          const run = speakLine(line, parks, tier);
           session.lineRun = run;
           return run.then((result) => (result === "cut" ? ("cut" as const) : ("spoken" as const)));
         },

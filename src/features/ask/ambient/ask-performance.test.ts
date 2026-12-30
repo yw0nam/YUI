@@ -72,10 +72,12 @@ function setup(
   /** Each break-off she asked for, in order, as her deps record it. */
   const breaks: Array<{
     say: string[];
+    tiers: string[];
     release: Array<string | undefined>;
     held(result: "held" | "cut"): void;
     cut(): void;
   }> = [];
+  const saidTiers: string[] = [];
   let free = !busy;
   let owed = speechOwed;
   let releaseSide: (() => void) | null = null;
@@ -84,6 +86,7 @@ function setup(
     let settleCut!: () => void;
     const record = {
       say: [] as string[],
+      tiers: [] as string[],
       release: [] as Array<string | undefined>,
       held: (result: "held" | "cut") => {
         settleHeld(result);
@@ -99,8 +102,9 @@ function setup(
       cut: new Promise<void>((resolve) => {
         settleCut = resolve;
       }),
-      say: (line) => {
+      say: (line, tier) => {
         record.say.push(line);
+        record.tiers.push(tier);
         return Promise.resolve("spoken" as const);
       },
       // Records the resume line Ask offers; whether it is said is the playback's call.
@@ -154,7 +158,13 @@ function setup(
       resume: () => ops.push("filler resume"),
     },
     resumeThinking: () => ops.push("resume thinking"),
-    speech: { speakAside: (text) => ops.push(`say ${text}`), breakOff },
+    speech: {
+      speakAside: (text, tier) => {
+        saidTiers.push(tier);
+        ops.push(`say ${text}`);
+      },
+      breakOff,
+    },
     lines: () => ({
       ask_allow: ["Can you allow this?"],
       ask_choose: ["Which one?"],
@@ -192,6 +202,7 @@ function setup(
   return {
     ops,
     breaks,
+    saidTiers,
     settle,
     shown,
     failOpen,
@@ -256,7 +267,7 @@ it.each([
 });
 
 it("points at an Ask card as at a request, then says its choose line once the window shows", async () => {
-  const { ops, shown, performance } = setup("right");
+  const { ops, saidTiers, shown, performance } = setup("right");
   performance.cardsChanged([ASK]);
   await vi.advanceTimersByTimeAsync(0);
   const atPoint = [...ops];
@@ -277,6 +288,7 @@ it("points at an Ask card as at a request, then says its choose line once the wi
     "end the stroll",
     GUIDE_MIRRORED,
   ]);
+  expect(saidTiers).toEqual(["ask_choose"]);
   performance.dispose();
 });
 
@@ -530,12 +542,14 @@ it("waits for the sentence she speaks to end before she points at the card and a
     atSend,
     afterShow: unordered(ops.slice(beforeSend + atSend.length)),
     said: breaks.flatMap((one) => one.say),
+    saidTiers: breaks.flatMap((one) => one.tiers),
   }).toEqual({
     atHold: ["filler pause"],
     afterHold: unordered(["end the stroll", GUIDE_MIRRORED, "prepare"]),
     atSend: ["send 1 for Rin"],
     afterShow: unordered(["tail right"]),
     said: ["Back to this one?"],
+    saidTiers: ["ask_allow_interject"],
   });
   expect(inOrder(ops, ["end the stroll", GUIDE_MIRRORED])).toEqual([
     "end the stroll",

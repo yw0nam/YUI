@@ -147,7 +147,7 @@ describe("wireVoicePipeline synth-failure listeners", () => {
     voice.onSynthFailure(cb);
 
     mocks.state.serverErrors = true;
-    voice.speechPlayback.speakAside("ちょっと待ってね。");
+    voice.speechPlayback.speakAside("ちょっと待ってね。", "first");
 
     await vi.waitFor(() => expect(surfaces.finishSpeech).toHaveBeenCalledOnce());
     expect(mocks.fetchImpl).toHaveBeenCalledWith(

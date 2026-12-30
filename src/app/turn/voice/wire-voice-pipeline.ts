@@ -1,5 +1,6 @@
 /** Wires filler, TTS, and speech playback to the turn lifecycle. */
 import type { AppConfig } from "../../../config/load";
+import type { FillerTier } from "../../../config/validators/filler";
 import type { EndpointsConfig, OutputState, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnLog } from "../../../dispatcher/turn/turn";
@@ -10,6 +11,7 @@ import { createFillerAudioCache } from "../../../io/voice/filler/filler-audio-ca
 import { createFillerLoop, type FillerLoop } from "../../../io/voice/filler/filler-loop";
 import {
   effectiveFillerPool,
+  fillerLineKey,
   fillerSubmissions,
   phraseSentences,
 } from "../../../io/voice/filler/filler-pool";
@@ -18,9 +20,12 @@ import { createWebAudioSink } from "../../../io/voice/tts/audio-player";
 import { createReadings } from "../../../io/voice/tts/readings";
 import { createSpeechPlayback, type SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import { type SpokenSplit, TTS_SKIP } from "../../../io/voice/tts/tts-pipeline";
-import { createTtsProvider, type ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
+import {
+  createTtsProvider,
+  type ServerVoiceSchemaReader,
+  type TtsSynthOptions,
+} from "../../../io/voice/tts/tts-synth";
 import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
-import type { TtsSynthCallOptions } from "../../../io/voice/tts-providers/tts-provider-adapter";
 import { isNoVoice, type SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
@@ -160,6 +165,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const effectiveFiller = () =>
     effectiveFillerPool(deps.fillerSettings.get(), deps.getFillerConfig());
 
+  const voiceOf = (tier: FillerTier): Record<string, unknown> | undefined => {
+    const emotion = deps.getFillerConfig().emotions?.[tier];
+    return emotion === undefined ? undefined : provider.voiceForEmotion(emotion);
+  };
+
   const readings = createReadings(() => deps.readingsSettings.get().text);
   const reach = createTtsReach(deps);
   const hasTtsUrl = (): boolean => Boolean(deps.getEndpoints().tts_base_url);
@@ -177,10 +187,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       reach.report("ok");
       return wav;
     },
-    // Filler is spoken under motion-hold, which withholds cues from the pipeline, so a filler
-    // submission never carries a voice and matching the plain sentences is enough; a voiced
-    // response sentence bypasses the cache.
-    submissions: () => fillerSubmissions(effectiveFiller()),
+    // Each filler line is keyed by its sentence and the voice of its kind; an emotion or schema
+    // change moves the key, so eviction drops the lines it affects.
+    submissions: () => fillerSubmissions(effectiveFiller(), voiceOf),
+    voiceOf,
     // Only what changes the rendered audio — a change here stales every entry. Editing the pool
     // leaves the key alone and evicts per phrase instead.
     // The active speaker's persisted revision is folded in on top of the provider's paramsKey()
@@ -196,7 +206,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const synth = async (
     input: string,
     signal?: AbortSignal,
-    opts?: TtsSynthCallOptions,
+    opts?: TtsSynthOptions,
   ): Promise<ArrayBuffer> => {
     // TTS inactive (toggle OFF or server unset) quietly skips — expressions/motions, bubble unchanged.
     if (!deps.ttsSettings.get().enabled) return Promise.reject(TTS_SKIP);
@@ -220,19 +230,23 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
 
   function prewarmFailureLines(): void {
     const pool = effectiveFiller();
-    const sentences = new Set<string>();
-    for (const phrase of [...pool.timeout, ...pool.unreachable]) {
-      for (const sentence of phraseSentences(phrase)) sentences.add(sentence);
+    const lines = new Map<string, { sentence: string; tier: "timeout" | "unreachable" }>();
+    for (const tier of ["timeout", "unreachable"] as const) {
+      for (const phrase of pool[tier]) {
+        for (const sentence of phraseSentences(phrase)) {
+          lines.set(fillerLineKey(sentence, voiceOf(tier)), { sentence, tier });
+        }
+      }
     }
-    const key = [readings.text(), ...[...sentences].sort()].join("\n");
+    const key = [readings.text(), ...[...lines.keys()].sort()].join("\n");
     if (key === lastPrewarmedKey) return;
     if (prewarmTimer !== undefined) clearTimeout(prewarmTimer);
     const run = (): void => {
       prewarmTimer = undefined;
       lastPrewarmedKey = key;
-      for (const sentence of sentences) {
-        if (fillerCache.has(sentence)) continue;
-        void synth(sentence).catch(() => {});
+      for (const { sentence, tier } of lines.values()) {
+        if (fillerCache.has(sentence, tier)) continue;
+        void synth(sentence, undefined, { tier }).catch(() => {});
       }
     };
     if (!hasPrewarmedOnce) {
@@ -292,7 +306,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   });
 
   fillerLoop = createFillerLoop({
-    speak: (text) => speechPlayback.speakAside(text),
+    speak: (text, tier) => speechPlayback.speakAside(text, tier),
     getPools: effectiveFiller,
     getTiming: () => ({
       gapMs: deps.getFillerConfig().gap_ms,
@@ -303,9 +317,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     }),
     // All-or-nothing: one uncached sentence would put the whole phrase back on the dead server.
     // A phrase that submits nothing (emoji only) is not speakable either.
-    isCached: (phrase) => {
+    isCached: (phrase, tier) => {
       const sentences = phraseSentences(phrase);
-      return sentences.length > 0 && sentences.every((sentence) => fillerCache.has(sentence));
+      return sentences.length > 0 && sentences.every((sentence) => fillerCache.has(sentence, tier));
     },
   });
 

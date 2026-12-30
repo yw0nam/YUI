@@ -1,7 +1,7 @@
 /** Style-Bert-VITS2 FastAPI reads its speech parameters from the POST query. */
 
 import { trimTrailingSlashes } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import type { ServerFailure } from "../../http/server-check";
 import { listStyleBertVits2Voices } from "../voices/style-bert-vits2-voices";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -23,6 +23,18 @@ export class StyleBertVits2Adapter extends TtsProviderAdapter {
       style_weight: { type: "number", minimum: 0, maximum: 20, default: 1 },
       length: { type: "number", minimum: 0.1, maximum: 2, default: 1 },
     },
+  };
+  protected readonly emotionVoices: Record<EmotionId, Record<string, unknown> | null> = {
+    neutral: { style: "Neutral" },
+    happy: { style: "Happy" },
+    angry: { style: "Angry" },
+    sad: { style: "Sad" },
+    relaxed: null,
+    surprised: { style: "Surprise" },
+    thinking: null,
+    curious: null,
+    sleepy: null,
+    embarrassed: null,
   };
 
   voiceIdEndpoint(baseUrl: string | undefined) {

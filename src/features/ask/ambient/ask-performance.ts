@@ -125,8 +125,8 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     pendingLine = undefined;
     const line = drawLine(tier);
     if (line === undefined) return;
-    if (live) void live.say(line);
-    else deps.speech.speakAside(line);
+    if (live) void live.say(line, tier);
+    else deps.speech.speakAside(line, tier);
   }
 
   function cancelOpen(): void {

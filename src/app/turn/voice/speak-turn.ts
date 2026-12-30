@@ -129,19 +129,22 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   function sleepTalk(): Promise<unknown> {
     const phrase = fillerLoop.drawSleepTalk();
     if (phrase === undefined) return Promise.resolve();
-    return speechPlayback.speakAsideAndWait(phrase);
+    return speechPlayback.speakAsideAndWait(phrase, "sleep_talk");
   }
 
   function speakFailure(reason: TurnFailure): void {
     const pool = deps.getPools();
-    const phrase =
+    const tier =
       reason === "network_stall"
-        ? timeoutBag.draw(pool.timeout)
+        ? "timeout"
         : reason === "network_drop"
-          ? unreachableBag.draw(pool.unreachable)
+          ? "unreachable"
           : undefined;
+    if (tier === undefined) return;
+    const phrase =
+      tier === "timeout" ? timeoutBag.draw(pool.timeout) : unreachableBag.draw(pool.unreachable);
     if (phrase === undefined) return;
-    speechPlayback.speakAside(phrase);
+    speechPlayback.speakAside(phrase, tier);
   }
 
   /** Ungated barge-in: cuts the reply and filler without asking the VAD barge-in setting. */

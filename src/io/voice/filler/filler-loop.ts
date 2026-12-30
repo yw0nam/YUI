@@ -27,12 +27,12 @@
  * follows until the next start().
  */
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerPool, FillerTier } from "../../../config/validators/filler";
 import { createLogger, type Logger } from "../../../logger";
 import { createShuffleBag, type ShuffleBag } from "./shuffle-bag";
 
 export interface FillerLoopDeps {
-  speak: (text: string) => void;
+  speak: (text: string, tier: FillerTier) => void;
   getPools: () => FillerPool;
   getTiming: () => {
     gapMs: number;
@@ -43,7 +43,7 @@ export interface FillerLoopDeps {
     longWaitMs: number;
   };
   /** Whether the phrase can be spoken without reaching the TTS server. */
-  isCached: (phrase: string) => boolean;
+  isCached: (phrase: string, tier: FillerTier) => boolean;
   logger?: Logger;
   /** Test seam — defaults to globalThis.setTimeout. */
   setTimeout?: typeof globalThis.setTimeout;
@@ -136,10 +136,10 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   // Degraded, a drawn phrase is speakable only if its audio is already in hand. Returns whether it
   // actually spoke: a speak() that never happened produces no playback, so no onUtteranceDone will
   // ever arrive for it — callers that get `false` back must advance the schedule themselves.
-  function speakIfAllowed(phrase: string): boolean {
-    if (degraded && !deps.isCached(phrase)) return false;
+  function speakIfAllowed(phrase: string, tier: FillerTier): boolean {
+    if (degraded && !deps.isCached(phrase, tier)) return false;
     speaking = true;
-    deps.speak(phrase);
+    deps.speak(phrase, tier);
     return true;
   }
 
@@ -166,7 +166,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       pendingKind = undefined;
       if (!active || phase !== "filler" || longWaitFired) return;
       const phrase = repeatBag.draw(deps.getPools().repeat);
-      const spoke = phrase !== undefined && speakIfAllowed(phrase);
+      const spoke = phrase !== undefined && speakIfAllowed(phrase, "repeat");
       repeatsSpoken++;
       // Nothing played (empty pool, or a degraded skip) — no onUtteranceDone will ever arrive for
       // this cycle, so the loop has to drive itself forward instead of waiting on one.
@@ -185,7 +185,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       if (!active || longWaitFired) return;
       longWaitFired = true;
       const phrase = longWaitBag.draw(deps.getPools().long_wait);
-      if (phrase !== undefined) speakIfAllowed(phrase);
+      if (phrase !== undefined) speakIfAllowed(phrase, "long_wait");
     }, longWaitMs);
   }
 
@@ -203,11 +203,11 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
     const pool = deps.getPools();
     const toolPool = pool.tool[toolId];
     if (toolPool && toolPool.length > 0) {
-      speakIfAllowed(toolBagFor(toolId).draw(toolPool)!);
+      speakIfAllowed(toolBagFor(toolId).draw(toolPool)!, "tool");
     } else {
       const defaultPool = pool.tool[DEFAULT_TOOL_KEY] ?? [];
       if (defaultSpokenCount < defaultPool.length) {
-        speakIfAllowed(defaultToolBag.draw(defaultPool)!);
+        speakIfAllowed(defaultToolBag.draw(defaultPool)!, "tool");
         defaultSpokenCount++;
       }
     }
@@ -248,11 +248,11 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       const pool = deps.getPools();
       if (opening === "sleep_talk") {
         const phrase = drawSleepTalk();
-        if (phrase !== undefined) speakIfAllowed(phrase);
+        if (phrase !== undefined) speakIfAllowed(phrase, "sleep_talk");
         return;
       }
       if (pool.first.length > 0) {
-        speakIfAllowed(openingBags.first.draw(pool.first)!);
+        speakIfAllowed(openingBags.first.draw(pool.first)!, "first");
       } else if (pool.repeat.length > 0 || pool.long_wait.length > 0) {
         // Even with an empty repeat pool, the self-driving repeat callback (see scheduleRepeat)
         // carries nothing-to-speak cycles forward until long_wait is reached.
@@ -268,7 +268,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       if (paused) return;
       if (tier) {
         const pool = deps.getPools()[tier];
-        if (pool.length > 0 && speakIfAllowed(wakeBags[tier].draw(pool)!)) {
+        if (pool.length > 0 && speakIfAllowed(wakeBags[tier].draw(pool)!, tier)) {
           if (longWaitOnly) scheduleLongWait();
           return;
         }
@@ -310,7 +310,9 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       cancelTimer();
       if (!degraded) {
         degraded = true;
-        const speakable = deps.getPools().repeat.filter(deps.isCached).length;
+        const speakable = deps
+          .getPools()
+          .repeat.filter((phrase) => deps.isCached(phrase, "repeat")).length;
         log.warn("filler_degraded", { speakable });
       }
       if (!active || longWaitFired) return;
