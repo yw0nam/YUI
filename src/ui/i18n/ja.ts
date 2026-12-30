@@ -959,7 +959,7 @@ const ja: Record<string, string> = {
   "release.next_host": "バックエンドに YUI {mine} 用の連携をインストールしてください。",
   "release.done": "{name} の YUI プラグインも {mine} になりました。",
   "start.voice_server_title": "音声サーバー",
-  "start.voice_wait_brain": "エージェントを接続すると話し始めます。",
+  "start.voice_wait_brain": "エージェントかサーバーを接続すると話し始めます。",
   "start.voice_make_label": "Fish Audio のキーを作る",
   "start.voice_make_caution": "送った文章が Fish Audio の学習に使われることがあります",
   "start.voice_make_cost": "無料提供は終わることがあります。",

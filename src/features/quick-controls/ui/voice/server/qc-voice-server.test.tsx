@@ -97,7 +97,7 @@ describe("createQuickControls — the Voice server section", () => {
       "Voice is on. The default voice is Shinobu.",
     ]);
     expect(s.shown(".yui-voice-server__brain")).toEqual([
-      "She will speak once an agent is connected. Connection",
+      "She will speak once an agent or server is connected. Connection",
     ]);
 
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
