@@ -15,13 +15,13 @@ Run Claude Code, Codex or any other agent in [herdr](https://herdr.dev) panes, o
 
 | | |
 |---|---|
-| **Tells you what finished** | Panes that stopped are gathered and told together, at most once every 240 seconds, with the newest output of each. |
-| **Brings you the approvals** | When an agent asks to run a command or edit a file, she is told to ask you and send the answer you pick. |
+| **Tells you what finished** | Stopped panes are grouped and reported together, at most once every 240 seconds, with the newest output from each. |
+| **Brings you the approvals** | When an agent asks to run a command or edit a file, her instructions are to ask you first and send back the answer you pick. |
 | **Drops what you already answered** | Answer at the terminal, and that approval leaves the waiting news and its chip. |
 | **Reads and writes panes** | Ask what an agent is doing, or have her send it a prompt. |
 | **Reaches your other machines** | Every machine saved and enabled in herdr is watched over SSH. |
 
-> **Before you turn it on:** the backend can then type into your agent sessions with your rights, in any pane, on every watched machine. There is no sandbox. Asking you before an approval is an instruction to the model; the plugin does not enforce it.
+> **Before you turn it on:** the backend can then type into your agent sessions with your permissions, in any pane, on every watched machine. There is no sandbox. Asking you before an approval is an instruction to the model; the plugin does not enforce it.
 
 ## Quick install
 
@@ -35,7 +35,7 @@ If yui-notify is installed for the same agents, uninstall it: both would report 
 
 ### Other machines
 
-Save a machine with `herdr machine add` and enable it. It runs a Unix OS, is reachable by `ssh` with key auth (the plugin passes `BatchMode=yes`, so no password prompt), its `sshd` allows stream-local forwarding (`AllowStreamLocalForwarding`, on by default), and the herdr socket belongs to the ssh user.
+Save a machine with `herdr machine add` and enable it. The machine needs a Unix OS, `ssh` access with key auth (the plugin passes `BatchMode=yes`, so no password prompt), stream-local forwarding allowed in `sshd` (`AllowStreamLocalForwarding`, on by default), and a herdr socket that belongs to the ssh user.
 
 The machine list is read once when the plugin starts, so turn the plugin off and on after you add one.
 
@@ -63,7 +63,7 @@ The backend calls these with `yui.plugins.call` in `yui_run`, and reads the skil
 |---|---|
 | `error: herdr not found: install herdr and start it once` | Put the `herdr` CLI in `~/.local/bin` or on `PATH`. The plugin looks for it on every call. |
 | Nothing arrives from a remote machine | Check that `ssh` reaches it with a key and no password, and that herdr runs there as the same user. |
-| An agent that was already waiting is not told | A pane already `done` or `blocked` when the plugin starts sends nothing. Ask her what the agents are doing. |
+| An agent that was already waiting is not reported | A pane already `done` or `blocked` when the plugin starts sends nothing. Ask her what the agents are doing. |
 
 ## Reference
 
@@ -86,7 +86,7 @@ Every tool error text starts with `error:` and sets `isError`. Without the CLI e
 <details>
 <summary><strong>What a signal group holds</strong></summary>
 
-While it is on, the watcher collects settled pane changes from this computer and saved machines and sends one signal group per 240 s window. A pane joins the group once its agent has stayed `done` or `blocked` for 30 s, and the group keeps only that pane's latest state; a pane that leaves the state or closes before the flush is dropped. The group is `batched` with event `agent_done` when every item is `done`, and `urgent` with `agent_blocked` when any item is `blocked`. Items list `blocked` panes first, then `done`, oldest change first. Each signal names the machine, pane, agent, status, title and cwd, plus `tail`: the newest plain-text output within 1.5 KiB under the untrusted line (blank and box-drawing-only lines dropped), omitted when its read fails or the output is empty. The group is labelled with the first item's `title · agent · machine label` (empty parts left out) plus ` +N` for the rest, and its `event_id` is `window:<flush_ms>`, unique per group. When a `blocked` pane of a sent group leaves `blocked`, the group is updated under its `event_id` with the panes that remain, or taken back when none does (`signals/updated`), so an approval answered at the terminal is not told later; an app that does not know `signals/updated` ignores it. The 240 s window fits inside the 5-minute prompt-cache TTL. The skill states what the states mean and when to use each tool; what to send stays with the backend, except that an approval menu gets the user's choice.
+While it is on, the watcher collects settled pane changes from this computer and saved machines and sends one signal group per 240 s window. A pane joins the group once its agent has stayed `done` or `blocked` for 30 s, and the group keeps only that pane's latest state; a pane that leaves the state or closes before the flush is dropped. The group is `batched` with event `agent_done` when every item is `done`, and `urgent` with `agent_blocked` when any item is `blocked`. Items list `blocked` panes first, then `done`, oldest change first. Each signal names the machine, pane, agent, status, title and cwd, plus `tail`: the newest plain-text output within 1.5 KiB under the untrusted line (blank and box-drawing-only lines dropped), omitted when its read fails or the output is empty. The group is labelled with the first item's `title · agent · machine label` (empty parts left out) plus ` +N` for the rest, and its `event_id` is `window:<flush_ms>`, unique per group. When a `blocked` pane of a sent group leaves `blocked`, the group is updated under its `event_id` with the panes that remain, or taken back when none does (`signals/updated`), so an approval answered at the terminal is not reported later; an app that does not know `signals/updated` ignores it. The 240 s window fits inside the 5-minute prompt-cache TTL. The skill states what the states mean and when to use each tool; what to send stays with the backend, except that an approval menu gets the user's choice.
 
 </details>
 

@@ -22,7 +22,7 @@ This goes to the agent or server on **Connection**.
 | The name of another app whose window she pushed aside | With each turn, for 30 minutes after the push |
 | Signals from plugins and other programs | With a later turn, or at once when urgent. Other programs need **Signals from other programs** on |
 | Files, command output, terminal text, Threads and YUI settings she reads | When she uses a tool |
-| App names and window titles from the window record | When she looks something up while **Remembers what I'm doing** is on. She does not ask first |
+| App names and window titles from the activity record | When she looks something up while **Remembers what I'm doing** is on. She does not ask first |
 | The app and title of a similar window from an earlier day | When she speaks first because of one of her reasons |
 | A picture of your screen | When a screen switch is on |
 
@@ -45,7 +45,7 @@ An image in a reply loads from the site it links to.
 
 Both switches are under **What you allow** and are off by default:
 
-- **Let her look at my screen** lets her take a look when she needs one. Each time, a sign beside her says so.
+- **Let her look at my screen** lets her take a look when she needs one. Each time she looks, the status label shows it.
 - **Send my screen with every message** attaches a picture to every turn: each message you send, and each time YUI prompts her to speak first.
 
 On macOS, capture also needs the Screen Recording permission.
@@ -56,7 +56,7 @@ On macOS, capture also needs the Screen Recording permission.
 
 Through that permission YUI does not read other windows' text or titles.
 
-To find a window to push, YUI reads a window list that includes titles, but the push keeps titles out of the turn and the log.
+To find a window to push, YUI reads a window list that includes titles, but it never puts those titles in a turn or the log.
 
 Turning the switch off stops the checks and the pushes; a window already sliding finishes its slide of under a second. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
 
@@ -66,12 +66,12 @@ This feature is off by default. It decides when she should speak first, and it a
 
 Each question carries:
 
-- the time, whether you have worked long without a break, and whether this window was open on many days
+- the time, whether you have been working for a long stretch without a break, and whether this window was open on many days
 - the app names and titles of your recent windows, and of similar ones from earlier days
 - the titles of waiting messages, where they came from and how often
 - her character card, with your name when the card uses it, and her reasons to speak
 
-**Send recent chat too** adds the last 10 messages of the current chat. Every character on your desktop asks on its own. [Noticing](../reference/noticing.md) has the full list.
+**Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own. [Noticing](../reference/noticing.md) has the full list.
 
 **Excluded apps** keeps an app out of the record, the questions and the notes about the app in front while **Remembers what I'm doing** is on; playful reactions skip those apps either way. A picture of your screen can still show an excluded app.
 
@@ -81,7 +81,7 @@ Each question carries:
 - **Keys you give a plugin** are in plain text in a file in the app's data folder.
 - **Threads** are plain-text files kept for 14 days.
 - **Turn records** hold what YUI told the brain with each turn, for 14 days. They keep app names and leave window titles out.
-- **The window record** holds app names, window titles and when you were away, for 14 days. It is encrypted, and it is written only while **Remembers what I'm doing** is on.
+- **The activity record** holds app names, window titles and when you were away, for 14 days. It is encrypted, and it is written only while **Remembers what I'm doing** is on.
 
 Turning **Remembers what I'm doing** off or pausing it keeps the stored records until their 14 days pass. **Delete memories** clears the last hour or everything, and **Delete now** appears while the feature is off or paused. What was already sent cannot be deleted ([Activity record](../reference/activity-record.md)).
 

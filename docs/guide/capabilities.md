@@ -4,21 +4,19 @@ description: "What you can do together with YUI, a VRM character who lives on yo
 
 # What she can do
 
-What you can do together with YUI on your desktop.
-
 ## She lives on your screen
 
 She stands over your other windows as a transparent character who breathes, blinks, and follows your cursor. She can sit on a window's top edge or peek out from behind it. She reacts to taps and to a held head pat.
 
 ## Talk to her
 
-Type or speak to her, and attach images by paste, drag, or the clip button. You can stop a reply, or cut her off by speaking.
+Type or speak to her, and attach images by pasting, dragging, or clicking the paperclip button. You can stop a reply, or cut her off by speaking.
 
 She answers in a speech bubble or the message window. With two or more characters on the desktop, **Unified chat** gives you one window for all of them.
 
 ## How she feels about you
 
-Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, no one is rated.
+Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, her backend cannot change a Relation and is not told about it. The stored values are kept.
 
 Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Show mood** switch, in the **Mood and relations** row on **Character**, turns it off.
 
@@ -37,7 +35,7 @@ She can:
 - welcome your first activity of the day
 - stay silent
 
-If you turn on screen watching, she can also comment when you switch apps or when you stay in one app for a long time.
+If you turn on **On app switches and long stretches**, she can also comment when you switch apps or stay in one app for a long time.
 
 ## Your coding agents
 
@@ -61,7 +59,7 @@ Ask her for a morning briefing or a meeting reminder in one sentence. She checks
 
 An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 
-Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not gate each page action. When a job needs a local app, she proposes a plugin for it and you decide.
+Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not approve single page actions. When a job needs a local app, she proposes a plugin for it and you decide.
 
 The skills behind these routines are in the [skills folder](https://github.com/yw0nam/YUI/blob/main/skills/README.md).
 
@@ -75,7 +73,7 @@ For a Settings or Plugin request, she points to the window as it opens if she is
 
 If you are dragging her, she waits until she comes to rest; on the floor she points from there, and the window opens beside her. She says a short line from her filler phrases.
 
-She can also use a Terminal on this device. Her first read or write on a terminal asks you for Allow, and it lasts until you press **Take back**.
+She can also use a Terminal on this device. Her first read or write in each terminal needs you to press **Allow**. That access lasts until you press **Take back**.
 
 ## Conversation history
 

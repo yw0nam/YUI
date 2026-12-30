@@ -6,7 +6,7 @@ Skills belong to the brain, not to the app. Install one in the agent you connect
 
 | Skill | What it teaches |
 | --- | --- |
-| [yui-speaking](yui-speaking/SKILL.md) | Answer as a character: read the `<observation>` block, choose speak, show, look first or stay quiet, and use the Mood, relation and addressing tools. |
+| [yui-speaking](yui-speaking/SKILL.md) | Answer as a character: read the `<observation>` block, choose whether to speak, only show a face or motion, look first or stay quiet, and use the Mood, relation and addressing tools. |
 | [yui-profile-build](yui-profile-build/SKILL.md) | Build an agent profile from a character card: `SOUL.md` and a tastes skill, placed on the backend agent. |
 | [yui-daily-briefing](yui-daily-briefing/SKILL.md) | Speak a daily briefing on the first activity of the day or on request, and build the scheduled producers that write it. Sets up a morning briefing from one sentence, with a trial and a keep-or-drop decision. |
 | [thread-producer](thread-producer/SKILL.md) | Post outside conversations — pull requests, mail, chat threads — to YUI's Threads, and act on them when the user asks. |

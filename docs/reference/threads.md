@@ -44,7 +44,7 @@ Optional `label` and `entries` treat JSON `null` as absent.
 
 The store appends the entries and stamps each one with `at` in epoch milliseconds. It keeps the newest 50.
 
-The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so it names the new entries that `entries` alone cannot. A Thread replayed from a line without it reads 0.
+The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so it shows how many entries are new, which `entries` alone cannot once it is full. A Thread replayed from a line without it reads 0.
 
 ### Response
 
@@ -220,7 +220,7 @@ The window opens or rises without keyboard focus. An open from a closed window s
 
 She sits on the Threads window with `sit_on_window` and lands with a short bounce, unless she already sits on it. A failed sit logs `reaction_sit.failed` and drops the reaction. Under reduced motion the jelly, the hop and the landing do not play.
 
-The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. After `touch_emotion_hold_ms` her face returns to the face still held beneath, else her rest (the Mood in force, else neutral), whether or not speech is still owed.
+The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. After `touch_emotion_hold_ms`, her face returns to the face still held underneath, if any. Otherwise it returns to her resting face (the Mood in force, else neutral). This happens even if speech is still owed.
 
 ### Running one at a time
 

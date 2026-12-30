@@ -26,7 +26,7 @@ onMounted(() => {
       <!-- Hero -->
       <section class="hero" aria-label="Hero">
         <div>
-          <h1 class="hero-title">The head.<br />Not the brain.</h1>
+          <h1 class="hero-title">Make your agent your waifu.</h1>
           <p class="hero-lede">
             A VRM character who lives on your desktop, watches the cursor, and
             speaks when the agent you connect has something to say.
@@ -162,7 +162,7 @@ onMounted(() => {
       <!-- Body and brain -->
       <section class="sec" aria-labelledby="body-brain-heading">
         <h2 class="h2" id="body-brain-heading">
-          YUI is the body. Your agent is the brain.
+          What YUI does, and what your agent does
         </h2>
         <p class="sub">
           YUI ships no model. It renders, senses and fires; judgment and memory
@@ -230,7 +230,7 @@ onMounted(() => {
             <b>Reference voice</b>
             <span
               >A clip to clone the character's voice, uploaded from the
-              panel.</span
+              Voice tab in Settings.</span
             >
           </div>
           <div>
@@ -248,7 +248,7 @@ onMounted(() => {
 
       <!-- Closing -->
       <section class="close" aria-label="Get started">
-        <p>Ready to wire her up?</p>
+        <p>Ready to meet her?</p>
         <a :href="withBase('/guide/installation')" class="btn btn--primary"
           >Get started</a
         >

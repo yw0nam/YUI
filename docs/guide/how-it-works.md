@@ -41,7 +41,7 @@ sequenceDiagram
   YUI-->>You: She speaks, and her face and body follow the cue
 ```
 
-## What decides what
+## Who decides what
 
 YUI notices events and picks who gets a turn.
 

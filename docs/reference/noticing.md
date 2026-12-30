@@ -50,7 +50,7 @@ A due idle cue is not a moment: it asks one question of its own, below. You are 
 
 ## When the model is asked
 
-- Noticing takes over when `noticingTakesOver` holds: active, health allows asking (`mayAsk`), her agent is connected, and an enabled row that does not rest today exists. The source and the Settings screen row read it.
+- Noticing takes over when `noticingTakesOver` is true: noticing is active, decision health allows asking (`mayAsk`), her agent is connected, and at least one speaking reason is enabled and not resting today. The source and the Settings screen row read it.
 - It is active when the switch is on, not paused, and the chosen provider's key is accepted.
 - The model is asked only when the dispatcher could start a turn at that moment: a free slot, no Focus end or retry ahead, not degraded, and no hold.
 - Moments and idle cues have a slot each: neither replaces or clears the other. When both can go, the window moment goes first and the cue after it.
@@ -204,8 +204,8 @@ The failures above show there with their fix. So do a key not checked since it c
 
 ## Log lines
 
-- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, `welcome` for a sent idle cue, or `none`), `probability`, `tokens`, `ms` and `asked`. A sent idle cue logs `welcome`. One under 0.75 logs `none`; a failed call logs `kind` with probability 0 and tokens 0.
-- When the speaking reasons were asked and none is picked, `decision` also has `closest_reason` and `closest_probability`: the row whose applies answer is nearest to or furthest above its readiness bar, and that answer. `closest_skips` is its skips answer, when it has one. With no applies answer, all three are absent.
+- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, `welcome` for a sent idle cue, or `none`), `probability`, `tokens`, `ms` and `asked`. One under 0.75 logs `none`; a failed call logs `kind` with probability 0 and tokens 0.
+- When the speaking reasons were asked and none is picked, `decision` also has `closest_reason` and `closest_probability`: the row whose applies answer ranks highest against its readiness bar, even one its skips answer ruled out, and that answer. `closest_skips` is its skips answer, if any. With no applies answer, all three are absent.
 - `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 30 minutes`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
 - `reason_rested`, once a local day when a resting row is left out. Field: `reason`.
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.

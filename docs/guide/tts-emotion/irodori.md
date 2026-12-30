@@ -38,7 +38,7 @@ A delivery tag describes how the following words are spoken, such as `calm, gent
 
 `style_caption` describes how the line is spoken, in English or Japanese: emotion, pace, energy and intonation. It never describes who speaks: no age, gender or timbre.
 
-When its trim is empty, it is left out and the request is sent without `irodori.style_caption`.
+When it is empty or only whitespace, it is left out and the request is sent without `irodori.style_caption`.
 
 ## Frequent tags
 

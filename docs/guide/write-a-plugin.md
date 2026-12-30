@@ -60,7 +60,7 @@ This plugin has one server and one tool, `greet`. Copy the three files into a fo
 **`server.py`**
 
 ```python
-"""A smallest YUI plugin server: newline-delimited JSON-RPC over stdio, stdlib only."""
+"""A minimal YUI plugin server: newline-delimited JSON-RPC over stdio, stdlib only."""
 
 import json
 import sys
@@ -167,7 +167,7 @@ The login shell YUI starts to read PATH has `YUI_RESOLVING_ENVIRONMENT=1` set, s
 
 | What YUI expects | What happens |
 |---|---|
-| `initialize` and `tools/list` answer within 30 s together | A miss shows **Unavailable**, naming the step it stopped at. |
+| `initialize` and `tools/list` answer within 30 s together | Otherwise it shows **Unavailable** and names the step where it stopped. |
 | A server that ends on its own | It shows **Exited** with **Restart**; the next app start runs it again. |
 | A stop | YUI closes the connection, waits up to 1 s, then kills the server and every process it started. |
 | The app killed without quitting | Every process the server started ends: with the app on Windows, at the next app start on macOS. |
@@ -221,7 +221,7 @@ The path is a file name, or a folder and a file name. Each part uses only letter
 
 In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
-The body is read on each call. The frontmatter is read at turn-on, so a frontmatter edit needs the plugin off and on again.
+The body is read on each call. The frontmatter is read at turn-on, so after a frontmatter edit, turn the plugin off and on again.
 
 ### Run a skill from the text input
 
@@ -244,7 +244,7 @@ An MCP server shared across hosts checks `capabilities.extensions["io.github.yw0
 
 The group goes to the main window's character and becomes a turn under the usual delivery rules. The **Signals from other programs** switch does not gate it: turning the plugin on is the consent.
 
-When the news goes out of date before she told it, send `notifications/io.github.yw0nam.yui/signals/updated` with the same `event_id` and the items that remain, or `[]` to take it back ([Update a sent group](../reference/signals-ingress.md#update-a-sent-group)).
+When the news goes out of date before she mentions it, send `notifications/io.github.yw0nam.yui/signals/updated` with the same `event_id` and the items that remain, or `[]` to take it back ([Update a sent group](../reference/signals-ingress.md#update-a-sent-group)).
 
 - Send after the client's `notifications/initialized`. A notification sent before the handshake completes is dropped.
 - A notification sent before the main window listens, early in app start, is lost.
@@ -268,7 +268,7 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 
 The approval holds for that folder path while its files change. A different path asks again.
 
-A change to `plugin.json`, `.mcp.json` or a skill's frontmatter needs the plugin off and on.
+After you change `plugin.json`, `.mcp.json` or a skill's frontmatter, turn the plugin off and on.
 
 **Retry** and **Restart** start the server process again from the `.mcp.json` entry read at turn-on, so they pick up rebuilt server code but not a manifest change.
 
