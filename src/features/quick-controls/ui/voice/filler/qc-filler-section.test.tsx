@@ -189,7 +189,7 @@ describe("createQuickControls — thinking filler section", () => {
     expect(btns[0].tabIndex).toBe(-1);
   });
 
-  it("editing the first-lines textarea calls setCustomPool with split first lines, preserving repeat", () => {
+  it("editing the first-lines textarea calls setCustomPool with the split first lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -209,7 +209,7 @@ describe("createQuickControls — thinking filler section", () => {
     expect(spy).toHaveBeenCalledWith("ja", { first: ["うーん", "そうだね"] });
   });
 
-  it("editing the repeat-lines textarea calls setCustomPool with split repeat lines, preserving first", () => {
+  it("editing the repeat-lines textarea calls setCustomPool with the split repeat lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
