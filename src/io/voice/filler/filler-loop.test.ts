@@ -141,6 +141,7 @@ describe("createFillerLoop — the full waiting schedule", () => {
     deps.timers.advance(60_000);
     expect(deps.spoken).toEqual(["first-a", "repeat-x", "repeat-x", "repeat-x", "long-wait-a"]);
     expect(deps.timers.hasPending()).toBe(false);
+    expect(deps.tiers).toEqual(["first", "repeat", "repeat", "repeat", "long_wait"]);
   });
 
   it("after tool activity (no repeats), long_wait fires long_wait_ms after the tool phrase is spoken", () => {
@@ -503,6 +504,7 @@ describe("createFillerLoop — start()", () => {
     loop.onUtteranceDone();
     deps.timers.advance(700);
     expect(deps.spoken).toEqual(["sleep", "wake", "searching"]);
+    expect(deps.tiers).toEqual(["sleep_talk", "wake_light", "tool"]);
   });
 
   it("wake(null) lets the repeat come after sleep talk", () => {

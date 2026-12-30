@@ -87,7 +87,7 @@ function setup() {
     order.push(`present:${opts?.thread ?? "-"}`);
     return "presented";
   });
-  const speak = vi.fn<ThreadReactionDeps["speak"]>(async (text, _tier) => {
+  const speak = vi.fn<ThreadReactionDeps["speak"]>(async (text) => {
     order.push(`line:${text}`);
     return "spoken";
   });

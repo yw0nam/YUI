@@ -60,20 +60,15 @@ export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioC
 
       const voice = deps.voiceOf(opts.tier);
       const lineKey = fillerLineKey(input, voice);
+      const render = () =>
+        voice ? deps.synth(input, signal, { voice }) : deps.synth(input, signal);
       const { key, submissions } = sync();
-      if (!submissions.has(lineKey)) {
-        return voice === undefined
-          ? deps.synth(input, signal)
-          : deps.synth(input, signal, { voice });
-      }
+      if (!submissions.has(lineKey)) return render();
 
       const hit = audio.get(lineKey);
       if (hit) return hit.slice(0);
 
-      const wav =
-        voice === undefined
-          ? await deps.synth(input, signal)
-          : await deps.synth(input, signal, { voice });
+      const wav = await render();
       // The params, pool or emotion may have moved on while this was in flight — audio for a line
       // that is now stale or gone no longer belongs here, and no later prune would catch it.
       const settled = sync();
@@ -85,8 +80,7 @@ export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioC
 
     has(text, tier) {
       sync();
-      const voice = deps.voiceOf(tier);
-      return audio.has(fillerLineKey(text, voice));
+      return audio.has(fillerLineKey(text, deps.voiceOf(tier)));
     },
   };
 }

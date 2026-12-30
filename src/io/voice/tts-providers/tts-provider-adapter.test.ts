@@ -831,10 +831,7 @@ describe("TtsProviderAdapter.voiceForEmotion", () => {
     ],
     ["qwen3-tts", { model: "Qwen/Qwen3-TTS-12Hz-0.6B-Base" }, undefined],
   ] as const)("%s gives the voice of surprised, or none", (provider, snapshot, expected) => {
-    const adapter = TTS_ADAPTERS[provider];
-
-    expect(typeof adapter.voiceForEmotion).toBe("function");
-    expect(adapter.voiceForEmotion("surprised", snapshot)).toEqual(expected);
+    expect(TTS_ADAPTERS[provider].voiceForEmotion("surprised", snapshot)).toEqual(expected);
   });
 });
 

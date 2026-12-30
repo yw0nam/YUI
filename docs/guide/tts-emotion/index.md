@@ -46,73 +46,9 @@ The full rules of the schema subset are in [`client-context.md` § Voice schema]
 
 A filler line is client-side speech, not backend speech. Its kind can name an emotion in `emotions` in `configs/filler.json` ([configuration](../../reference/configuration.md#the-emotion-of-a-line)). The client asks the active provider adapter for that emotion's voice just before speaking the line, and the value passes the same schema check as a backend `voice`.
 
-A kind with no emotion, an emotion the adapter maps to `null`, or an emotion the active model cannot take gives no voice, so the line is spoken plain. Qwen3-TTS declares no emotion voices at all.
+A kind with no emotion, an emotion the adapter maps to `null`, or an emotion the active model cannot take gives no voice, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
 
 The filler audio cache keys a line by its sentence and its voice. Two kinds that resolve to the same voice share one entry, and an emotion or schema change drops the lines whose key changed. Backend speech never reads or fills this cache, with or without a `voice`.
-
-### Irodori
-
-| Emotion | `voice` |
-|---|---|
-| `neutral` | `{ "tags": "neutral" }` |
-| `happy` | `{ "tags": "happy" }` |
-| `angry` | `{ "tags": "angry" }` |
-| `sad` | `{ "tags": "sad", "scope": "soft" }` |
-| `relaxed` | `{ "tags": "relaxed" }` |
-| `surprised` | `{ "tags": "surprised, startled" }` |
-| `thinking` | `{ "tags": "thinking" }` |
-| `curious` | `{ "tags": "curious" }` |
-| `sleepy` | `{ "tags": "sleepy, groggy", "scope": "soft" }` |
-| `embarrassed` | `{ "tags": "embarrassed", "scope": "soft" }` |
-
-### Fish Audio
-
-| Emotion | `voice` |
-|---|---|
-| `neutral` | `{ "direction": "matter-of-fact" }` |
-| `happy` | `{ "direction": "happy" }` |
-| `angry` | `{ "direction": "angry" }` |
-| `sad` | `{ "direction": "sad" }` |
-| `relaxed` | `{ "direction": "relaxed" }` |
-| `surprised` | `{ "direction": "surprised" }` |
-| `thinking` | `{ "direction": "thoughtful" }` |
-| `curious` | `{ "direction": "curious" }` |
-| `sleepy` | `{ "direction": "sleepy" }` |
-| `embarrassed` | `{ "direction": "sheepish" }` |
-
-### OpenAI
-
-A `tts-1` or `tts-1-hd` model declares no voice schema, so it takes no emotion voice either.
-
-| Emotion | `voice` |
-|---|---|
-| `neutral` | `{ "instructions": "Use an even, matter-of-fact delivery." }` |
-| `happy` | `{ "instructions": "Speak with bright warmth." }` |
-| `angry` | `{ "instructions": "Speak with clipped irritation." }` |
-| `sad` | `{ "instructions": "Speak softly with subdued energy." }` |
-| `relaxed` | `{ "instructions": "Speak evenly and unhurriedly." }` |
-| `surprised` | `{ "instructions": "Start with a brief, startled rise." }` |
-| `thinking` | `{ "instructions": "Sound as though weighing your words." }` |
-| `curious` | `{ "instructions": "Use a lightly questioning lilt." }` |
-| `sleepy` | `{ "instructions": "Speak quietly with drowsy cadence." }` |
-| `embarrassed` | `{ "instructions": "Speak softly and a little hesitantly." }` |
-
-### Style-Bert-VITS2
-
-Each style passes the active model's `style2id` enum, so an emotion whose style the model lacks gives no voice.
-
-| Emotion | `voice` |
-|---|---|
-| `neutral` | `{ "style": "Neutral" }` |
-| `happy` | `{ "style": "Happy" }` |
-| `angry` | `{ "style": "Angry" }` |
-| `sad` | `{ "style": "Sad" }` |
-| `relaxed` | none |
-| `surprised` | `{ "style": "Surprise" }` |
-| `thinking` | none |
-| `curious` | none |
-| `sleepy` | none |
-| `embarrassed` | none |
 
 ## See also
 
