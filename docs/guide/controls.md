@@ -21,7 +21,7 @@ Every key, click, and menu that moves her.
 | Drop behind a window's side edge | She peeks out |
 | Click | She reacts, and the reaction differs when you tap her head, chest, or hips |
 | Press and hold on the head | A head pat |
-| Click the envelope beside her | Opens the unread letter |
+| Click the letter mark, the envelope beside her | Opens the Letters window |
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |

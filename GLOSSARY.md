@@ -291,7 +291,7 @@ A character's own window beside her pet window that shows the cards waiting for 
 _Avoid_: request window, Ask slot, prompt window
 
 **Ask chip**:
-The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once 나중에 hides the window, and offers a retry when the open failed.
+The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once Later hides the window, and offers a retry when the open failed.
 _Avoid_: pending chip, request chip
 
 **Artifact window**:
@@ -368,7 +368,7 @@ The vendor's model that answers yes-or-no questions with probabilities and write
 _Avoid_: classifier, judge, router
 
 **Moment**:
-A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, or a due idle cue while noticing takes over.
+A change that may ask the decision model: a window that has held for 20 seconds, or the user's return after 5 minutes away.
 _Avoid_: event, trigger
 
 **Speaking reason**:
