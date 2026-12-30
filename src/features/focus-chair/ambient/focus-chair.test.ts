@@ -189,7 +189,7 @@ describe("createFocusChair", () => {
     ]);
   });
 
-  it("tells whether the last press found her nodding off, dozing or stirring", async () => {
+  it("tells a press that wakes her from the deep doze from any other press", async () => {
     const s = setup({ reportsRest: false });
     const told: Array<boolean | undefined> = [];
     const press = () => {
@@ -202,12 +202,18 @@ describe("createFocusChair", () => {
     await waitAsync(2 * MINUTE);
     press();
     s.emit("light_doze");
+    press();
+    await waitAsync(5 * MINUTE);
+    press();
+    await waitAsync(250);
+    s.emit("deep_doze");
+    press();
     await waitAsync(250);
     press();
     s.emit("awake");
     press();
 
-    expect(told).toEqual([false, true, true, false]);
+    expect(told).toEqual([false, false, false, true, true, true, false]);
   });
 
   it("tells a wake by a turn, however short, from a wake by a press", async () => {
