@@ -189,7 +189,7 @@ describe("createQuickControls — thinking filler section", () => {
     expect(btns[0].tabIndex).toBe(-1);
   });
 
-  it("editing the first-lines textarea calls setCustomPool with split first lines, preserving repeat", () => {
+  it("editing the first-lines textarea calls setCustomPool with the split first lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -205,29 +205,11 @@ describe("createQuickControls — thinking filler section", () => {
     first.value = "うーん\n\nそうだね\n";
     act(() => first.dispatchEvent(new Event("input", { bubbles: true })));
 
-    // Empty lines stripped; order preserved; every other field's current (empty) value written alongside.
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん", "そうだね"],
-      sleep_talk: [],
-      wake_light: [],
-      wake_deep: [],
-      repeat: ["ええと"],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      ask_allow_interject: [],
-      ask_choose_interject: [],
-      resume: [],
-      quit_confirm: [],
-      tool: {},
-    });
+    // Empty lines stripped; order preserved.
+    expect(spy).toHaveBeenCalledWith("ja", { first: ["うーん", "そうだね"] });
   });
 
-  it("editing the repeat-lines textarea calls setCustomPool with split repeat lines, preserving first", () => {
+  it("editing the repeat-lines textarea calls setCustomPool with the split repeat lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -243,28 +225,10 @@ describe("createQuickControls — thinking filler section", () => {
     repeat.value = "ええと\n\nもう少し\n";
     act(() => repeat.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん"],
-      sleep_talk: [],
-      wake_light: [],
-      wake_deep: [],
-      repeat: ["ええと", "もう少し"],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      ask_allow_interject: [],
-      ask_choose_interject: [],
-      resume: [],
-      quit_confirm: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { repeat: ["ええと", "もう少し"] });
   });
 
-  it("clearing both textareas calls setCustomPool with empty lists", () => {
+  it("clearing a textarea calls setCustomPool with an empty list", () => {
     const fs = makeFillerSettings({ language: "ja" });
     const spy = vi.spyOn(fs, "setCustomPool");
     const qc = buildQc({ fillerSettings: fs });
@@ -276,25 +240,7 @@ describe("createQuickControls — thinking filler section", () => {
     first.value = "";
     act(() => first.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: [],
-      sleep_talk: [],
-      wake_light: [],
-      wake_deep: [],
-      repeat: [],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      ask_allow_interject: [],
-      ask_choose_interject: [],
-      resume: [],
-      quit_confirm: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { first: [] });
   });
 
   it("reflectFiller syncs both textareas from customPools for current language on open", () => {
@@ -384,7 +330,7 @@ describe("createQuickControls — thinking filler section", () => {
     expect(summary.querySelector("svg.yui-chevron")).not.toBeNull();
   });
 
-  it("editing the long_wait/timeout/unreachable textareas writes every other current field alongside", () => {
+  it("editing the long_wait/timeout/unreachable textareas writes only the edited kind", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -400,25 +346,7 @@ describe("createQuickControls — thinking filler section", () => {
     longWait.value = "まだかかりそう";
     act(() => longWait.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん"],
-      sleep_talk: [],
-      wake_light: [],
-      wake_deep: [],
-      repeat: ["ええと"],
-      long_wait: ["まだかかりそう"],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      ask_allow_interject: [],
-      ask_choose_interject: [],
-      resume: [],
-      quit_confirm: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { long_wait: ["まだかかりそう"] });
   });
 
   it("editing the tool textarea parses '_default' and 'tool_id = phrase' lines into the tool tier", () => {
@@ -432,22 +360,6 @@ describe("createQuickControls — thinking filler section", () => {
     act(() => tool.dispatchEvent(new Event("input", { bubbles: true })));
 
     expect(spy).toHaveBeenCalledWith("ja", {
-      first: [],
-      sleep_talk: [],
-      wake_light: [],
-      wake_deep: [],
-      repeat: [],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      ask_allow_interject: [],
-      ask_choose_interject: [],
-      resume: [],
-      quit_confirm: [],
       tool: { _default: ["checking..."], terminal: ["running it"] },
     });
   });

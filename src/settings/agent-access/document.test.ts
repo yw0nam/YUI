@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../settings-stores";
+import { createFillerSettings, type FillerSettings } from "../voice/filler-settings";
 import { applyPatch, readDocument, writeRow } from "./document";
 import { ROWS } from "./rows";
 
@@ -400,6 +401,32 @@ describe("voice.filler.phrases", () => {
 
     expect(cleared.direct).toEqual({ "voice.filler.phrases.first": "ok" });
     expect(phrasesOf(stores).first).toEqual([]);
+  });
+
+  it("keeps a phrase another store on the same storage just wrote in the same language", async () => {
+    let stored: FillerSettings | null = null;
+    const storage = {
+      get data(): FillerSettings | null {
+        return stored;
+      },
+      load: () => stored,
+      save: (s: FillerSettings) => {
+        stored = s;
+      },
+    };
+    const stores = {
+      ...createSettingsStores(),
+      fillerSettings: createFillerSettings({ storage }),
+    };
+    const other = createFillerSettings({ storage });
+    other.setCustomPool("ja", { repeat: ["Wait."] });
+
+    const result = await applyPatch(stores, {
+      voice: { filler: { phrases: { first: ["Hmm."] } } },
+    });
+
+    expect(result.direct).toEqual({ "voice.filler.phrases.first": "ok" });
+    expect(storage.data?.customPools.ja).toEqual({ first: ["Hmm."], repeat: ["Wait."] });
   });
 
   it("rejects a list outside the limits, and takes 80 characters and 10 items", async () => {

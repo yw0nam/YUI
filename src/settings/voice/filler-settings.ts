@@ -159,10 +159,6 @@ function poolEqual(a: Partial<FillerPool>, b: Partial<FillerPool>): boolean {
   );
 }
 
-function isEmptyPool(p: Partial<FillerPool>): boolean {
-  return poolEqual(p, {});
-}
-
 function poolsEqual(
   a: Partial<Record<FillerLang, Partial<FillerPool>>>,
   b: Partial<Record<FillerLang, Partial<FillerPool>>>,
@@ -215,14 +211,20 @@ export function createFillerSettings(opts?: { storage?: FillerStorage; locale?: 
       );
     },
 
-    setCustomPool(lang: FillerLang, p: Partial<FillerPool>): void {
+    /**
+     * Replaces the kinds in `kinds` and keeps every other kind of the language as stored.
+     * An empty list (`{}` for tool) clears its kind; an unchanged pool, unset or empty included,
+     * is neither written nor notified.
+     */
+    setCustomPool(lang: FillerLang, kinds: Partial<FillerPool>): void {
       core.update((current) => {
         const existing = current.customPools[lang];
+        const next = { ...copyPool(existing ?? {}), ...copyPool(kinds) };
         // No-op when unchanged — including unset→all-empty (both mean "use config pool").
-        if (existing === undefined ? isEmptyPool(p) : poolEqual(existing, p)) return current;
+        if (poolEqual(existing ?? {}, next)) return current;
         return {
           ...current,
-          customPools: { ...current.customPools, [lang]: copyPool(p) },
+          customPools: { ...current.customPools, [lang]: next },
         };
       });
     },
