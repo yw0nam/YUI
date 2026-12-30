@@ -31,6 +31,9 @@ export const testRenderer = {
   setIdleVariants() {},
   setFraming() {},
   setViewWindow() {},
+  async resizeWith(_framing, resizeWindow) {
+    await resizeWindow();
+  },
   setFloorClipY() {},
   setBottomEdgeGrip() {},
   setZoom() {},

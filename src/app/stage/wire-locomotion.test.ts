@@ -203,6 +203,13 @@ function createRenderer(probe: PerchProbe | null = null) {
     setViewWindow(view: { x: number; y: number; width: number; height: number } | null) {
       viewWindows.push(view);
     },
+    async resizeWith(
+      framing: Parameters<Renderer["resizeWith"]>[0],
+      resizeWindow: () => Promise<void>,
+    ) {
+      viewWindows.push(framing.viewWindow);
+      await resizeWindow();
+    },
   };
 }
 

@@ -39,7 +39,7 @@ export interface TravelFrameHandle {
 }
 
 export function wireTravelFrame(deps: {
-  renderer: Pick<Renderer, "setViewWindow">;
+  renderer: Pick<Renderer, "setViewWindow" | "resizeWith">;
   setKeepOnScreenPaused: (paused: boolean) => void;
   log: Logger;
 }): TravelFrameHandle {
