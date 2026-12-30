@@ -11,7 +11,6 @@ describe("createToolPanels", () => {
         setToolPanels: vi.fn(),
         markToolPanelOutcome: (...args: unknown[]) => outcomes.push(args),
       },
-      label: { setToolHidden: vi.fn() },
       inTurnReactionFree: () => true,
     });
 

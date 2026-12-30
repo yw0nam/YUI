@@ -41,8 +41,6 @@ export interface ToolStatus {
   finishTool(failed?: boolean): void;
   /** Clear the tool segment immediately. */
   hideTool(): void;
-  /** Draw no tool segment while true, keeping its state for when it is shown again. */
-  setToolHidden?(hidden: boolean): void;
 }
 
 /** Puts a turn's tool status on the tool segment. */
@@ -57,8 +55,6 @@ export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
   /** Draws the notebook segment from `source` until the label is disposed. */
   setNoticing(source: NoticingTellSource): void;
-  /** Draw no tool segment while true, keeping its state for when it is shown again. */
-  setToolHidden(hidden: boolean): void;
   dispose(): void;
 }
 
@@ -122,7 +118,6 @@ export function createStatusLabel({
   el.hidden = true;
 
   let tool: { state: ToolMark; label: string } | null = null;
-  let toolHidden = false;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
   let prevInfoToken: string | TurnNotice | null = null;
@@ -194,7 +189,7 @@ export function createStatusLabel({
       screenOn,
       captureOn,
       voiceVisible: snapshot.visible,
-      hasTool: !toolHidden && tool !== null,
+      hasTool: tool !== null,
       voiceOff,
       dndOn: restState !== null || focusBreak !== null,
       passthroughOn,
@@ -266,7 +261,7 @@ export function createStatusLabel({
       screenOn,
       captureOn,
       voice: snapshot,
-      tool: toolHidden ? null : tool,
+      tool,
       voiceOff,
       onTurnVoiceOn: () => voiceOutput?.setEnabled(true),
       restState,
@@ -360,12 +355,6 @@ export function createStatusLabel({
     render();
   }
 
-  function setToolHidden(hidden: boolean): void {
-    if (disposed || toolHidden === hidden) return;
-    toolHidden = hidden;
-    render();
-  }
-
   function setNoticing(source: NoticingTellSource): void {
     if (disposed) return;
     unsubscribeNoticing();
@@ -407,5 +396,5 @@ export function createStatusLabel({
     el.remove();
   }
 
-  return { el, showTool, finishTool, hideTool, setToolHidden, setNoticing, dispose };
+  return { el, showTool, finishTool, hideTool, setNoticing, dispose };
 }

@@ -273,6 +273,64 @@ it.each([
 });
 
 it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("keeps the running tool visible beside Voice off and an expanded Focus inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice: createVoiceInputStatus(),
+    rest: {
+      rest: () => ({
+        kind: "focus",
+        choice: "focus_25",
+        startedAt: Date.now(),
+        endsAt: Date.now() + 25 * 60_000,
+      }),
+      focusBreak: () => null,
+      subscribeRest: () => () => {},
+    },
+    onEndRest() {},
+    voiceOutput: {
+      get: () => ({ enabled: false }),
+      setEnabled: () => {},
+      subscribe: () => () => {},
+    },
+  });
+  disposers.push(() => statusLabel.dispose());
+
+  statusLabel.showTool("web_search");
+  await settle();
+  statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')!.click();
+  await settle();
+
+  const root = statusLabel.el;
+  expect(root.querySelector('[data-status-btn="tool"]')).not.toBeNull();
+  expect(root.querySelector('[data-status-btn="voiceOff"]')).not.toBeNull();
+  const restBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')!;
+  expect(restBtn.getAttribute("aria-expanded")).toBe("true");
+
+  const rect = root.getBoundingClientRect();
+  const detail = root.querySelector<HTMLElement>(".yui-status__detail")!;
+  const label = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__label")!;
+  const action = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")!;
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(400);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-status-btn]")) {
+    const btnRect = el.getBoundingClientRect();
+    expect(btnRect.left).toBeGreaterThanOrEqual(rect.left);
+    expect(btnRect.right).toBeLessThanOrEqual(rect.right);
+  }
+  expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth + 1);
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+  expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right);
+  expect(action.scrollWidth).toBeLessThanOrEqual(action.clientWidth + 1);
+});
+
+it.each([
   ["en", "Today's free requests are used up", "Use another key"],
   ["ko", "창 제목을 볼 수 없어요", "화면 기록 설정 열기"],
   ["ja", "ウィンドウのタイトルが見えません", "画面収録の設定を開く"],
