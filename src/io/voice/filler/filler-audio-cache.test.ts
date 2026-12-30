@@ -50,12 +50,15 @@ describe("createFillerAudioCache", () => {
     expect(new Uint8Array(second)).toEqual(new Uint8Array(first));
   });
 
-  it("sends a line with no kind on with its voice, and stores nothing", async () => {
+  it.each([
+    ["no voice", undefined],
+    ["a voice", { voice: { tags: ["😆"] } }],
+  ])("sends a line with no kind and %s on as it came, and stores nothing", async (_case, opts) => {
     const { synth, cache, cached } = setup();
 
-    await cached("음...", undefined, { voice: { tags: ["😆"] } });
+    await cached("음...", undefined, opts);
 
-    expect(synth).toHaveBeenCalledWith("음...", undefined, { voice: { tags: ["😆"] } });
+    expect(synth).toHaveBeenCalledWith("음...", undefined, opts);
     expect(cache.has("음...", "first")).toBe(false);
   });
 
