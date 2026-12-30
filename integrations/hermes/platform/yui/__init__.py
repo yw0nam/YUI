@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,9 @@ def register(ctx) -> None:
     except Exception:
         logger.warning("YUI: failed to declare generate_express", exc_info=True)
     hooks.declare()
+    from .src.setup.skills import register_skills
+
+    register_skills(ctx, Path(__file__).resolve().parent)
     try:
         from .src.setup.setup import interactive_setup
         from .src.transport.adapter import YuiAdapter
