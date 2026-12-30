@@ -39,7 +39,7 @@ from yui.src.speech import speech
 from yui.src.tools import registry
 from yui.src.transport.adapter import NOTICE_MARKER, YuiAdapter
 from yui.src.transport.frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, fit_frame
-from yui.src.turns import state
+from yui.src.turns import background, state
 
 CHAT = "yui-3f9a2c1d"
 REPO = Path(__file__).resolve().parents[5]
@@ -54,6 +54,14 @@ VOCABULARY = {
 
 @pytest.fixture(autouse=True)
 def clean():
+    background.clear()
+    STUB_ENV.pop("HERMES_SESSION_CHAT_ID", None)
+    for name in (
+        "HERMES_CRON_SESSION",
+        "HERMES_CRON_AUTO_DELIVER_PLATFORM",
+        "HERMES_CRON_AUTO_DELIVER_CHAT_ID",
+    ):
+        STUB_ENV.pop(name, None)
     yield
     for chat in (CHAT, "other"):
         state.reset(chat)
@@ -70,12 +78,20 @@ def clean():
     reasoning.set_sink(None)
     speech.set_sink(None)
     tool_status.set_sink(None)
+    tool_status.set_end_sink(None)
+    background.clear()
     PERSISTED_HOMES.clear()
     APPROVAL_OBSERVERS.clear()
     APPROVAL_RESOLVED.clear()
     SLASH_CONFIRM.pending.clear()
     SLASH_CONFIRM.resolved.clear()
-    STUB_ENV.pop("HERMES_SESSION_CHAT_ID", None)
+    for name in (
+        "HERMES_SESSION_CHAT_ID",
+        "HERMES_CRON_SESSION",
+        "HERMES_CRON_AUTO_DELIVER_PLATFORM",
+        "HERMES_CRON_AUTO_DELIVER_CHAT_ID",
+    ):
+        STUB_ENV.pop(name, None)
     CACHED_IMAGES.clear()
     CLARIFY.__init__()
 
@@ -2172,21 +2188,216 @@ async def test_a_tool_call_after_a_turn_joined_names_the_joined_turn(client, ada
     }
 
 
-async def test_a_tool_call_on_a_chat_with_no_turn_held_sends_no_frame(client, adapter):
-    """A call on a chat that holds no turn is not a YUI turn's; the fence proves none was sent."""
+async def test_a_tool_call_on_a_chat_with_no_open_turn_opens_a_background_run(client, adapter):
+    """A run the gateway starts on its own has no client turn; its first tool call mints one."""
     ws = await ready(client)
     STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
     tool_status.set_sink(adapter.push_tool_status)
+    tool_status.set_end_sink(adapter.push_session_end)
     await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="read_file", task_id="s", session_id="s")
-    state.open_turn(CHAT, "t-1")
-    await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="read_file", task_id="s", session_id="s")
+    frame = await recv(ws)
+    assert frame["type"] == "tool_status"
+    assert frame["state"] == "running"
+    assert frame["tool_id"] == "read_file"
+    assert frame["kind"] == "files"
+    assert frame["turn_id"].startswith("hermes-")
+    turn_id = frame["turn_id"]
+    await asyncio.to_thread(tool_status.on_post_tool_call, tool_name="read_file", task_id="s", session_id="s")
     assert await recv(ws) == {
         "type": "tool_status",
-        "turn_id": "t-1",
-        "state": "running",
+        "turn_id": turn_id,
+        "state": "done",
         "tool_id": "read_file",
         "kind": "files",
     }
+    await asyncio.to_thread(tool_status.on_session_end, session_id="s", task_id="s")
+    assert await recv(ws) == {"type": "turn_end", "turn_id": turn_id}
+
+
+async def test_a_cron_runs_tool_call_opens_a_background_turn_and_its_session_end_closes_it(client, adapter):
+    ws = await ready(client)
+    STUB_ENV["HERMES_CRON_SESSION"] = "1"
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_PLATFORM"] = "yui"
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    tool_status.set_end_sink(adapter.push_session_end)
+    await asyncio.to_thread(
+        tool_status.on_pre_tool_call,
+        tool_name="read_file",
+        task_id="cron:job1:exec1",
+        session_id="sess-1",
+        tool_call_id="call-1",
+    )
+    frame = await recv(ws)
+    assert frame["type"] == "tool_status"
+    assert frame["state"] == "running"
+    assert frame["tool_id"] == "read_file"
+    assert frame["call_id"] == "call-1"
+    assert frame["kind"] == "files"
+    assert frame["turn_id"].startswith("hermes-")
+    turn_id = frame["turn_id"]
+    await asyncio.to_thread(
+        tool_status.on_post_tool_call,
+        tool_name="read_file",
+        task_id="cron:job1:exec1",
+        session_id="sess-1",
+        tool_call_id="call-1",
+    )
+    assert await recv(ws) == {
+        "type": "tool_status",
+        "turn_id": turn_id,
+        "state": "done",
+        "tool_id": "read_file",
+        "call_id": "call-1",
+        "kind": "files",
+    }
+    await asyncio.to_thread(tool_status.on_session_end, session_id="sess-1", task_id="cron:job1:exec1")
+    assert await recv(ws) == {"type": "turn_end", "turn_id": turn_id}
+
+
+async def test_an_orphan_post_tool_call_is_dropped_without_minting_a_turn(client, adapter):
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    await asyncio.to_thread(tool_status.on_post_tool_call, tool_name="read_file", task_id="s", session_id="s")
+    await quiet(adapter, ws)
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+@pytest.mark.parametrize("platform", ["telegram", "local"])
+async def test_a_cron_run_for_another_platform_reaches_no_yui_socket(client, adapter, platform):
+    ws = await ready(client)
+    STUB_ENV["HERMES_CRON_SESSION"] = "1"
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_PLATFORM"] = platform
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    await asyncio.to_thread(
+        tool_status.on_pre_tool_call,
+        tool_name="read_file",
+        task_id="cron:job1:exec1",
+        session_id="sess-1",
+    )
+    await quiet(adapter, ws)
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_a_cron_run_with_two_clients_reaches_only_its_delivery_chat(client, adapter):
+    ws = await ready(client)
+    other = await ready(client, chat_id="other")
+    STUB_ENV["HERMES_CRON_SESSION"] = "1"
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_PLATFORM"] = "yui"
+    STUB_ENV["HERMES_CRON_AUTO_DELIVER_CHAT_ID"] = "other"
+    tool_status.set_sink(adapter.push_tool_status)
+    tool_status.set_end_sink(adapter.push_session_end)
+    await asyncio.to_thread(
+        tool_status.on_pre_tool_call,
+        tool_name="read_file",
+        task_id="cron:job1:exec1",
+        session_id="sess-1",
+    )
+    frame = await recv(other)
+    assert frame["type"] == "tool_status"
+    assert frame["state"] == "running"
+    assert frame["turn_id"].startswith("hermes-")
+    turn_id = frame["turn_id"]
+    await asyncio.to_thread(tool_status.on_session_end, session_id="sess-1", task_id="cron:job1:exec1")
+    assert await recv(other) == {"type": "turn_end", "turn_id": turn_id}
+    await quiet(adapter, ws)
+
+
+async def test_a_background_runs_session_end_closes_its_turn_even_while_a_client_turn_is_open(
+    client, adapter
+):
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    tool_status.set_end_sink(adapter.push_session_end)
+    await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="read_file", task_id="s", session_id="s")
+    turn_id = (await recv(ws))["turn_id"]
+    await adapter.on_processing_start(user_turn(adapter, "777"))
+    assert state.open_turns(CHAT) == ["777"]
+    await asyncio.to_thread(tool_status.on_session_end, session_id="s", task_id="s")
+    assert await recv(ws) == {"type": "turn_end", "turn_id": turn_id}
+
+
+async def test_a_background_session_end_never_holds_a_turn_end_for_an_away_client(client, adapter):
+    ws = await ready(client)
+    background.start_or_get(("s", "old"), CHAT, lambda: "hermes-old", now=10.0)
+    await ws.close()
+    await wait_for(lambda: not state.is_connected(CHAT))
+    assert background.active_turn_for_chat(CHAT) is None
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-55", now=10.0)
+    adapter.push_session_end(("s", "t"))
+    await wait_for(lambda: background.get(("s", "t")) is None)
+    assert reports.take_renders(CHAT) == ([], 0)
+
+
+async def test_a_reply_with_no_client_turn_reuses_the_active_background_runs_turn(client, adapter):
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    tool_status.set_end_sink(adapter.push_session_end)
+    await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="read_file", task_id="s", session_id="s")
+    turn_id = (await recv(ws))["turn_id"]
+    await adapter.send(CHAT, "The nightly build passed.", metadata=None)
+    assert await recv(ws) == render_frame(turn_id, [{"cues": [], "speech": "The nightly build passed."}])
+    assert await recv(ws) == {"type": "turn_end", "turn_id": turn_id}
+    await asyncio.to_thread(tool_status.on_session_end, session_id="s", task_id="s")
+    await quiet(adapter, ws)
+    assert background.get(("s", "s")) is None
+
+
+async def test_a_background_tool_call_does_not_mint_a_turn_while_an_open_turn_exists(
+    client, adapter, monkeypatch
+):
+    ws = await ready(client)
+    monkeypatch.setattr(state, "turn_id", lambda chat_id: None)
+    monkeypatch.setattr(state, "open_turns", lambda chat_id: ["t-1"])
+    await adapter._send_tool_status(CHAT, "running", "read_file", None, "files", run_key=("s", "t"))
+    await quiet(adapter, ws)
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_the_background_sweeper_closes_a_run_idle_for_the_ttl(client, adapter):
+    ws = await ready(client)
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1", now=0.0)
+    await adapter._sweep_background_once(now=179.9)
+    await quiet(adapter, ws)
+    await adapter._sweep_background_once(now=180.0)
+    assert await recv(ws) == {"type": "turn_end", "turn_id": "hermes-1"}
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_a_reset_closes_the_chats_background_turns_and_clears_them(client, adapter):
+    ws = await ready(client)
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1", now=10.0)
+    await ws.send_json({"type": "reset"})
+    await wait_for(lambda: adapter.dispatched)
+    assert await recv(ws) == {"type": "turn_end", "turn_id": "hermes-1"}
+    assert await recv(ws) == {"type": "delegations", "items": []}
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_disconnect_clears_background_runs(monkeypatch):
+    made = YuiAdapter(FakeConfig(key=KEY))
+    made.host, made.port = "127.0.0.1", unused_port()
+    assert await made.connect()
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1")
+    await made.disconnect()
+    assert background.active_turn_for_chat(CHAT) is None
+
+
+async def test_connect_wires_the_session_end_sink(monkeypatch):
+    made = YuiAdapter(FakeConfig(key=KEY))
+    made.host, made.port = "127.0.0.1", unused_port()
+    try:
+        assert await made.connect()
+        background.start_or_get(("s", "t"), CHAT, lambda: "hermes-1")
+        await asyncio.to_thread(tool_status.on_session_end, session_id="s", task_id="t")
+        await wait_for(lambda: background.get(("s", "t")) is None)
+    finally:
+        await made.disconnect()
+        background.clear()
 
 
 # -- streamed speech -------------------------------------------------------------------------
