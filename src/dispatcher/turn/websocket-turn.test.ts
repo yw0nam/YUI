@@ -133,6 +133,38 @@ describe("admit", () => {
   });
 });
 
+describe("admitToolStatus", () => {
+  it("plays a held unsolicited turn's tool status while she is present", () => {
+    const turns = createWebSocketTurns({ isHeld: () => true, isSuspended: () => false });
+
+    expect(turns.admitToolStatus("hermes-1")).toBe("play");
+  });
+
+  it("suspends a tool status while she is away or the screen is locked", () => {
+    const turns = createWebSocketTurns({ isHeld: () => true, isSuspended: () => true });
+
+    expect(turns.admitToolStatus("hermes-1")).toBe("suspended");
+  });
+
+  it("cuts a tool status of a stopped turn", () => {
+    const turns = createWebSocketTurns({ isHeld: () => true, isSuspended: () => false });
+    turns.opened("A", "user.text_submitted");
+    turns.cut();
+
+    expect(turns.admitToolStatus("A")).toBe("cut");
+  });
+
+  it("leaves the sticky held decision admit() sampled untouched", () => {
+    let held = true;
+    const turns = createWebSocketTurns({ isHeld: () => held, isSuspended: () => false });
+
+    expect(turns.admit("hermes-1")).toBe("held");
+    expect(turns.admitToolStatus("hermes-1")).toBe("play");
+    held = false;
+    expect(turns.admit("hermes-1")).toBe("held");
+  });
+});
+
 describe("onCut", () => {
   it("hears every turn a cut sweeps, once each, before cut() returns", () => {
     const turns = createWebSocketTurns();
