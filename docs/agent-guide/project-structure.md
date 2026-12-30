@@ -65,6 +65,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         clip/                        # Clip cache, mirroring, and root-motion processing
         playback/                    # Motion scheduling, variant swaps, and mixer playback
         yaw/                         # Root-yaw easing math and its per-frame apply
+        ik/                          # Inverse kinematics: her arms, and her grip on the bottom edge in the Entrance
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, face-blink lids, mouth, and attention-gaze apply layers over the face
@@ -108,6 +109,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, lip-sync, and the Dominant hand
       voice/                         # Filler speech and voice activity detection
+        output/                      # Whether her voice is on: the voice switch, and a Focus that holds it off
         tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
@@ -186,6 +188,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       glyph/                         # The plain line glyphs of a control's operations: one as JSX, their markup and paths
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
       controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs, the tooltip and the toggletip build on Base UI
+        answer-area/                 # The answer area's stylesheet, for the Ask card and the Terminal request card
+        confirm-row/                 # The inline question with Cancel and its action
         toggletip/                   # The Toggletip: a "?" button and its text
         trouble-line/                # The TroubleLine: one line of what is wrong, its fix as a link, and a Toggletip with what still works
         disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
@@ -259,6 +263,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
           permissions/               # The files and commands row in Settings › Connection: the session's folder and command rows, Take back and Take back all
+          drop-cue/                  # The overlay over her while files are dragged onto the window
+        wire/                        # The pet window's file drop, and Allow all commands with its end message
       playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
         ambient/                     # The Quit take and the Look-away: her side of each
@@ -297,7 +303,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The panel's shell parts and sections, and the stage column beside it
           asset-list/                  # The state and rules the VRM and speaker radiogroups share
           voice/                       # The Voice tab's voice rows, rendered with React
-            fields/                    # The endpoint and API key field rows the voice and listening rows open
+            output/                    # Her voice's switch row
             tuning/                    # The active provider's tuning rows
             speaker/                   # The speaker list
             filler/                    # The thinking filler row
@@ -358,6 +364,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
             key-entry/                 # The pasted-key row and the key page link
             key-row/                   # One secret API key row
+            confirm-box/               # The question before a delete, in the row that asked it
             number-row/                # One number row beside its field and unit slot
             websocket-reason/          # Controls the WebSocket transport cannot use
             set-value/                 # Writes a store value into an unfocused input or textarea
@@ -482,6 +489,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
+    yui-own-time/                    # Backend-agnostic skill: regular time for the character's own interests, and the letters she writes
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)
   docs/                              # Design source of truth

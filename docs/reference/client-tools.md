@@ -97,7 +97,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares twelve tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares thirteen tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `show_artifact`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the loaded VRM, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -338,7 +338,7 @@ Models weaker at tool calling and code lose their results more often. On the sam
 
 ### Sandbox
 
-The script reaches these host globals: `yui`, `help()`, `console.log`, `setTimeout` and `clearTimeout`. The QuickJS built-ins such as `JSON`, `Math` and `Promise` remain ([`sandbox.ts`](../../src/io/chat/tools/run/sandbox.ts)). Each call runs in a fresh module with 1000 ms of CPU, a 256 KiB stack and a 64 MiB heap.
+The script reaches these host globals: `yui`, `help()`, `console.log`, `setTimeout` and `clearTimeout`. The QuickJS built-ins such as `JSON`, `Math` and `Promise` remain ([`sandbox.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/chat/tools/run/sandbox.ts)). Each call runs in a fresh module with 1000 ms of CPU, a 256 KiB stack and a 64 MiB heap.
 
 A script waits with `await new Promise((r) => setTimeout(r, 4000))`. The wait uses no CPU time and counts toward the call's 121 s. A timer still waiting when the script returns or is stopped never fires, and an error its callback throws, or a promise it returns that rejects before the run ends, ends the script with that error.
 
@@ -416,7 +416,7 @@ The 64 Ki output cap covers the result and the logs, with each handle counted. I
 
 ### Status
 
-While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the status label names `name`.
+While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to the other namespaces do not report. For `yui.plugins.call(name, …)` the status label names `name`.
 
 Before the first such call it shows `yui_run`, and it keeps the last name until the call ends. The labels are `tool.look` "Looking…", `tool.threads` "Reading Threads…", `tool.terminal` "Using a terminal…" and `tool.yui_run` "Running a script…".
 
@@ -481,7 +481,7 @@ An allow write raises one Settings request for all of its allow paths. The chara
 
 Each allow path has a line with its label and the value it changes from and to. Then come the `why` text, up to 200 characters, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
 
-The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/features/ask/wire/requests/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/ui/settings-request/settings-request-card.tsx)).
+The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/wire/requests/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/ui/settings-request/settings-request-card.tsx)).
 
 #### Decision
 

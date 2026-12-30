@@ -30,7 +30,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
 | Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns her head from a cursor she does not want near, and sometimes pushes a window aside, kicking Settings when angry; with **Push other apps' windows** on, another's too. **Movement** switch turns these off, with mouth tape and paper bubble; **Excluded apps** keeps them out of listed apps |
 | Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
-| Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet |
+| Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet. She talks in her sleep, and a message wakes her |
 | Launch entrance | She climbs up from the bottom of the screen when YUI starts |
 | Summon and tray | A global summon shortcut, and a tray menu with Settings, Terminal, and Quit |
 

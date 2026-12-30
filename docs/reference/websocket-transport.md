@@ -212,7 +212,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
             "app": { "type": "string" },
             "side": { "type": "string", "enum": ["left", "right"] },
             "spot": { "type": "string", "enum": ["center", "top-left", "top-right", "bottom-left", "bottom-right"] },
-            "monitor": { "type": "integer" }
+            "monitor": { "type": ["integer", "string"] }
           },
           "required": ["action"],
           "additionalProperties": false
@@ -237,7 +237,7 @@ For `tools`:
 - Absent when the client declares none. A `tools` frame replaces the list while connected.
 - The `yui_run` description lists the enabled plugin tools and skills ([client-tools.md](client-tools.md#the-lists-in-the-descriptions)), so it changes with the enabled plugins.
 - Every pet window declares `rate_relation`, `set_mood` and `address_character`.
-- A pet window under Tauri also declares `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`.
+- A pet window under Tauri also declares `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`.
 - `main` also declares `body_action` and `yui_look_screen`.
 
 #### What `accepts` covers
@@ -297,7 +297,7 @@ Anything else, or a `voice_spec_id` that is not a string, leaves the chat with n
 The declared function schemas, in the shape of `hello.tools`, sent whenever the declared tools change while connected, and on `ready` when they changed during the handshake. A plugin or the noticing switch changes the description of `yui_run`. The frame carries the full list, `[]` when the client declares none, and applies to later turns.
 
 ```json
-{ "type": "tools", "tools": [{ "type": "function", "function": { "name": "yui_run", "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.", "parameters": { "type": "object", "properties": { "code": { "type": "string" } }, "additionalProperties": false, "required": ["code"] } } }] }
+{ "type": "tools", "tools": [{ "type": "function", "function": { "name": "yui_run", "description": "YUI: body, Threads, letters, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.", "parameters": { "type": "object", "properties": { "code": { "type": "string" } }, "additionalProperties": false, "required": ["code"] } } }] }
 ```
 
 ## Turns
@@ -497,7 +497,7 @@ The `render`, `speech`, `tool_status`, `reasoning`, and `error` frames still to 
 
 When a hold is active (Rest, Focus, an Active hours `off` span shown as Quiet, Step aside, presentation mode, or the screen lock), the client drops `render`, `speech`, `tool_status`, `reasoning`, and `error` for a `turn_id` not among the newest 200 client-opened turns.
 
-A `tool_call` on a held unsolicited turn still runs and answers `tool_result`, while suppressing local tool status (`yui_run`) on the status label and tool panels.
+A `tool_call` on a held unsolicited turn still runs and answers `tool_result`, while suppressing local tool status (`yui_run`, `show_artifact`) on the status label and tool panels.
 
 During a Focus, a `show_artifact` call from a turn the client did not open is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`, whatever `open` says. Other holds keep running such a call.
 
@@ -622,7 +622,7 @@ The frame counts as a frame of the turn for the frame wait. It leaves the runnin
 
 A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn or the tool panels show, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
-A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
+A `tool_status` naming `yui_run` or `show_artifact` leaves the status label as it is. The status of these two tools comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
 ### `tool_call` (backend → client) and `tool_result` (client → backend)
 
@@ -665,7 +665,7 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
 6. The status label takes its tool state from the backend's `tool_status` frames, and shows it unless the tool panels show; the client emits none of its own for these calls.
-   - `yui_run` runs locally and shows its own state (by script namespace or `yui.plugins.call` tool) unless the turn is stopped or held; a backend `tool_status` naming it only counts for the frame wait.
+   - `yui_run` and `show_artifact` show their own state unless the turn is stopped or held; `yui_run` shows it by script namespace or `yui.plugins.call` tool. A backend `tool_status` naming either only counts for the frame wait.
 
 #### Image results
 
@@ -788,7 +788,7 @@ Each choice has a required non-empty `id` and `label`, each at most 64 code poin
 - A Settings request closes unanswered 60 s after it arrives.
 - The Ask window is the character's own window beside her pet window. It opens on her first waiting card and closes when no card waits.
 - The message window and unified chat show no card.
-- 나중에, Escape and the window's native close hide the Ask window; none of them answers.
+- **Later**, Escape and the window's native close hide the Ask window; none of them answers.
 - The backend sends `ask` only to a client whose `hello` `accepts` lists `ask`.
 - While the client is away, the backend holds open Asks. After `ready` on the next connection whose `accepts` lists `ask`, it sends the unexpired ones.
 - The client drops every Ask when the socket leaves `ready`.

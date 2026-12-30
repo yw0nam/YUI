@@ -72,7 +72,7 @@ Alongside the app log, `turns_YYYY-MM-DD.jsonl` accumulates one JSON line per co
 
 Three record shapes, distinguished by `type` and `event_name`:
 
-- `{"type":"turn","ts","event_name","trigger_kind","client_context",spoke_text}` — one per completed turn, `ts` the moment the turn completed. `client_context` is the same object sent to the backend; `spoke_text` is `false` when the backend returned no/empty speech or the bare `[SILENT]` token.
+- `{"type":"turn","ts","event_name","trigger_kind","client_context",spoke_text}` — one per completed turn, `ts` the moment the turn completed. `client_context` is the object sent to the backend with window titles, tab titles, URLs and trigger details taken out (`redactClientContext`); `spoke_text` is `false` when the backend returned no/empty speech or the bare `[SILENT]` token.
 - `{"type":"turn","ts","event_name":"websocket.render","trigger_kind":"websocket","source","turn_id","segments","spoke_text","queued_behind"}` — one per WebSocket `render` frame the client played, `ts` the moment it played. No trigger started it, so it carries no `client_context`: `source` names the backend, `turn_id` the backend's turn, `segments` the frame's segment count, `spoke_text` whether any of them spoke, and `queued_behind` whether speech was still owed and played behind what was already queued.
 - `{"type":"candidate","ts","preset_id","event_name","kind","label","due_at","holds","outcome","reason"}` — one per self-started candidate when it ended, `ts` the moment it ended.
   - `preset_id` is the pet window that recorded it; `kind` and `label` match `yui.waiting.list()`, with `label` cut to 80 characters and omitted when there is none; `due_at` is the detector's due time.

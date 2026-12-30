@@ -574,11 +574,11 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, set_mood, address_character, yui_look_screen, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, set_mood, address_character, yui_look_screen, show_artifact, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
 _Avoid_: in-app tool, local tool
 
 **yui API**:
-What a `yui_run` script reaches: settings, state, info, guide, letters, terminal and plugins in every Tauri pet window; look and threads in main. A yui call is one call a script makes into it.
+What a `yui_run` script reaches: settings, state, info, guide, letters, terminal, plugins and waiting in every Tauri pet window, and activity while noticing is on; look and threads in main. A yui call is one call a script makes into it.
 _Avoid_: SDK, bridge
 
 **Image handle**:

@@ -78,7 +78,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 | `reacted` | Only when a Tier-1 reflex ran. |
 | `output` | Only when constrained below `voice: "on"` with `bubble: "always"`. |
 | `threads` | Every `main` turn with waiting Threads. |
-| `waited`, `mood`, `relation`, `letter`, `together`, `previous turn`, `overheard`, `do not disturb`, `screenshot source`, `open characters`, `tool switches` | When the fact bears on the decision. |
+| `waited`, `mood`, `relation`, `letter`, `together`, `previous turn`, `overheard`, `do not disturb`, `screenshot source`, `open characters`, `tool switches`, `last together`, `threads attached`, `files attached` | When the fact bears on the decision. |
 
 ### Pull: full state in `yui.state.read()`
 
@@ -86,7 +86,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 
 | Field | Where |
 |---|---|
-| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `recent_turns`, `decision_model` | `yui.state.read()` only |
+| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `decision_model` | `yui.state.read()` only |
 
 `GET /avatar/state` is an unauthenticated loopback route. It carries body and output state only: no relationships, mood reason or conversation text.
 

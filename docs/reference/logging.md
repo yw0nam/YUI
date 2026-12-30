@@ -34,7 +34,7 @@ A namespace may differ from its file name only in the file that `KNOWN` in `scri
 |---|---|---|
 | `error` | An operation failed in a way that is user-visible or affects state/data | `start_motion`, `backend_call.unexpected_error` |
 | `warn` | Recovered or degraded: a fallback was taken, malformed input dropped, an optional path skipped | `mouth_expression_missing` |
-| `info` | State transitions and lifecycle milestones | `vrm_loaded`, `state_change`, `backend_call`, `fire`, `turn` |
+| `info` | State transitions and lifecycle milestones | `vrm_loaded`, `state_change`, `fire`, `turn` |
 | `debug` | High-frequency or per-item detail | per-segment `synth`, per-frame work, poll ticks |
 
 Noticing writes `decision`, `decision_failed`, `reason_ended`, `reason_rested`, `news_timing` and `delete_incomplete` at `warn`. Release builds keep `warn` and above, and the week of use is read from these lines.
@@ -83,10 +83,11 @@ The level comes from the reason:
 | `network_stall` | `warn` | The backend call stalled past its deadline. |
 | `http_4xx_drop` | `error` | The backend answered the call with an HTTP 4xx. |
 | `superseded_by_user` | `info` | A user message still in the bus when another user message took the turn. |
+| `skill_too_large` | `warn` | The turn's skill body was over its size cap, so the turn was not sent. |
 | `degraded_drop` | `warn` | A non-user turn reached the gate during the degraded state. |
 | `addressed_cap` | `info` | The third addressed turn in a row without a user turn, at arrival or when a waiting one would go out; the cap is `rate_limit.addressed_chain_max`. |
 | `waiting_evicted` | `info` | A keep rule pushed the entry out of the waiting list: a newer idle cue with the same cue id, a fourth screen reaction, or the eleventh entry (the lowest class, then the oldest, leaves). |
-| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture reaction or screen reaction at the next user activity, the first meeting or an addressed line at the end of its local day, a schedule cue at the end of its grace window, or a relation shift after 30 minutes or when Relations are turned off. |
+| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture or screen reaction at the next user activity; a first meeting or addressed line at the end of its local day; a schedule cue after its grace window; a relation shift after 30 minutes or with Relations off; a `noticed` line that may no longer be sent. |
 
 `recentDrops(n)` returns the last n records.
 

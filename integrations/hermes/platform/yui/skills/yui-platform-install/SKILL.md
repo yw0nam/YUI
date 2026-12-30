@@ -87,21 +87,21 @@ reloads the plugin inside a running gateway, while the connected YUI clients kee
 loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run steps 1a
 and 2 too: they are safe to repeat.
 
-## 1a. Copy the briefing and routine skills from the release
+## 1a. Copy the briefing, routine and own-time skills from the release
 
-Things the user asks the character to set up, a morning briefing or a reminder before each meeting,
-need two skills in the profile. They come from the archive of the same release; `<version>` is `<tag>`
-without the `v`. The download is about 80 MB, and only the two folders are written. It overwrites both
-folders when they are there: ask first if the user edited them:
+Things the user asks the character to set up, a morning briefing, a reminder before each meeting or
+free time of her own, need three skills in the profile. They come from the archive of the same
+release; `<version>` is `<tag>` without the `v`. The download is about 80 MB, and only the three
+folders are written. It overwrites them when they are there: ask first if the user edited them:
 
 ```bash
 mkdir -p "<hermes home>/skills"
-curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" | tar -xzf - -C "<hermes home>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" | tar -xzf - -C "<hermes home>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine" "YUI-<version>/skills/yui-own-time"
 ```
 
 On Windows, run these two lines in Git Bash, which comes with git.
 
-Check: `ls "<hermes home>/skills"` lists `yui-daily-briefing` and `yui-routine`, and
+Check: `ls "<hermes home>/skills"` lists `yui-daily-briefing`, `yui-routine` and `yui-own-time`, and
 `python3 "<hermes home>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
 exits 0. The second needs Python 3 and no spool.
 
@@ -197,5 +197,5 @@ Say this to the user, in your words:
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run steps 1 and 1a with the app's release tag, then steps 2 and 3 |
 | `agent.log` says `yui: refusing to serve without a key` | No key is set | Run step 2, which creates the key, then steps 3 and 4 |
 | After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
-| `ls "<hermes home>/skills"` lacks one of the two skills, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` does not match `<tag>` | Run step 1a again and report the error text if it fails twice |
+| `ls "<hermes home>/skills"` lacks one of the three skills, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` does not match `<tag>` | Run step 1a again and report the error text if it fails twice |
 | `agent.log` says `requires hermes >=1.0.0, running <version>` | Hermes is older than v1.0.0, so it skips the plugin | Update Hermes Agent to v1.0.0 or later, then step 3 |

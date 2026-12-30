@@ -125,7 +125,7 @@ the same OS user as the agent.
 
 | Flag | Default |
 |---|---|
-| `--spool <dir>` | `$YUI_BRIEFING_SPOOL`; required when that variable is unset or empty. An absolute path; `pending`, `mark-spoken`, and `publish` need the directory to exist, `write` creates it. It goes before the subcommand |
+| `--spool <dir>` | `$YUI_BRIEFING_SPOOL`; required when that variable is unset or empty. An absolute path; `write` creates the directory; every other command needs it to exist. It goes before the subcommand |
 
 | Command | Does |
 |---|---|
@@ -140,7 +140,7 @@ the same OS user as the agent.
 |---|---|---|
 | 0 | none from `write`, `mark-spoken`, `publish`, `board`, and `page-check`; the briefings from `pending` | Done |
 | 1 | the reason on stderr | `write` read malformed input, and the error path below applies; or a `publish` step (`git add`, `git commit`, `git push`) failed, with git's first `fatal:` or `error:` line |
-| 2 | the reason on stderr | No spool (`set YUI_BRIEFING_SPOOL or pass --spool`), a relative spool path, a missing spool directory for `pending`, `mark-spoken`, or `publish`, a `page-check` date with no page or a page whose first missing or unfilled slot the line names, a `publish` spool that is not the top of a git work tree, has no remote, or holds a `src/` that leads out of the spool, no `git` on `PATH`, a `--source` outside the rule, a `mark-spoken` path that is absolute, holds `..`, or names no briefing in the spool (nothing is recorded), or an unknown flag |
+| 2 | the reason on stderr | No spool (`set YUI_BRIEFING_SPOOL or pass --spool`), a relative spool path, a missing spool directory for any command but `write`, a `page-check` date with no page or a page whose first missing or unfilled slot the line names, a `publish` spool that is not the top of a git work tree, has no remote, or holds a `src/` that leads out of the spool, no `git` on `PATH`, a `--source` outside the rule, a `mark-spoken` path that is absolute, holds `..`, or names no briefing in the spool (nothing is recorded), or an unknown flag |
 
 ## Run time
 

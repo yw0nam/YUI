@@ -292,7 +292,7 @@ On a seat entry the sitter starts `window_sit` with a 500 ms crossfade. A seat e
 
 ## Sources
 
-Clips come from five origins. Durations are the source clip length.
+Clips come from the six outside sources below, and the rest are authored for YUI. Durations are the source clip length.
 
 ### Mate Engine
 
@@ -384,7 +384,8 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 | `window_kick`, `window_push_in`, `window_push_heave`, `window_push_out` | `broker_publish: false`, client-played window push clips |
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `tool_sit_pull`, `tool_sit_tap`, `tool_sit_push`, `tool_sit_puzzled`, `tool_sit_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
-| `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `stretch`, `gaow`, `peek_in`, `orz`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
+| `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `stretch`, `gaow`, `peek_in` | `broker_publish: false`, client-played stage reactions and entry sets |
+| `banzai`, `peace`, `orz`, `sleep` | `broker_publish: false`, played only by **Play** on **Character** |
 
 ## Playback settings
 
@@ -428,7 +429,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `talk`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold` and `note_lower`.
+The grounded entries are `idle`, `talk`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `guide`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold` and `note_lower`.
 
 Also grounded: `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02`, `chair_stand_up`, `window_kick`, `window_push_in`, `window_push_heave` and `window_push_out`.
 

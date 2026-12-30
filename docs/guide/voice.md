@@ -45,7 +45,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 1. Start [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)'s `server_fastapi.py` with a trained model. Under **Voice server**, pick **Style-Bert-VITS2** as the **Provider**. The default URL is `http://localhost:5000`.
 2. Set **TTS model** to the model's folder name (default `jvnv-F1-jp`). Pick a speaker from that model's list. If the saved speaker is missing, YUI uses the first speaker in the list.
-3. Each sentence uses the server's default `Neutral` style. **Style weight** controls its strength. Raising **Length** slows speech. Both settings default to 1.
+3. Her agent can pick one of the model's styles for a sentence. Without a pick, the server uses its default, `Neutral`. **Style weight** controls the style's strength. Raising **Length** slows speech. Both settings default to 1.
 
 ### Voice tuning
 
