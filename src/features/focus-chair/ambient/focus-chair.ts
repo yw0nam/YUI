@@ -1,6 +1,6 @@
 /** The Focus chair rule: when a Focus seats her in the armchair, and when she dozes, wakes and stands. */
 
-import type { ArmchairRest, Renderer } from "../../../renderer";
+import type { ArmchairPresentation, ArmchairRest, Renderer } from "../../../renderer";
 
 export interface FocusChairDeps {
   isFocusOn(): boolean;
@@ -14,6 +14,8 @@ export interface FocusChairDeps {
   /** A line from the backend opens in her bubble, voice on or off. */
   onLineStart(listener: () => void): () => void;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair">;
+  /** The face she wakes with from each doze; null: none. */
+  wakeFaces(): ArmchairPresentation["wakeFaces"];
   /** The dispatcher admitted a turn. */
   onTurnAdmitted(listener: () => void): () => void;
   /** The sleep_talk pool has a line. */
@@ -160,7 +162,12 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     holdGaze(shownRest !== "watch");
     noteDoze(sat && shownRest !== "watch", at);
     askedRest = shownRest;
-    deps.renderer.setArmchair({ rest: shownRest, reducedMotion, turnSinceDoze });
+    deps.renderer.setArmchair({
+      rest: shownRest,
+      reducedMotion,
+      turnSinceDoze,
+      wakeFaces: deps.wakeFaces(),
+    });
   };
 
   /** A press on her drops the stir; a line of hers also counts as a wake by a turn. */

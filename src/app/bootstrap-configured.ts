@@ -742,6 +742,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onTurnAdmitted: core.onTurnAdmitted,
       bus,
       gaze,
+      getConfig: () => config.get(),
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       register,
     });

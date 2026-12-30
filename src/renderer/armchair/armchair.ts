@@ -57,7 +57,7 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
-/** Where `chair_wake_01` has her startled awake; her eyes droop from here on. */
+/** Where chair_wake_01 starts to nod her back toward sleep. */
 const LIGHT_WAKE_NOD_S = 2;
 /** Where `chair_wake_01`'s startled face starts, in seconds of the clip. */
 const WAKE_LIGHT_STARTLED_S = 0.2;
@@ -281,7 +281,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       (motion.currentTime() ?? 0) >= WAKE_LIGHT_STARTLED_S
     ) {
       startling = false;
-      wakeFace.hold("startled");
+      const face = wanted?.wakeFaces.light ?? null;
+      if (face) wakeFace.hold("light", face);
     }
 
     if (sleeping) {
@@ -327,7 +328,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         wanted?.rest === "watch" &&
         motion.current()?.id === CHAIR_CLIP.watch
       ) {
-        wakeFace.hold("drowsy");
+        const face = wanted?.wakeFaces.deep ?? null;
+        if (face) wakeFace.hold("deep", face);
       }
     } else if (event.motion.id !== running.clip) {
       // Another clip took the body, so the one-shot never ends: she counts as arrived.
