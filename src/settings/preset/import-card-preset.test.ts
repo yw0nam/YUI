@@ -246,9 +246,44 @@ describe("createPresetFromCard", () => {
       enabled: true,
       language: "en",
       customPools: { ja: { first: ["A"] } },
+      customEmotions: {},
     });
     const agentCard = JSON.parse(storage.getItem(resolveStorageKey("yui.agent", id))!).card;
     expect(agentCard.extensions).toEqual({ yui: { keep: "x" }, other_ext: { kept: true } });
+  });
+
+  it("keeps the valid phrases and emotions when one emotion is unknown", async () => {
+    const { registry } = fakeRegistry([{ id: "default", name: "default" }], ["n1"]);
+    const storage = memoryStorage();
+    seedFiller(storage, "n1");
+    const card = fillerCard({
+      yui: {
+        filler: {
+          ja: { first: ["A"] },
+          emotions: { first: "happy", repeat: "cheerful", bogus: "sad" },
+        },
+      },
+    });
+    const id = await createPresetFromCard({ registry, card, storage, fillerLocale: "ko" });
+    expect(JSON.parse(storage.getItem(resolveStorageKey("yui.filler", id))!)).toEqual({
+      enabled: true,
+      language: "en",
+      customPools: { ja: { first: ["A"] } },
+      customEmotions: { first: "happy" },
+    });
+  });
+
+  it("a card whose emotions are all unknown leaves the copied value untouched", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { registry } = fakeRegistry([{ id: "default", name: "default" }], ["n1"]);
+    const storage = memoryStorage();
+    seedFiller(storage, "n1");
+    const card = fillerCard({ yui: { filler: { emotions: { first: "cheerful" } } } });
+    const id = await createPresetFromCard({ registry, card, storage, fillerLocale: "ja" });
+    expect(JSON.parse(storage.getItem(resolveStorageKey("yui.filler", id))!)).toEqual(copiedFiller);
+    expect(
+      warn.mock.calls.filter((c) => String(c[0]).includes("card_import_filler_invalid")),
+    ).toHaveLength(1);
   });
 
   it("removes extensions.yui from the stored card when the filler was its only key", async () => {

@@ -9,15 +9,23 @@ import {
   FILLER_LANGS,
   type FillerLang,
   type FillerPool,
+  type FillerTier,
   LIST_TIERS,
 } from "../../config/validators/filler";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
+import {
+  type CustomEmotions,
+  type FillerEmotionChoice,
+  readCustomEmotions,
+} from "./filler-emotions";
 
 export interface FillerSettings {
   enabled: boolean;
   language: FillerLang;
   /** Any tier may be absent — an absent tier means "use the config pool" (old stored data stays valid). */
   customPools: Partial<Record<FillerLang, Partial<FillerPool>>>;
+  /** Each kind's emotion override; an absent kind uses the config's emotion. */
+  customEmotions: CustomEmotions;
 }
 
 export type FillerStorage = PersistedStorage<FillerSettings>;
@@ -71,16 +79,27 @@ export function hasAnyPhrase(pools: FillerSettings["customPools"]): boolean {
   );
 }
 
-const DEFAULTS: FillerSettings = { enabled: true, language: "ja", customPools: {} };
+const DEFAULTS: FillerSettings = {
+  enabled: true,
+  language: "ja",
+  customPools: {},
+  customEmotions: {},
+};
 
-/** The stored filler value with `customPools` replaced; an absent or invalid stored value starts from the defaults. */
+/** The stored filler value with `customPools` and `customEmotions` replaced; an absent or invalid stored value starts from the defaults. */
 export function withCustomPools(
   stored: unknown,
   pools: FillerSettings["customPools"],
+  emotions: CustomEmotions,
   locale?: FillerLang,
 ): FillerSettings {
-  if (isValidSettings(stored)) return { ...stored, customPools: pools };
-  return { ...DEFAULTS, language: locale ?? DEFAULTS.language, customPools: pools };
+  if (isValidSettings(stored)) return { ...stored, customPools: pools, customEmotions: emotions };
+  return {
+    ...DEFAULTS,
+    language: locale ?? DEFAULTS.language,
+    customPools: pools,
+    customEmotions: emotions,
+  };
 }
 
 // Copies only the tiers actually present — an absent tier stays absent (means "use config pool").
@@ -102,7 +121,12 @@ function copySettings(s: FillerSettings): FillerSettings {
       pools[lang] = copyPool(s.customPools[lang]!);
     }
   }
-  return { enabled: s.enabled, language: s.language, customPools: pools };
+  return {
+    enabled: s.enabled,
+    language: s.language,
+    customPools: pools,
+    customEmotions: readCustomEmotions(s.customEmotions),
+  };
 }
 
 function tierEqual(a: string[], b: string[]): boolean {
@@ -152,9 +176,18 @@ function poolsEqual(
   return true;
 }
 
+function emotionsEqual(a: CustomEmotions, b: CustomEmotions): boolean {
+  const kinds = Object.keys(a) as FillerTier[];
+  if (kinds.length !== Object.keys(b).length) return false;
+  return kinds.every((kind) => a[kind] === b[kind]);
+}
+
 function settingsEqual(a: FillerSettings, b: FillerSettings): boolean {
   return (
-    a.enabled === b.enabled && a.language === b.language && poolsEqual(a.customPools, b.customPools)
+    a.enabled === b.enabled &&
+    a.language === b.language &&
+    poolsEqual(a.customPools, b.customPools) &&
+    emotionsEqual(a.customEmotions, b.customEmotions)
   );
 }
 
@@ -189,6 +222,19 @@ export function createFillerSettings(opts?: { storage?: FillerStorage; locale?: 
         [lang]: copyPool(p),
       };
       core.commit({ ...core.current(), customPools: newPools });
+    },
+
+    setCustomEmotion(tier: FillerTier, choice: FillerEmotionChoice | null): void {
+      const current = core.current().customEmotions;
+      if (choice === null) {
+        if (current[tier] === undefined) return;
+        const next: CustomEmotions = { ...current };
+        delete next[tier];
+        core.commit({ ...core.current(), customEmotions: next });
+        return;
+      }
+      if (current[tier] === choice) return;
+      core.commit({ ...core.current(), customEmotions: { ...current, [tier]: choice } });
     },
 
     reloadFromStorage: core.reloadFromStorage,

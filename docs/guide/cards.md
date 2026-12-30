@@ -22,7 +22,7 @@ A card holds her persona: her name, who she is, how she talks, and how a convers
 3. **Export…** in the **Character file** row lists what the [character file](#character-file) carries.
 4. In that panel, **Export card only (PNG)…** writes the card into the character's photo and opens the save dialog for the PNG card, without a list or rights check. It is disabled without a photo.
     - Both exports write the card as `chara_card_v2`, named after the character. Fields that only V3 knows stay under `extensions`, and import keeps them.
-    - Filler phrases are kept in `extensions.yui.filler`, so an exported card imports back with them.
+    - Filler phrases and their emotions travel in `extensions.yui.filler` on export and import.
 
 <a id="preset-file"></a>
 

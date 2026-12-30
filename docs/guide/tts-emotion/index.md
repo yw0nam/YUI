@@ -44,9 +44,11 @@ The full rules of the schema subset are in [`client-context.md` § Voice schema]
 
 ## A filler line's emotion
 
-A filler line is client-side speech, not backend speech. Its kind can name an emotion in `emotions` in `configs/filler.json` ([configuration](../../reference/configuration.md#the-emotion-of-a-line)). The client asks the active provider adapter for that emotion's voice just before speaking the line, and the value passes the same schema check as a backend `voice`.
+A filler line is client-side speech, not backend speech. Its kind can name an emotion in `emotions` in `configs/filler.json` ([configuration](../../reference/configuration.md#the-emotion-of-a-line)). A character's own value for that kind, written by her agent through `yui_run`, wins over it and holds for every language.
 
-A kind with no emotion, an emotion the adapter maps to `null`, or an emotion the active model cannot take gives no voice, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
+The client asks the active provider adapter for that emotion's voice just before speaking the line, and the value passes the same schema check as a backend `voice`.
+
+A kind with no emotion (an absent value or a stored `"none"`), an emotion the adapter maps to `null`, or an emotion the active model cannot take gives no voice, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
 
 The filler audio cache keys a line by its sentence and its voice. A sentence that two kinds speak with the same voice has one entry, and an emotion or schema change drops the lines whose key changed. Backend speech never reads or fills this cache, with or without a `voice`.
 

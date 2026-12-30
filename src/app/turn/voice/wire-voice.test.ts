@@ -241,7 +241,7 @@ describe("wireTurnVoice", () => {
       oneVoiceSettings: { get: () => ({ enabled: false }) },
       lipsyncSettings: { get: () => ({ gain: 1 }) },
       fillerSettings: {
-        get: () => ({ enabled: false, language: "ja", customPools: {} }),
+        get: () => ({ enabled: false, language: "ja", customPools: {}, customEmotions: {} }),
       } as never,
       readingsSettings: { get: () => ({ text: "" }) } as never,
       ttsParamsSettings: createTtsParamsSettings(),

@@ -299,7 +299,9 @@ The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab
 
 `emotions` gives a kind of line its emotion, for every language. A key is one of the `pools` lists above, with `tool` for all the per-tool lines. A value is `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`, `thinking`, `curious`, `sleepy` or `embarrassed`.
 
-As shipped, `wake_light` is `surprised`, and `wake_deep` and `sleep_talk` are `sleepy`. The TTS provider's adapter turns the emotion into its own [voice direction](../guide/tts-emotion/index.md); a kind with no entry has none. The two wake entries also pick the face she wakes with.
+As shipped, `wake_light` is `surprised`, and `wake_deep` and `sleep_talk` are `sleepy`. The TTS provider's adapter turns the emotion into its own [voice direction](../guide/tts-emotion/index.md); a kind with no emotion has none. The two wake entries also pick the face she wakes with.
+
+Each character has her own emotion for each kind, stored with her filler settings and written by her agent through `yui_run` at `voice.filler.emotions.<kind>`. Her value wins over this file; `"none"` means no emotion, and a written `null` returns that kind to this file's value. It holds for every filler language, and an exported card carries it in `extensions.yui.filler.emotions`.
 
 ## Screen changes
 

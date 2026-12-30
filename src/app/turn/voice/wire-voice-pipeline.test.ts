@@ -188,6 +188,7 @@ function setup(over: SetupOptions = {}) {
     enabled: true,
     language: "ja" as const,
     customPools: {},
+    customEmotions: {},
   };
   let ttsEnabled = true;
   let ttsApiKey = "tts-key";

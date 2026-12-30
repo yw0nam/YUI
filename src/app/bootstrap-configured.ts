@@ -419,6 +419,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       state: stateReader.reader,
       vrm: phase1.vrm,
       speaker: phase1.speaker,
+      getFillerConfig: () => config.get().filler,
       runAsAgent: playful.runSuppressed,
       localAccess,
       turnNotice: phase1.turnNotice,
@@ -741,6 +742,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       bus,
       gaze,
       getConfig: () => config.get(),
+      fillerSettings: settings.fillerSettings,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       register,
     });

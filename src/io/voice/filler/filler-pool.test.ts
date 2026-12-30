@@ -25,7 +25,7 @@ const cfg: FillerConfig = {
 };
 
 function settings(over: Partial<FillerSettings> = {}): FillerSettings {
-  return { enabled: true, language: "ja", customPools: {}, ...over };
+  return { enabled: true, language: "ja", customPools: {}, customEmotions: {}, ...over };
 }
 
 describe("effectiveFillerPool", () => {

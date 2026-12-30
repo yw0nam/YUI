@@ -109,7 +109,12 @@ function setup(customPool: FillerPool, emotions?: FillerConfig["emotions"]): Voi
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: true, language: "ja" as const, customPools: { ja: customPool } }),
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: { ja: customPool },
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },

@@ -92,7 +92,12 @@ function setup(over: { ttsEnabled?: () => boolean } = {}): VoicePipeline {
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: true, language: "ja" as const, customPools: {} }),
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: {},
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },

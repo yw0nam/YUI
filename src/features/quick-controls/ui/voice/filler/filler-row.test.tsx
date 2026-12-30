@@ -43,7 +43,13 @@ const TEXTAREAS = [
 ] as const;
 
 function seededFiller(over: Partial<FillerSettings> = {}): FillerSettingsStore {
-  const settings: FillerSettings = { enabled: true, language: "ja", customPools: {}, ...over };
+  const settings: FillerSettings = {
+    enabled: true,
+    language: "ja",
+    customPools: {},
+    customEmotions: {},
+    ...over,
+  };
   return createFillerSettings({ storage: { load: () => settings, save: () => {} } });
 }
 

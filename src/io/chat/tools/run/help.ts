@@ -2,6 +2,7 @@
 
 import { getIn } from "../../../../settings/agent-access/paths";
 import { ROWS, type SettingRow, union } from "../../../../settings/agent-access/rows";
+import { FILLER_EMOTION_CHOICES } from "../../../../settings/voice/filler-emotions";
 
 /** What help() prints per row; the io selection rows satisfy it too. */
 export type HelpRow = Pick<
@@ -140,5 +141,6 @@ export function helpText(
   declarations: readonly string[] = [],
 ): string {
   const blocks = declarations.map((block) => `${block}\n`).join("");
-  return `${YUI_HEAD}${blocks}${YUI_TAIL}${LEGEND}${settingsType(t, extra)}\n${RULES}`;
+  const fillerEmotion = `type FillerEmotion = ${union(FILLER_EMOTION_CHOICES)};\n`;
+  return `${YUI_HEAD}${blocks}${YUI_TAIL}${LEGEND}${fillerEmotion}${settingsType(t, extra)}\n${RULES}`;
 }

@@ -7,6 +7,8 @@ import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { WindowActiveHours } from "../../features/active-hours";
 import { createFocusChair, type FocusChair } from "../../features/focus-chair";
 import type { Renderer } from "../../renderer";
+import type { SettingsStores } from "../../settings/settings-stores";
+import { effectiveFillerEmotion } from "../../settings/voice/filler-emotions";
 import type { TurnVoice } from "../turn/voice/wire-voice";
 
 export function wireFocusChair(deps: {
@@ -20,6 +22,7 @@ export function wireFocusChair(deps: {
   bus: Pick<EventBus, "push">;
   gaze: { holdDisabled(holder: string): () => void };
   getConfig: () => { filler: Pick<FillerConfig, "emotions"> };
+  fillerSettings: Pick<SettingsStores["fillerSettings"], "get">;
   isEntranceRunning: () => boolean;
   register: (teardown: () => void) => void;
 }): Pick<FocusChair, "doze" | "isDozing" | "onAwake" | "pressWokeFromDeep"> {
@@ -42,10 +45,11 @@ export function wireFocusChair(deps: {
     holdGazeDisabled: (holder) => deps.gaze.holdDisabled(holder),
     reducedMotion: prefersReducedMotion,
     wakeFaces: () => {
-      const emotions = deps.getConfig().filler.emotions;
+      const config = deps.getConfig().filler;
+      const custom = deps.fillerSettings.get().customEmotions;
       return {
-        light: emotions?.wake_light ?? null,
-        deep: emotions?.wake_deep ?? null,
+        light: effectiveFillerEmotion(custom, config, "wake_light") ?? null,
+        deep: effectiveFillerEmotion(custom, config, "wake_deep") ?? null,
       };
     },
   });

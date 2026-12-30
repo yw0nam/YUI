@@ -89,6 +89,7 @@ it("runs every settings write through runAsAgent", async () => {
       speakerSelection: { list: () => [], getActiveId: () => "" },
       swapSpeaker: vi.fn(async () => {}),
     },
+    getFillerConfig: () => ({}),
     runAsAgent: runAsAgent as never,
   } as unknown as Parameters<typeof wireYuiRun>[0]);
 
@@ -160,6 +161,7 @@ it("reads yui.state.read() from the shared StateSnapshot reader", async () => {
       speakerSelection: { list: () => [], getActiveId: () => "" },
       swapSpeaker: vi.fn(async () => {}),
     } as never,
+    getFillerConfig: () => ({}),
   });
 
   await expect(ports.state()).resolves.toEqual(SNAPSHOT);

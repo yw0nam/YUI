@@ -140,7 +140,7 @@ function setup(
 }
 
 function settingsOf(customPool: FillerPool): FillerSettings {
-  return { enabled: true, language: "ja", customPools: { ja: customPool } };
+  return { enabled: true, language: "ja", customPools: { ja: customPool }, customEmotions: {} };
 }
 
 describe("speakFailure", () => {

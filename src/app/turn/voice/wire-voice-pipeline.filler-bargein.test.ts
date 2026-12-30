@@ -106,6 +106,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
         enabled: true,
         language: "ja" as const,
         customPools: { ja: { first: [PHRASE], repeat: [PHRASE] } },
+        customEmotions: {},
       }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
