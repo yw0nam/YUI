@@ -117,3 +117,7 @@ The file tools are `yui_read_file`, `yui_write_file`, `yui_edit_file` and `yui_s
 - A file the user dropped onto a character window and sent with a message is readable from that turn, with no Ask.
 - A write inside a dropped folder still asks.
 - The `files attached:` block lists dropped items as `file` or `folder` rows with their absolute paths.
+
+## When the user hands the settings over
+
+When the user leaves the choice to you ("you choose, I'll judge the risky ones"), that covers the `direct` settings: read the document, pick the ones that suit your character, write them without asking again, and report each result. Keep the `allow` settings for the card, in one write with a reason. When the user asks what the tool can do, run `yui.settings.read()` first and answer from the real values, what is on and what is zero, and propose a few concrete changes with the current value beside each.

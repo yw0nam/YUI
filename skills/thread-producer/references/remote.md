@@ -25,9 +25,10 @@ Done when: the user has named a remote port that is free on the remote host.
 
 ## 2. Run a supervised reverse tunnel on the local machine
 
-The tunnel's `ssh` reads the local `~/.ssh/config`. Remove every `RemoteForward` of the YUI
-port or the remote port from that entry. Another forward of either port makes the tunnel
-fail to bind, or takes the port from it. This prints nothing when the entry is clean:
+The tunnel's `ssh` reads the local user's SSH client configuration file: the per-user `config`
+file in the user's `.ssh` directory. Remove every `RemoteForward` of the YUI port or the remote
+port from the `<host>` entry in that file. Another forward of either port makes the tunnel fail
+to bind, or takes the port from it. This prints nothing when the entry is clean:
 
 ```bash
 ssh -G <host> | grep -i remoteforward

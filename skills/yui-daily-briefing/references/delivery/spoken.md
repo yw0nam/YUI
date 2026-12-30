@@ -47,5 +47,5 @@ named.
 Point 7 of "Check an existing schedule" confirms both:
 
 1. The schedule's entries are the producers of step 8 alone.
-2. `printenv YUI_BRIEFING_LINK`, run in the environment your own shell commands run in,
-   exits 1, the variable being unset.
+2. `echo "$YUI_BRIEFING_LINK"`, run in the environment your own shell commands run in,
+   prints an empty line and exits 0, the variable being unset.
