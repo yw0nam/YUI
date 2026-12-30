@@ -27,6 +27,7 @@ export class FishAdapter extends TtsProviderAdapter {
   takesPastedVoiceId(): boolean {
     return true;
   }
+
   protected readonly emotionVoices: Record<EmotionId, Record<string, unknown>> = {
     neutral: { direction: "matter-of-fact" },
     happy: { direction: "happy" },

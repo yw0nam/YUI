@@ -141,8 +141,7 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
           ? "unreachable"
           : undefined;
     if (tier === undefined) return;
-    const phrase =
-      tier === "timeout" ? timeoutBag.draw(pool.timeout) : unreachableBag.draw(pool.unreachable);
+    const phrase = (tier === "timeout" ? timeoutBag : unreachableBag).draw(pool[tier]);
     if (phrase === undefined) return;
     speechPlayback.speakAside(phrase, tier);
   }

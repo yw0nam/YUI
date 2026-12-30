@@ -187,8 +187,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       reach.report("ok");
       return wav;
     },
-    // Each filler line is keyed by its sentence and the voice of its kind; an emotion or schema
-    // change moves the key, so eviction drops the lines it affects.
+    // Keyed by sentence and voice, so an emotion or schema change evicts only the lines it affects.
     submissions: () => fillerSubmissions(effectiveFiller(), voiceOf),
     voiceOf,
     // Only what changes the rendered audio — a change here stales every entry. Editing the pool

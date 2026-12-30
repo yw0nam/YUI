@@ -331,8 +331,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     // An aside never takes the backend's pending cue; it waits for the next tracked sentence.
     const cue = tracked ? pendingCue : null;
     if (tracked) pendingCue = null;
-    // The voice directs the speech, not words to speak — it rides beside the input; backend
-    // speech never carries a filler tier.
+    // The voice directs the speech, not words to speak — it rides beside the input.
     const opts: TtsSynthOptions | undefined =
       cue?.voice !== undefined
         ? { voice: cue.voice, voice_spec_id: cue.voice_spec_id }

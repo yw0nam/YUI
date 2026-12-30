@@ -213,14 +213,6 @@ describe("filler audio cache membership", () => {
     voice.turnOutput.thinkingEnd(1);
   });
 
-  it("still re-synthesizes a response sentence that is not in the pool", async () => {
-    const voice = setup(fillerPool({ first: [HESITATE], repeat: [] }));
-
-    await speak(voice, "今日はいい天気だね。", 1);
-    await speak(voice, "今日はいい天気だね。", 1);
-    expect(synthCalls()).toBe(2);
-  });
-
   it("speaks a thinking line with the emotion of its kind and reuses its audio", async () => {
     const voice = setup(
       fillerPool({ first: ["うーん。"], repeat: [] }),
@@ -241,43 +233,64 @@ describe("filler audio cache membership", () => {
     voice.turnOutput.thinkingEnd(2);
   });
 
-  const FILLER_LINE = "うーん。";
-  const BACKEND_CUES: Array<[string, ExpressArgs | undefined]> = [
-    ["none", undefined],
-    ["emotion_id", { emotion_id: "happy" }],
-    ["voice", { voice: { tags: "cheerful, playful" } }],
-    ["both", { emotion_id: "happy", voice: { tags: "cheerful, playful" } }],
-  ];
-  it.each(
-    (
-      [
-        ["sleepy", { first: "sleepy" }],
-        ["none", undefined],
-      ] as const
-    ).flatMap(([fillerEmotion, emotions]) =>
-      BACKEND_CUES.map(([cueName, cue]) => [fillerEmotion, cueName, emotions, cue] as const),
-    ),
-  )("%s filler emotion, backend cue %s", async (_fillerEmotion, _cueName, emotions, cue) => {
+  it("says a sleep-talk line with the emotion of its kind", async () => {
     const voice = setup(
-      fillerPool({ first: [FILLER_LINE], repeat: [] }),
+      fillerPool({ sleep_talk: ["むにゃ。"] }),
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => ({ sleep_talk: "sleepy" }),
+    );
+
+    await voice.sleepTalk();
+
+    expect(synthBodies().map((body) => body.input)).toEqual([
+      "<soft>[sleepy, groggy]むにゃ。</soft>",
+    ]);
+  });
+
+  it.each<{
+    said: string;
+    emotions: FillerConfig["emotions"];
+    cue: ExpressArgs | undefined;
+    inputs: string[];
+  }>([
+    {
+      said: "no cue, after a plain filler line",
+      emotions: undefined,
+      cue: undefined,
+      inputs: ["うーん。", "うーん。"],
+    },
+    {
+      said: "an emotion_id alone, after a sleepy filler line",
+      emotions: { first: "sleepy" },
+      cue: { emotion_id: "happy" },
+      inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "うーん。"],
+    },
+    {
+      said: "a voice, after a sleepy filler line",
+      emotions: { first: "sleepy" },
+      cue: { emotion_id: "happy", voice: { tags: "cheerful, playful" } },
+      inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "[cheerful, playful]うーん。"],
+    },
+  ])("requests the backend's own sentence with $said of the same words", async ({
+    emotions,
+    cue,
+    inputs,
+  }) => {
+    const voice = setup(
+      fillerPool({ first: ["うーん。"], repeat: [] }),
       1_000,
       () => SPEAKER,
       () => "",
       () => emotions,
     );
 
-    await speakFiller(voice, FILLER_LINE, "first");
-    expect(synthBodies().map((body) => body.input)).toEqual([
-      emotions === undefined ? FILLER_LINE : `<soft>[sleepy, groggy]${FILLER_LINE}</soft>`,
-    ]);
-
-    const before = synthCalls();
+    await speakFiller(voice, "うーん。", "first");
     if (cue !== undefined) voice.turnOutput.cue(cue);
-    await speak(voice, FILLER_LINE, 1);
-    expect(synthCalls()).toBe(before + 1);
-    expect(synthBodies().at(-1)?.input).toBe(
-      cue?.voice === undefined ? FILLER_LINE : `[cheerful, playful]${FILLER_LINE}`,
-    );
+    await speak(voice, "うーん。", 1);
+
+    expect(synthBodies().map((body) => body.input)).toEqual(inputs);
   });
 });
 

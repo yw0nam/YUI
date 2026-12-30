@@ -523,16 +523,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     options.onSpeaking?.(next);
   }
 
-  function delta(
-    text: string,
-    identity?: UtteranceIdentity,
-    aside = false,
-    tier?: FillerTier,
-  ): void {
+  function delta(text: string, identity?: UtteranceIdentity, tier?: FillerTier): void {
     if (open === null) {
       resetLine();
-      // Only a client line that opens here carries its tier; an aside joining an open line has none.
-      lineTier = aside ? tier : undefined;
+      const aside = tier !== undefined;
+      lineTier = tier;
       const written = options.isWritten?.(identity) ?? false;
       const opts =
         aside || written ? { ...(aside && { aside }), ...(written && { written }) } : undefined;
@@ -582,7 +577,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   function speakAside(text: string, tier: FillerTier): void {
-    delta(text, undefined, true, tier);
+    delta(text, undefined, tier);
     end();
   }
 

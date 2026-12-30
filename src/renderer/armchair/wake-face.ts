@@ -6,15 +6,11 @@ import type { FaceLease, FaceLeases } from "../expression/face-leases";
 
 const WAKE_FACES: Record<
   "light" | "deep",
-  { signal(id: EmotionId): RenderEmotionSignal; holdS: number; revealMs: number }
+  { render?: Omit<RenderEmotionSignal, "id">; holdS: number; revealMs: number }
 > = {
   // Starts at 0.2 s of `chair_wake_01`; the hold ends at 2 s, where a wake by a turn moves her to the watching pose.
-  light: { signal: (id) => ({ id }), holdS: 1.8, revealMs: 400 },
-  deep: {
-    signal: (id) => ({ id, variant: 0, transition_ms: 0 }),
-    holdS: 3.5,
-    revealMs: 2000,
-  },
+  light: { holdS: 1.8, revealMs: 400 },
+  deep: { render: { variant: 0, transition_ms: 0 }, holdS: 3.5, revealMs: 2000 },
 };
 const WAKE_FACE_CUT_MS = 250;
 
@@ -39,8 +35,8 @@ export function createWakeFace(expression: Pick<FaceLeases, "showIfResting">): W
   return {
     hold(depth, emotion) {
       release();
-      const { signal, holdS, revealMs } = WAKE_FACES[depth];
-      const lease = expression.showIfResting(signal(emotion));
+      const { render, holdS, revealMs } = WAKE_FACES[depth];
+      const lease = expression.showIfResting({ id: emotion, ...render });
       if (lease) held = { lease, remainingS: holdS, revealMs };
     },
     step(dt, clipLive) {

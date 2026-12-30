@@ -154,8 +154,7 @@ export abstract class TtsProviderAdapter {
     emotion: EmotionId,
     snapshot: { model?: string; serverVoiceSchema?: VoiceSchema },
   ): Record<string, unknown> | undefined {
-    const voice = this.emotionVoices?.[emotion];
-    if (voice === undefined || voice === null) return undefined;
+    const voice = this.emotionVoices?.[emotion] ?? undefined;
     return this.acceptedVoice(snapshot.model, snapshot.serverVoiceSchema, { voice });
   }
 

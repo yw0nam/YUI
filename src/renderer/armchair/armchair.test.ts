@@ -969,16 +969,31 @@ describe("createArmchair", () => {
   });
 
   it.each([
-    ["light curious", "light_doze", { light: "curious", deep: "sleepy" }, [{ id: "curious" }]],
-    ["light null", "light_doze", { light: null, deep: "sleepy" }, []],
     [
-      "deep happy",
+      "curious from the light doze",
+      "light_doze",
+      { light: "curious", deep: "sleepy" },
+      [{ id: "curious" }],
+    ],
+    [
+      "nothing from the light doze with none set",
+      "light_doze",
+      { light: null, deep: "sleepy" },
+      [],
+    ],
+    [
+      "happy from the deep doze",
       "deep_doze",
       { light: "surprised", deep: "happy" },
       [{ id: "happy", variant: 0, transition_ms: 0 }],
     ],
-    ["deep null", "deep_doze", { light: "surprised", deep: null }, []],
-  ] as const)("holds the configured wake face: %s", async (_case, from, wakeFaces, shown) => {
+    [
+      "nothing from the deep doze with none set",
+      "deep_doze",
+      { light: "surprised", deep: null },
+      [],
+    ],
+  ] as const)("wakes with %s", async (_case, from, wakeFaces, shown) => {
     const h = await setup({ wakeFaces });
     await h.rest(from);
     h.show("watch");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FillerConfig } from "../../../config/validators/filler";
+import type { FillerConfig, FillerTier } from "../../../config/validators/filler";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { effectiveFillerPool, fillerSubmissions, phraseSentences } from "./filler-pool";
 import { fillerPool as pool } from "./filler-test-helpers";
@@ -225,10 +225,14 @@ describe("fillerSubmissions", () => {
     expect(fillerSubmissions(p, noVoice)).toEqual(new Set([line("もう行っちゃうの?")]));
   });
 
-  it("includes every tool phrase across every tool_id", () => {
+  it("includes every tool phrase across every tool_id, with the voice of the tool kind", () => {
     const p = pool({ tool: { _default: ["調べてみるね。"], terminal: ["動かすね。"] } });
-    expect(fillerSubmissions(p, noVoice)).toEqual(
-      new Set([line("調べてみるね。"), line("動かすね。")]),
+    const voiceOf = (tier: FillerTier) => (tier === "tool" ? { tags: "curious" } : undefined);
+    expect(fillerSubmissions(p, voiceOf)).toEqual(
+      new Set([
+        JSON.stringify(["調べてみるね。", { tags: "curious" }]),
+        JSON.stringify(["動かすね。", { tags: "curious" }]),
+      ]),
     );
   });
 });

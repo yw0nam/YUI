@@ -281,7 +281,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       (motion.currentTime() ?? 0) >= WAKE_LIGHT_FACE_S
     ) {
       startling = false;
-      const face = wanted?.wakeFaces.light ?? null;
+      const face = wanted?.wakeFaces.light;
       if (face) wakeFace.hold("light", face);
     }
 
@@ -328,7 +328,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         wanted?.rest === "watch" &&
         motion.current()?.id === CHAIR_CLIP.watch
       ) {
-        const face = wanted?.wakeFaces.deep ?? null;
+        const face = wanted.wakeFaces.deep;
         if (face) wakeFace.hold("deep", face);
       }
     } else if (event.motion.id !== running.clip) {

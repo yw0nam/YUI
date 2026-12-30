@@ -50,9 +50,7 @@ describe("createFillerAudioCache", () => {
     expect(new Uint8Array(second)).toEqual(new Uint8Array(first));
   });
 
-  // A sentence with no filler kind is backend speech: it goes straight through, its voice
-  // included, and is never stored.
-  it("synthesizes a voiced filler sentence live with its voice", async () => {
+  it("sends a line with no kind on with its voice, and stores nothing", async () => {
     const { synth, cache, cached } = setup();
 
     await cached("음...", undefined, { voice: { tags: ["😆"] } });

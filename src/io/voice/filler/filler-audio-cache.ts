@@ -69,8 +69,7 @@ export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioC
       if (hit) return hit.slice(0);
 
       const wav = await render();
-      // The params, pool or emotion may have moved on while this was in flight — audio for a line
-      // that is now stale or gone no longer belongs here, and no later prune would catch it.
+      // The params, pool or emotion may have changed in flight; no later prune would catch a stale line.
       const settled = sync();
       if (settled.key === key && settled.submissions.has(lineKey)) {
         audio.set(lineKey, wav.slice(0));

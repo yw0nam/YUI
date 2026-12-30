@@ -811,26 +811,29 @@ describe("TtsProviderAdapter.voiceSpec", () => {
 
 describe("TtsProviderAdapter.voiceForEmotion", () => {
   it.each([
-    ["irodori", {}, { tags: "surprised, startled" }],
-    ["fish", {}, { direction: "surprised" }],
+    ["its tags", "irodori", {}, { tags: "surprised, startled" }],
+    ["its direction", "fish", {}, { direction: "surprised" }],
     [
+      "its instructions",
       "openai",
       { model: "gpt-4o-mini-tts" },
       { instructions: "Start with a brief, startled rise." },
     ],
-    ["openai", { model: "tts-1" }, undefined],
+    ["nothing on tts-1", "openai", { model: "tts-1" }, undefined],
     [
+      "the style its model has",
       "style-bert-vits2",
       { model: "VoiceModel", serverVoiceSchema: styleSchema("Neutral", "Surprise") },
       { style: "Surprise" },
     ],
     [
+      "nothing when its model lacks the style",
       "style-bert-vits2",
       { model: "VoiceModel", serverVoiceSchema: styleSchema("Neutral", "Happy") },
       undefined,
     ],
-    ["qwen3-tts", { model: "Qwen/Qwen3-TTS-12Hz-0.6B-Base" }, undefined],
-  ] as const)("%s gives the voice of surprised, or none", (provider, snapshot, expected) => {
+    ["nothing", "qwen3-tts", { model: "Qwen/Qwen3-TTS-12Hz-0.6B-Base" }, undefined],
+  ] as const)("gives %s for surprised (%s)", (_gives, provider, snapshot, expected) => {
     expect(TTS_ADAPTERS[provider].voiceForEmotion("surprised", snapshot)).toEqual(expected);
   });
 });

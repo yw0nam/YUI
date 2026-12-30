@@ -86,18 +86,11 @@ export function fillerSubmissions(
   voiceOf: (tier: FillerTier) => Record<string, unknown> | undefined,
 ): Set<string> {
   const submissions = new Set<string>();
-  for (const tier of LIST_TIERS) {
+  for (const tier of [...LIST_TIERS, "tool"] as const) {
     const voice = voiceOf(tier);
-    for (const phrase of pool[tier]) {
-      for (const sentence of phraseSentences(phrase)) {
-        submissions.add(fillerLineKey(sentence, voice));
-      }
-    }
-  }
-  const toolVoice = voiceOf("tool");
-  for (const phrase of Object.values(pool.tool).flat()) {
-    for (const sentence of phraseSentences(phrase)) {
-      submissions.add(fillerLineKey(sentence, toolVoice));
+    const phrases = tier === "tool" ? Object.values(pool.tool).flat() : pool[tier];
+    for (const sentence of phrases.flatMap(phraseSentences)) {
+      submissions.add(fillerLineKey(sentence, voice));
     }
   }
   return submissions;
