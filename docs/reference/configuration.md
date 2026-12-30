@@ -174,7 +174,7 @@ Fish Audio is a hosted service. To set it up:
 2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
-The model field takes a [Fish model id](https://docs.fish.audio/developer-guide/models-pricing/models-overview), such as `s3-pro-free`. Fish serves and bills an unknown id as `s3-pro`. The free models refuse any **Speed** but the default. On `s3-pro`, **Variation** and **Top P** change nothing.
+The model field takes a [Fish model id](https://docs.fish.audio/developer-guide/models-pricing/models-overview), such as `s3-pro-free`. Fish serves and bills an unknown id as `s3-pro`. The free models accept only the default **Speed**. On `s3-pro`, **Variation** and **Top P** have no effect.
 
 The voice section lists the models in your Fish account (`GET /model?self=true`) by their titles.
 
@@ -249,9 +249,9 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 `playful` in `configs/avatar.json` tunes the playful gate and the window push.
 
-- `resist_cooldown_ms` (`1800000`) is the gap between button pushes.
-- `control_reaction_cooldown_ms` (`1800000`) is the gap between reactions to the same control.
-- `look_away_cooldown_ms` (`30000`) is the gap between turns of her head from the cursor.
+- `resist_cooldown_ms` (`1800000`) is how long she waits before she pushes a button away again.
+- `control_reaction_cooldown_ms` (`1800000`) is the minimum time between reactions to the same control.
+- `look_away_cooldown_ms` (`30000`) is the minimum time between Look-aways.
 - `window_kick_cooldown_ms` (`1800000`) is the gap between Settings window kicks.
 - `window_push_wait_min` (`[20, 40]`) is the shortest and longest wait, in minutes, between idle pushes.
 - `window_push_idle_ms` (`10000`) is how long the user must be idle before an idle push.
@@ -338,7 +338,7 @@ Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, 
 
 Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed. A `rest_until` date of today or earlier is dropped when the list is read.
 
-An agent write may leave a row `urgent` only if it was already `urgent` under the same id, `applies`, `skips` and `readiness` are unchanged, and the write does not turn it on.
+An agent write may leave a row `urgent` only if the row was already `urgent` under the same id, its `applies`, `skips` and `readiness` are unchanged, and the write does not turn the row on.
 
 The decision model's provider, address and key are not agent rows. They are set in Settings only.
 

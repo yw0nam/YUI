@@ -87,4 +87,4 @@ A Hermes profile with no stored session adds a first-contact note to its first m
 
 - `SOUL.md`: the persona, in the card's language.
 - `skills/<id>-tastes`: the character's tastes.
-- `skills/yui-speaking`, `yui-control`, `yui-daily-briefing`, `yui-routine`, `yui-own-time`: the shared YUI skills.
+- `skills/yui-*`: the shared YUI skills that step 3 copies.

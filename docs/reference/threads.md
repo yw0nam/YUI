@@ -146,7 +146,7 @@ A buffered `thread.input_required` group is dropped when the Thread leaves `inpu
 
 While the Thread reactions switch is on, every Thread turn group stays held in the batch buffer, counted or not: no lull send, bound send, catch-up or drain carries it.
 
-A group the bus refuses stays held for the next reaction. A fired group that the dispatcher hands back is no longer held and leaves by normal delivery; a newer group of its Thread is held again.
+A group the bus refuses stays held for the next reaction. A fired group that the dispatcher returns to the buffer is released from the hold and leaves by normal delivery; a newer group for that Thread is held again.
 
 The five-group cap of the batch buffer can still push a held group out of the five groups with items, leaving it as an overflow title.
 
@@ -154,7 +154,7 @@ The holds follow the snapshot. A Thread that leaves it releases its group to nor
 
 When a Thread reaction finishes, every held, buffered group leaves together as one `signals.batch` turn, so the line, the sit and the speech play before it ([Thread reactions](#thread-reactions)).
 
-That turn skips the proactive gap, and after a tap it skips the presence wait too. After a count or wait, a turn that finds the user away is handed back. When signals are off, or the bus refuses the turn, the groups stay held for the next reaction.
+That turn skips the proactive gap, and after a tap it skips the presence wait too. After a count or wait, the turn returns to the buffer if the user is away. When signals are off, or the bus refuses the turn, the groups stay held for the next reaction.
 
 ## Thread reactions
 
@@ -182,7 +182,7 @@ While the switch is off the rows dim and stay editable: the fold's summary reads
 
 The first snapshot after launch is the baseline: it starts no count. A Thread already waiting at launch reaches its wait T minutes after launch if it still waits.
 
-A count or wait reaction waits while the user is away or a hold is on (Rest, Step aside, a presentation or the screen lock). A hold that starts during the reaction stops it, and it runs again after the hold. A tap does not wait.
+A count or wait reaction stays pending while the user is away or a hold is active (Rest, Step aside, a presentation or the screen lock). If a hold starts while the reaction is running, the reaction stops and runs again after the hold ends. A tap does not wait.
 
 A cause arriving while a reaction runs waits in one slot and runs after it. A tap replaces a pending count or wait; a count or wait never replaces a pending tap. A pending or running tap is cancelled when the Threads window closes.
 

@@ -208,7 +208,7 @@ The failures above show there with their fix. So do a key not checked since it c
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
 
-These noticing lines are written at `warn`, except a successful `decision_call`, which is `info`. Release builds keep `warn` and above, and the week of use is read from them.
+These noticing lines are written at `warn`, except for a successful `decision_call`, which is written at `info`. Release builds keep `warn` and above, and the week of use is read from them.
 
 No line holds a key, conversation text, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
 

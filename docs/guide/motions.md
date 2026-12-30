@@ -292,7 +292,7 @@ On a seat entry the sitter starts `window_sit` with a 500 ms crossfade. A seat e
 
 ## Sources
 
-Clips come from the six outside sources below, and the rest are authored for YUI. Durations are the source clip length.
+Clips either come from the six outside sources below or are authored for YUI. Durations are the source clip length.
 
 ### Mate Engine
 
@@ -385,7 +385,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `tool_sit_pull`, `tool_sit_tap`, `tool_sit_push`, `tool_sit_puzzled`, `tool_sit_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `stretch`, `gaow`, `peek_in` | `broker_publish: false`, client-played stage reactions and entry sets |
-| `banzai`, `peace`, `orz`, `sleep` | `broker_publish: false`, played only by **Play** on **Character** |
+| `banzai`, `peace`, `orz`, `sleep` | `broker_publish: false`, played only with **Play** on **Character** |
 
 ## Playback settings
 

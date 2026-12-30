@@ -22,7 +22,7 @@ Her backend can also give her a lasting Mood with the `set_mood` tool. It fades 
 
 She speaks her replies aloud in a voice you choose or import, and her mouth, face, and body follow her words. Her agent can rewrite the short lines she says while a reply is pending — and her timeout, connection-lost, Threads, and Ask lines — in her own words.
 
-When a Focus starts and her voice can speak, she asks in her speech bubble whether to turn her voice off for it: "Turn voice off during a Focus? Replies still show as text." **Turn voice off** writes her replies as text until the Focus ends. **Keep it on**, or no answer within 60 seconds, leaves her voice on.
+When a Focus starts and she can speak aloud, she asks in her speech bubble whether to turn her voice off for it: "Turn voice off during a Focus? Replies still show as text." **Turn voice off** writes her replies as text until the Focus ends. **Keep it on**, or no answer within 60 seconds, leaves her voice on.
 
 ## She speaks first
 
@@ -43,11 +43,11 @@ With **Signals from other programs** on and the yui-notify plugin installed on t
 
 With the official `browser` plugin installed and turned on, she can search and read web pages in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md), the only browser this works with.
 
-While it is on, a script runs with your rights. It can read your files, run programs, and reach every site signed in on ego lite's YUI profile.
+While it is on, a script runs with your account's access. It can read your files, run programs, and reach every site you are signed in to in ego lite's YUI profile.
 
 ## Everyday routines and local help
 
-Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus**: if she agrees, she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
+Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus**: if she agrees, she asks you to press Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
 
 A reminder you asked for reaches you at its time, in a **Focus** or a **Rest** too, and stays in her speech bubble until you press **Got it** or she says something else.
 
@@ -67,7 +67,7 @@ When her backend runs work in the background for you, a chip near her lists that
 
 When her backend needs an answer from you, her Ask window opens beside her with the question and its choices until you answer. A timed one shows the time left.
 
-For a Settings or Plugin request she points to the window as it opens, unless she is doing anything but standing or strolling, such as sitting on a window, peeking or climbing.
+For a Settings or Plugin request, she points to the window as it opens if she is standing or strolling. While she does anything else, such as sitting on a window, peeking or climbing, she does not point.
 
 If you are dragging her, she waits until she comes to rest; on the floor she points from there, and the window opens beside her. She says a short line from her filler phrases.
 

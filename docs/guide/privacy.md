@@ -13,8 +13,8 @@ This goes to the agent or server on **Connection**.
 | Your messages, and the images, files and Threads you attach | When you send them |
 | Her character card, your name and the recent chat | With each turn, on a server that speaks Chat Completions |
 | The time, the app in front with its window title, the window she sits on, and state notes such as do not disturb | With each turn |
-| The start of each open letter she wrote, when she wrote it, and whether you read it | With each turn |
-| The start of a letter you threw away | When you throw it away |
+| The opening words of each open letter she wrote, when she wrote it, and whether you have read it | With each turn |
+| The opening words of a letter you throw away | When you throw it away |
 | The name of another app whose window she pushed aside | With each turn, for 30 minutes after the push |
 | Signals from plugins and other programs | With a later turn, or at once when urgent. Other programs need **Signals from other programs** on |
 | Files, command output, terminal text, Threads and YUI settings she reads | When she uses a tool |
@@ -52,7 +52,7 @@ On macOS, capture also needs the Screen Recording permission.
 
 Through that permission YUI does not read other windows' text or titles.
 
-The window list that finds the window does read each window's title, but the push keeps titles out of the turn and the log.
+To find a window to push, YUI reads a window list that includes titles, but the push keeps titles out of the turn and the log.
 
 Turning the switch off stops the checks and the pushes; a window already sliding finishes its slide of under a second. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
 
@@ -73,13 +73,13 @@ Each question carries:
 
 ## What stays on your computer
 
-- **Settings, API keys and chat history** are in the app's local storage, in plain text. So are the signals she was told and the letters she wrote you.
+- **Settings, API keys and chat history** are in the app's local storage, in plain text. So are the signals she received and the letters she wrote you.
 - **Keys you give a plugin** are in plain text in a file in the app's data folder.
 - **Threads** are plain-text files kept for 14 days.
 - **Turn records** hold what YUI told the brain with each turn, for 14 days. They keep app names and leave window titles out.
 - **The window record** holds app names, window titles and when you were away, for 14 days. It is encrypted, and it is written only while **Remembers what I'm doing** is on.
 
-Turning **Remembers what I'm doing** off or pausing it keeps what is stored until its 14 days pass. **Delete memories** clears the last hour or everything, and **Delete now** appears once it is off or paused. What was already sent cannot be deleted ([Activity record](../reference/activity-record.md)).
+Turning **Remembers what I'm doing** off or pausing it keeps the stored records until their 14 days pass. **Delete memories** clears the last hour or everything, and **Delete now** appears while the feature is off or paused. What was already sent cannot be deleted ([Activity record](../reference/activity-record.md)).
 
 ## Other programs
 

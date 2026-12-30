@@ -665,7 +665,7 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
 6. The status label takes its tool state from the backend's `tool_status` frames, and shows it unless the tool panels show; the client emits none of its own for these calls.
-   - `yui_run` and `show_artifact` show their own state unless the turn is stopped or held; `yui_run` shows it by script namespace or `yui.plugins.call` tool. A backend `tool_status` naming either only counts for the frame wait.
+   - `yui_run` and `show_artifact` show their own state unless the turn is stopped or held; `yui_run` labels it by script namespace or `yui.plugins.call` tool. A backend `tool_status` naming either tool counts only toward the frame wait.
 
 #### Image results
 

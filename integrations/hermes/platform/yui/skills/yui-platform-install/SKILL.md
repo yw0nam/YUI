@@ -89,10 +89,10 @@ and 2 too: they are safe to repeat.
 
 ## 1a. Copy the briefing, routine and own-time skills from the release
 
-Things the user asks the character to set up, a morning briefing, a reminder before each meeting or
-free time of her own, need three skills in the profile. They come from the archive of the same
-release; `<version>` is `<tag>` without the `v`. The download is about 80 MB, and only the three
-folders are written. It overwrites them when they are there: ask first if the user edited them:
+The user can ask the character to set up a morning briefing, a reminder before each meeting, or regular
+free time for itself. Each needs its skill in the profile. The skills come from the archive of the
+same release; `<version>` is `<tag>` without the `v`. The download is about 80 MB, and only these
+folders are written. It overwrites a folder that is there: ask first if the user edited one:
 
 ```bash
 mkdir -p "<hermes home>/skills"
@@ -197,5 +197,5 @@ Say this to the user, in your words:
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run steps 1 and 1a with the app's release tag, then steps 2 and 3 |
 | `agent.log` says `yui: refusing to serve without a key` | No key is set | Run step 2, which creates the key, then steps 3 and 4 |
 | After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
-| `ls "<hermes home>/skills"` lacks one of the three skills, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` does not match `<tag>` | Run step 1a again and report the error text if it fails twice |
+| `ls "<hermes home>/skills"` lacks a skill that step 1a copies, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` does not match `<tag>` | Run step 1a again and report the error text if it fails twice |
 | `agent.log` says `requires hermes >=1.0.0, running <version>` | Hermes is older than v1.0.0, so it skips the plugin | Update Hermes Agent to v1.0.0 or later, then step 3 |

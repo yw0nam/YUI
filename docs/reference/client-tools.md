@@ -97,7 +97,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares thirteen tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `show_artifact`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares these tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `show_artifact`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the loaded VRM, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -416,7 +416,7 @@ The 64 Ki output cap covers the result and the logs, with each handle counted. I
 
 ### Status
 
-While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to the other namespaces do not report. For `yui.plugins.call(name, …)` the status label names `name`.
+While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to the other namespaces leave the status label as it is. For `yui.plugins.call(name, …)` the status label names `name`.
 
 Before the first such call it shows `yui_run`, and it keeps the last name until the call ends. The labels are `tool.look` "Looking…", `tool.threads` "Reading Threads…", `tool.terminal` "Using a terminal…" and `tool.yui_run` "Running a script…".
 
