@@ -153,6 +153,7 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
     }
     if (request.voiceOn && !deps.voiceOutput.get().enabled) {
       await waitForVoiceSetting(token);
+      if (!live()) return;
     }
     if (lastLineDone !== null) {
       await waitForLastLine(lastLineDone, token);
