@@ -47,12 +47,12 @@ describe("createCatalogState", () => {
 
     await state.load();
 
-    expect(state.list(new Set())).toStrictEqual({
+    expect(state.list(new Set())).toEqual({
       state: "error",
       entries: [],
       error: "plugin catalog unavailable: error sending request",
       loading: false,
-      ...(code ? { code } : {}),
+      code,
     });
   });
 

@@ -69,7 +69,7 @@ export function createPluginRequest(deps: {
             ...frame,
             phase: "failed",
             reason: outcome.reason,
-            ...(outcome.code ? { code: outcome.code } : {}),
+            code: outcome.code,
           });
       };
       const owner: AskOwner<PluginRequestDecision> = {

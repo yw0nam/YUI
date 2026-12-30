@@ -92,7 +92,7 @@ export function createCatalogState(deps: {
       state,
       entries: entries.filter((c) => !installed.has(c.id)),
       error,
-      ...(errorCode ? { code: errorCode } : {}),
+      code: errorCode,
       loading: inFlight !== null,
     }),
     load,

@@ -116,12 +116,7 @@ export function createPluginsState(deps: {
       return true;
     } catch (err) {
       const failure = hostError(err);
-      holder.error = {
-        lead,
-        message: failure.message,
-        ...(failure.code ? { code: failure.code } : {}),
-        retry,
-      };
+      holder.error = { lead, message: failure.message, code: failure.code, retry };
       log.warn("plugins.call_failed", { subject, lead, error: failure.message });
       return false;
     } finally {

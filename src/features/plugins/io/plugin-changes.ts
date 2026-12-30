@@ -49,7 +49,7 @@ function outcomeText(outcome: AgentOutcome): {
     return {
       answer: [`failed: ${failure}`, "log:", ...(outcome.logTail ?? [])].join("\n"),
       failure,
-      ...(failed.code ? { code: failed.code } : {}),
+      code: failed.code,
     };
   }
   const starting = outcome.servers.filter((s) => s.status === "starting").map((s) => s.name);
@@ -140,11 +140,7 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
       return refused(settle, error);
     }
     const { answer, failure, code } = outcomeText(outcome);
-    settle(
-      failure === undefined
-        ? { ok: true }
-        : { ok: false, reason: failure, ...(code ? { code } : {}) },
-    );
+    settle(failure === undefined ? { ok: true } : { ok: false, reason: failure, code });
     await reach(host, outcome.revision);
     return answer;
   };
