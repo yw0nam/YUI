@@ -1,9 +1,38 @@
-/* One hairline between the language row and each of the fourteen phrase pools inside the row. */
-.yui-filler__body > * + * {
+/* One hairline between the language row, the emotion note, the groups and each kind row. */
+.yui-filler__body > * + *,
+.yui-filler__group > * + * {
   border-top: 1px solid var(--yui-edge);
 }
 
-/* The language row is a row like the pools; the pools carry their own inset. */
 .yui-filler__body > .yui-row {
   padding-inline: 0.875rem;
+}
+
+.yui-filler__lang-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+
+.yui-filler__lang-note:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-filler__lang-note:lang(ja) {
+  line-break: strict;
+}
+
+.yui-filler__group-head {
+  margin: 0;
+  padding: 0.75rem 0.875rem 0.3125rem;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--yui-text-dim);
 }

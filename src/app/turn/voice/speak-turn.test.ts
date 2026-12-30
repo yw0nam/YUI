@@ -18,6 +18,10 @@ function createFakes() {
     onSpeechEnd: vi.fn(),
     speakAside: vi.fn(),
     speakAsideAndWait: vi.fn(),
+    startAside: vi.fn<SpeechPlayback["startAside"]>(() => ({
+      done: Promise.resolve("silent"),
+      cancel: () => {},
+    })),
     setCue: vi.fn(),
     silentCue: vi.fn(),
     holdMotion: vi.fn(),

@@ -1020,11 +1020,30 @@ describe("createTtsPipeline — dispose()", () => {
 
 /** A gate whose acquire stays pending until grant() resolves the oldest call. */
 function stubGate() {
-  const grants: Array<() => void> = [];
-  const acquire = vi.fn((_signal: AbortSignal) => new Promise<void>((r) => grants.push(r)));
+  const waiting: Array<() => void> = [];
+  const acquire = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise<void>((resolve) => {
+        if (signal.aborted) {
+          resolve();
+          return;
+        }
+        const onAbort = () => {
+          const at = waiting.indexOf(grant);
+          if (at >= 0) waiting.splice(at, 1);
+          resolve();
+        };
+        const grant = () => {
+          signal.removeEventListener("abort", onAbort);
+          resolve();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        waiting.push(grant);
+      }),
+  );
   const release = vi.fn();
   const gate: VoiceGate = { acquire, release };
-  return { gate, acquire, release, grant: () => grants.shift()?.() };
+  return { gate, acquire, release, grant: () => waiting.shift()?.() };
 }
 
 describe("createTtsPipeline — one voice gate", () => {
@@ -1782,5 +1801,254 @@ describe("createTtsPipeline — Irodori request bodies", () => {
       '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"囁くような小さな声で。"}}',
       '{"input":"<whisper>[calm, gentle]ここにいるよ。</whisper>","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"落ち着いた低めの声で、丁寧に。"}}',
     ]);
+  });
+});
+
+describe("createTtsPipeline — cancelSentences", () => {
+  function cancelHarness(opts: { maxInflight?: number; gate?: boolean } = {}) {
+    const base = deferredSynth();
+    const events: string[] = [];
+    const gate = opts.gate === true ? stubGate() : undefined;
+    const synth = (
+      input: string,
+      signal?: AbortSignal,
+      synthOpts?: Parameters<typeof base.synth>[2],
+    ) => {
+      events.push(`synth:${input}`);
+      return base.synth(input, signal, synthOpts);
+    };
+    let finishCurrent: (() => void) | null = null;
+    const sink: AudioSink = {
+      play(_wav, _onAmplitude, onStart) {
+        onStart?.(1000);
+        return new Promise<void>((resolve) => {
+          finishCurrent = resolve;
+        });
+      },
+      stop: () => {
+        events.push("stop");
+        const finish = finishCurrent;
+        finishCurrent = null;
+        finish?.();
+      },
+    };
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      maxInflight: opts.maxInflight,
+      gate: gate?.gate,
+      onSentencePlayback: (event) => events.push(`${event.type}:${event.sentence}`),
+      onPlaybackEnd: (outcome) =>
+        events.push(`boundary:${outcome?.boundary}:${outcome?.played}:${outcome?.failed}`),
+    });
+    return {
+      pipe,
+      base,
+      events,
+      gate,
+      finish: () => {
+        const finish = finishCurrent;
+        finishCurrent = null;
+        finish?.();
+      },
+    };
+  }
+
+  it.each<{
+    name: string;
+    maxInflight: number;
+    gate?: true;
+    expected: string[];
+    run: (h: ReturnType<typeof cancelHarness>) => Promise<void>;
+  }>([
+    {
+      name: "waiting",
+      maxInflight: 1,
+      expected: [
+        "synth:Earlier.",
+        "synth:Next.",
+        "start:0",
+        "end:0",
+        "boundary:1:true:false",
+        "skip:1",
+        "boundary:2:false:false",
+        "start:2",
+        "end:2",
+        "boundary:3:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Earlier.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.pipe.cancelSentences([1]);
+        await tick();
+        expect(h.base.inputs).toEqual(["Earlier."]);
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.finish();
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(2));
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "synth in flight, so the next line's synth starts at once",
+      maxInflight: 1,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "skip:0",
+        "boundary:1:false:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        expect(h.base.inputs).toEqual(["Skip.", "Next."]);
+        expect(h.base.signals[0]?.aborted).toBe(true);
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "a clip already made",
+      maxInflight: 2,
+      expected: [
+        "synth:Earlier.",
+        "synth:Skip.",
+        "synth:Next.",
+        "start:0",
+        "end:0",
+        "boundary:1:true:false",
+        "skip:1",
+        "boundary:2:false:false",
+        "start:2",
+        "end:2",
+        "boundary:3:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Earlier.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        h.base.resolvers[2].resolve(bufFor(2));
+        await tick();
+
+        h.pipe.cancelSentences([1]);
+        await tick();
+        h.finish();
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "the one playing",
+      maxInflight: 2,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "start:0",
+        "stop",
+        "end:0",
+        "boundary:1:true:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "waiting for the voice gate",
+      maxInflight: 2,
+      gate: true,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "skip:0",
+        "boundary:1:false:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+        h.base.resolvers[0].resolve(bufFor(0));
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        expect(h.events).toEqual([
+          "synth:Skip.",
+          "synth:Next.",
+          "skip:0",
+          "boundary:1:false:false",
+        ]);
+        expect(h.gate!.acquire).toHaveBeenCalledTimes(2);
+
+        h.gate!.grant();
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+  ])("cancels a sentence $name, and the next line is said whole", async ({
+    expected,
+    maxInflight,
+    gate,
+    run,
+  }) => {
+    const h = cancelHarness({ maxInflight, gate });
+    await run(h);
+    expect(h.events).toEqual(expected);
   });
 });

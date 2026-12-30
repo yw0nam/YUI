@@ -193,6 +193,29 @@ describe("createFillerSettings — custom emotions", () => {
 
     expect(cb).toHaveBeenCalledTimes(3);
   });
+
+  it("resetEmotions clears every stored emotion in one write, keeps phrases, and is a no-op when empty", () => {
+    const storage = makeMemStorage();
+    const store = createFillerSettings({ storage });
+    store.setCustomPool("en", pool(["Hmm..."]));
+    store.setCustomEmotion("first", "happy");
+    store.setCustomEmotion("long_wait", "sad");
+    const saveSpy = vi.spyOn(storage, "save");
+    const cb = vi.fn();
+    store.subscribe(cb);
+
+    store.resetEmotions();
+
+    expect(store.get().customEmotions).toEqual({});
+    expect(store.get().customPools.en).toEqual({ first: ["Hmm..."], repeat: [] });
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+
+    store.resetEmotions();
+
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

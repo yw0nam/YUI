@@ -14,6 +14,8 @@ export interface DisclosureRowProps extends DisclosureProps {
   tone?: "danger";
   /** The row's own on/off, named by `label`. */
   switch?: Omit<SwitchProps, "label">;
+  /** Fires when the row opens or closes. */
+  onToggle?(open: boolean): void;
 }
 
 export function DisclosureRow({
@@ -23,6 +25,7 @@ export function DisclosureRow({
   switch: rowSwitch,
   className,
   ref,
+  onToggle,
   children,
 }: DisclosureRowProps) {
   return (
@@ -36,7 +39,7 @@ export function DisclosureRow({
           <Switch {...rowSwitch} label={label} />
         </div>
       ) : null}
-      <details ref={ref}>
+      <details ref={ref} onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}>
         <summary className="yui-disclosure-row__head">
           <span className="yui-disclosure-row__text">
             <span className="yui-row__label">{label}</span>

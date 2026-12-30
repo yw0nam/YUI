@@ -11,6 +11,8 @@ export interface PageView {
   refresh?(): void;
   /** Its tab showed (the window opened on it, or its tab was selected). */
   entered?(): void;
+  /** Another tab was selected while this one was showing. */
+  left?(): void;
   /** Lands (commits) unsaved input and stops running work: the window closed. */
   close?(): void;
   /** Releases what the page holds for the window's life: the window is going away. */

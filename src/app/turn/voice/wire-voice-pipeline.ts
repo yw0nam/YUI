@@ -1,7 +1,7 @@
 /** Wires filler, TTS, and speech playback to the turn lifecycle. */
 import type { AppConfig } from "../../../config/load";
 import type { FillerTier } from "../../../config/validators/filler";
-import type { EndpointsConfig, OutputState, UtteranceIdentity } from "../../../contract";
+import type { EmotionId, EndpointsConfig, OutputState, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnLog } from "../../../dispatcher/turn/turn";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
@@ -131,6 +131,8 @@ export interface VoicePipeline {
   voiceAvailable(): boolean;
   /** Whether the voice can speak: off, on, or unreachable. */
   voiceStatus(): OutputState["voice"];
+  /** The live provider's voice direction for an emotion; undefined when it has none. */
+  voiceForEmotion(emotion: EmotionId): Record<string, unknown> | undefined;
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
   /** The gate speech playback asks before a co-speech gesture, read when asked. */
@@ -408,6 +410,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     reconnectTts: reach.reconnect,
     voiceAvailable: () => voiceStatus() === "on",
     voiceStatus,
+    voiceForEmotion: (emotion) => provider.voiceForEmotion(emotion),
     dispose() {
       vadUserSpeech = false;
       pttHeld = false;

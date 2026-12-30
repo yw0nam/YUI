@@ -150,6 +150,26 @@ const rows: Record<keyof typeof channels, Row> = {
     scope: "preset",
     ...same({ id: "happy", clip: "/motions/happy.vrma" }),
   },
+  FillerPreview: {
+    name: "yui://filler-preview",
+    scope: "preset",
+    ...same({ id: "p1", text: "One moment.", emotion: "happy", voiceOn: true, reconnect: true }),
+  },
+  FillerPreviewStop: {
+    name: "yui://filler-preview-stop",
+    scope: "preset",
+    ...same({ id: "p1" }),
+  },
+  FillerPreviewEnded: {
+    name: "yui://filler-preview-ended",
+    scope: "preset",
+    ...same({ id: "p1", result: "spoken", noVoiceDirection: true }),
+  },
+  FillerPreviewReceived: {
+    name: "yui://filler-preview-received",
+    scope: "preset",
+    ...same({ id: "p1" }),
+  },
   RelationPreview: {
     name: "yui://relation-preview",
     scope: "preset",
@@ -301,6 +321,15 @@ describe("every channel", () => {
     ["MotionPreview", { id: "happy", clip: 7 }, []],
     ["MotionPreview", { id: "happy" }, []],
     ["MotionPreview", null, []],
+    [
+      "FillerPreview",
+      { id: "p1", text: "One moment.", emotion: null, voiceOn: false },
+      [[{ id: "p1", text: "One moment.", emotion: null, voiceOn: false }]],
+    ],
+    ["FillerPreview", { id: "p1", text: "One moment.", emotion: "loud", voiceOn: true }, []],
+    ["FillerPreviewStop", { id: "" }, []],
+    ["FillerPreviewEnded", { id: "p1", result: "lost" }, []],
+    ["FillerPreviewReceived", { id: "" }, []],
     ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
     ["RelationPreview", { from: "warm", to: "none" }, [[{ from: "warm", to: "none" }]]],
     ["RelationPreview", "warm", []],

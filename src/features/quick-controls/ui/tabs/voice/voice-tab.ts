@@ -4,6 +4,7 @@ import { createElement, createRef } from "react";
 import type { SttRowDeps, SttRowHandle } from "../../listening/stt-server/stt-row";
 import { createPageRevision, pageStack } from "../../page-view";
 import type { SwitchRowStore } from "../../switches/store-switch-row";
+import { createFillerTry } from "../../voice/filler/filler-try";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
 import { createAudition } from "../../voice/speaker/audition";
 import type { SpeakerSectionProps } from "../../voice/speaker/speaker-section";
@@ -18,6 +19,10 @@ export function createVoiceTab(ctx: TabContext): TabController {
     () => ctx.isVoiceTabSelected() && o.canManageVoices(),
   );
   const audition = createAudition();
+  const fillerTry = createFillerTry({
+    port: o.fillerTry,
+    voiceOutput: o.voiceOutput,
+  });
   const revision = createPageRevision();
   const serverHandle = createRef<VoiceServerHandle>();
   const sttHandle = createRef<SttRowHandle>();
@@ -81,6 +86,8 @@ export function createVoiceTab(ctx: TabContext): TabController {
             serverHandle,
             speaker,
             fillerSettings: o.fillerSettings,
+            getFillerConfig: o.getFillerConfig,
+            fillerTry,
             ttsParamsSettings: o.ttsParamsSettings,
             stt,
             sttHandle,
@@ -98,12 +105,17 @@ export function createVoiceTab(ctx: TabContext): TabController {
     entered: () => {
       for (const handle of views) handle.current?.entered();
     },
+    left: () => {
+      fillerTry.stop();
+    },
     close: () => {
       for (const handle of views) handle.current?.commit();
       audition.stop();
+      fillerTry.stop();
     },
     dispose: () => {
       audition.stop();
+      fillerTry.dispose();
     },
   };
 }

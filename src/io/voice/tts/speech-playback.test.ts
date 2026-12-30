@@ -59,9 +59,19 @@ function fakeSynth() {
 
 /** Speakers: a clip plays until the test finishes it; stop() cuts it. */
 function fakeSink(
-  options: { durationMs?: number; starts?: boolean; rejectsAfterStart?: boolean } = {},
+  options: {
+    durationMs?: number;
+    starts?: boolean;
+    rejectsAfterStart?: boolean;
+    stopDelays?: boolean;
+  } = {},
 ) {
-  const { durationMs = 1000, starts = true, rejectsAfterStart = false } = options;
+  const {
+    durationMs = 1000,
+    starts = true,
+    rejectsAfterStart = false,
+    stopDelays = false,
+  } = options;
   let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
   const state = { stops: 0, plays: 0 };
   function finish(): void {
@@ -82,7 +92,7 @@ function fakeSink(
     },
     stop: () => {
       state.stops++;
-      finish();
+      if (!stopDelays) finish();
     },
   };
   return {
@@ -267,6 +277,7 @@ function setup(
     durationMs?: number;
     starts?: boolean;
     rejectsAfterStart?: boolean;
+    stopDelays?: boolean;
     isWritten?: SpeechPlaybackOptions["isWritten"];
     onSpeaking?: (speaking: boolean) => void;
     canGesture?: () => boolean;
@@ -278,6 +289,7 @@ function setup(
     durationMs: opts.durationMs,
     starts: opts.starts,
     rejectsAfterStart: opts.rejectsAfterStart,
+    stopDelays: opts.stopDelays,
   });
   const renderer = fakeRenderer();
   const bubble = fakeBubble();
@@ -3021,5 +3033,199 @@ describe("createSpeechPlayback — reaction marks", () => {
     await h.playClip();
 
     expect(h.renderer.marks).toEqual(["question", "question"]);
+  });
+});
+
+describe("createSpeechPlayback — startAside", () => {
+  const VOICE = { tone: "soft" };
+
+  it.each<{
+    name: "played" | "silent" | "failed" | "cut";
+    run: (h: Harness) => Promise<"played" | "silent" | "failed" | "cut">;
+  }>([
+    {
+      name: "played",
+      run: async (h) => {
+        const line = h.sp.startAside("Hello.", {})!;
+        await h.startClip();
+        await h.finishClip();
+        const result = await line.done;
+        const stops = h.sink.state.stops;
+        line.cancel();
+        expect(h.sink.state.stops).toBe(stops);
+        return result;
+      },
+    },
+    {
+      name: "silent",
+      run: async (h) => {
+        const line = h.sp.startAside("Hello.", {})!;
+        await h.startClip(true);
+        return line.done;
+      },
+    },
+    {
+      name: "failed",
+      run: async (h) => {
+        const line = h.sp.startAside("Hello.", {})!;
+        await h.startClip(false, true);
+        return line.done;
+      },
+    },
+    {
+      name: "cut",
+      run: async (h) => {
+        const line = h.sp.startAside("Hello.", {})!;
+        await h.startClip();
+        h.sp.interrupt();
+        return line.done;
+      },
+    },
+  ])("done settles $name", async ({ name, run }) => {
+    const h = setup();
+    expect(await run(h)).toBe(name);
+    expect(h.synth.texts()).toEqual(["Hello."]);
+  });
+
+  it("returns null and touches nothing while another line is open", async () => {
+    const h = setup({ maxInflight: 4 });
+    h.sp.onSpeechDelta("Partial", ID);
+    const pushes = h.pushes.length;
+    const calls = h.bubbleCalls.length;
+
+    const line = h.sp.startAside("Hello.", { face: "happy" });
+
+    expect(line).toBeNull();
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.pushes.length).toBe(pushes);
+    expect(h.bubbleCalls.length).toBe(calls);
+    h.sp.onSpeechEnd();
+    await settle();
+    expect(h.synth.texts()).toEqual(["Partial"]);
+  });
+
+  it("cancel returns nothing and done settles cut when the line leaves the pipeline", async () => {
+    const h = setup({ stopDelays: true });
+    const line = h.sp.startAside("Line.", { face: "happy" })!;
+    await h.startLine("Line.");
+    let settled = false;
+    void line.done.then(() => {
+      settled = true;
+    });
+
+    expect(line.cancel()).toBeUndefined();
+    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
+    expect(line.cancel()).toBeUndefined();
+    expect(h.sink.state.stops).toBe(1);
+    await settle();
+    expect(settled).toBe(false);
+
+    await h.finishClip();
+    await settle();
+    expect(settled).toBe(true);
+    expect(await line.done).toBe("cut");
+  });
+
+  it.each(["abort", "dispose"] as const)("done settles cut on %s", async (method) => {
+    const h = setup();
+    const line = h.sp.startAside("Hello.", {})!;
+    await h.startClip();
+    h.sp[method]();
+    expect(await line.done).toBe("cut");
+    expect(h.synth.texts()).toEqual(["Hello."]);
+  });
+
+  it("settles a written line silent without synthesizing or playing it", async () => {
+    const h = setup();
+    const line = h.sp.startAside("Hello.", { written: true })!;
+    expect(h.bubbleCalls[0]).toBe("begin:aside:written");
+    await settle();
+
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.sink.state.plays).toBe(0);
+    expect(await line.done).toBe("silent");
+  });
+
+  it("settles at its own playback end while a reply queued behind it still plays", async () => {
+    const h = setup({ maxInflight: 4 });
+    const line = h.sp.startAside("Line one. Line two.", {})!;
+    let settled = false;
+    void line.done.then(() => {
+      settled = true;
+    });
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Reply.", ID);
+
+    h.synth.requests.find((request) => request.text === "Line one.")?.answer(false);
+    await settle();
+    h.synth.requests.find((request) => request.text === "Line two.")?.answer(false);
+    await settle();
+    await h.finishClip();
+    await settle();
+    expect(settled).toBe(false);
+
+    await h.finishClip();
+    await settle();
+    expect(settled).toBe(true);
+    expect(await line.done).toBe("played");
+    expect(h.sink.state.plays).toBe(2);
+
+    await h.startLine("Reply.");
+    await h.finishClip();
+    await settle();
+    expect(h.sink.state.plays).toBe(3);
+    expect(h.renderer.events).toEqual(["show:curious", "release:curious"]);
+  });
+
+  it("shows the face it was given in place of the kind's, with the voice it was given and never written only", async () => {
+    const h = setup({
+      isWritten: () => true,
+      asideEmotion: () => "happy",
+    });
+    const line = h.sp.startAside("Hello.", { voice: VOICE, face: "curious" })!;
+    expect(h.bubbleCalls[0]).toBe("begin:aside");
+    await settle();
+    expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual([
+      ["Hello.", { voice: VOICE }],
+    ]);
+    expect(h.renderer.events).toEqual([]);
+
+    await h.startLine("Hello.");
+    expect(h.renderer.events).toEqual(["show:curious"]);
+    await h.finishClip();
+    expect(h.renderer.events).toEqual(["show:curious", "release:curious"]);
+    expect(await line.done).toBe("played");
+  });
+
+  it("cancel gives the face back and the reply behind it keeps its own face and words", async () => {
+    const h = setup({ maxInflight: 4 });
+    const line = h.sp.startAside("Line.", { face: "happy" })!;
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Reply.", ID);
+
+    h.synth.requests.find((request) => request.text === "Line.")?.answer(false);
+    await settle();
+    expect(h.renderer.events).toEqual(["show:happy"]);
+
+    line.cancel();
+    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
+    line.cancel();
+    expect(await line.done).toBe("cut");
+    expect(h.sink.state.stops).toBe(1);
+
+    h.synth.requests.find((request) => request.text === "Reply.")?.answer(false);
+    await settle();
+    await h.finishClip();
+    await settle();
+
+    expect(h.renderer.events).toEqual([
+      "show:happy",
+      "release:happy",
+      "show:curious",
+      "release:curious",
+    ]);
+    expect(h.synth.texts()).toEqual(["Line.", "Reply."]);
+    expect(h.pushes.map(([text]) => text).join("")).toContain("Reply.");
+    expect(h.sink.state.plays).toBe(2);
   });
 });

@@ -366,6 +366,12 @@ export async function wireSettingsWindow(deps: {
       lipsync: lipsyncSettings,
       vad: vadSettings,
       fillerSettings,
+      fillerTry: {
+        send: bridge.emitFillerPreview,
+        stop: bridge.emitFillerPreviewStop,
+        onReceived: bridge.onFillerPreviewReceived,
+        onEnded: bridge.onFillerPreviewEnded,
+      },
       ttsParamsSettings,
       activeHoursSettings,
       basePaceSettings,

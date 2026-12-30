@@ -71,6 +71,9 @@ export const SMALL_CHEVRON_SVG = glyph(CHEVRON_PATHS, SMALL_CHEVRON_ATTRS);
 /** A filled right triangle: audition or preview playback. */
 export const PLAY_PATHS = '<path d="M8 5v14l11-7z"/>';
 
+/** A filled rounded square: stopping preview playback. */
+export const STOP_PATHS = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+
 /** A pencil: inline rename on an asset or motion row. */
 export const RENAME_PATHS =
   '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>';

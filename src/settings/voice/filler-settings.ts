@@ -243,6 +243,14 @@ export function createFillerSettings(opts?: { storage?: FillerStorage; locale?: 
       });
     },
 
+    resetEmotions(): void {
+      core.update((current) =>
+        Object.keys(current.customEmotions).length === 0
+          ? current
+          : { ...current, customEmotions: {} },
+      );
+    },
+
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
     dispose: core.dispose,
