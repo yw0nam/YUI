@@ -79,8 +79,13 @@ export interface TtsPipeline {
   hasQueuedSpeech(): boolean;
   /** Starts a hold at the next sentence boundary, keeping the voice gate; at most one at a time. */
   hold(): Promise<"held" | "cut">;
-  /** Speaks one line outside the sentence queue while held, or skips a `written` one; "cut" when not held or disposed. */
-  interject(text: string, written?: boolean, tier?: FillerTier): Promise<"spoken" | "cut">;
+  /** Speaks one line outside the sentence queue while held, or skips a `written` one; "cut" when not held or disposed. `onStart` fires when its clip starts sounding. */
+  interject(
+    text: string,
+    written?: boolean,
+    tier?: FillerTier,
+    onStart?: () => void,
+  ): Promise<"spoken" | "cut">;
   /** Ends the hold and resumes the pump. */
   release(): void;
   /** The tracked text split at what playback reached. Read it before dispose(); after, both halves are empty. */
@@ -352,6 +357,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     text: string,
     written: boolean,
     tier?: FillerTier,
+    onStart?: () => void,
   ): Promise<"spoken" | "cut"> {
     if (disposed) return "cut";
     let wav: ArrayBuffer;
@@ -375,7 +381,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         wav,
         (v) => options.onAmplitude?.(v),
         () => {
+          if (disposed) return;
           played = true;
+          onStart?.();
         },
       );
     } catch (err) {
@@ -411,7 +419,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       return holdPromise;
     },
 
-    interject(text, written = false, tier) {
+    interject(text, written = false, tier, onStart) {
       if (disposed || !holdReached) return Promise.resolve("cut" as const);
       interjecting++;
       let cancel!: () => void;
@@ -419,7 +427,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         cancel = () => resolve("cut");
       });
       interjectCancels.add(cancel);
-      const line = interjectChain.catch(() => {}).then(() => playInterject(text, written, tier));
+      const line = interjectChain
+        .catch(() => {})
+        .then(() => playInterject(text, written, tier, onStart));
       const settled = Promise.race([line, cancelled]).finally(() => {
         interjecting--;
         interjectCancels.delete(cancel);

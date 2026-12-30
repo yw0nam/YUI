@@ -43,6 +43,7 @@ type VoiceRenderer = Pick<
   | "setMouthOpen"
   | "stopMouth"
   | "showFace"
+  | "showFaceIfResting"
   | "showFaceBeneath"
   | "showReactionMark"
   | "playMotion"
@@ -166,12 +167,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const effectiveFiller = () =>
     effectiveFillerPool(deps.fillerSettings.get(), deps.getFillerConfig());
 
+  const emotionOf = (tier: FillerTier) =>
+    effectiveFillerEmotion(deps.fillerSettings.get().customEmotions, deps.getFillerConfig(), tier);
+
   const voiceOf = (tier: FillerTier): Record<string, unknown> | undefined => {
-    const emotion = effectiveFillerEmotion(
-      deps.fillerSettings.get().customEmotions,
-      deps.getFillerConfig(),
-      tier,
-    );
+    const emotion = emotionOf(tier);
     return emotion === undefined ? undefined : provider.voiceForEmotion(emotion);
   };
 
@@ -276,6 +276,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
+    asideEmotion: (tier) =>
+      tier === "sleep_talk" || tier === "wake_light" || tier === "wake_deep"
+        ? undefined
+        : emotionOf(tier),
     canGesture: () => gestureGate?.() === true,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     onSentenceStart: () => {

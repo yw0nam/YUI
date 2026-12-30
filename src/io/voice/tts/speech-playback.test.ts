@@ -58,8 +58,10 @@ function fakeSynth() {
 }
 
 /** Speakers: a clip plays until the test finishes it; stop() cuts it. */
-function fakeSink(options: { durationMs?: number; starts?: boolean } = {}) {
-  const { durationMs = 1000, starts = true } = options;
+function fakeSink(
+  options: { durationMs?: number; starts?: boolean; rejectsAfterStart?: boolean } = {},
+) {
+  const { durationMs = 1000, starts = true, rejectsAfterStart = false } = options;
   let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
   const state = { stops: 0, plays: 0 };
   function finish(): void {
@@ -73,6 +75,7 @@ function fakeSink(options: { durationMs?: number; starts?: boolean } = {}) {
       // A sink without an AudioContext returns at once and never starts the clip.
       if (!starts) return Promise.resolve();
       onStart?.(durationMs);
+      if (rejectsAfterStart) return Promise.reject(new Error("playback failed"));
       return new Promise<void>((done) => {
         clip = { onAmplitude, done };
       });
@@ -100,6 +103,8 @@ function fakeRenderer() {
     held: [] as string[],
     faces: [] as Array<{ id: string; strength?: string }>,
     marks: [] as string[],
+    // Another face is held over the stack, so showFaceIfResting is refused.
+    otherFace: false,
   };
   const faceOf = (id: string): FaceLease => ({
     release: () => {
@@ -116,6 +121,13 @@ function fakeRenderer() {
     state.events.push(`show:${signal.id}`);
     return faceOf(signal.id);
   };
+  const showIfResting = (signal: { id: string; strength?: string }): FaceLease | null => {
+    if (state.otherFace) {
+      state.events.push(`refuse:${signal.id}`);
+      return null;
+    }
+    return show(signal);
+  };
   const move = (id: string | null): void => {
     state.motion = id ?? "idle";
     state.events.push(`motion:${id ?? "idle"}`);
@@ -125,6 +137,9 @@ function fakeRenderer() {
   const refused = new Set<string>();
   return {
     state,
+    setOtherFace: (held: boolean): void => {
+      state.otherFace = held;
+    },
     /** Something other than speech takes the body: its clip plays and speech's claim goes stale. */
     takeBody: (id: string): void => {
       current = null;
@@ -142,6 +157,7 @@ function fakeRenderer() {
         state.mouthOpen = 0;
       },
       showFace: (signal: { id: string; strength?: string }) => show(signal),
+      showFaceIfResting: (signal: { id: string; strength?: string }) => showIfResting(signal),
       showReactionMark: (mark: string) => {
         state.marks.push(mark);
       },
@@ -248,13 +264,19 @@ function setup(
     maxInflight?: number;
     durationMs?: number;
     starts?: boolean;
+    rejectsAfterStart?: boolean;
     isWritten?: SpeechPlaybackOptions["isWritten"];
     onSpeaking?: (speaking: boolean) => void;
     canGesture?: () => boolean;
+    asideEmotion?: SpeechPlaybackOptions["asideEmotion"];
   } = {},
 ) {
   const synth = fakeSynth();
-  const sink = fakeSink({ durationMs: opts.durationMs, starts: opts.starts });
+  const sink = fakeSink({
+    durationMs: opts.durationMs,
+    starts: opts.starts,
+    rejectsAfterStart: opts.rejectsAfterStart,
+  });
   const renderer = fakeRenderer();
   const bubble = fakeBubble();
   const utterances: unknown[][] = [];
@@ -273,6 +295,7 @@ function setup(
     isWritten: opts.isWritten,
     onSpeaking: opts.onSpeaking,
     canGesture: opts.canGesture,
+    asideEmotion: opts.asideEmotion,
     onSentenceStart: sentenceStart,
     onPlaybackEnd: () =>
       playbackEnds.push({
@@ -327,6 +350,7 @@ function setup(
     sink,
     takeBody: renderer.takeBody,
     refuseMotion: renderer.refuseMotion,
+    setOtherFace: renderer.setOtherFace,
     renderer: renderer.state,
     bubble: bubble.state,
     bubbleCalls: bubble.records.calls,
@@ -559,6 +583,299 @@ describe("createSpeechPlayback — speech's own face", () => {
 
     await h.finishClip();
     expect(h.renderer.released).toEqual(["happy"]);
+  });
+});
+
+describe("createSpeechPlayback — a filler line's face", () => {
+  it("shows a line's face at its first sound, holds it through the gap, and gives it back at its last clip's end", async () => {
+    const h = setup({ asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) });
+    const seen: string[][] = [];
+
+    h.sp.speakAside("First. Second.", "first");
+    await settle();
+    seen.push([...h.renderer.events]);
+
+    await h.startLine("First.");
+    seen.push([...h.renderer.events]);
+
+    await h.finishClip();
+    seen.push([...h.renderer.events]);
+
+    await h.startLine("Second.");
+    seen.push([...h.renderer.events]);
+
+    await h.finishClip();
+    seen.push([...h.renderer.events]);
+
+    expect(seen).toEqual([
+      [],
+      ["show:relaxed"],
+      ["show:relaxed"],
+      ["show:relaxed"],
+      ["show:relaxed", "release:relaxed"],
+    ]);
+  });
+
+  it("gives the line's face back at its last clip's end when a break-off holds the boundary", async () => {
+    const h = setup({ asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) });
+    const seen: string[][] = [];
+
+    h.sp.speakAside("One.", "first");
+    await h.startLine("One.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+    seen.push([...h.renderer.events]);
+
+    const said = turn.say("Hold on.", "ask_allow_interject");
+    await h.startLine("Hold on.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+    seen.push([...h.renderer.events]);
+
+    turn.release(() => undefined);
+    await settle();
+
+    expect(seen).toEqual([
+      ["show:relaxed", "release:relaxed"],
+      ["show:relaxed", "release:relaxed"],
+    ]);
+  });
+
+  it.each<{
+    name: string;
+    setupOptions?: Parameters<typeof setup>[0];
+    play: (h: Harness) => Promise<void>;
+  }>([
+    {
+      name: "the line is written only",
+      setupOptions: {
+        isWritten: () => true,
+        asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined),
+      },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await settle();
+      },
+    },
+    {
+      name: "the voice is skipped",
+      setupOptions: { asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startLine("Hello.", true);
+      },
+    },
+    {
+      name: "synthesis fails",
+      setupOptions: { asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startClip(false, true);
+      },
+    },
+    {
+      name: "the clip never starts",
+      setupOptions: {
+        starts: false,
+        asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined),
+      },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startClip();
+      },
+    },
+    {
+      name: "the kind has no emotion",
+      setupOptions: { asideEmotion: () => undefined },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.playClip();
+      },
+    },
+  ])("asks for no face when $name", async ({ setupOptions, play }) => {
+    const h = setup(setupOptions);
+    await play(h);
+    expect(h.renderer.events).toEqual([]);
+  });
+
+  it.each<{
+    name: string;
+    setupOptions?: Parameters<typeof setup>[0];
+    play: (h: Harness) => Promise<void>;
+  }>([
+    {
+      name: "interrupt",
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startLine("Hello.");
+        h.sp.interrupt();
+      },
+    },
+    {
+      name: "abort",
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startLine("Hello.");
+        h.sp.abort();
+      },
+    },
+    {
+      name: "dispose",
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startLine("Hello.");
+        h.sp.dispose();
+      },
+    },
+    {
+      name: "the last sentence's synthesis fails",
+      play: async (h) => {
+        h.sp.speakAside("First. Second.", "first");
+        await h.startLine("First.");
+        h.synth.requests.find((request) => !request.settled && request.text === "Second.")?.fail();
+        await h.finishClip();
+        await settle();
+      },
+    },
+    {
+      name: "its clip rejects after its start",
+      setupOptions: { rejectsAfterStart: true },
+      play: async (h) => {
+        h.sp.speakAside("Hello.", "first");
+        await h.startLine("Hello.");
+      },
+    },
+  ])("gives the line's face back on $name", async ({ setupOptions, play }) => {
+    const h = setup({
+      asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined),
+      ...setupOptions,
+    });
+    await play(h);
+    expect(h.renderer.events).toEqual(["show:relaxed", "release:relaxed"]);
+  });
+
+  it("does not ask again when the line's face was refused and the other face leaves before its second sentence", async () => {
+    const h = setup({ asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) });
+    h.setOtherFace(true);
+    const seen: string[][] = [];
+
+    h.sp.speakAside("First. Second.", "first");
+    await h.startLine("First.");
+    seen.push([...h.renderer.events]);
+
+    await h.finishClip();
+    h.setOtherFace(false);
+    await h.startLine("Second.");
+    seen.push([...h.renderer.events]);
+
+    await h.finishClip();
+    seen.push([...h.renderer.events]);
+
+    expect(seen).toEqual([["refuse:relaxed"], ["refuse:relaxed"], ["refuse:relaxed"]]);
+  });
+
+  it("gives each queued line's face back at its own end and leaves the reply's face untouched", async () => {
+    const h = setup({
+      maxInflight: 4,
+      asideEmotion: (tier) =>
+        tier === "first" ? "relaxed" : tier === "repeat" ? "happy" : undefined,
+    });
+
+    h.sp.speakAside("A.", "first");
+    h.sp.speakAside("B.", "repeat");
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("C1. C2.", ID);
+    await settle();
+    for (const request of [...h.synth.requests]) request.answer(false);
+    await settle();
+
+    await h.finishClip();
+    await settle();
+    await h.finishClip();
+    await settle();
+    await h.finishClip();
+    await settle();
+    await h.finishClip();
+    await settle();
+
+    expect(h.renderer.events).toEqual([
+      "show:relaxed",
+      "release:relaxed",
+      "show:happy",
+      "release:happy",
+      "show:curious",
+      "release:curious",
+    ]);
+  });
+
+  it("shows and gives back each queued break-off line's face and the resume line's face around its own sound", async () => {
+    const h = setup({
+      asideEmotion: (tier) =>
+        tier === "ask_allow_interject"
+          ? "happy"
+          : tier === "ask_choose_interject"
+            ? "curious"
+            : tier === "resume"
+              ? "relaxed"
+              : undefined,
+    });
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startLine("One.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const first = turn.say("First.", "ask_allow_interject");
+    const second = turn.say("Second.", "ask_choose_interject");
+    await h.startLine("First.");
+    await h.finishClip();
+    await h.startLine("Second.");
+    await h.finishClip();
+    expect(await first).toBe("spoken");
+    expect(await second).toBe("spoken");
+
+    turn.release(() => "Resume.");
+    await h.startLine("Resume.");
+    await h.finishClip();
+    await settle();
+
+    expect(h.renderer.events).toEqual([
+      "show:happy",
+      "release:happy",
+      "show:curious",
+      "release:curious",
+      "show:relaxed",
+      "release:relaxed",
+    ]);
+  });
+
+  it("gives a break-off line's face back on a cut and says a later line with its own face", async () => {
+    const h = setup({
+      asideEmotion: (tier) =>
+        tier === "ask_allow_interject" ? "happy" : tier === "first" ? "relaxed" : undefined,
+    });
+    h.sp.onSpeech("One.", ID);
+    await h.playClip();
+    const turn = h.sp.breakOff();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("Hold on.", "ask_allow_interject");
+    await h.startLine("Hold on.");
+    h.sp.interrupt();
+    expect(await said).toBe("cut");
+
+    h.sp.speakAside("Next.", "first");
+    await h.startLine("Next.");
+    await h.finishClip();
+    await settle();
+
+    expect(h.renderer.events).toEqual([
+      "show:happy",
+      "release:happy",
+      "show:relaxed",
+      "release:relaxed",
+    ]);
   });
 });
 

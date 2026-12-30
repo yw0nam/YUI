@@ -18,6 +18,7 @@ it("types a voiced line at 40 ms per character before synthesis completes", () =
       setMouthOpen() {},
       stopMouth() {},
       showFace: () => ({ release() {}, releaseAfterHold() {} }),
+      showFaceIfResting: () => null,
       playMotion: () => null,
     },
     pipeline: { synth },
