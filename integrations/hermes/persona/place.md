@@ -2,7 +2,7 @@
 
 This page places an agent profile built by [`skills/yui-profile-build`](../../../skills/yui-profile-build/SKILL.md) on Hermes Agent. `<id>` is the agent profile's name, which the builder wrote down. `<profile dir>` is the folder of the file `hermes -p <id> config path` prints. `<YUI checkout>` is the folder of this repository on the computer you run the commands on. Run the commands from the folder that holds the built `<id>` folder.
 
-Every command here was run on Hermes Agent v1.0.0.
+The commands here were run on Hermes Agent v1.0.0, and the plugin's skills were read on v1.1.2.
 
 ## 1. Create the Hermes profile
 
@@ -22,29 +22,20 @@ cp <id>/SOUL.md "<profile dir>/SOUL.md"
 
 Check: `head -1 "<profile dir>/SOUL.md"` prints `# <name>`, the name from the card.
 
-## 3. Copy the skills
+## 3. Copy the tastes skill and name the shared ones
 
-The agent profile reads skills from `<profile dir>/skills/`.
+The character's tastes skill goes into the profile. The shared YUI skills (`yui-speaking`, `yui-control`, `yui-daily-briefing`, `yui-routine`, `yui-own-time`, `thread-producer`) come with the yui platform plugin in step 4, so they are not copied.
 
 ```bash
 mkdir -p "<profile dir>/skills"
-cp -r <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine <YUI checkout>/skills/yui-own-time "<profile dir>/skills/"
+cp -r <id>/skills/<id>-tastes "<profile dir>/skills/"
 ```
 
-Add `thread-producer` when the user wants it:
+Check: `hermes skills list -p <id>` lists `<id>-tastes` as `enabled`.
 
-```bash
-cp -r <YUI checkout>/skills/thread-producer "<profile dir>/skills/"
-```
+Hermes names a plugin's skill `<plugin>:<skill>`. In the last section of `<profile dir>/SOUL.md`, write the shared skills as `yui:yui-speaking` and `yui:yui-control`; `<id>-tastes` keeps its name.
 
-Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control`, `<id>-tastes`, `yui-daily-briefing`, `yui-routine` and `yui-own-time`, beside any skills the Hermes profile already holds. `thread-producer` appears once its copy runs.
-
-```bash
-hermes skills list -p <id>
-python3 "<profile dir>/skills/yui-daily-briefing/scripts/briefing.py" --help
-```
-
-The first lists the copied skills as `enabled`. The second prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
+Check: `grep -c 'yui:yui-' "<profile dir>/SOUL.md"` prints 1 or more.
 
 ## 4. Install the yui platform
 
@@ -54,9 +45,11 @@ Check:
 
 ```bash
 hermes -p <id> config get platform_toolsets.yui
+ls "<profile dir>/plugins/yui/skills"
+python3 "<profile dir>/plugins/yui/skills/yui-daily-briefing/scripts/briefing.py" --help
 ```
 
-It prints the list, and the list holds `skills`.
+The first prints the list, and the list holds `skills`. The second lists the six shared skills. The third prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
 
 ## 5. Check that a turn reads a YUI skill
 
@@ -68,7 +61,7 @@ With the gateway running and a YUI character pointed at it (the install skill's 
 python3 - "<profile dir>/state.db" <<'EOF'
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
-shared = ("yui-speaking", "yui-control")
+shared = ("yui:yui-speaking", "yui:yui-control")
 rows = [r for r in db.execute(
     "select tool_name, substr(content, 1, 200) from messages "
     "where tool_name = 'skill_view' order by id desc limit 20")
@@ -77,9 +70,9 @@ print(rows or "no skill_view of a shared YUI skill")
 EOF
 ```
 
-Check: a row names `yui-speaking` or `yui-control`. The model reads the skill whose description fits the turn. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn.
+Check: a row names `yui:yui-speaking` or `yui:yui-control`. The model reads the skill whose description fits the turn. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn.
 
-`no skill_view of a shared YUI skill` means no recent turn read one. A turn that needs no skill reads none. When a question about the app also reads none, check the step 4 list holds `skills`, and `<profile dir>/skills/yui-speaking/SKILL.md` exists.
+`no skill_view of a shared YUI skill` means no recent turn read one. A turn that needs no skill reads none. When a question about the app also reads none, check the step 4 list holds `skills`, and `<profile dir>/plugins/yui/skills/yui-speaking/SKILL.md` exists.
 
 A Hermes profile with no stored session adds a first-contact note to its first message: after the task, that reply introduces her, mentions `/help` and may offer to write down a short description of the user. Judge her voice from the second turn on.
 
@@ -87,4 +80,4 @@ A Hermes profile with no stored session adds a first-contact note to its first m
 
 - `SOUL.md`: the persona, in the card's language.
 - `skills/<id>-tastes`: the character's tastes.
-- `skills/yui-*`: the shared YUI skills that step 3 copies.
+- `plugins/yui`: the yui platform plugin, with the shared YUI skills.
