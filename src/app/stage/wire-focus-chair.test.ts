@@ -6,6 +6,7 @@ import type { FillerTier } from "../../config/validators/filler";
 import type { EmotionId } from "../../contract";
 import { createEventBus } from "../../dispatcher/core/event-bus";
 import type { ArmchairEvent, ArmchairPresentation } from "../../renderer";
+import type { CustomEmotions } from "../../settings/voice/filler-emotions";
 import { wireFocusChair } from "./wire-focus-chair";
 import { wireGaze } from "./wire-stage";
 
@@ -20,6 +21,7 @@ function wire(
     wake_light: "surprised",
     wake_deep: "sleepy",
   },
+  customEmotions: CustomEmotions = {},
 ) {
   const bus = createEventBus();
   const listeners = new Set<(event: ArmchairEvent) => void>();
@@ -55,6 +57,14 @@ function wire(
       },
     },
     getConfig: () => ({ filler: { emotions } }),
+    fillerSettings: {
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: {},
+        customEmotions,
+      }),
+    },
     stage: new EventTarget(),
     voice: {
       onUtteranceStart: () => () => {},
@@ -126,5 +136,30 @@ describe("wireFocusChair", () => {
       { light: "curious", deep: "happy" },
       { light: "curious", deep: null },
     ]);
+  });
+
+  it.each<{
+    name: string;
+    custom: CustomEmotions;
+    config: Partial<Record<FillerTier, EmotionId>>;
+    want: { light: EmotionId | null; deep: EmotionId | null };
+  }>([
+    {
+      name: "each wake slot takes her emotion over the config",
+      custom: { wake_light: "happy", wake_deep: "curious" },
+      config: { wake_light: "surprised", wake_deep: "sleepy" },
+      want: { light: "happy", deep: "curious" },
+    },
+    {
+      name: "a stored none wakes with no face",
+      custom: { wake_light: "none", wake_deep: "none" },
+      config: { wake_light: "surprised", wake_deep: "sleepy" },
+      want: { light: null, deep: null },
+    },
+  ])("$name", ({ custom, config, want }) => {
+    const w = wire(true, config, custom);
+    vi.advanceTimersByTime(1_750);
+
+    expect(w.presentations.at(-1)?.wakeFaces).toEqual(want);
   });
 });

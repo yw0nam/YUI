@@ -36,6 +36,7 @@ import type { ExpressArgs } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
+import type { CustomEmotions } from "../../../settings/voice/filler-emotions";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
 // The pipeline takes the global fetch in browser/vitest, so one stub covers the synth and the
@@ -88,6 +89,7 @@ function setup(
   getSpeaker: () => SpeakerOption = () => SPEAKER,
   getReadings: () => string = () => "",
   getEmotions: () => FillerConfig["emotions"] = () => undefined,
+  getCustomEmotions: () => CustomEmotions = () => ({}),
 ): VoicePipeline {
   const pool = typeof customPool === "function" ? customPool : () => customPool;
   const voice = wireVoicePipeline({
@@ -123,7 +125,12 @@ function setup(
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: true, language: "ja" as const, customPools: { ja: pool() } }),
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: { ja: pool() },
+        customEmotions: getCustomEmotions(),
+      }),
     },
     readingsSettings: {
       get: () => ({ text: getReadings() }),
@@ -252,6 +259,7 @@ describe("filler audio cache membership", () => {
   it.each<{
     said: string;
     emotions: FillerConfig["emotions"];
+    custom?: CustomEmotions;
     cue: ExpressArgs | undefined;
     inputs: string[];
   }>([
@@ -273,8 +281,23 @@ describe("filler audio cache membership", () => {
       cue: { emotion_id: "happy", voice: { tags: "cheerful, playful" } },
       inputs: ["<soft>[sleepy, groggy]うーん。</soft>", "[cheerful, playful]うーん。"],
     },
+    {
+      said: "the user's value over a different config value",
+      emotions: { first: "sleepy" },
+      custom: { first: "happy" },
+      cue: undefined,
+      inputs: ["[happy]うーん。", "うーん。"],
+    },
+    {
+      said: '"none" over a config emotion',
+      emotions: { first: "sleepy" },
+      custom: { first: "none" },
+      cue: undefined,
+      inputs: ["うーん。", "うーん。"],
+    },
   ])("requests the backend's own sentence with $said of the same words", async ({
     emotions,
+    custom,
     cue,
     inputs,
   }) => {
@@ -284,6 +307,7 @@ describe("filler audio cache membership", () => {
       () => SPEAKER,
       () => "",
       () => emotions,
+      () => custom ?? {},
     );
 
     await speakFiller(voice, "うーん。", "first");
@@ -291,6 +315,33 @@ describe("filler audio cache membership", () => {
     await speak(voice, "うーん。", 1);
 
     expect(synthBodies().map((body) => body.input)).toEqual(inputs);
+  });
+});
+
+describe("filler emotion from the character's setting", () => {
+  afterEach(() => {
+    for (const voice of wired.splice(0)) voice.dispose();
+  });
+
+  it("sends a new synth request when the setting changes on a warm cache", async () => {
+    let custom: CustomEmotions = { first: "happy" };
+    const voice = setup(
+      fillerPool({ first: ["うーん。"], repeat: [] }),
+      1_000,
+      () => SPEAKER,
+      () => "",
+      () => ({ first: "sleepy" }),
+      () => custom,
+    );
+
+    await speakFiller(voice, "うーん。", "first");
+    custom = { first: "sad" };
+    await speakFiller(voice, "うーん。", "first");
+
+    expect(synthBodies().map((body) => body.input)).toEqual([
+      "[happy]うーん。",
+      "<soft>[sad]うーん。</soft>",
+    ]);
   });
 });
 

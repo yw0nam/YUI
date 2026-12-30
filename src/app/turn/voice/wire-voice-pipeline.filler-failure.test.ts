@@ -96,6 +96,7 @@ function setup(): VoicePipeline {
         enabled: true,
         language: "ja" as const,
         customPools: { ja: { first: [PHRASE], repeat: [PHRASE] } },
+        customEmotions: {},
       }),
     },
     readingsSettings: { get: () => ({ text: "" }) },

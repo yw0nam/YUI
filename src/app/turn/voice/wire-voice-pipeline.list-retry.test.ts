@@ -107,7 +107,12 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: opts.filler ?? false, language: "ja" as const, customPools: {} }),
+      get: () => ({
+        enabled: opts.filler ?? false,
+        language: "ja" as const,
+        customPools: {},
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },

@@ -23,8 +23,19 @@ afterEach(() => {
 });
 
 /** A filler store hydrated from storage with the given settings. */
-function seededFiller(settings: FillerSettings) {
-  return createFillerSettings({ storage: { load: () => settings, save: () => {} } });
+function seededFiller(
+  settings: Omit<FillerSettings, "customEmotions"> &
+    Partial<Pick<FillerSettings, "customEmotions">>,
+) {
+  let stored: FillerSettings = { customEmotions: {}, ...settings };
+  return createFillerSettings({
+    storage: {
+      load: () => stored,
+      save: (s) => {
+        stored = s;
+      },
+    },
+  });
 }
 
 describe("createQuickControls — thinking filler section", () => {

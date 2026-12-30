@@ -1,18 +1,23 @@
 /**
  * Creates a preset from an imported card: the name with a numeric suffix, the card merged
- * into the copied `yui.agent` with the send switch on, the card's filler pools onto the
+ * into the copied `yui.agent` with the send switch on, the card's filler pools and emotions onto the
  * copied filler value, the imported vrm/speaker onto their copied keys, the PNG thumbnail
  * retained onto the entry, the one-shot greeting marker, and activation. The two thumbnail
  * steps are ports the app wiring supplies from io, so this module imports no io. Any
  * failure removes the created preset and discards the thumbnail before the original error rethrows.
  */
 
-import type { FillerLang } from "../../config/validators/filler";
+import { FILLER_LANGS, type FillerLang, type FillerPool } from "../../config/validators/filler";
 import type { Card } from "../../config/validators/persona/types";
 import { createLogger } from "../../logger";
 import { coerceAgentSettings } from "../backend/agent-settings";
 import { cardWithoutFiller, readCardFiller } from "../voice/card-filler";
-import { isValidCustomPools, withCustomPools } from "../voice/filler-settings";
+import { readCustomEmotions } from "../voice/filler-emotions";
+import {
+  type FillerSettings,
+  isValidCustomPools,
+  withCustomFiller,
+} from "../voice/filler-settings";
 import type { PhotoCrop } from "./photo-crop";
 import { resolveStorageKey } from "./preset-keys";
 
@@ -42,7 +47,7 @@ export interface CreatePresetFromCardInput {
   speakerId?: string | null;
 }
 
-/** Writes the card's pools onto the copied filler value; an invalid filler keeps the copy with a warning. */
+/** Writes the card's filler pools and emotions onto the copied value; nothing usable keeps the copy with a warning. */
 function applyCardFiller(
   kv: Pick<Storage, "getItem" | "setItem"> | undefined,
   presetId: string,
@@ -53,6 +58,17 @@ function applyCardFiller(
     log.warn("card_import_filler_invalid", { preset: presetId });
     return;
   }
+  const raw = filler as Record<string, unknown>;
+  const pools: FillerSettings["customPools"] = {};
+  for (const lang of FILLER_LANGS) {
+    const pool = raw[lang];
+    if (pool !== undefined) pools[lang] = pool as Partial<FillerPool>;
+  }
+  const emotions = readCustomEmotions(raw.emotions);
+  if (Object.keys(pools).length === 0 && Object.keys(emotions).length === 0) {
+    log.warn("card_import_filler_invalid", { preset: presetId });
+    return;
+  }
   const key = resolveStorageKey("yui.filler", presetId);
   let copied: unknown = null;
   try {
@@ -60,7 +76,7 @@ function applyCardFiller(
   } catch {
     // An unparsable copied filler value starts the preset from the defaults
   }
-  kv?.setItem(key, JSON.stringify(withCustomPools(copied, filler, locale)));
+  kv?.setItem(key, JSON.stringify(withCustomFiller(copied, pools, emotions, locale)));
 }
 
 /** Writes an imported asset id over the copied preset key; null removes the copy, absent keeps it. */

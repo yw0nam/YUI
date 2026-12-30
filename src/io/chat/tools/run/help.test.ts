@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { StateSnapshot } from "../../../../contract";
 import { createPluginsApi } from "../../../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../../../features/threads";
+import { fillerEmotionRows } from "../../../../settings/agent-access/filler-emotion-rows";
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
@@ -21,7 +22,10 @@ const pick = (id: string): SelectionPort => ({
   getActiveId: () => id,
   swap: async () => {},
 });
-const rows = selectionRows({ vrm: pick("yui"), speaker: pick("soft") });
+const rows = [
+  ...selectionRows({ vrm: pick("yui"), speaker: pick("soft") }),
+  ...fillerEmotionRows(() => ({})),
+];
 const text = helpText(label, rows);
 /** The namespace blocks merged so far, in help()'s order. */
 const declarations = [
@@ -159,6 +163,92 @@ describe("helpText", () => {
         path: "voice.filler.phrases.quit_confirm",
         type: "string[]",
         comment: "L(filler.quit_confirm_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.first",
+        type: "FillerEmotion | null",
+        comment:
+          'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
+      },
+      {
+        path: "voice.filler.emotions.sleep_talk",
+        type: "FillerEmotion | null",
+        comment: "L(filler.sleep_talk_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.wake_light",
+        type: "FillerEmotion | null",
+        comment: "L(filler.wake_light_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.wake_deep",
+        type: "FillerEmotion | null",
+        comment: "L(filler.wake_deep_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.repeat",
+        type: "FillerEmotion | null",
+        comment: "L(filler.repeat_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.long_wait",
+        type: "FillerEmotion | null",
+        comment: "L(filler.long_wait_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.timeout",
+        type: "FillerEmotion | null",
+        comment: "L(filler.timeout_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.unreachable",
+        type: "FillerEmotion | null",
+        comment: "L(filler.unreachable_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.threads_open",
+        type: "FillerEmotion | null",
+        comment: "L(filler.threads_open_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.threads_raise",
+        type: "FillerEmotion | null",
+        comment: "L(filler.threads_raise_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_allow",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_allow_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_choose",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_choose_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_allow_interject",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_allow_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_choose_interject",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_choose_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.resume",
+        type: "FillerEmotion | null",
+        comment: "L(filler.resume_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.quit_confirm",
+        type: "FillerEmotion | null",
+        comment: "L(filler.quit_confirm_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.tool",
+        type: "FillerEmotion | null",
+        comment: "L(filler.tool_label) [char, direct]",
       },
       {
         path: "voice.readings",
@@ -375,7 +465,7 @@ describe("helpText", () => {
       "/** This character's settings and the global ones, as one JSON document. */",
     );
     expect(text).toContain(
-      '/** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */',
+      '/** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours and voice.filler.emotions rows; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */',
     );
     expect(text).toContain(
       `write(patch: object, opts?: { why?: string }): Promise<Record<string, "ok" | "denied" | "no answer" | \`ok: \${string}\` | \`denied: \${string}\` | \`error: \${string}\`>>;`,
@@ -482,7 +572,20 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, under 14,447", () => {
+  it("declares FillerEmotion once and references it on the filler emotion rows", () => {
+    expect(text.match(/type FillerEmotion = /g)).toHaveLength(1);
+    expect(text).toContain(
+      'type FillerEmotion = "neutral" | "happy" | "angry" | "sad" | "relaxed" | "surprised" | "thinking" | "curious" | "sleepy" | "embarrassed" | "none";',
+    );
+    expect(leaves(text)).toContainEqual({
+      path: "voice.filler.emotions.first",
+      type: "FillerEmotion | null",
+      comment:
+        'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
+    });
+  });
+
+  it("declares the yui API and nine rules, under 16,441", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -505,6 +608,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(14447);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(16441);
   });
 });

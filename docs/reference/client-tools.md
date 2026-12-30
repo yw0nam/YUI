@@ -365,6 +365,7 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
+- A character's filler emotion rows are `voice.filler.emotions.<kind>` for the 16 lists and `tool`. Each reads the emotion in use (`"none"` when none); `null` goes back to the default, and the value holds for every filler language. Values are the ten emotions and `"none"`.
 
 #### The state snapshot
 

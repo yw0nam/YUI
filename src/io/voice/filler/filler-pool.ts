@@ -16,6 +16,7 @@ import {
   type FillerTier,
   LIST_TIERS,
 } from "../../../config/validators/filler";
+import { FILLER_TIERS } from "../../../settings/voice/filler-emotions";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { createSentenceSegmenter } from "../tts/sentence-segmenter";
 import { createEmojiStripper } from "../tts/strip-emoji";
@@ -86,7 +87,7 @@ export function fillerSubmissions(
   voiceOf: (tier: FillerTier) => Record<string, unknown> | undefined,
 ): Set<string> {
   const submissions = new Set<string>();
-  for (const tier of [...LIST_TIERS, "tool"] as const) {
+  for (const tier of FILLER_TIERS) {
     const voice = voiceOf(tier);
     const phrases = tier === "tool" ? Object.values(pool.tool).flat() : pool[tier];
     for (const sentence of phrases.flatMap(phraseSentences)) {

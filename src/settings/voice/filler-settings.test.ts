@@ -71,7 +71,7 @@ describe("createFillerSettings — defaults", () => {
 
   it("a stored language wins over the app locale", () => {
     const storage: FillerStorage = {
-      load: () => ({ enabled: true, language: "ko", customPools: {} }),
+      load: () => ({ enabled: true, language: "ko", customPools: {}, customEmotions: {} }),
       save: vi.fn(),
     };
     expect(createFillerSettings({ storage, locale: "en" }).get().language).toBe("ko");
@@ -117,7 +117,12 @@ describe("createFillerSettings — priority", () => {
   });
 
   it("invalid stored value falls back to defaults (bad language)", () => {
-    const load = vi.fn(() => ({ enabled: false, language: "zz" as "ja", customPools: {} }));
+    const load = vi.fn(() => ({
+      enabled: false,
+      language: "zz" as "ja",
+      customPools: {},
+      customEmotions: {},
+    }));
     const storage: FillerStorage = { load, save: vi.fn() };
     const store = createFillerSettings({ storage });
     expect(store.get().language).toBe("ja");
@@ -132,6 +137,116 @@ describe("createFillerSettings — priority", () => {
     store.setCustomPool("ja", { threads_open: ["開けるね"] });
 
     expect(store.get().customPools.ja).toEqual({ threads_open: ["開けるね"] });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// custom emotions
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createFillerSettings — custom emotions", () => {
+  it("a value stored without customEmotions keeps its phrases and reads {}", () => {
+    const storage: FillerStorage = {
+      load: () =>
+        ({
+          enabled: false,
+          language: "en",
+          customPools: { ja: { first: ["うーん…"] } },
+        }) as unknown as FillerSettings,
+      save: vi.fn(),
+    };
+    const store = createFillerSettings({ storage });
+
+    expect(store.get().customPools.ja).toEqual({ first: ["うーん…"] });
+    expect(store.get().customEmotions).toEqual({});
+  });
+
+  it("stored emotions with an unknown kind and unknown value keep the valid entries and the phrases", () => {
+    const storage: FillerStorage = {
+      load: () =>
+        ({
+          enabled: false,
+          language: "en",
+          customPools: { ja: { first: ["うーん…"] } },
+          customEmotions: { first: "happy", bogus: "sad", repeat: "cheerful" },
+        }) as unknown as FillerSettings,
+      save: vi.fn(),
+    };
+    const store = createFillerSettings({ storage });
+
+    expect(store.get().customPools.ja).toEqual({ first: ["うーん…"] });
+    expect(store.get().customEmotions).toEqual({ first: "happy" });
+  });
+
+  it("set, none and null each survive a restart with one notification per change", () => {
+    const storage = makeMemStorage();
+    const store = createFillerSettings({ storage });
+    const cb = vi.fn();
+    store.subscribe(cb);
+
+    store.setCustomEmotion("first", "happy");
+    expect(createFillerSettings({ storage }).get().customEmotions).toEqual({ first: "happy" });
+    store.setCustomEmotion("first", "none");
+    expect(createFillerSettings({ storage }).get().customEmotions).toEqual({ first: "none" });
+    store.setCustomEmotion("first", null);
+    expect(createFillerSettings({ storage }).get().customEmotions).toEqual({});
+
+    expect(cb).toHaveBeenCalledTimes(3);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// two windows on one storage
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createFillerSettings — two windows on one storage", () => {
+  type Store = ReturnType<typeof createFillerSettings>;
+
+  it.each<{
+    name: string;
+    first: (store: Store) => void;
+    second: (store: Store) => void;
+    want: {
+      customPools: FillerSettings["customPools"];
+      customEmotions: FillerSettings["customEmotions"];
+    };
+  }>([
+    {
+      name: "the first stores a phrase and the second sets an emotion",
+      first: (store) => store.setCustomPool("ja", pool(["A"])),
+      second: (store) => store.setCustomEmotion("first", "happy"),
+      want: {
+        customPools: { ja: { first: ["A"], repeat: [] } },
+        customEmotions: { first: "happy" },
+      },
+    },
+    {
+      name: "the first sets an emotion and the second stores a phrase",
+      first: (store) => store.setCustomEmotion("first", "happy"),
+      second: (store) => store.setCustomPool("ja", pool(["B"])),
+      want: {
+        customPools: { ja: { first: ["B"], repeat: [] } },
+        customEmotions: { first: "happy" },
+      },
+    },
+    {
+      name: "the first sets an emotion and the second sets another kind's emotion",
+      first: (store) => store.setCustomEmotion("first", "happy"),
+      second: (store) => store.setCustomEmotion("wake_light", "curious"),
+      want: {
+        customPools: {},
+        customEmotions: { first: "happy", wake_light: "curious" },
+      },
+    },
+  ])("keeps both writes when $name", ({ first, second, want }) => {
+    const storage = makeMemStorage();
+    const a = createFillerSettings({ storage });
+    const b = createFillerSettings({ storage });
+
+    first(a);
+    second(b);
+
+    expect(storage.load()).toMatchObject(want);
   });
 });
 
@@ -279,7 +394,12 @@ describe("createFillerSettings — reloadFromStorage", () => {
     const cb = vi.fn();
     store.subscribe(cb);
 
-    storage._data = { enabled: "yes" as unknown as boolean, language: "ja", customPools: {} };
+    storage._data = {
+      enabled: "yes" as unknown as boolean,
+      language: "ja",
+      customPools: {},
+      customEmotions: {},
+    };
     store.reloadFromStorage();
 
     expect(cb).not.toHaveBeenCalled();
@@ -295,6 +415,7 @@ describe("createFillerSettings — reloadFromStorage", () => {
       enabled: true,
       language: "ja",
       customPools: "bad" as unknown as Record<string, never>,
+      customEmotions: {},
     };
     store.reloadFromStorage();
 
@@ -337,7 +458,7 @@ describe("localStorageFillerStorage", () => {
     };
 
     const adapter = localStorageFillerStorage();
-    adapter.save({ enabled: true, language: "ja", customPools: {} });
+    adapter.save({ enabled: true, language: "ja", customPools: {}, customEmotions: {} });
     expect(written[0][0]).toBe("yui.filler");
 
     delete (globalThis as { localStorage?: unknown }).localStorage;
@@ -351,7 +472,7 @@ describe("localStorageFillerStorage", () => {
     };
 
     const adapter = localStorageFillerStorage("yui.filler.test");
-    adapter.save({ enabled: true, language: "ja", customPools: {} });
+    adapter.save({ enabled: true, language: "ja", customPools: {}, customEmotions: {} });
     expect(written[0][0]).toBe("yui.filler.test");
 
     delete (globalThis as { localStorage?: unknown }).localStorage;

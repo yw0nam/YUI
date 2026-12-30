@@ -1,5 +1,6 @@
 /** Wires the pet window's client tools and the adapters their requests, yui_run and local-access notices read. */
 
+import type { FillerConfig } from "../../config/validators/filler";
 import type { StateReader } from "../../contract";
 import { type AskQueue, createPluginRequest } from "../../features/ask";
 import { execEndMessage, type PetLocalAccessClient } from "../../features/local-access";
@@ -37,6 +38,7 @@ export function wirePetTools(deps: {
   state: Pick<StateReader, "read">;
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
+  getFillerConfig: () => Pick<FillerConfig, "emotions">;
   runAsAgent: PlayfulWiring["runSuppressed"];
   localAccess: PetLocalAccessClient;
   turnNotice: Pick<TurnNoticeStore, "show">;
@@ -72,6 +74,7 @@ export function wirePetTools(deps: {
       state: deps.state,
       vrm: deps.vrm,
       speaker: deps.speaker,
+      getFillerConfig: deps.getFillerConfig,
       runAsAgent: deps.runAsAgent,
     }),
     localAccess: {

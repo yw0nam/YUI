@@ -21,7 +21,10 @@ export function createCharacterTab(ctx: TabContext): TabController {
       ports: o,
       currentCard: () => currentCard(o.agentSettings, o.getPersona),
       entry: presetEntry,
-      fillerPools: () => o.fillerSettings.get().customPools,
+      filler: () => {
+        const s = o.fillerSettings.get();
+        return { pools: s.customPools, emotions: s.customEmotions };
+      },
       activeHoursSpans: () => o.activeHoursSettings?.get().spans ?? null,
       log,
     }),

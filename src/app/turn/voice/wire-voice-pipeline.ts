@@ -29,6 +29,7 @@ import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
 import { isNoVoice, type SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
+import { effectiveFillerEmotion } from "../../../settings/voice/filler-emotions";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import type { ReadingsSettings } from "../../../settings/voice/readings-settings";
 import type { TtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
@@ -166,7 +167,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     effectiveFillerPool(deps.fillerSettings.get(), deps.getFillerConfig());
 
   const voiceOf = (tier: FillerTier): Record<string, unknown> | undefined => {
-    const emotion = deps.getFillerConfig().emotions?.[tier];
+    const emotion = effectiveFillerEmotion(
+      deps.fillerSettings.get().customEmotions,
+      deps.getFillerConfig(),
+      tier,
+    );
     return emotion === undefined ? undefined : provider.voiceForEmotion(emotion);
   };
 
