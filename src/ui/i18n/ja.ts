@@ -1197,6 +1197,8 @@ const ja: Record<string, string> = {
   "plugin_request.expired_remove": "時間切れのため削除しませんでした",
   "plugin_request.failed_title": "プラグインを起動できませんでした",
   "plugin_request.failed_more": "詳細を見る",
+  "plugin_request.cause_timeout":
+    "プラグインのサーバーが時間内に起動しませんでした。設定 › 接続 › プラグインからもう一度起動できます。",
   "ask_window.later": "あとで",
   "ask_window.copy_error": "エラーをコピー",
   "ask_window.copied": "コピーしました",
@@ -1359,6 +1361,13 @@ const ja: Record<string, string> = {
   "plugins.remove_go": "外す",
   "plugins.err_remove": "削除できませんでした。",
   "plugins.err_remove_local": "リストから外せませんでした。",
+  "plugins.cause_network":
+    "インターネットから取得できませんでした。接続を確認して、もう一度お試しください。",
+  "plugins.cause_platform": "このコンピューターで使えるバージョンがないプラグインです。",
+  "plugins.cause_checksum":
+    "ダウンロードしたファイルが公開されているものと違うため、インストールしませんでした。もう一度お試しください。",
+  "plugins.cause_timeout": "サーバーが時間内に起動しませんでした。もう一度お試しください。",
+  "plugins.details": "詳細",
 
   // reasoning
   "think.chip": "思考",

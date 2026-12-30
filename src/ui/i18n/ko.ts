@@ -1186,6 +1186,8 @@ const ko: Record<string, string> = {
   "plugin_request.expired_remove": "시간이 지나 삭제하지 않았어요",
   "plugin_request.failed_title": "플러그인을 시작하지 못했어요",
   "plugin_request.failed_more": "자세히 보기",
+  "plugin_request.cause_timeout":
+    "플러그인 서버가 제시간에 시작되지 않았어요. 설정 › 연결 › 플러그인에서 다시 시작할 수 있어요.",
   "ask_window.later": "나중에",
   "ask_window.copy_error": "오류 복사",
   "ask_window.copied": "복사했어요",
@@ -1344,6 +1346,12 @@ const ko: Record<string, string> = {
   "plugins.remove_go": "빼기",
   "plugins.err_remove": "삭제하지 못했어요.",
   "plugins.err_remove_local": "목록에서 빼지 못했어요.",
+  "plugins.cause_network": "인터넷에서 받아오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+  "plugins.cause_platform": "이 컴퓨터에서 쓸 수 있는 버전이 없는 플러그인이에요.",
+  "plugins.cause_checksum":
+    "받은 파일이 공개된 파일과 달라서 설치하지 않았어요. 다시 시도해 주세요.",
+  "plugins.cause_timeout": "서버가 제시간에 시작되지 않았어요. 다시 시도해 주세요.",
+  "plugins.details": "자세히",
 
   // reasoning
   "think.chip": "추론",

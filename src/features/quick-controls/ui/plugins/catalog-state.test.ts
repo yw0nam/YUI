@@ -32,4 +32,57 @@ describe("createCatalogState", () => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it.each([
+    [
+      { code: "network_error", message: "plugin catalog unavailable: error sending request" },
+      "network_error",
+    ],
+    ["plugin catalog unavailable: error sending request", undefined],
+  ] as const)("keeps the code only when a rejected load carries one: %j", async (rejection, code) => {
+    const catalog = vi.fn(async (): Promise<CatalogEntry[]> => {
+      throw rejection;
+    });
+    const state = createCatalogState({ manage: { catalog }, plugins: () => [], notify: () => {} });
+
+    await state.load();
+
+    expect(state.list(new Set())).toStrictEqual({
+      state: "error",
+      entries: [],
+      error: "plugin catalog unavailable: error sending request",
+      loading: false,
+      ...(code ? { code } : {}),
+    });
+  });
+
+  it("shows loading while a shown list reloads", async () => {
+    const loads: ((entries: CatalogEntry[]) => void)[] = [];
+    const catalog = vi.fn(
+      () =>
+        new Promise<CatalogEntry[]>((resolve) => {
+          loads.push(resolve);
+        }),
+    );
+    const state = createCatalogState({ manage: { catalog }, plugins: () => [], notify: () => {} });
+    const entry: CatalogEntry = {
+      id: "github-prs",
+      source: "community",
+      version: "1.0.0",
+      summary: null,
+      error: null,
+    };
+
+    const first = state.load();
+    expect(state.list(new Set()).loading).toBe(true);
+    loads[0]([entry]);
+    await first;
+    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [entry], loading: false });
+
+    const second = state.load();
+    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [entry], loading: true });
+    loads[1]([]);
+    await second;
+    expect(state.list(new Set())).toMatchObject({ state: "ok", entries: [], loading: false });
+  });
 });

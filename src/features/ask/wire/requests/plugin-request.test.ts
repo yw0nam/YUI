@@ -209,8 +209,14 @@ it("keeps a failed card with its reason until the user dismisses it, and dismiss
   w.plug(GITHUB);
   const busyId = idAt(w.frames(), 1);
   w.answer(decision(busyId));
-  failed.settle?.({ ok: false, reason: "npx: command not found" });
+  failed.settle?.({ ok: false, reason: "npx: command not found", code: "start_timeout" });
   vi.advanceTimersByTime(600_000);
+  const failedFrame = w.frames()[0];
+  expect(
+    failedFrame?.type === "plugin_request"
+      ? [failedFrame.phase, failedFrame.reason, failedFrame.code]
+      : [],
+  ).toEqual(["failed", "npx: command not found", "start_timeout"]);
   const both = [
     ["failed", "npx: command not found"],
     ["busy", undefined],
