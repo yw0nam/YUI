@@ -545,16 +545,16 @@ h1 {
   <header>
     <span class="mute">mocks/settings · #2892</span>
     <h1>Plugin failure reasons with next step</h1>
-    <p class="lede">Settings › Connection › Plugins (1160 × 680 and 880 × 640) and the Ask window (458 px beside a 600 × 600 character window placeholder). Known failures show one or two short translated sentences with the host's English text behind a Details fold; unknown failures stay unchanged. Compare Look A (fold under the sentence), Look B (Details on the Retry row), and Look C (quiet inline Details at the end of the sentence).</p>
+    <p class="lede">Settings › Connection › Plugins (1160 × 680 and 880 × 640) and the Ask window (458 px beside a 600 × 600 character window placeholder). Known failures show one or two short translated sentences with the host's English text behind a Details fold; unknown failures stay unchanged. Compare Look A (fold under the sentence), Look B (Details on the Retry row), and Look C (picked: quiet inline Details at the end of the sentence).</p>
   </header>
 
   <div class="bar" role="group" aria-label="Mock controls">
     <div class="bar__group">
       <span class="bar__lbl">Look</span>
       <div class="seg" id="segLook">
-        <button type="button" data-v="a" aria-pressed="true">A · Fold under</button>
+        <button type="button" data-v="a" aria-pressed="false">A · Fold under</button>
         <button type="button" data-v="b" aria-pressed="false">B · Row link</button>
-        <button type="button" data-v="c" aria-pressed="false">C · Inline</button>
+        <button type="button" data-v="c" aria-pressed="true">C · Inline (picked)</button>
       </div>
     </div>
     <div class="bar__group">
@@ -933,7 +933,7 @@ h1 {
 
   const state = {
     frame: Math.min(8, Math.max(1, Number(qs.get("frame")) || 1)),
-    look: pick("look", ["a", "b", "c"], "a"),
+    look: pick("look", ["a", "b", "c"], "c"),
     viewState: pick("state", ["before", "after"], "after"),
     foldOpen: pick("fold", ["closed", "open"], "closed") === "open",
     theme: pick("theme", ["dawn", "hearth"], "dawn"),
@@ -1558,7 +1558,7 @@ h1 {
     syncToolbar();
 
     const meta = FRAMES[state.frame - 1];
-    const lookLabels = { a: "Look A · Fold under", b: "Look B · Row link", c: "Look C · Inline" };
+    const lookLabels = { a: "Look A · Fold under", b: "Look B · Row link", c: "Look C · Inline (picked)" };
     const stateTag =
       state.frame === 8
         ? "Unchanged (unknown cause)"

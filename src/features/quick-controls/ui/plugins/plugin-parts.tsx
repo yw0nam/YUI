@@ -2,12 +2,13 @@
 
 import { clsx } from "clsx";
 import { createContext, type ReactNode, type RefObject, useContext, useState } from "react";
-import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
+import type { PluginErrorCode, PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { readPresetEntry } from "../../../../settings/preset/active-preset";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS, PLUS_PATHS } from "../../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
+import { PluginCause } from "../../../../ui/notices/plugin-cause";
 import { SOURCES } from "./plugin-sources";
 
 export const CHEV_ICON = (
@@ -68,16 +69,26 @@ export function Version({ version }: { version: string | null }) {
   return version ? <span className="yui-plg-ver">{t("plugins.version", { version })}</span> : null;
 }
 
-/** An inline error line: YUI's lead, then the host's string as sent. */
+/** An inline error line: a known cause sentence with Details, or YUI's lead and the host's string as sent. */
 export function ErrLine({
   lead,
   message,
+  code,
   tail,
 }: {
   lead: string;
   message: string | null;
+  code?: PluginErrorCode;
   tail?: ReactNode;
 }) {
+  if (code) {
+    return (
+      <div className="yui-plg-err yui-plg-err--cause">
+        <Icon name="warn" size={18} />
+        <PluginCause code={code} place="settings" detail={message ?? ""} tail={tail} />
+      </div>
+    );
+  }
   return (
     <p className="yui-plg-err" role="alert">
       <Icon name="warn" size={18} />

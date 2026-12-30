@@ -5,6 +5,7 @@ import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin, PluginHostServer } from "../../../../io/mcp-host/mcp-host";
 import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
+import { PluginCause } from "../../../../ui/notices/plugin-cause";
 import "../sections/status-line/chat-status.css";
 import { KeyedBlock, Spinner, withSlot } from "./plugin-parts";
 
@@ -38,11 +39,13 @@ export function PluginServerLine({
   if (server.status === "running") state = <b>{t("plugins.sv_running")}</b>;
   if (server.status === "failed") {
     state = <b>{t("plugins.sv_failed")}</b>;
-    detail = server.phase
-      ? withSlot("plugins.sv_failed_detail", "reason", reason, {
-          phase: t(`plugins.phase_${server.phase}`),
-        })
-      : reason;
+    if (!server.code) {
+      detail = server.phase
+        ? withSlot("plugins.sv_failed_detail", "reason", reason, {
+            phase: t(`plugins.phase_${server.phase}`),
+          })
+        : reason;
+    }
     tail = again("plugins.retry");
   }
   if (server.status === "exited") {
@@ -68,7 +71,13 @@ export function PluginServerLine({
       <span className="yui-plg-sv__name">{server.name}</span>
       <span className="yui-plg-sv__state">{state}</span>
       {tail}
-      {detail ? <span className="yui-plg-sv__detail">{detail}</span> : null}
+      {server.status === "failed" && server.code ? (
+        <div className="yui-plg-sv__detail">
+          <PluginCause code={server.code} place="settings" detail={server.reason ?? ""} />
+        </div>
+      ) : detail ? (
+        <span className="yui-plg-sv__detail">{detail}</span>
+      ) : null}
     </KeyedBlock>
   );
 }

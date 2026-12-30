@@ -1,0 +1,76 @@
+/* A known plugin failure: the translated sentence, the quiet inline Details link, and the revealed English text. Tokens in ../tokens.css. */
+
+.yui-plugin-cause__line {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-cause__line:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-plugin-cause__line:lang(ja) {
+  line-break: strict;
+}
+
+.yui-plugin-cause__toggle[data-variant="link"] {
+  display: inline;
+  padding: 0;
+  color: var(--yui-text-dim);
+  text-decoration-color: currentColor;
+  font-weight: 500;
+  vertical-align: baseline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-plugin-cause__toggle[data-variant="link"]:hover:not(:disabled) {
+    color: var(--yui-text);
+    text-decoration-color: currentColor;
+  }
+}
+
+.yui-plugin-cause__detail {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.375rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.45;
+  animation: yui-plugin-cause-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+
+.yui-plugin-cause__raw {
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  font-family: var(--yui-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+}
+
+.yui-plugin-cause__copy[data-variant="link"] {
+  padding-left: 0;
+}
+
+@keyframes yui-plugin-cause-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-plugin-cause__detail {
+    animation: none;
+  }
+}

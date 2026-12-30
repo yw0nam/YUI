@@ -145,14 +145,28 @@
   }
 }
 
-.yui-plugin-card__failed-title {
+.yui-plugin-card__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.yui-plugin-card__failed-title,
+.yui-plugin-card__failure .yui-plugin-cause__line {
   color: var(--yui-danger);
   font-weight: 500;
 }
 
+.yui-plugin-card__failure .yui-plugin-cause__detail {
+  margin-top: 0;
+}
+
 /* The host's raw reason, as it came: mono on a field. */
 .yui-plugin-card__failed {
-  margin: 6px 0 8px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 2px 0 4px;
   padding: 8px 10px;
   border: 1px solid var(--yui-edge);
   border-radius: var(--yui-radius-row);
@@ -166,7 +180,13 @@
 
 .yui-plugin-card__links {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 2px;
+}
+
+.yui-plugin-card__links .yui-btn[data-variant="link"] {
+  padding-left: 0;
 }
 
 /* The host's work, its result, the turn's stop or the expiry: one line under the title. */

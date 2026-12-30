@@ -9,12 +9,13 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CatalogEntry,
+  PluginErrorCode,
   PluginHostPlugin,
   PluginHostServer,
   PluginHostSnapshot,
 } from "../../../../io/mcp-host/mcp-host";
 import { setLocale } from "../../../../ui/i18n";
-import { fakePlugins, renderPage } from "../test-helpers";
+import { fakePlugins, renderPage, stubClipboard } from "../test-helpers";
 import { createPlugins, type Plugins } from "./plugins";
 
 // React's act() only flushes in a test environment that says so.
@@ -319,6 +320,142 @@ describe("createPlugins", () => {
       fireEvent.click(within(error).getByRole("button", { name: "Retry" }));
     });
     expect(manage.install.mock.calls).toEqual([["calendar-ics"], ["calendar-ics"]]);
+  });
+
+  it.each<{
+    code: PluginErrorCode;
+    hostText: string;
+    sentence: string;
+    retry: boolean;
+  }>([
+    {
+      code: "network_error",
+      hostText: "download failed: connection reset by peer",
+      sentence: "Couldn't get it from the internet. Check your connection and try again.",
+      retry: true,
+    },
+    {
+      code: "checksum_mismatch",
+      hostText: "checksum mismatch: calendar-ics-0.2.3.zip",
+      sentence:
+        "The downloaded file doesn't match the published one, so it wasn't installed. Try again.",
+      retry: true,
+    },
+    {
+      code: "incompatible_platform",
+      hostText: "no plugin build for this platform: calendar-ics",
+      sentence: "This plugin has no version for this computer.",
+      retry: false,
+    },
+  ])("shows a coded install failure's sentence, folds the host text behind Details, and gates Retry: $code", async ({
+    code,
+    hostText,
+    sentence,
+    retry,
+  }) => {
+    const clipboard = stubClipboard();
+    const { page, manage } = mountPage();
+    manage.install.mockRejectedValue({ code, message: hostText });
+    await enter(page);
+
+    await act(async () => {
+      fireEvent.click(within(page.el).getByRole("button", { name: "Install calendar-ics" }));
+    });
+    const error = page.el.querySelector<HTMLElement>(".yui-plg-err")!;
+    const scope = within(error);
+
+    expect(scope.queryByText(sentence)).not.toBeNull();
+    expect(scope.queryByText(hostText)).toBeNull();
+    expect(scope.queryByRole("button", { name: "Retry" }) !== null).toBe(retry);
+
+    const details = scope.getByRole("button", { name: "Details" });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    act(() => {
+      fireEvent.click(details);
+    });
+    expect(details.getAttribute("aria-expanded")).toBe("true");
+    expect(scope.getByText(hostText).textContent).toBe(hostText);
+
+    await act(async () => {
+      fireEvent.click(scope.getByRole("button", { name: "Copy error" }));
+    });
+    expect(clipboard.writes).toEqual([hostText]);
+  });
+
+  it("shows a timed-out server's sentence with Retry, and its reason after Details", () => {
+    const reason = "timed out after 30000 ms";
+    const { page, manage } = mountPage({
+      revision: 1,
+      plugins: [
+        plugin({
+          id: "herdr",
+          servers: [
+            server("herdr", "herdr", {
+              status: "failed",
+              phase: "initialize",
+              reason,
+              code: "start_timeout",
+            }),
+          ],
+        }),
+      ],
+    });
+    const sv = group(page.el, "herdr").querySelector<HTMLElement>(".yui-plg-sv")!;
+    const scope = within(sv);
+
+    expect(scope.queryByText("The server didn't start in time. Try again.")).not.toBeNull();
+    expect(scope.queryByText(reason)).toBeNull();
+    expect(scope.queryByRole("button", { name: "Retry" })).not.toBeNull();
+
+    act(() => {
+      fireEvent.click(scope.getByRole("button", { name: "Details" }));
+    });
+    expect(scope.getByText(reason).textContent).toBe(reason);
+
+    act(() => {
+      fireEvent.click(scope.getByRole("button", { name: "Retry" }));
+    });
+    expect(manage.retry.mock.calls).toEqual([["herdr/herdr"]]);
+  });
+
+  it("retries an unreadable catalog entry by reloading the list and disables Retry until it arrives", async () => {
+    const unreadable: CatalogEntry = {
+      id: "daily-digest",
+      source: "community",
+      version: null,
+      summary: null,
+      error: "plugin catalog unavailable: error sending request",
+      code: "network_error",
+    };
+    let resolveReload: (entries: CatalogEntry[]) => void = () => {};
+    const { page, manage } = mountPage();
+    manage.catalog.mockResolvedValueOnce([unreadable]).mockImplementationOnce(
+      () =>
+        new Promise<CatalogEntry[]>((resolve) => {
+          resolveReload = resolve;
+        }),
+    );
+    await enter(page);
+
+    const error = page.el.querySelector<HTMLElement>(".yui-plg-err")!;
+    const retry = within(error).queryByRole<HTMLButtonElement>("button", { name: "Retry" });
+    expect(retry).not.toBeNull();
+    expect(retry!.disabled).toBe(false);
+
+    act(() => {
+      fireEvent.click(retry!);
+    });
+    expect(manage.catalog).toHaveBeenCalledTimes(2);
+    expect(within(error).getByRole<HTMLButtonElement>("button", { name: "Retry" }).disabled).toBe(
+      true,
+    );
+
+    await act(async () => {
+      resolveReload([unreadable]);
+    });
+    expect(within(error).getByRole<HTMLButtonElement>("button", { name: "Retry" }).disabled).toBe(
+      false,
+    );
   });
 
   it("deletes a plugin only after its inline confirm", () => {
