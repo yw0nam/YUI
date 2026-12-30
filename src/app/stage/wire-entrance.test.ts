@@ -112,6 +112,9 @@ function fakeRenderer(motions: "none" | "hang") {
     onMotionChange: vi.fn(() => () => {}),
     setFloorClipY: vi.fn(),
     setViewWindow: vi.fn(),
+    resizeWith: vi.fn<Renderer["resizeWith"]>(async (_framing, resizeWindow) => {
+      await resizeWindow();
+    }),
     setStageFraming: vi.fn(),
     getFrameFit: vi.fn(() => null),
     getFloorSeamShare: vi.fn(() => 0.9),

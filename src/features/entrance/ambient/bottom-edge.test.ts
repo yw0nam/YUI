@@ -98,6 +98,12 @@ function harness(
     setViewWindow: (view) => {
       events.push(view ? `view ${view.x},${view.y},${view.width},${view.height}` : "view null");
     },
+    resizeWith: async (framing, resizeWindow) => {
+      const view = framing.viewWindow;
+      events.push(view ? `view ${view.x},${view.y},${view.width},${view.height}` : "view null");
+      if (framing.stageFraming !== undefined) events.push(`framing ${framing.stageFraming}`);
+      await resizeWindow();
+    },
     setStageFraming: (k) => {
       events.push(`framing ${k}`);
     },
@@ -274,9 +280,9 @@ describe("createBottomEdgeEntrance", () => {
       "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
-      "frame 400,510,400,600",
       "view null",
       "framing 0",
+      "frame 400,510,400,600",
       "refit 400x600",
     ]);
   });
@@ -323,9 +329,9 @@ describe("createBottomEdgeEntrance", () => {
       "releaseKept",
       "release entrance_peek",
       "reveal",
-      "frame 400,100,400,600",
       "view null",
       "framing 0",
+      "frame 400,100,400,600",
     ]);
   });
 
@@ -349,9 +355,9 @@ describe("createBottomEdgeEntrance", () => {
       "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
-      "frame 400,100,400,600",
       "view null",
       "framing 0",
+      "frame 400,100,400,600",
     ]);
   });
 
@@ -375,9 +381,9 @@ describe("createBottomEdgeEntrance", () => {
       "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
-      "frame 400,100,400,600",
       "view null",
       "framing 0",
+      "frame 400,100,400,600",
       "refit 400x600",
     ]);
   });

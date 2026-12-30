@@ -70,15 +70,106 @@ describe("createCanvasSize", () => {
     expect(fixture.calls).toEqual([["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]]);
   });
 
-  it("the observer sizes the canvas without drawing her", () => {
+  it("the observer draws her at the new size", () => {
     const fixture = createFixture();
 
     fixture.setWidth(800);
     fixture.runObserver();
 
+    expect(fixture.calls).toEqual([["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]]);
+  });
+
+  it.each([
+    {
+      name: "the observer fires before the resize call settles",
+      observerFirst: true,
+      expected: [
+        ["framing"],
+        ["setSize", 800, 600],
+        ["resizeRig", 800, 600],
+        ["draw"],
+        ["framing"],
+        ["resizeRig", 800, 600],
+      ],
+    },
+    {
+      name: "the observer fires after the resize call settles",
+      observerFirst: false,
+      expected: [["framing"], ["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]],
+    },
+  ])("her new size is drawn once, with its framing, and that framing stands when the call settles: $name", async ({
+    observerFirst,
+    expected,
+  }) => {
+    const fixture = createFixture();
+    let settle!: () => void;
+    const resizing = fixture.canvasSize.resizeWith(
+      () => fixture.calls.push(["framing"]),
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
+    fixture.setWidth(800);
+    if (observerFirst) {
+      fixture.runObserver();
+      settle();
+    } else {
+      settle();
+    }
+    await resizing;
+    if (!observerFirst) fixture.runObserver();
+
+    expect(fixture.calls).toEqual(expected);
+  });
+
+  it("a call that rejects: the framing is still applied, and the rejection reaches the caller", async () => {
+    const fixture = createFixture();
+    const resizing = fixture.canvasSize.resizeWith(
+      () => fixture.calls.push(["framing"]),
+      async () => {
+        throw new Error("boom");
+      },
+    );
+    await expect(resizing).rejects.toThrow("boom");
+
+    expect(fixture.calls).toEqual([["framing"], ["resizeRig", 400, 600]]);
+  });
+
+  it("a redraw at an unchanged size draws her", () => {
+    const fixture = createFixture();
+
+    fixture.canvasSize.redraw();
+
+    expect(fixture.calls).toEqual([["draw"]]);
+  });
+
+  it("a resize replaced by a newer one leaves the newer framing", async () => {
+    const fixture = createFixture();
+    let settleA!: () => void;
+    let settleB!: () => void;
+    const a = fixture.canvasSize.resizeWith(
+      () => fixture.calls.push(["framing", "A"]),
+      () =>
+        new Promise<void>((resolve) => {
+          settleA = resolve;
+        }),
+    );
+    const b = fixture.canvasSize.resizeWith(
+      () => fixture.calls.push(["framing", "B"]),
+      () =>
+        new Promise<void>((resolve) => {
+          settleB = resolve;
+        }),
+    );
+    settleB();
+    await b;
+    settleA();
+    await a;
+
     expect(fixture.calls).toEqual([
-      ["setSize", 800, 600],
-      ["resizeRig", 800, 600],
+      ["framing", "B"],
+      ["resizeRig", 400, 600],
     ]);
   });
 

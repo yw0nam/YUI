@@ -41,6 +41,7 @@ export interface BottomEdgeDeps {
     | "onMotionChange"
     | "setFloorClipY"
     | "setViewWindow"
+    | "resizeWith"
     | "setStageFraming"
     | "getFrameFit"
     | "getFloorSeamShare"
@@ -313,11 +314,11 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         deps.revealStage();
         await frameWrite.catch(() => {});
         if (widened) {
-          await win.setFrame(restoreTarget).catch((err) => {
-            log.warn("entrance_restore_failed", { error: String(err) });
-          });
-          renderer.setViewWindow(null);
-          renderer.setStageFraming(0);
+          await renderer
+            .resizeWith({ viewWindow: null, stageFraming: 0 }, () => win.setFrame(restoreTarget))
+            .catch((err) => {
+              log.warn("entrance_restore_failed", { error: String(err) });
+            });
           // A suspended frame loop would never refit, so only a live entrance waits for it.
           if (!signal.aborted) {
             await deps.refitTo(restoreTarget.width, restoreTarget.height).catch((err) => {

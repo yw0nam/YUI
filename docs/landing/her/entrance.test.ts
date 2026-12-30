@@ -88,6 +88,9 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
     },
     setFloorClipY: () => {},
     setViewWindow: () => {},
+    resizeWith: async (_framing, resizeWindow) => {
+      await resizeWindow();
+    },
     setStageFraming: () => {},
     getFrameFit: () => ({ feetShare: FEET_SHARE, scale: 1 }),
     getFloorSeamShare: () => SEAM_SHARE,

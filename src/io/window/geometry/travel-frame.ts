@@ -39,7 +39,7 @@ interface TravelState {
 
 export function createTravelFrame(deps: {
   frame: ScreenWindow;
-  renderer: Pick<Renderer, "setViewWindow">;
+  renderer: Pick<Renderer, "setViewWindow" | "resizeWith">;
   setKeepOnScreenPaused(paused: boolean): void;
 }): {
   /**
@@ -110,19 +110,20 @@ export function createTravelFrame(deps: {
     if (s.ending) return s.ending;
     s.ending = (async () => {
       try {
-        await deps.frame.setFrame({
-          x: s.origin.x,
-          y: s.origin.y,
-          width: s.size.width,
-          height: s.size.height,
-        });
+        await deps.renderer.resizeWith({ viewWindow: null }, () =>
+          deps.frame.setFrame({
+            x: s.origin.x,
+            y: s.origin.y,
+            width: s.size.width,
+            height: s.size.height,
+          }),
+        );
       } finally {
         // In a `finally` so a rejected frame call still hands the virtual window off to
-        // the real one, clears the offset, and resumes the guard rather than stranding
-        // them — whatever the real window's rect actually ended up at.
+        // the real one and resumes the guard rather than stranding them — whatever the
+        // real window's rect actually ended up at.
         s.ended = true;
         if (active === s) active = null;
-        deps.renderer.setViewWindow(null);
         deps.setKeepOnScreenPaused(false);
         log.info("travel_end", { frame: s.frameRect, origin: s.origin });
       }
@@ -155,8 +156,19 @@ export function createTravelFrame(deps: {
 
         deps.setKeepOnScreenPaused(true);
         try {
-          await deps.frame.setFrame(frameRect);
+          await deps.renderer.resizeWith(
+            {
+              viewWindow: {
+                x: start.x - frameRect.x,
+                y: start.y - frameRect.y,
+                width: startSize.width,
+                height: startSize.height,
+              },
+            },
+            () => deps.frame.setFrame(frameRect),
+          );
         } catch (err) {
+          deps.renderer.setViewWindow(null);
           deps.setKeepOnScreenPaused(false);
           throw err;
         }
@@ -178,15 +190,6 @@ export function createTravelFrame(deps: {
         };
         state.win = makeVirtualWindow(() => state);
         active = state;
-
-        // Applied after the frame call resolves — an offset painted before it would be
-        // a normal-size view drawn on the small pre-park canvas for one frame.
-        deps.renderer.setViewWindow({
-          x: start.x - frameRect.x,
-          y: start.y - frameRect.y,
-          width: startSize.width,
-          height: startSize.height,
-        });
 
         const travel: Travel = { win: state.win, end: () => endState(state) };
 

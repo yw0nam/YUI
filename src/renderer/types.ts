@@ -11,6 +11,7 @@ import type {
 } from "../contract";
 import type { ArmchairEvent, ArmchairPresentation } from "./armchair/presentation";
 import type { OrbitAngles } from "./camera/camera-fit";
+import type { ViewWindow } from "./camera/view-window";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { FaceLease } from "./expression/face-leases";
 import type { AttentionPhase } from "./expression/gaze/attention";
@@ -170,6 +171,11 @@ export interface Renderer {
    * while she moves inside the parked canvas.
    */
   setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
+  /** Applies this view window and, when given, the stage framing with the new canvas size, drawing her, and again when `resizeWindow` settles; a newer call replaces it. */
+  resizeWith(
+    framing: { viewWindow: ViewWindow | null; stageFraming?: number },
+    resizeWindow: () => Promise<void>,
+  ): Promise<void>;
   /** Cuts everything below this world y out of the render; null (or a non-finite value) clears the cut. */
   setFloorClipY(y: number | null): void;
   /**

@@ -47,14 +47,16 @@ const fakeWindow = {
 
 function wire() {
   const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
-  const setViewWindow = vi.fn(
-    (view: { x: number; y: number; width: number; height: number } | null) => {
-      viewWindows.push(view);
-    },
-  );
+  const setViewWindow = vi.fn<Renderer["setViewWindow"]>((view) => {
+    viewWindows.push(view);
+  });
+  const resizeWith = vi.fn<Renderer["resizeWith"]>(async (framing, resizeWindow) => {
+    viewWindows.push(framing.viewWindow);
+    await resizeWindow();
+  });
   const setKeepOnScreenPaused = vi.fn();
   const handle = wireTravelFrame({
-    renderer: { setViewWindow } as unknown as Pick<Renderer, "setViewWindow">,
+    renderer: { setViewWindow, resizeWith },
     setKeepOnScreenPaused,
     log: noopLog,
   });

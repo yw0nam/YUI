@@ -19,20 +19,28 @@ const END = { x: -700, y: -600 };
 describe("createTravelFrame", () => {
   let frame: ScreenWindow;
   let setFrame: ScreenWindow["setFrame"];
-  let renderer: Pick<Renderer, "setViewWindow">;
+  let viewWindows: Array<{ x: number; y: number; width: number; height: number } | null>;
+  let renderer: Pick<Renderer, "setViewWindow" | "resizeWith">;
   let setViewWindow: Renderer["setViewWindow"];
   let setKeepOnScreenPaused: (paused: boolean) => void;
 
   beforeEach(() => {
     setFrame = vi.fn<ScreenWindow["setFrame"]>(async () => {});
-    setViewWindow = vi.fn<Renderer["setViewWindow"]>(() => {});
+    viewWindows = [];
+    setViewWindow = vi.fn<Renderer["setViewWindow"]>((view) => {
+      viewWindows.push(view);
+    });
+    const resizeWith = vi.fn<Renderer["resizeWith"]>(async (framing, resizeWindow) => {
+      viewWindows.push(framing.viewWindow);
+      await resizeWindow();
+    });
     setKeepOnScreenPaused = vi.fn<(paused: boolean) => void>(() => {});
     frame = {
       frame: vi.fn(async () => ({ ...START, ...SIZE })),
       moveTo: vi.fn(async (_x: number, _y: number) => {}),
       setFrame,
     };
-    renderer = { setViewWindow };
+    renderer = { setViewWindow, resizeWith };
   });
 
   function makeTravel() {
@@ -108,13 +116,13 @@ describe("createTravelFrame", () => {
     const t = await travel.begin(END);
     await t.win.moveTo(END.x, END.y);
     vi.mocked(setFrame).mockClear();
-    vi.mocked(setViewWindow).mockClear();
+    viewWindows.length = 0;
 
     await t.end();
 
     expect(setFrame).toHaveBeenCalledTimes(1);
     expect(setFrame).toHaveBeenCalledWith({ x: -700, y: -600, width: 400, height: 600 });
-    expect(setViewWindow).toHaveBeenCalledWith(null);
+    expect(viewWindows).toEqual([null]);
     expect(setKeepOnScreenPaused).toHaveBeenCalledWith(false);
     expect(travel.current()).toBeNull();
 
@@ -150,7 +158,7 @@ describe("createTravelFrame", () => {
     expect(travel.current()).toBeNull();
   });
 
-  it("applies the view offset only after the frame call resolves", async () => {
+  it("hands the start view over with the park call before it resolves", async () => {
     let resolveFrame!: () => void;
     setFrame = vi.fn<ScreenWindow["setFrame"]>(
       () =>
@@ -163,13 +171,11 @@ describe("createTravelFrame", () => {
 
     const begun = travel.begin(END);
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    expect(setViewWindow).not.toHaveBeenCalled();
+    // Offset of the start rect inside the frame [-700,-600]×1400×1717.
+    expect(viewWindows).toEqual([{ x: 1000, y: 1117, width: 400, height: 600 }]);
 
     resolveFrame();
     await begun;
-
-    // Offset of the start rect inside the frame [-700,-600]×1400×1717.
-    expect(setViewWindow).toHaveBeenCalledWith({ x: 1000, y: 1117, width: 400, height: 600 });
   });
 
   it("ends the first travel when a second begin starts before it finishes", async () => {
@@ -232,7 +238,7 @@ describe("createTravelFrame", () => {
     await first;
   });
 
-  it("resumes the guard and rethrows when begin's own frame call rejects", async () => {
+  it("resumes the guard, clears the view and rethrows when begin's own frame call rejects", async () => {
     setFrame = vi.fn<ScreenWindow["setFrame"]>(async () => {
       throw new Error("boom");
     });
@@ -241,6 +247,7 @@ describe("createTravelFrame", () => {
 
     await expect(travel.begin(END)).rejects.toThrow("boom");
 
+    expect(viewWindows.at(-1)).toBeNull();
     expect(setKeepOnScreenPaused).toHaveBeenLastCalledWith(false);
     expect(travel.current()).toBeNull();
   });
@@ -248,14 +255,14 @@ describe("createTravelFrame", () => {
   it("clears the view and resumes the guard when end's own frame call rejects", async () => {
     const travel = makeTravel();
     const t = await travel.begin(END);
-    vi.mocked(setViewWindow).mockClear();
+    viewWindows.length = 0;
     vi.mocked(setFrame).mockImplementation(async () => {
       throw new Error("boom");
     });
 
     await expect(t.end()).rejects.toThrow("boom");
 
-    expect(setViewWindow).toHaveBeenCalledWith(null);
+    expect(viewWindows).toEqual([null]);
     expect(setKeepOnScreenPaused).toHaveBeenCalledWith(false);
     expect(travel.current()).toBeNull();
   });
