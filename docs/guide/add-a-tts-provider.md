@@ -71,6 +71,8 @@ A schema is one object with `properties`, `required` and `additionalProperties: 
 
 The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The public `voiceSpec({ model, serverVoiceSchema })` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
 
+Optionally, `emotionVoices` gives this provider's voice for each of the ten emotions a filler line can carry: a `Record<EmotionId, Record<string, unknown> | null>`, with `null` for an emotion the model does not take. `voiceForEmotion` passes each value through the voice schema check. The default `null` declares no voices, as Qwen3-TTS does; its filler lines play plain.
+
 ## 5. List and change voices
 
 `listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[], voiceSchema?: VoiceSchema }`, or a `ServerFailure` from `src/io/http/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.

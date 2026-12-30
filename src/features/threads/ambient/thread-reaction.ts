@@ -1,7 +1,7 @@
 /** thread-reaction — the main character's Thread reaction: started by a chip tap, the waiting count, or a long wait; a line, the Threads window, her seat on it, an expression, then every held Thread turn. */
 
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerPool, FillerTier } from "../../../config/validators/filler";
 import type { EmotionId, ScreenRect, Thread, ThreadsSnapshot, WindowRect } from "../../../contract";
 import type { AvatarExecutor } from "../../../io/bridge/inbox/avatar-executor";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
@@ -48,7 +48,7 @@ export interface ThreadReactionDeps {
   /** On-screen windows, front to back. */
   listWindows(): Promise<WindowRect[]>;
   /** Speaks a client-side line; "cut" when other speech took over. */
-  speak(text: string): Promise<"spoken" | "cut">;
+  speak(text: string, tier: FillerTier): Promise<"spoken" | "cut">;
   lines(): Pick<FillerPool, "threads_open" | "threads_raise">;
   showFace(signal: { id: EmotionId }): FaceLease;
   /** Her landing bounce after a sit; resolves when it ends. */
@@ -278,11 +278,12 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     log.debug("reaction_start", fields);
     if (where !== "open") {
       const pool = deps.lines();
+      const tier = where === "closed" ? "threads_open" : "threads_raise";
       const line =
         where === "closed" ? openBag.draw(pool.threads_open) : raiseBag.draw(pool.threads_raise);
       if (line) {
         log.debug("reaction_line", fields);
-        if ((await wait(deps.speak(line))) === "cut" || !valid()) return "stopped";
+        if ((await wait(deps.speak(line, tier))) === "cut" || !valid()) return "stopped";
       }
       log.debug("reaction_present", fields);
       const thread = cause.cause === "wait" ? cause.threadId : counted[0]?.id;

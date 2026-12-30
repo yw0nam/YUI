@@ -1209,7 +1209,7 @@ On WebSocket, where a segment's cues merge, the merged cue keeps the whole `voic
 
 When several cues come before one sentence, `strength` stays with the `emotion_id` it came with; a later cue with a new `emotion_id` and no `strength` shows the face in full, and a cue carrying only `strength` is ignored.
 
-A sentence that carries any `voice` object never reads or fills the filler cache.
+Backend speech never reads or fills the filler cache, with or without a `voice`.
 
 ## Basic pattern
 

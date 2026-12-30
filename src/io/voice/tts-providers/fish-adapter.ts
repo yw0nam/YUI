@@ -1,6 +1,6 @@
 /** Fish Audio: the /model voice API and the /v1/tts speech endpoint. */
 
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import type { ServerFailure } from "../../http/server-check";
 import { deleteFishVoice, listFishVoices, upsertFishVoice } from "../voices/fish-voices";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -27,6 +27,18 @@ export class FishAdapter extends TtsProviderAdapter {
   takesPastedVoiceId(): boolean {
     return true;
   }
+  protected readonly emotionVoices: Record<EmotionId, Record<string, unknown>> = {
+    neutral: { direction: "matter-of-fact" },
+    happy: { direction: "happy" },
+    angry: { direction: "angry" },
+    sad: { direction: "sad" },
+    relaxed: { direction: "relaxed" },
+    surprised: { direction: "surprised" },
+    thinking: { direction: "thoughtful" },
+    curious: { direction: "curious" },
+    sleepy: { direction: "sleepy" },
+    embarrassed: { direction: "sheepish" },
+  };
 
   protected voiceSchema(): VoiceSchema {
     return {

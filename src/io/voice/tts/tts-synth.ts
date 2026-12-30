@@ -1,7 +1,8 @@
 /** Single-sentence input → the provider's TTS endpoint → wav ArrayBuffer. */
 
 import { ttsProviderOf } from "../../../config/tts-provider";
-import type { EndpointsConfig, VoiceSchema } from "../../../contract";
+import type { FillerTier } from "../../../config/validators/filler";
+import type { EmotionId, EndpointsConfig, VoiceSchema } from "../../../contract";
 import { ttsAdapterOf } from "../tts-providers/tts-adapters";
 import type {
   TtsProviderAdapter,
@@ -15,15 +16,22 @@ export type ServerVoiceSchemaReader = (
   adapter: TtsProviderAdapter,
 ) => VoiceSchema | undefined;
 
+export type TtsSynthOptions = TtsSynthCallOptions & {
+  /** The kind of filler line this is; backend speech has none. */
+  tier?: FillerTier;
+};
+
 export type TtsSynth = (
   input: string,
   signal?: AbortSignal,
-  opts?: TtsSynthCallOptions,
+  opts?: TtsSynthOptions,
 ) => Promise<ArrayBuffer>;
 
 /** What the voice pipeline needs from the TTS path, so it never reads endpoints itself. */
 interface TtsProvider {
   synth: TtsSynth;
+  /** The live adapter's voice for an emotion, checked against the live model and voice schema. */
+  voiceForEmotion(emotion: EmotionId): Record<string, unknown> | undefined;
   /** Everything that changes the rendered audio, as one comparable string. */
   paramsKey(): string;
   /** Whether there is enough live config to synthesize right now. */
@@ -50,8 +58,8 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
       const eps = deps.getEndpoints();
       const adapter = ttsAdapterOf(eps);
       const params = adapter.effectiveParams(deps.getTtsParams?.()[ttsProviderOf(eps)]);
-      const fetchImpl = await deps.selectFetch();
       const serverVoiceSchema = deps.getServerVoiceSchema(eps, adapter);
+      const fetchImpl = await deps.selectFetch();
       return adapter.synthesize(
         {
           baseUrl: eps.tts_base_url,
@@ -66,6 +74,14 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
         signal,
         call,
       );
+    },
+    voiceForEmotion: (emotion) => {
+      const eps = deps.getEndpoints();
+      const adapter = ttsAdapterOf(eps);
+      return adapter.voiceForEmotion(emotion, {
+        model: eps.tts_model,
+        serverVoiceSchema: deps.getServerVoiceSchema(eps, adapter),
+      });
     },
     paramsKey: () => {
       const eps = deps.getEndpoints();
