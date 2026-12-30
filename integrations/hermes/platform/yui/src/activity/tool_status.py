@@ -25,13 +25,22 @@ _KINDS = {
     "search_files": "files",
 }
 
-_sink: Callable[[str, str, str, str | None, str | None], None] | None = None
+_sink: Callable[[str, str, str, str | None, str | None, tuple[str, str]], None] | None = None
+_end_sink: Callable[[tuple[str, str]], None] | None = None
 
 
-def set_sink(callback: Callable[[str, str, str, str | None, str | None], None] | None) -> None:
-    """Who to hand a tool state to; the adapter frames it onto its loop."""
+def set_sink(
+    callback: Callable[[str, str, str, str | None, str | None, tuple[str, str]], None] | None,
+) -> None:
+    """Who to hand a tool state and its run key to; the adapter frames it onto its loop."""
     global _sink
     _sink = callback
+
+
+def set_end_sink(callback: Callable[[tuple[str, str]], None] | None) -> None:
+    """Who to tell a run ended, by its run key; the adapter closes its background turn."""
+    global _end_sink
+    _end_sink = callback
 
 
 def _kind(tool_name: str) -> str | None:
@@ -69,6 +78,17 @@ def on_post_tool_call(
     )
 
 
+def on_session_end(session_id: object = None, task_id: object = None, **_kwargs: object) -> None:
+    """A run finished; its background turn closes even when the run said nothing."""
+    sink = _end_sink
+    if sink is None:
+        return
+    try:
+        sink((str(session_id or ""), str(task_id or "")))
+    except Exception:
+        logger.debug("yui: session end sink failed", exc_info=True)
+
+
 def _failed(tool_name: object, result: object, status: object) -> bool:
     """A call that errored or Hermes refused fails, and so does a non-ok body action (a non-string is not ok)."""
     if status in ("error", "blocked"):
@@ -83,9 +103,10 @@ def _report(state: str, tool_name: object, task_id: object, session_id: object, 
     """One call's state to the sink, when the call is work a YUI turn's agent is waiting on."""
     name = str(tool_name or "")
     task = str(task_id or "")
+    sid = str(session_id or "")
     if not name or name == tools.TOOL_NAME:
         return
-    if task and task != str(session_id or ""):
+    if task and task != sid and not task.startswith("cron:"):
         return
     chat_id = session.current_chat_id()
     sink = _sink
@@ -93,6 +114,6 @@ def _report(state: str, tool_name: object, task_id: object, session_id: object, 
         return
     call_id = tool_call_id if isinstance(tool_call_id, str) and tool_call_id else None
     try:
-        sink(chat_id, state, name, call_id, _kind(name))
+        sink(chat_id, state, name, call_id, _kind(name), (sid, task))
     except Exception:
         logger.debug("yui: tool status sink failed", exc_info=True)

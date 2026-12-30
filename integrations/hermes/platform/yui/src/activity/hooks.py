@@ -25,6 +25,7 @@ _HOOKS = (
     ("on_stream_delta", speech.on_stream_delta),
     ("pre_tool_call", tool_status.on_pre_tool_call),
     ("post_tool_call", tool_status.on_post_tool_call),
+    ("on_session_end", tool_status.on_session_end),
     ("post_api_request", usage.on_post_api_request),
 )
 
