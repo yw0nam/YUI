@@ -855,6 +855,34 @@ describe("wireWebSocketTransport — tool calls", () => {
     expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "done", tool_id: "look" });
   });
 
+  it("keeps a background tool-only turn's call and render playing after a user message cuts", async () => {
+    wire(turnFeed, [look]);
+    webSocketTurns.opened("7", "user.text_submitted");
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-bg",
+      state: "running",
+      tool_id: "web_search",
+    });
+    webSocketTurns.cut({ includeBackgroundTools: false });
+
+    socket.pushToolCall(frame("c-bg", "hermes-bg"));
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-bg",
+        turn_id: "hermes-bg",
+        result: '{"moving":false}',
+      }),
+    );
+
+    socket.pushRender({ ...RENDER, turn_id: "hermes-bg" });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-bg",
+      event_name: "backend",
+    });
+  });
+
   it("refuses a tool_call of a turn the user cut", () => {
     wire(turnFeed, [look]);
     webSocketTurns.opened("9", "user.text_submitted");
@@ -1694,6 +1722,25 @@ describe("wireWebSocketTransport — hold gate", () => {
       { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "running", panel: "terminal" },
       { turn: "websocket:turn:hermes-tool", key: "id:c-held", state: "done", panel: "terminal" },
     ]);
+  });
+
+  it("refreshes an opened turn's frame wait on a suspended tool_status without lighting the tool sink", () => {
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => true });
+    webSocketTurns.opened("7", "user.text_submitted");
+    const onFrame = vi.fn();
+    void webSocketTurns.awaitTurnEnd("7", { onFrame });
+    wire(turnFeed);
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      tool_id: "read_file",
+      state: "running",
+    });
+
+    expect(onFrame).toHaveBeenCalledOnce();
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
   });
 
   it("drops a tool_status frame while she is suspended and logs the drop", () => {

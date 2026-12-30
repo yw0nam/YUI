@@ -286,7 +286,7 @@ export function wireDispatcher(deps: {
     webSocketTurn: (frame) => webSocketClient?.sendTurn(frame) ?? false,
     webSocketImageRoom: (frame) => webSocketClient?.imageRoom(frame),
     webSocketTurnSize: (frame) => webSocketClient?.turnSize(frame),
-    onWebSocketTurnCut: () => webSocketTurns.cut(),
+    onWebSocketTurnCut: () => webSocketTurns.cut({ includeBackgroundTools: false }),
     onWebSocketTurnSent: webSocketTurns.opened,
     webSocketTurns,
     onWebSocketClientNotReady: (cb) =>

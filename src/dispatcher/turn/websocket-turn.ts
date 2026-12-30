@@ -60,8 +60,11 @@ export interface WebSocketTurns {
   identity(turnId: string): UtteranceIdentity;
   /** A render of this turn was accepted for playback. */
   rendered(turnId: string): void;
-  /** The user stopped the reply: everything outstanding is cut, and the ids it swept come back. */
-  cut(): string[];
+  /**
+   * The user stopped the reply: everything outstanding is cut, and the ids it swept come back.
+   * A user message or barge-in spares a tool-only unsolicited turn that was neither opened nor rendered.
+   */
+  cut(options?: { includeBackgroundTools?: boolean }): string[];
   /** Runs the listener inside cut(), once for each turn it sweeps. Returns the removal. */
   onCut(listener: (turnId: string) => void): () => void;
   /** Whether a frame belongs to a cut turn. */
@@ -104,6 +107,8 @@ export function createWebSocketTurns(
   } = {},
 ): WebSocketTurns {
   const live = new Set<string>();
+  // Turns a render of which played, so a user-message cut keeps them while sparing background tools.
+  const renderedIds = new Set<string>();
   // Client event names survive turn_end because a late reply still plays.
   const eventNames = new Map<string, string>();
   const stopped = new Set<string>();
@@ -142,6 +147,7 @@ export function createWebSocketTurns(
     },
     rendered(turnId) {
       addTurnId(live, turnId);
+      addTurnId(renderedIds, turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);
@@ -150,13 +156,17 @@ export function createWebSocketTurns(
         runHook(turnId, waiter.hooks.onFirstRender);
       }
     },
-    cut() {
+    cut(options) {
+      const includeBackgroundTools = options?.includeBackgroundTools ?? true;
       // Snapshot first: the swept turns leave the live set, and nothing a resolution schedules
       // runs inside this loop.
-      const swept = [...live];
+      const swept = [...live].filter(
+        (turnId) => includeBackgroundTools || eventNames.has(turnId) || renderedIds.has(turnId),
+      );
       for (const turnId of swept) {
         live.delete(turnId);
         addTurnId(stopped, turnId);
+        renderedIds.delete(turnId);
         sampled.delete(turnId);
         settle(turnId, "cut");
         for (const listener of cutListeners) runHook(turnId, () => listener(turnId));
@@ -196,6 +206,7 @@ export function createWebSocketTurns(
     },
     ended(turnId) {
       live.delete(turnId);
+      renderedIds.delete(turnId);
       addTurnId(endedIds, turnId);
       sampled.delete(turnId);
       const waiter = waiting.get(turnId);

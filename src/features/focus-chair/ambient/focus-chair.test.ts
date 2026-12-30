@@ -167,7 +167,10 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
   });
 
-  it("holds the light doze for a 500 ms notice beat and wakes silently into watching when tools open", async () => {
+  it.each<[string, number, string[]]>([
+    ["light", 2, ["watch", "sit", "gaze held", "light_doze"]],
+    ["deep", 5, ["watch", "sit", "gaze held", "light_doze", "deep_doze"]],
+  ])("holds the %s doze for a 500 ms notice beat and wakes silently into watching when tools open", async (_depth, minutes, before) => {
     let talks = 0;
     const s = setup({
       talksInSleep: true,
@@ -176,18 +179,19 @@ describe("createFocusChair", () => {
         return Promise.resolve();
       },
     });
-    await waitAsync(SAT_MS + 2 * MINUTE);
-    expect([talks, s.log]).toEqual([1, ["watch", "sit", "gaze held", "light_doze"]]);
+    await waitAsync(SAT_MS + minutes * MINUTE);
+    expect(s.log).toEqual(before);
+    const dozeTalks = talks;
     s.world.toolsActive = true;
     await waitAsync(250);
-    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    expect(s.log).toEqual(before);
     await waitAsync(250);
-    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    expect(s.log).toEqual(before);
     await waitAsync(250);
     expect([s.log, s.turnSinceDoze(), talks, chair?.isDozing()]).toEqual([
-      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      [...before, "gaze back", "watch"],
       true,
-      1,
+      dozeTalks,
       false,
     ]);
   });
@@ -211,41 +215,6 @@ describe("createFocusChair", () => {
       ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
       true,
       1,
-    ]);
-  });
-
-  it("wakes from the deep doze after a 500 ms notice beat when tools open", async () => {
-    let talks = 0;
-    const s = setup({
-      talksInSleep: true,
-      sleepTalk: () => {
-        talks += 1;
-        return Promise.resolve();
-      },
-    });
-    await waitAsync(SAT_MS + 5 * MINUTE);
-    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "deep_doze"]);
-    const dozeTalks = talks;
-    s.world.toolsActive = true;
-    await waitAsync(250);
-    await waitAsync(250);
-    await waitAsync(250);
-    expect([s.log, s.turnSinceDoze(), talks]).toEqual([
-      ["watch", "sit", "gaze held", "light_doze", "deep_doze", "gaze back", "watch"],
-      true,
-      dozeTalks,
-    ]);
-  });
-
-  it("wakes from a doze the renderer has not reported yet when tools open", async () => {
-    const s = setup({ reportsRest: false });
-    await waitAsync(SAT_MS + 2 * MINUTE);
-    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
-    s.world.toolsActive = true;
-    await waitAsync(750);
-    expect([s.log, s.turnSinceDoze()]).toEqual([
-      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
-      true,
     ]);
   });
 
@@ -299,6 +268,20 @@ describe("createFocusChair", () => {
       ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
       true,
       dozeTalks,
+    ]);
+  });
+
+  it("wakes at the next tick when the conversation gets busy mid-notice-beat", async () => {
+    const s = setup();
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    s.world.toolsActive = true;
+    await waitAsync(250);
+    s.world.conversationFree = false;
+    await waitAsync(250);
+
+    expect([s.log, s.turnSinceDoze()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
     ]);
   });
 

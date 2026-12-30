@@ -100,16 +100,14 @@ export function wireWebSocketTransport(deps: {
     return false;
   }
 
-  /** Whether a tool_status frame of this turn plays; one of a cut or suspended turn is logged and dropped. */
-  function admitToolStatusFrame(
-    event: string,
+  /** Logs a tool_status frame dropped for a cut or suspended turn. */
+  function logDroppedToolStatus(
+    admission: "cut" | "suspended",
     turnId: string,
     extra?: Record<string, unknown>,
-  ): boolean {
-    const admission = deps.webSocketTurns.admitToolStatus(turnId);
-    if (admission === "play") return true;
+  ): void {
     deps.log.debug(
-      event,
+      "websocket.tool_status",
       admission === "cut"
         ? {
             turn_id: turnId,
@@ -119,7 +117,6 @@ export function wireWebSocketTransport(deps: {
           }
         : { turn_id: turnId, ...extra, dropped: "suspended" },
     );
-    return false;
   }
 
   const renderTurn = createRenderTurn({
@@ -179,9 +176,15 @@ export function wireWebSocketTransport(deps: {
       deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
     }),
     deps.socket.onToolStatus((frame) => {
-      // A cut or suspended turn's frames never play, so the chip never lights for one.
-      if (!admitToolStatusFrame("websocket.tool_status", frame.turn_id, { tool_id: frame.tool_id }))
+      // A cut or suspended turn's frames never light the chip, though an opened turn's frame wait
+      // still resets while she is away.
+      const admission = deps.webSocketTurns.admitToolStatus(frame.turn_id);
+      if (admission !== "play") {
+        logDroppedToolStatus(admission, frame.turn_id, { tool_id: frame.tool_id });
+        if (admission === "suspended" && deps.webSocketTurns.isOpened(frame.turn_id))
+          deps.webSocketTurns.toolStatus(frame.turn_id, frame.state, frame.tool_id);
         return;
+      }
       // Latest wins: the chip is a single slot. A tool the client runs and shows itself keeps the
       // chip on that run; its frame still counts for the turn's frame wait.
       const tool = deps.tools.get(frame.tool_id);

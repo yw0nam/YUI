@@ -169,8 +169,8 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     }
     const reducedMotion = deps.reducedMotion();
     const toolsActive = asked && sat && (deps.isToolsActive?.() ?? false);
-    if (!toolsActive) noticeAt = null;
     let rest = restAt(at, reducedMotion);
+    if (!toolsActive || rest === "watch") noticeAt = null;
     if (toolsActive) {
       if (rest === "watch" && stirAt === null && noticeAt === null) {
         quietSince = at;

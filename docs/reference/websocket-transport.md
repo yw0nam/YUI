@@ -510,9 +510,9 @@ During a hold (Rest, Focus, Quiet, Step aside, presentation mode, or screen lock
 
 A `tool_call` on a held unsolicited turn still runs and answers `tool_result`.
 
-During a Focus, an unsolicited `show_artifact` call is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`.
+During a Focus, an unsolicited `show_artifact` call is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`, whatever `open` says. Other holds keep running such a call.
 
-The hold is sampled on the first `render`, `speech`, `reasoning`, or `error` check (never by `tool_status`) in a 200-entry LRU table until `turn_end`, `reset`, leaving `ready`, or disposal.
+The first `render`, `speech`, `reasoning`, or `error` check samples the hold into a 200-entry least-recently-used table until `turn_end`, `reset`, leaving `ready`, or disposal; `tool_status` never samples it.
 
 A [marked reminder](#reminders-the-user-asked-for) is not dropped.
 
@@ -631,7 +631,9 @@ With `call_id`, a `done` or `failed` matches its `running` by `call_id`; without
 
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for an unsolicited turn shows on the tool panels and status label in every visible state (idle, Focus, Rest, Quiet), is suppressed only when cut or suspended, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows on the status label in every visible state (idle, Focus, Rest, Quiet) unless cut or suspended, and speaks no tool phrase.
+
+It shows on the tool panels when they are enabled, allowed by posture, and the call carries a panel kind. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming `yui_run` or `show_artifact` leaves the status label as it is. The status of these two tools comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
@@ -675,8 +677,8 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line: an answer would resolve the original call's waiter.
 4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
-6. The status label takes its tool state from the backend's `tool_status` frames, and shows it unless the tool panels show; the client emits none of its own for these calls.
-   - `yui_run` and `show_artifact` show their own state unless the turn is stopped or held; `yui_run` labels it by script namespace or `yui.plugins.call` tool. A backend `tool_status` naming either tool counts only toward the frame wait.
+6. The status label takes its tool state from the backend's `tool_status` frames; the client emits none of its own for these calls.
+   - `yui_run` and `show_artifact` show their own state unless the turn is stopped or suspended; `yui_run` labels it by script namespace or `yui.plugins.call` tool. A backend `tool_status` naming either tool counts only toward the frame wait.
 
 #### Image results
 
@@ -932,7 +934,7 @@ A turn that ends on its `turn_end` after an `error` frame writes no `network_dro
 
 A `tool_status` frame writes `websocket.tool_status` with `turn_id`, `state` and `tool_id`, and with `call_id` and `kind` when the frame carries them. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
 
-A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `websocket.tool_status` (without `state`) or `websocket.reasoning` to the app log at debug level with `dropped: "held"`.
+A `tool_status` frame dropped while she is suspended writes `websocket.tool_status` (without `state`) to the app log at debug level with `dropped: "suspended"`. A `reasoning` frame dropped for a held unsolicited turn writes `websocket.reasoning` at debug level with `dropped: "held"`.
 
 A frame over the size limit is never sent and is dropped unread on arrival. Either case writes `frame_oversize` with `direction`.
 

@@ -1,4 +1,4 @@
-/** The tool panels of a turn: which kinds ring, which one she holds, and what renderer and label show. */
+/** The tool panels of a turn: which kinds ring, which one she holds, and what the renderer shows. */
 import type { ToolKind, ToolPanel } from "../../../contract";
 import type { Owner, ToolActivity } from "../../../dispatcher/turn/turn-feed";
 import type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "../../../renderer";

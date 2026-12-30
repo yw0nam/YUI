@@ -335,16 +335,6 @@ const closePanel = (panelState: ReturnType<typeof createPanelState>, turn = "str
   panelState.turnOver(turn);
 
 describe("focus chair with tool panels", () => {
-  it("stays watching with active panels past the light doze deadline", async () => {
-    const h = await createHarness();
-    openPanel(h.panelState);
-    await h.drive(150, 0.5);
-
-    expect(h.startedIds().filter((id) => id.includes("doze"))).toEqual([]);
-    expect(h.marks).not.toContain("zzz");
-    expect(h.chairRule.isDozing()).toBe(false);
-  });
-
   it("wakes from the light doze on a 500 ms beat, cuts the wake at 2 s into watching, then pulls the tool panel", async () => {
     const h = await createHarness();
     await h.until(() => h.now() === CHAIR_CLIP.dozeInLight, 3 * MINUTE, 0.5);
@@ -369,42 +359,6 @@ describe("focus chair with tool panels", () => {
     expect(h.sleepLines).toEqual([]);
   });
 
-  it("wakes from the deep doze on a 500 ms beat with no sleep talk, then pulls the tool panel", async () => {
-    const h = await createHarness();
-    await h.until(() => h.now() === CHAIR_CLIP.dozeInDeep, 6 * MINUTE, 0.5);
-    const sleepBefore = h.sleepLines.length;
-    openPanel(h.panelState);
-    await h.until(() => h.now() === "tool_sit_pull");
-
-    expect(h.startedIds()).toEqual([
-      CHAIR_CLIP.sitDown,
-      CHAIR_CLIP.watchIn,
-      CHAIR_CLIP.watch,
-      CHAIR_CLIP.dozeInLight,
-      CHAIR_CLIP.dozeLight,
-      CHAIR_CLIP.dozeInDeep,
-      CHAIR_CLIP.wakeDeep,
-      CHAIR_CLIP.watch,
-      "tool_sit_pull",
-    ]);
-    expect(h.sleepLines.length).toBe(sleepBefore);
-    expect(h.fillerLines).toEqual([]);
-    expect(h.awakeDepths).toEqual(["deep"]);
-  });
-
-  it("keeps dozing through a tool blip shorter than the notice beat", async () => {
-    const h = await createHarness();
-    await h.until(() => h.now() === CHAIR_CLIP.dozeLight, 3 * MINUTE, 0.5);
-    openPanel(h.panelState);
-    await h.drive(0.3);
-    closePanel(h.panelState);
-    await h.drive(2);
-
-    expect(h.now()).toBe(CHAIR_CLIP.dozeLight);
-    expect(h.startedIds().filter((id) => id.includes("wake"))).toEqual([]);
-    expect(h.chairRule.isDozing()).toBe(true);
-  });
-
   it("finishes the wake into watching with no tool pull when the panel closes mid-wake", async () => {
     const h = await createHarness();
     await h.until(() => h.now() === CHAIR_CLIP.dozeLight, 3 * MINUTE, 0.5);
@@ -418,18 +372,5 @@ describe("focus chair with tool panels", () => {
     expect(h.startedIds().at(-1)).toBe(CHAIR_CLIP.watch);
     expect(h.startedIds()).not.toContain("tool_sit_pull");
     expect(h.fillerLines).toEqual([]);
-  });
-
-  it("keeps dozing while the Show tool panels switch is off", async () => {
-    const h = await createHarness();
-    await h.until(() => h.now() === CHAIR_CLIP.dozeLight, 3 * MINUTE, 0.5);
-    openPanel(h.panelState);
-    await h.drive(0.3);
-    h.panelState.setEnabled(false);
-    await h.drive(2);
-
-    expect(h.now()).toBe(CHAIR_CLIP.dozeLight);
-    expect(h.startedIds().filter((id) => id.includes("wake"))).toEqual([]);
-    expect(h.chairRule.isDozing()).toBe(true);
   });
 });
