@@ -184,7 +184,7 @@ it.each([
 });
 
 it.each([
-  ["a done", "done", "notes-files를 추가했어요"],
+  ["a done", "done", "추가했어요: notes-files"],
   ["an expired", "expired", "시간이 지나 추가하지 않았어요"],
 ] as const)("shows %s Plugin page's line in a new line after the busy one, so it fades in", (_, phase, line) => {
   const w = build([{ ...PLUGIN, phase: "busy", expires_at: undefined }]);
