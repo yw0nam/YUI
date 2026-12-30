@@ -56,6 +56,7 @@ function setup() {
         order.push(`cue:${signal.id}`);
         return { release: () => {}, releaseAfterHold: () => {} };
       },
+      showFaceIfResting: () => null,
       playMotion: (motion) => {
         if (motion) {
           directives.push({ speech_text: "", motion: { id: motion.id } });

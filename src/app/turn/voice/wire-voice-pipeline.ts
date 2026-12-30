@@ -29,7 +29,10 @@ import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
 import { isNoVoice, type SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
-import { effectiveFillerEmotion } from "../../../settings/voice/filler-emotions";
+import {
+  ARMCHAIR_FILLER_TIERS,
+  effectiveFillerEmotion,
+} from "../../../settings/voice/filler-emotions";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import type { ReadingsSettings } from "../../../settings/voice/readings-settings";
 import type { TtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
@@ -43,6 +46,7 @@ type VoiceRenderer = Pick<
   | "setMouthOpen"
   | "stopMouth"
   | "showFace"
+  | "showFaceIfResting"
   | "showFaceBeneath"
   | "showReactionMark"
   | "playMotion"
@@ -166,12 +170,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const effectiveFiller = () =>
     effectiveFillerPool(deps.fillerSettings.get(), deps.getFillerConfig());
 
+  const emotionOf = (tier: FillerTier) =>
+    effectiveFillerEmotion(deps.fillerSettings.get().customEmotions, deps.getFillerConfig(), tier);
+
   const voiceOf = (tier: FillerTier): Record<string, unknown> | undefined => {
-    const emotion = effectiveFillerEmotion(
-      deps.fillerSettings.get().customEmotions,
-      deps.getFillerConfig(),
-      tier,
-    );
+    const emotion = emotionOf(tier);
     return emotion === undefined ? undefined : provider.voiceForEmotion(emotion);
   };
 
@@ -276,6 +279,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
+    asideEmotion: (tier) => (ARMCHAIR_FILLER_TIERS.has(tier) ? undefined : emotionOf(tier)),
     canGesture: () => gestureGate?.() === true,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     onSentenceStart: () => {

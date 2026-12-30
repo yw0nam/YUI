@@ -7,7 +7,16 @@ const mocks = vi.hoisted(() => {
     >[0];
     sttVad?: import("../../../io/voice/stt-vad").SttVadOptions;
   } = {};
-  const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
+  const sink = {
+    play: vi.fn<
+      (
+        wav: ArrayBuffer,
+        onAmplitude?: (v: number) => void,
+        onStart?: (durationMs: number) => void,
+      ) => Promise<void>
+    >(async () => {}),
+    stop: vi.fn(),
+  };
   const sttVad = {
     start: vi.fn(async () => undefined),
     stop: vi.fn(),
@@ -76,6 +85,7 @@ import {
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
+import type { CustomEmotions } from "../../../settings/voice/filler-emotions";
 import type { VoiceInputStatusSnapshot } from "../../../ui/chips/voice-input-status";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
@@ -170,6 +180,8 @@ type SetupOptions = {
   isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
   ttsParams?: () => Record<string, Record<string, number>>;
+  emotions?: FillerConfig["emotions"];
+  customEmotions?: CustomEmotions;
 };
 
 const wired: VoicePipeline[] = [];
@@ -182,13 +194,14 @@ function setup(over: SetupOptions = {}) {
     max_repeats: 3,
     gap_growth: 2,
     long_wait_ms: 40000,
+    ...(over.emotions === undefined ? {} : { emotions: over.emotions }),
     pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
   };
   const fillerSettings = {
     enabled: true,
     language: "ja" as const,
     customPools: {},
-    customEmotions: {},
+    customEmotions: over.customEmotions ?? {},
   };
   let ttsEnabled = true;
   let ttsApiKey = "tts-key";
@@ -200,6 +213,10 @@ function setup(over: SetupOptions = {}) {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+    showFaceIfResting: vi.fn((_signal: { id: string }) => ({
+      release: vi.fn(),
+      releaseAfterHold: vi.fn(),
+    })),
     showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
     playMotion: vi.fn(() => null),
     endStateMotion: vi.fn(),
@@ -1027,5 +1044,30 @@ describe("wireVoicePipeline", () => {
       ["listening", true],
       ["listening", false],
     ]);
+  });
+
+  it("speaks a filler line with the character's own emotion in the synth request and on her face, and shows no line face for the doze and wake kinds", async () => {
+    const state = setup({
+      emotions: { first: "happy", sleep_talk: "sleepy", wake_light: "relaxed", wake_deep: "sad" },
+      customEmotions: { first: "sad" },
+    });
+    mocks.sink.play.mockImplementation(async (_wav, _onAmplitude, onStart) => {
+      onStart?.(1000);
+    });
+
+    await state.voice.speechPlayback.speakAsideAndWait("Hm.", "first");
+    expect(JSON.parse(synthCalls()[0][1].body as string).input).toBe("<soft>[sad]Hm.</soft>");
+    expect(state.renderer.showFaceIfResting.mock.calls).toEqual([[{ id: "sad" }]]);
+
+    for (const [tier, text, tagged] of [
+      ["sleep_talk", "Zzz.", "<soft>[sleepy, groggy]Zzz.</soft>"],
+      ["wake_light", "Morning.", "[relaxed]Morning."],
+      ["wake_deep", "Up.", "<soft>[sad]Up.</soft>"],
+    ] as const) {
+      await state.voice.speechPlayback.speakAsideAndWait(text, tier);
+      const calls = synthCalls();
+      expect(JSON.parse(calls[calls.length - 1][1].body as string).input).toBe(tagged);
+    }
+    expect(state.renderer.showFaceIfResting.mock.calls).toEqual([[{ id: "sad" }]]);
   });
 });

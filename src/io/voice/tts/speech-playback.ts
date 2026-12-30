@@ -49,6 +49,7 @@ interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
   showFace(signal: RenderEmotionSignal): FaceLease;
+  showFaceIfResting(signal: RenderEmotionSignal): FaceLease | null;
   showReactionMark?(mark: ReactionMarkId): void;
   playMotion(motion: { id: string } | null): MotionClaim | null;
 }
@@ -106,6 +107,8 @@ export interface SpeechPlaybackOptions {
   canGesture?: () => boolean;
   /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
+  /** The emotion a filler line shows on her face from its first sound; undefined shows none. */
+  asideEmotion?: (tier: FillerTier) => EmotionId | undefined;
 }
 
 export interface SpeechPlayback {
@@ -174,6 +177,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     sentenceStartFired?: boolean;
     /** Decided as it opened: its sentences are shown and not synthesised. */
     written: boolean;
+    /** The filler kind a client line opened with; a backend line and a joined aside carry none. */
+    tier?: FillerTier;
+    /** The pipeline index of its last submitted sentence. */
+    lastIndex?: number;
+    /** Asked once at the first sound: undefined not asked yet; null refused, no emotion or given back. */
+    face?: FaceLease | null;
   };
   let open: Utterance | null = null;
   // One entry per end() whose playback boundary has not fired yet — mirrors the pipeline's boundary queue.
@@ -203,6 +212,22 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   function releaseSpeechFace(): void {
     speechFace?.lease.release();
     speechFace = null;
+  }
+
+  function releaseLineFace(utterance: Utterance): void {
+    const lease = utterance.face;
+    if (!lease) return;
+    utterance.face = null;
+    lease.release();
+  }
+
+  function releaseLineFaces(): void {
+    for (const utterance of queued) releaseLineFace(utterance);
+  }
+
+  function askLineFace(tier: FillerTier): FaceLease | null {
+    const emotion = options.asideEmotion?.(tier);
+    return emotion === undefined ? null : renderer.showFaceIfResting({ id: emotion });
   }
 
   function releaseSpeechMotion(): void {
@@ -322,9 +347,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const spoken = aside.push(shown).text + aside.flush().text;
     surfaces.pushSpeech(shown);
     surfaces.endSpeech({ defer: true });
-    const pending = pipeline.interject(spoken, options.isWritten?.(), tier);
+    let lineFace: FaceLease | null | undefined;
+    const pending = pipeline.interject(spoken, options.isWritten?.(), tier, () => {
+      lineFace = askLineFace(tier);
+    });
     reportAudioOwed();
     const result = await pending;
+    lineFace?.release();
     renderer.stopMouth();
     reportAudioOwed();
     if (result === "cut") return "cut";
@@ -424,12 +453,20 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       onSentencePlayback: (event) => {
         emit(() => surfaces.speechPlayback(event));
         if (event.type === "start") reportSpeaking(true);
-        if (event.type === "end") return;
         const utterance = sentenceUtterances.get(event.sentence);
         if (event.type === "start") {
-          if (utterance) utterance.sentenceStartFired = true;
+          if (utterance) {
+            utterance.sentenceStartFired = true;
+            if (utterance.tier !== undefined && utterance.face === undefined) {
+              utterance.face = askLineFace(utterance.tier);
+            }
+          }
           options.onSentenceStart?.();
-        } else if (!utterance?.sentenceStartFired) {
+          return;
+        }
+        if (utterance && event.sentence === utterance.lastIndex) releaseLineFace(utterance);
+        if (event.type === "end") return;
+        if (!utterance?.sentenceStartFired) {
           if (utterance) utterance.sentenceStartFired = true;
           options.onSentenceStart?.();
         }
@@ -482,7 +519,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const index = muted
       ? -1
       : pipeline.pushSentence(sentence.spoken, lineTracked, open?.written, lineTier);
-    if (index !== -1 && open) sentenceUtterances.set(index, open);
+    if (index !== -1 && open) {
+      sentenceUtterances.set(index, open);
+      open.lastIndex = index;
+    }
     emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
 
@@ -537,6 +577,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         identity: !muted && identity ? { ...identity } : undefined,
         displayIdentity: identity ? { ...identity } : undefined,
         written,
+        tier: lineTier,
       };
       if (open.identity) {
         options.onUtteranceStart?.(open.identity);
@@ -645,6 +686,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       heldSilentCue = null;
       // Release the held bubble immediately (not deferred).
       surfaces.endSpeech(undefined, open?.displayIdentity);
+      releaseLineFaces();
       const reported = closeTracked(split);
       // The pipeline is rebuilt, so its indices restart; speech's face goes with the cut.
       releaseSpeechFace();
@@ -666,6 +708,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       settleAsides("cut");
       heldSilentCue = null;
       surfaces.endSpeech(undefined, open?.displayIdentity);
+      releaseLineFaces();
       closeTracked(split);
       // Terminal like onPlaybackEnd — no next turn to re-assert a face, so give speech's own back.
       releaseSpeechFace();
@@ -733,6 +776,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           return;
         }
         renderer.stopMouth();
+        releaseLineFaces();
         session.state = "held";
         parkedCalls = [];
         session.settleHeld("held");
@@ -749,6 +793,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       cutBreakOff();
       pipeline.dispose();
       sentenceUtterances.clear();
+      releaseLineFaces();
       releaseSpeechFace();
       resetSpeechReactionMark();
       drainedCallbacks = [];

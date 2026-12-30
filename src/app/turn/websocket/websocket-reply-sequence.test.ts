@@ -71,6 +71,7 @@ function recordingRenderer() {
       directives.push({ speech_text: "", emotion: { id: signal.id } });
       return { release: () => {}, releaseAfterHold: () => {} };
     },
+    showFaceIfResting: () => null,
     playMotion: (motion: { id: string } | null): MotionClaim | null => {
       motions.push(motion ? { id: motion.id } : null);
       if (!motion) return null;

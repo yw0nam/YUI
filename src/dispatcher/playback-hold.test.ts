@@ -134,6 +134,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
         showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+        showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
         playMotion: vi.fn(() => null),
       },
       surfaces: {
