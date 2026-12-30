@@ -6,10 +6,19 @@ import { Button } from "../../../../ui/controls/button/button";
 import { CautionRow } from "../../../../ui/controls/caution-row/caution-row";
 import { Row } from "../../../../ui/controls/row/row";
 import { t } from "../../../../ui/i18n";
+import { canRetry } from "../../../../ui/notices/plugin-error";
 import { Badge, ErrLine, PLUS_ICON, Spinner, Version } from "./plugin-parts";
 import type { PluginsState } from "./plugins-state";
 
-function InstallRow({ entry, state }: { entry: CatalogEntry; state: PluginsState }) {
+function InstallRow({
+  entry,
+  loading,
+  state,
+}: {
+  entry: CatalogEntry;
+  loading: boolean;
+  state: PluginsState;
+}) {
   const ui = state.installOf(entry.id);
   const side: ReactNode = ui.installing ? (
     <span className="yui-plg-busy" role="status">
@@ -44,15 +53,27 @@ function InstallRow({ entry, state }: { entry: CatalogEntry; state: PluginsState
         {side ? <div className="yui-plg-side">{side}</div> : null}
       </Row>
       {entry.error ? (
-        <ErrLine lead={t("plugins.manifest_error")} message={entry.error} />
+        <ErrLine
+          lead={t("plugins.manifest_error")}
+          message={entry.error}
+          code={entry.code}
+          tail={
+            <Button variant="link" disabled={loading} onClick={() => state.load()}>
+              {t("plugins.retry")}
+            </Button>
+          }
+        />
       ) : ui.error ? (
         <ErrLine
           lead={t(ui.error.lead)}
           message={ui.error.message}
+          code={ui.error.code}
           tail={
-            <Button variant="link" onClick={() => state.install(entry.id)}>
-              {t("plugins.retry")}
-            </Button>
+            canRetry(ui.error.code) ? (
+              <Button variant="link" onClick={() => state.install(entry.id)}>
+                {t("plugins.retry")}
+              </Button>
+            ) : undefined
           }
         />
       ) : null}
@@ -112,6 +133,7 @@ function Entries({ state }: { state: PluginsState }) {
         <ErrLine
           lead={t("plugins.err_catalog")}
           message={list.error}
+          code={list.code}
           tail={
             <Button variant="link" onClick={() => state.load()}>
               {t("plugins.retry")}
@@ -122,7 +144,9 @@ function Entries({ state }: { state: PluginsState }) {
     );
   if (list.entries.length === 0)
     return <div className="yui-plg-state">{t("plugins.catalog_empty")}</div>;
-  return list.entries.map((entry) => <InstallRow key={entry.id} entry={entry} state={state} />);
+  return list.entries.map((entry) => (
+    <InstallRow key={entry.id} entry={entry} loading={list.loading} state={state} />
+  ));
 }
 
 interface CatalogRowProps {

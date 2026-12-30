@@ -64,7 +64,13 @@ export function createPluginRequest(deps: {
         if (settled) return;
         settled = true;
         if (outcome.ok) linger("done", DONE_MS);
-        else deps.asks.put(owner, { ...frame, phase: "failed", reason: outcome.reason });
+        else
+          deps.asks.put(owner, {
+            ...frame,
+            phase: "failed",
+            reason: outcome.reason,
+            code: outcome.code,
+          });
       };
       const owner: AskOwner<PluginRequestDecision> = {
         waitMs: WAIT_MS,

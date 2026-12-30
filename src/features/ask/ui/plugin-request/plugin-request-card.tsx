@@ -16,6 +16,7 @@ import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
+import { PluginCause } from "../../../../ui/notices/plugin-cause";
 import { RiskLine } from "../card/risk-line";
 import { FoldToggle } from "./fold-toggle";
 import { PluginFacts } from "./plugin-facts";
@@ -67,25 +68,33 @@ function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
   );
 }
 
-/** The failure's headline over the first line of the host's raw reason, the rest behind a fold, and links that copy it all and that close the card. */
+/** A known failure shows its translated sentence with Details; an unknown one shows the title over the host's first line. */
 function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id: string): void }) {
   const [copy, setCopy] = useState("ask_window.copy_error");
   const [open, setOpen] = useState(false);
   const [first, ...rest] = (frame.reason ?? "").trim().split("\n");
   return (
-    <div className="yui-plugin-card__failure">
-      <p className="yui-plugin-card__failed-title">{t("plugin_request.failed_title")}</p>
-      <pre className="yui-plugin-card__failed" role="alert">
-        {first}
-      </pre>
-      {rest.length > 0 && (
-        <FoldToggle
-          label={t("plugin_request.failed_more")}
-          open={open}
-          onToggle={() => setOpen(!open)}
-        />
+    <div
+      className={clsx("yui-plugin-card__failure", frame.code && "yui-plugin-card__failure--cause")}
+    >
+      {frame.code ? (
+        <PluginCause code={frame.code} place="ask" detail={frame.reason ?? ""} />
+      ) : (
+        <>
+          <p className="yui-plugin-card__failed-title">{t("plugin_request.failed_title")}</p>
+          <pre className="yui-plugin-card__failed" role="alert">
+            {first}
+          </pre>
+          {rest.length > 0 && (
+            <FoldToggle
+              label={t("plugin_request.failed_more")}
+              open={open}
+              onToggle={() => setOpen(!open)}
+            />
+          )}
+          {open && <pre className="yui-plugin-card__failed">{rest.join("\n")}</pre>}
+        </>
       )}
-      {open && <pre className="yui-plugin-card__failed">{rest.join("\n")}</pre>}
       <div className="yui-plugin-card__links">
         <Button
           variant="link"

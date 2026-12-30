@@ -127,3 +127,32 @@ it("shows a failure's first line, and the rest on a click", () => {
     "Couldn't start the pluginspawn npx ENOENTShow details  at onexitCopy errorClose",
   ]);
 });
+
+it("shows a start_timeout failure's ask sentence, reveals the reason behind Details, and copies the reason", async () => {
+  const writes: string[] = [];
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (text: string) => void writes.push(text) },
+  });
+  const reason = "github initialize: timed out after 30000 ms";
+  const w = buildAskWindow([
+    { ...frame, phase: "failed", expires_at: undefined, reason, code: "start_timeout" },
+  ]);
+  const scope = within(w.card()!);
+
+  expect(
+    scope.queryByText(
+      "The plugin's server didn't start in time. You can start it again in Settings › Connection › Plugins.",
+    ),
+  ).not.toBeNull();
+  expect(scope.queryByText(reason)).toBeNull();
+
+  w.click(w.button("Details"));
+  expect(scope.getByText(reason).textContent).toBe(reason);
+  expect(scope.getAllByRole("button", { name: "Copy error" })).toHaveLength(1);
+
+  await act(async () => {
+    fireEvent.click(scope.getByRole("button", { name: "Copy error" }));
+  });
+  expect(writes).toEqual([reason]);
+});

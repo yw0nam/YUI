@@ -7,6 +7,7 @@ import { Button } from "../../../../ui/controls/button/button";
 import { ConfirmRow } from "../../../../ui/controls/confirm-row/confirm-row";
 import { DisclosureRow } from "../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../ui/i18n";
+import { canRetry } from "../../../../ui/notices/plugin-error";
 import { ConsentPanel, consentKey } from "./plugin-consent";
 import { Commands, HiddenNote, PluginServerLine, ToolItems } from "./plugin-lines";
 import {
@@ -238,8 +239,9 @@ export function PluginRow({ plugin, state }: PluginRowProps) {
                 <ErrLine
                   lead={t(ui.error.lead)}
                   message={ui.error.message}
+                  code={ui.error.code}
                   tail={
-                    ui.error.retry ? (
+                    ui.error.retry && canRetry(ui.error.code) ? (
                       <Button variant="link" onClick={() => state.update(plugin.id)}>
                         {t("plugins.retry")}
                       </Button>

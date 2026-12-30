@@ -1187,6 +1187,8 @@ const en: Record<string, string> = {
   "plugin_request.expired_remove": "Time ran out, so it was not removed",
   "plugin_request.failed_title": "Couldn't start the plugin",
   "plugin_request.failed_more": "Show details",
+  "plugin_request.cause_timeout":
+    "The plugin's server didn't start in time. You can start it again in Settings › Connection › Plugins.",
   "ask_window.later": "Later",
   "ask_window.copy_error": "Copy error",
   "ask_window.copied": "Copied",
@@ -1348,6 +1350,13 @@ const en: Record<string, string> = {
   "plugins.remove_go": "Remove",
   "plugins.err_remove": "Could not delete it.",
   "plugins.err_remove_local": "Could not remove it from the list.",
+  "plugins.cause_network":
+    "Couldn't get it from the internet. Check your connection and try again.",
+  "plugins.cause_platform": "This plugin has no version for this computer.",
+  "plugins.cause_checksum":
+    "The downloaded file doesn't match the published one, so it wasn't installed. Try again.",
+  "plugins.cause_timeout": "The server didn't start in time. Try again.",
+  "plugins.details": "Details",
 
   // reasoning
   "think.chip": "Reasoning",

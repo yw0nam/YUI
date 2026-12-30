@@ -1,10 +1,11 @@
 /** The plugins' state and actions, kept outside React. */
 
-import type {
-  McpHost,
-  McpHostManage,
-  PluginHostPlugin,
-  PluginHostSnapshot,
+import {
+  hostError,
+  type McpHost,
+  type McpHostManage,
+  type PluginHostPlugin,
+  type PluginHostSnapshot,
 } from "../../../../io/mcp-host/mcp-host";
 import type { Logger } from "../../../../logger";
 import { type CatalogState, createCatalogState } from "./catalog-state";
@@ -114,8 +115,9 @@ export function createPluginsState(deps: {
       await call();
       return true;
     } catch (err) {
-      holder.error = { lead, message: String(err), retry };
-      log.warn("plugins.call_failed", { subject, lead, error: String(err) });
+      const failure = hostError(err);
+      holder.error = { lead, message: failure.message, code: failure.code, retry };
+      log.warn("plugins.call_failed", { subject, lead, error: failure.message });
       return false;
     } finally {
       notify();

@@ -91,8 +91,30 @@
   overflow-wrap: anywhere;
 }
 
-.yui-plg-err [data-variant="link"] {
+.yui-plg-err > [data-variant="link"] {
   margin-left: auto;
+}
+
+.yui-plg-err--cause {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+}
+
+.yui-plg-err--cause > [data-variant="link"] {
+  flex: none;
+}
+
+.yui-plg-err--cause > .yui-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.yui-plg-err--cause > .yui-plugin-cause__line {
+  flex: 1 1 11rem;
+}
+
+.yui-plg-err--cause > .yui-plugin-cause__detail {
+  flex: 1 0 100%;
 }
 
 /* One server line under its plugin's switch row */
@@ -139,11 +161,17 @@
 
 .yui-plg-sv__detail {
   flex-basis: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin-left: 1.05rem;
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
   color: var(--yui-text-mute);
   overflow-wrap: anywhere;
+}
+
+.yui-plg-sv__detail .yui-plugin-cause__line {
+  color: var(--yui-text-dim);
 }
 
 .yui-plg-code {

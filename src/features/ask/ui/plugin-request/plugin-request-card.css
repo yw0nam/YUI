@@ -169,6 +169,32 @@
   gap: 14px;
 }
 
+/* Known-cause failure layout; unknown causes keep the rules above untouched. */
+.yui-plugin-card__failure--cause {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yui-plugin-card__failure--cause .yui-plugin-cause__line {
+  color: var(--yui-danger);
+  font-weight: 500;
+}
+
+.yui-plugin-card__failure--cause .yui-plugin-cause__detail {
+  margin-top: 0;
+}
+
+.yui-plugin-card__failure--cause > .yui-plugin-card__links {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 2px;
+}
+
+.yui-plugin-card__failure--cause > .yui-plugin-card__links [data-variant="link"] {
+  padding-left: 0;
+}
+
 /* The host's work, its result, the turn's stop or the expiry: one line under the title. */
 .yui-plugin-card__result {
   display: inline-flex;
