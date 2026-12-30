@@ -6,10 +6,11 @@ import {
   artifactInPlaceRect,
   artifactWindowRect,
 } from "../../../../io/window/geometry/artifact-position";
+import { petAnchorRect } from "../../../../io/window/geometry/beside-pet";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   listScreenMonitors,
   primaryScreenMonitor,
-  screenWindow,
 } from "../../../../io/window/geometry/tauri-frame-window";
 import { nearestWorkArea } from "../../../../io/window/geometry/threads-position";
 
@@ -30,9 +31,10 @@ export interface ArtifactAvoidTarget {
 export async function artifactRectBesidePet(
   kind: ArtifactKind,
   avoid?: () => ArtifactAvoidTarget | null | Promise<ArtifactAvoidTarget | null>,
+  footprint?: ReadFootprint,
 ): Promise<ScreenRect & { side: "left" | "right" }> {
   const [pet, list, primary, avoided] = await Promise.all([
-    screenWindow().frame(),
+    petAnchorRect(footprint),
     listScreenMonitors(),
     primaryScreenMonitor(),
     avoid?.() ?? null,

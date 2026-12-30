@@ -13,6 +13,8 @@ const log = createLogger("threads-presence");
 
 /** An automatic open's Thread, its `focus: false`, and the request id it reports presented. */
 type PresenceOpen = Pick<ThreadsOpen, "thread" | "focus" | "present">;
+/** What places the window: the automatic open's fields and her body anchor. */
+type PresenceShow = PresenceOpen & { pet?: ScreenRect };
 
 export function createThreadsPresence(deps: {
   view: {
@@ -24,7 +26,7 @@ export function createThreadsPresence(deps: {
     cancelBounce?(): void;
   };
   /** Places and shows the window; resolves where the grow starts (window-local px), or null with no chip. */
-  show(chip?: ScreenRect, opts?: PresenceOpen): Promise<ScreenRect | null>;
+  show(chip?: ScreenRect, opts?: PresenceShow): Promise<ScreenRect | null>;
   /** Brings the shown window to the front where it is. */
   focus(): Promise<void>;
   /** Orders the shown window front without focus. */
@@ -32,7 +34,7 @@ export function createThreadsPresence(deps: {
   hide(): Promise<void>;
   emitClosed(): void;
   emitPresented(present: string): void;
-}): { open(chip?: ScreenRect, tab?: ThreadsTab, opts?: PresenceOpen): void; close(): void } {
+}): { open(chip?: ScreenRect, tab?: ThreadsTab, opts?: PresenceShow): void; close(): void } {
   let shown = false;
   const queue = createSerialQueue();
 
@@ -60,7 +62,8 @@ export function createThreadsPresence(deps: {
           try {
             const from = await deps.show(chip, opts);
             shown = true;
-            await deps.view.open(from, tab, opts);
+            const { pet: _pet, ...viewOpts } = opts;
+            await deps.view.open(from, tab, viewOpts);
           } catch (error) {
             log.error("threads_open_failed", { error: String(error) });
             await hide();

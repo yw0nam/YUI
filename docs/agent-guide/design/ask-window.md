@@ -1,5 +1,5 @@
 # Ask window
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her body box on its roomier side (her pet window frame when no footprint is available), 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
 
 It shows the cards waiting for the user's answer: her Asks, Settings requests, Plugin requests, folder access requests and command requests. Its top sits at hers, and it stays 12px inside the work area. Korean text uses `word-break: keep-all` via `:lang(ko)`, while Japanese and other locales keep default line breaking so kana and kanji wrap with kinsoku rules.
 

@@ -68,8 +68,7 @@ import type { ScreenCapturer } from "../io/window/capture/screen-source-provider
 import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
-import { createFootprintReader } from "../io/window/geometry/footprint";
-import { screenWindow } from "../io/window/geometry/tauri-frame-window";
+import type { ReadFootprint } from "../io/window/geometry/footprint";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
@@ -138,6 +137,8 @@ interface Phase1Handles extends TurnCorePhase1 {
     Pick<WindowActiveHours, "subscribeBreakEnded" | "subscribeFocusEnded">;
   /** The window's Threads client, feeding the two tools and the waiting line; null outside main. */
   threads: ThreadsClient | null;
+  /** Reads where she stands on screen, in screen points. */
+  footprint: ReadFootprint;
   ambient: Tier1Engine;
   /** Ignores the plain wheel's zoom while `isLocked` holds. */
   lockWheelZoom(isLocked: () => boolean): void;
@@ -252,14 +253,7 @@ function drain(disposers: Array<() => void>, rethrow: boolean): void {
 
 const realFactories: ConfiguredBootstrapFactories = {
   async create(cfg, phase1, register) {
-    const { config, renderer, surfaces, settings, bus, root, stage } = phase1;
-    const footprint = createFootprintReader({
-      renderer,
-      contentOrigin: () =>
-        screenWindow()
-          .contentFrame()
-          .then(({ x, y }) => ({ x, y })),
-    });
+    const { config, renderer, surfaces, settings, bus, root, stage, footprint } = phase1;
     const ensureActive = (): void => {
       if (phase1.isDisposed()) throw new Error("bootstrap disposed during configured construction");
     };
@@ -330,6 +324,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       away,
       onSessionReset: phase1.onSessionReset,
       register,
+      footprint,
     });
     const localAccess = createPetLocalAccessClient();
     // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
@@ -615,6 +610,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       away,
       openThings: things.open,
       register,
+      footprint,
     });
     surfaces.onThingsPick(things.run);
     register(() => things.dispose());
@@ -818,6 +814,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         stepAside,
         stepAsidePresentationsSettings: settings.stepAsidePresentationsSettings,
         log,
+        footprint,
       });
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.

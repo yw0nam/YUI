@@ -4,6 +4,7 @@ import type { SettingsBridge } from "../../../../io/bridge/settings-bridge";
 import { createTerminalClient, type TerminalClient } from "../../../../io/terminal/terminal-client";
 import { onTerminalOpen } from "../../../../io/terminal/terminal-open-event";
 import { createThreadsClient, type ThreadsClient } from "../../../../io/threads/threads-client";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   createThreadsWindowController,
   type ThreadsWindowController,
@@ -21,6 +22,7 @@ export function createMainThreads(deps: {
     Pick<SettingsBridge, "onThreadsOpenRequest"> &
     ThreadsAttachBridge;
   register: (teardown: () => void) => void;
+  footprint?: ReadFootprint;
 }): {
   threads: ThreadsClient | null;
   terminal: TerminalClient | null;
@@ -37,7 +39,10 @@ export function createMainThreads(deps: {
   const terminal = createTerminalClient();
   deps.register(() => terminal.dispose());
   // The chip, the tray's Terminal item and every bound window's Character menu open one Threads window.
-  const threadsWindow = createThreadsWindowController({ bridge: deps.bridge });
+  const threadsWindow = createThreadsWindowController({
+    bridge: deps.bridge,
+    footprint: deps.footprint,
+  });
   deps.register(() => threadsWindow.dispose());
   deps.register(
     wireThreadsOpenRequests({

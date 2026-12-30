@@ -227,7 +227,7 @@ The environment value is read at build time, so restart the dev server after edi
 `configs/avatar.json` holds the model and its framing.
 
 - `vrm_url` is what the app loads at boot, and the bundled default is `/vrms/AvatarSample_A.vrm`.
-- `framing.margin` and `framing.fov` set the per-model framing.
+- `framing.margin` and `framing.fov` set the per-model framing. The shipped `framing.margin` is `0.2`.
 - `hit_test.alpha_threshold` sets the hit-test alpha threshold.
 - `tap.touch_cue_cooldown_ms` sets the gap between touch cues to the agent. The shipped value is `60000` ms, one cue a minute, shared by every touch region and the head pat.
 - Every tunable section in the file is required. The client reads each value from it and fails the load, naming any key the file leaves out.

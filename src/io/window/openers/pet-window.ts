@@ -33,7 +33,7 @@ export function createPetWindowOpener(): PetWindowOpener {
             await createAppWindow(windowLabel("pet", id), {
               url: `index.html?preset=${encodeURIComponent(id)}`,
               title: "YUI",
-              width: 400,
+              width: 600,
               height: 600,
               transparent: true,
               decorations: false,

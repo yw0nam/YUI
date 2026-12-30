@@ -1,6 +1,6 @@
 {
   "vrm_url": "/vrms/AvatarSample_A.vrm",
-  "framing": { "margin": 0.1, "fov": 30 },
+  "framing": { "margin": 0.2, "fov": 30 },
   "hit_test": {
     "hysteresis_margin_px": 8,
     "poll_interval_ms": 33,

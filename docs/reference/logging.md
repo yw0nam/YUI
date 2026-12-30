@@ -276,6 +276,8 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 |---|---|---|---|
 | `threads-window` | `threads_window_create_error` | `error` | The Threads window could not be created (`error` level). |
 | `threads-window` | `threads_window_open_failed` | `error` | Reading the chip's screen position threw; the chip leaves its open state unless the window is open (`error` level). |
+| `threads-window` | `threads_pet_anchor_failed` | `error` | Reading main's body box for a Threads open threw; Threads opens without it and falls back to main's outer frame (`warn` level). |
+| `beside-pet` | `footprint_read_failed` | `error` | Reading the character's footprint for companion placement threw; falls back to her outer window frame (`warn` level). |
 | `ready-window` | `window_destroy_timeout` | `label` | A leftover Threads window did not report destroyed within 500ms; the new one is created anyway (`warn` level). |
 | `ready-window` | `window_open_failed` | `label`, `error` | Creating or reusing the Threads window threw (`error` level). |
 | `snapshot-feed` | `snapshot.invoke_failed` | `command`, `error` | `threads_snapshot` rejected (`warn` level). |

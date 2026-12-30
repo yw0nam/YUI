@@ -598,7 +598,7 @@ A frameless window (`features/threads/ui/window/`) that moves on its own and is 
 
 ### Ask window
 
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her body box on its roomier side (her pet window frame when no footprint is available), 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/features/ask/ui/window`
@@ -612,14 +612,14 @@ The pill above a pet window's input while any card waits: a floating chip (`src/
 
 ### Artifact window
 
-A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a head on the Threads head tint, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her body box on its roomier side (her pet window frame when no footprint is available), 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a head on the Threads head tint, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`
 
 ### Letters
 
-A card window (`features/letters/ui/sheet/letters-sheet.css`, on the shared card-window chrome in `ui/controls/card-window/card-window.css`) 12px beside her pet window on its roomier side, 380px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
+A card window (`features/letters/ui/sheet/letters-sheet.css`, on the shared card-window chrome in `ui/controls/card-window/card-window.css`) 12px beside her body box on its roomier side (her pet window frame when no footprint is available), 380px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
 
 - **Spec:** [`docs/agent-guide/design/letters.md`](docs/agent-guide/design/letters.md)
 - **Surface:** `src/features/letters/ui`

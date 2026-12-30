@@ -21,8 +21,8 @@ const log = createLogger("bottom-edge");
 export const ENTRANCE_PEEK_ID = "entrance_peek";
 export const ENTRANCE_POP_ID = "entrance_pop";
 
-/** Her feet's share of her window at the stage fit: the 1.1-distance fit over her height, centred. */
-const DEFAULT_STAGE_FEET_SHARE = 1 / 1.1 / 2 + 0.5;
+/** Her feet's share of her window at the stage fit: the 1.2-distance fit over her height, centred. */
+const DEFAULT_STAGE_FEET_SHARE = 1 / 1.2 / 2 + 0.5;
 
 /** Caps peek view height relative to canvas width so spread arms never clip on tall screens. */
 const PEEK_MAX_HEIGHT_PER_WIDTH = 2;

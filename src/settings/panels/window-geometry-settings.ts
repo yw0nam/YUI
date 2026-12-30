@@ -25,7 +25,7 @@ const KEYS = ["x", "y", "width", "height"] as const;
 export function localStorageWindowGeometryStorage(
   label: string,
 ): PersistedStorage<StoredWindowGeometry> {
-  return localStorageStore(`yui.window.${label}`, { resolve: false });
+  return localStorageStore(`yui.window.v2.${label}`, { resolve: false });
 }
 
 export function createWindowGeometrySettings(opts?: {

@@ -12,6 +12,7 @@
   bottom: 0;
   left: 0;
   width: 100%;
+  --yui-input-width: min(42ch, 84%);
   --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
@@ -95,20 +96,20 @@
 }
 
 /* ── Ask chip slot ──
-   Above the input on its line, at the window's right edge; on her left, the left edge. The slot
-   rides the input's lift and anchor. */
+   Aligned to the centered composer column above the input, right-aligned by default and left-aligned for a left Ask window. */
 .yui-askchip-slot {
   position: absolute;
-  right: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--yui-input-width);
   bottom: var(--yui-input-slot-bottom);
   display: flex; /* Keeps the chips flush with the slot instead of sitting on a text baseline. */
+  justify-content: flex-end;
   gap: 6px;
-  max-width: calc(100% - 60px);
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
-  right: auto;
-  left: 30px;
+  justify-content: flex-start;
 }
 
 /* ── Command reply slot ──
@@ -121,7 +122,7 @@
   bottom: var(--yui-input-slot-bottom);
   left: 50%;
   transform: translateX(-50%);
-  width: min(42ch, 84%);
+  width: var(--yui-input-width);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1138,7 +1139,7 @@
   left: 50%;
   bottom: var(--yui-input-bottom, 4%);
   transform: translate(-50%, 8px);
-  width: min(42ch, 84%);
+  width: var(--yui-input-width);
 
   display: flex;
   flex-direction: column;
