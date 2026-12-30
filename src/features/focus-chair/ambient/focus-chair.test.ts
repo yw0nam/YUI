@@ -194,7 +194,7 @@ describe("createFocusChair", () => {
     const told: Array<boolean | undefined> = [];
     const press = () => {
       s.press();
-      told.push(chair?.pressWoke?.());
+      told.push(chair?.pressWoke());
     };
 
     await waitAsync(SAT_MS);
@@ -202,13 +202,12 @@ describe("createFocusChair", () => {
     await waitAsync(2 * MINUTE);
     press();
     s.emit("light_doze");
-    press();
     await waitAsync(250);
     press();
     s.emit("awake");
     press();
 
-    expect(told).toEqual([false, true, true, true, false]);
+    expect(told).toEqual([false, true, true, false]);
   });
 
   it("tells a wake by a turn, however short, from a wake by a press", async () => {

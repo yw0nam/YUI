@@ -723,7 +723,7 @@ reacted: face "happy", said "Wait, really?"
 
 The line follows the headline when the client's local reaction or the Quit take did something the backend should know. `face` is the emotion the character showed. `motion` is the motion clip that actually started; it is omitted when a held sitting or peeking posture dropped it. `said` quotes the aside the Quit take spoke and the user heard.
 
-The values appear in that order: `face`, `motion`, `said`. Each value is sanitized to one line. The line is omitted when none of the three was realized. A touch that wakes her from a doze in the armchair has no `reacted:` line: she shows how she wakes, and nothing for the touch.
+The values appear in that order: `face`, `motion`, `said`. Each value is sanitized to one line. The line is omitted when none of the three was realized. A tap or a pat that wakes her from a doze in the armchair has no `reacted:` line: she shows how she wakes, and nothing for the touch.
 
 `trigger.reacted?: { face, motion, said }` is the matching `ClientContext` field. A waited item keeps its `reacted` field and renders the same line under its `waited:` line.
 

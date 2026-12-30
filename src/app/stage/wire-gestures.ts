@@ -47,8 +47,7 @@ export async function wireStageGestures(deps: {
   getConfig: () => AppConfig;
   getCloseness: () => Closeness;
   drainSignals: () => SignalGroup[];
-  /** The press in hand woke her, so she shows how she wakes and nothing for the press. */
-  pressWoke?: () => boolean;
+  pressWoke: () => boolean;
   hitTest: Pick<HitTestController, "suspend" | "resume">;
   locomotion: Pick<
     ReturnType<typeof wireLocomotion>,

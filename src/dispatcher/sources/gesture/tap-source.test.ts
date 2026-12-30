@@ -498,15 +498,10 @@ describe("createTapSource", () => {
       ],
     },
   ])("a press that woke her shows only how she wakes: $name", ({ act, expected }) => {
+    const touch = touchConfig();
     const wokeConfig: TapConfig = {
-      ...config,
-      region_emotions: { head: "relaxed", chest: "embarrassed", hips: "flustered" },
-      region_marks: { head: "note", chest: "blush", hips: "blush" },
-      region_cues: {
-        head: { label: "head patted" },
-        chest: { label: "chest poked", context: "The user just poked my chest." },
-        hips: { label: "butt poked" },
-      },
+      ...touch,
+      region_cues: { ...touch.region_cues, head: { label: "head patted" } },
       spam_mark: "anger",
     };
     const run = harness(

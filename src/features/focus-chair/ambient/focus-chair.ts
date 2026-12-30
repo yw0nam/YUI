@@ -73,7 +73,6 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let doze: Doze | null = null;
   let turnSinceDoze = false;
   let depth: "light" | "deep" | null = null;
-  /** The last press found her in a doze, so it is the press that wakes her. */
   let woke = false;
   /** The rest last asked for; a stir holds it until she wakes. */
   let askedRest: ArmchairRest = "watch";
