@@ -147,7 +147,9 @@ export function PhotoDialog(props: PhotoDialogProps) {
   const [shown, setShown] = useState<{ size: PhotoSize; stage: Stage } | "failed" | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState(false);
-  const drag = useRef<{ x: number; y: number; from: Stage; moved: boolean } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; from: Stage; moved: boolean } | null>(
+    null,
+  );
   const size = shown && shown !== "failed" ? shown.size : null;
   const stage = shown && shown !== "failed" ? shown.stage : null;
 
@@ -228,8 +230,10 @@ export function PhotoDialog(props: PhotoDialogProps) {
   const scale = size && stage ? (stage.zoom * CIRCLE) / Math.min(size.width, size.height) : 0;
   const zoom = stage?.zoom ?? MIN_ZOOM;
   const crop = size && stage ? cropOf(stage, size) : null;
-  const endDrag = (): void => {
-    drag.current = null;
+  const activeDrag = (e: PointerEvent<HTMLDivElement>) =>
+    drag.current?.id === e.pointerId ? drag.current : null;
+  const endDrag = (e: PointerEvent<HTMLDivElement>): void => {
+    if (activeDrag(e)) drag.current = null;
   };
 
   return (
@@ -269,22 +273,35 @@ export function PhotoDialog(props: PhotoDialogProps) {
             onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
               if (e.button !== 0 || !e.isPrimary || !stage) return;
               e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { x: e.clientX, y: e.clientY, from: stage, moved: false };
+              drag.current = {
+                id: e.pointerId,
+                x: e.clientX,
+                y: e.clientY,
+                from: stage,
+                moved: false,
+              };
             }}
             onPointerMove={(e) => {
-              if (!drag.current || !size) return;
-              const { x, y, from } = drag.current;
-              const dx = e.clientX - x;
-              const dy = e.clientY - y;
-              if (!drag.current.moved && Math.hypot(dx, dy) > CLICK_SLOP) {
-                drag.current.moved = true;
+              const current = activeDrag(e);
+              if (!current || !size) return;
+              const dx = e.clientX - current.x;
+              const dy = e.clientY - current.y;
+              if (!current.moved && Math.hypot(dx, dy) > CLICK_SLOP) {
+                current.moved = true;
               }
-              setStage(moveStage(from, dx, dy, size));
+              setStage(moveStage(current.from, dx, dy, size));
             }}
             onPointerUp={(e) => {
-              const current = drag.current;
+              const current = activeDrag(e);
+              if (!current) return;
               drag.current = null;
-              if (!current || current.moved || !size) return;
+              if (
+                !size ||
+                current.moved ||
+                Math.hypot(e.clientX - current.x, e.clientY - current.y) > CLICK_SLOP
+              ) {
+                return;
+              }
               const rect = e.currentTarget.getBoundingClientRect();
               const centre = MARGIN + CIRCLE / 2;
               setStage(
