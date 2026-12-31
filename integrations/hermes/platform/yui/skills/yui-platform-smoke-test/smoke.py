@@ -120,14 +120,16 @@ async def run_turn(ws: aiohttp.ClientWebSocketResponse, chat: str, turn_id: str,
     return False
 
 
-async def got_tool_call(ws: aiohttp.ClientWebSocketResponse) -> bool:
+async def watch_b(ws: aiohttp.ClientWebSocketResponse, seen: dict) -> None:
     while True:
         try:
-            frame = await ws.receive_json(timeout=0.5)
-        except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
-            return False
+            frame = await ws.receive_json()
+        except asyncio.TimeoutError:
+            continue
+        except (aiohttp.ClientError, ConnectionError, TypeError):
+            return
         if frame.get("type") == "tool_call":
-            return True
+            seen["tool_call"] = True
 
 
 async def run_job(
@@ -160,39 +162,49 @@ async def run_job(
     # Client A connected first, so the job's tool call reaches it as the home chat.
     stage = 0
     render_turn = None
+    seen = {"tool_call": False}
     deadline = time.monotonic() + timeout + 120
-    while stage < 3 and time.monotonic() < deadline:
-        try:
-            frame = await ws_a.receive_json(timeout=deadline - time.monotonic())
-        except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
-            break
-        kind = frame.get("type")
-        if kind == "tool_call":
-            try:
-                await ws_a.send_json(
-                    {
-                        "type": "tool_result",
-                        "id": frame.get("id"),
-                        "turn_id": frame.get("turn_id"),
-                        "result": "ok",
-                    }
-                )
-            except (aiohttp.ClientError, ConnectionError):
+    reader = asyncio.create_task(watch_b(ws_b, seen))
+    try:
+        while stage < 3:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 break
-            if (
-                stage == 0
-                and frame.get("name") == "address_character"
-                and (frame.get("arguments") or {}).get("to") == "smoke-b"
-            ):
-                stage = 1
-        elif kind == "render" and stage == 1:
-            text = " ".join(seg.get("speech") or "" for seg in frame.get("segments", []))
-            if JOB_MARKER in text:
-                print(text)
-                render_turn = frame.get("turn_id")
-                stage = 2
-        elif kind == "turn_end" and stage == 2 and frame.get("turn_id") == render_turn:
-            stage = 3
+            try:
+                # aiohttp restarts its receive timeout on every ping, so wait_for holds the deadline.
+                frame = await asyncio.wait_for(ws_a.receive_json(timeout=remaining), remaining)
+            except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
+                break
+            kind = frame.get("type")
+            if kind == "tool_call":
+                try:
+                    await ws_a.send_json(
+                        {
+                            "type": "tool_result",
+                            "id": frame.get("id"),
+                            "turn_id": frame.get("turn_id"),
+                            "result": "ok",
+                        }
+                    )
+                except (aiohttp.ClientError, ConnectionError):
+                    break
+                if (
+                    stage == 0
+                    and frame.get("name") == "address_character"
+                    and (frame.get("arguments") or {}).get("to") == "smoke-b"
+                ):
+                    stage = 1
+            elif kind == "render" and stage == 1:
+                text = " ".join(seg.get("speech") or "" for seg in frame.get("segments", []))
+                if JOB_MARKER in text:
+                    print(text)
+                    render_turn = frame.get("turn_id")
+                    stage = 2
+            elif kind == "turn_end" and stage == 2 and frame.get("turn_id") == render_turn:
+                stage = 3
+    finally:
+        reader.cancel()
+        await asyncio.gather(reader, return_exceptions=True)
     failures = []
     if stage == 0:
         failures.append("job: no tool_call for address_character with to=smoke-b")
@@ -200,7 +212,7 @@ async def run_job(
         failures.append("job: no render with the marker")
     elif stage == 2:
         failures.append("job: no turn_end for the render")
-    if await got_tool_call(ws_b):
+    if seen["tool_call"]:
         failures.append("job: client B received a tool_call")
     return failures
 

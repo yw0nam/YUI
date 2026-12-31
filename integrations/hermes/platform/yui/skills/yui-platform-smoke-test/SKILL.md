@@ -9,8 +9,8 @@ Runs the plugin at `integrations/hermes/platform/yui/` from the checkout under t
 Hermes profile, drives two WebSocket clients through [`smoke.py`](smoke.py), and deletes the profile.
 
 The profile is bare: it carries the model block and nothing else, so the test reaches no chat
-platform, memory provider or MCP server of the host's real profiles. Its gateway's ticker still
-visits every other profile that is not standalone or parked and whose gateway is not running.
+platform, memory provider or MCP server of the host's real profiles. The gateway's ticker can
+still reach other profiles' scheduled jobs; step 1 checks for them.
 
 Run the steps in order. Each ends with a check; when one fails, stop there and report it. Replace
 `$YUI` with the absolute path of the checkout under test, `<profile>` with a new lowercase name,
