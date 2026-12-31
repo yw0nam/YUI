@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "set_login_item",
     "capture_screen",
     "capture_screen_at",
+    "capture_front_window",
     "import_vrm_file",
     "remove_user_vrm",
     "import_vrma_files",

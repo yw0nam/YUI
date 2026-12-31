@@ -31,7 +31,6 @@ impl ExcludedAppsPolicy {
         state.excluded = excluded.to_vec();
     }
 
-    #[allow(dead_code)] // called by the screen-capture and watcher guards.
     pub fn is_configured(&self) -> bool {
         self.state
             .lock()
@@ -40,7 +39,6 @@ impl ExcludedAppsPolicy {
     }
 
     /// Fails closed until main configures the list and when no candidate names an app.
-    #[allow(dead_code)] // called by the screen-capture and watcher guards.
     pub fn check_candidates(&self, candidates: &[Option<&str>]) -> Result<(), &'static str> {
         let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         if !state.configured {
