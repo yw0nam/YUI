@@ -105,6 +105,12 @@ impl Drop for SendObjectPtr {
 pub(super) fn capture_window(
     target: &crate::os_event_watcher::FrontWindowTarget,
 ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
+    objc2::rc::autoreleasepool(|_| capture_window_inner(target))
+}
+
+fn capture_window_inner(
+    target: &crate::os_event_watcher::FrontWindowTarget,
+) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
     let (Some(screenshot_cls), Some(shareable_cls), Some(filter_cls), Some(config_cls)) = (
         AnyClass::get(c"SCScreenshotManager"),
         AnyClass::get(c"SCShareableContent"),
@@ -319,46 +325,31 @@ mod tests {
     use base64::Engine as _;
 
     #[test]
+    #[ignore = "requires interactive macOS Screen Recording permission and a visible user window"]
     fn live_front_window_smoke() {
-        if std::env::var_os("YUI_LIVE_CAPTURE").is_none() {
-            return;
-        }
         let preflight = crate::screenshot::screen_capture_preflight();
         println!("preflight={preflight:?}");
-        let Some(target) = crate::os_event_watcher::frontmost_window_target() else {
-            println!("frontmost_window_target=None result=no_user_window");
-            return;
-        };
+        let target = crate::os_event_watcher::frontmost_window_target()
+            .expect("frontmost user window present");
         println!("frontmost_window_target={target:?}");
-        if let Err(error) = crate::screenshot::capture_gate(preflight) {
-            println!("result={error}");
-            return;
-        }
-        match capture_window(&target) {
-            Ok(raw) => {
-                let (width, height) = raw.dimensions();
-                match encode_capture(raw, 1280) {
-                    Ok(data_url) => {
-                        let encoded = data_url
-                            .strip_prefix("data:image/jpeg;base64,")
-                            .expect("jpeg data url prefix");
-                        let bytes = base64::engine::general_purpose::STANDARD
-                            .decode(encoded)
-                            .expect("base64 jpeg");
-                        let decoded = image::load_from_memory(&bytes)
-                            .expect("decode jpeg")
-                            .to_rgb8();
-                        let corner = decoded.get_pixel(0, 0).0;
-                        println!(
-                            "result=ok dimensions={width}x{height} jpeg={}x{} corner={corner:?}",
-                            decoded.width(),
-                            decoded.height()
-                        );
-                    }
-                    Err(error) => println!("result={error}"),
-                }
-            }
-            Err(error) => println!("result={error}"),
-        }
+        crate::screenshot::capture_gate(preflight).expect("screen recording permission granted");
+        let raw = capture_window(&target).expect("front window captured");
+        let (width, height) = raw.dimensions();
+        let data_url = encode_capture(raw, 1280).expect("jpeg encoded");
+        let encoded = data_url
+            .strip_prefix("data:image/jpeg;base64,")
+            .expect("jpeg data url prefix");
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .expect("base64 jpeg");
+        let decoded = image::load_from_memory(&bytes)
+            .expect("decode jpeg")
+            .to_rgb8();
+        let corner = decoded.get_pixel(0, 0).0;
+        println!(
+            "result=ok dimensions={width}x{height} jpeg={}x{} corner={corner:?}",
+            decoded.width(),
+            decoded.height()
+        );
     }
 }

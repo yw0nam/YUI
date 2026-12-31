@@ -189,6 +189,7 @@ export function createWebSocketCall(deps: WebSocketCallDeps, log: Logger): WebSo
     };
     const dropAutoScreenshot = (reason: TurnImageDropReason): void => {
       remainingImages = remainingImages.slice(1);
+      log.warn("auto_screenshot_dropped", { reason, turn_id: String(turn.id) });
       if (!effectiveClientContext.screenshot) return;
       const { window: _window, ...rest } = effectiveClientContext.screenshot;
       effectiveClientContext = {

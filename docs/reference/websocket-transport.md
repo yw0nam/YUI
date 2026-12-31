@@ -328,9 +328,9 @@ The declared function schemas, in the shape of `hello.tools`, sent whenever the 
 
 The frame may carry `images`, an array of `data:image/<subtype>;base64,<data>` strings: the turn's screenshot first when the turn has one, then the images the user attached.
 
-The client sends the field only to a backend whose `ready` carried `max_turn_bytes`. It omits the field when the turn has no image.
+The client sends the field only to a backend whose `ready` carried `max_turn_bytes`. Without `max_turn_bytes`, it drops the automatic screenshot and re-renders `client_context` with `not_attached: image_transport_unsupported`.
 
-When the images would take the frame over the stated size, the client re-encodes the images that exceed an equal share of the room as smaller JPEGs before it sends. A frame still over the stated size is not sent, and its turn ends as a network failure.
+When the images exceed the stated size, the client re-encodes them as smaller JPEGs. If fitted images still exceed the room, it drops the automatic screenshot with `image_too_large` and re-fits the user's images. A frame still over the stated size is not sent, and its turn ends as a network failure.
 
 #### Turn ids
 

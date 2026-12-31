@@ -63,19 +63,21 @@ export function createTauriScreenSourceProvider(
 
 // ─── Tauri screen capturer ────────────────────────────────────────────────────
 
-const CAPTURE_FAILURE_REASONS = new Set<CaptureFailureReason>([
-  "screen_recording_denied",
-  "app_excluded",
-  "no_user_window",
-  "window_hung",
-  "window_minimized",
-  "window_cloaked",
-  "window_access_denied",
-  "capture_policy_unavailable",
-  "unsupported_platform",
-  "window_capture_failed",
-  "screen_capture_failed",
-]);
+const CAPTURE_FAILURE_RECORD: Record<CaptureFailureReason, true> = {
+  screen_recording_denied: true,
+  app_excluded: true,
+  no_user_window: true,
+  window_hung: true,
+  window_minimized: true,
+  window_cloaked: true,
+  window_access_denied: true,
+  capture_policy_unavailable: true,
+  unsupported_platform: true,
+  window_capture_failed: true,
+  screen_capture_failed: true,
+};
+
+const CAPTURE_FAILURE_REASONS = new Set<string>(Object.keys(CAPTURE_FAILURE_RECORD));
 
 export function createTauriScreenCapturer(
   maxEdge = 1280,

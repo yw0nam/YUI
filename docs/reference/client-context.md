@@ -320,7 +320,7 @@ A `front_window` line with a `not_attached` reason carries no app and no title. 
 
 On WebSocket, a turn drops its automatic screenshot and re-renders `client_context` with `image_transport_unsupported` when the backend states no `max_turn_bytes`. It uses `image_too_large` when the fitted image bytes exceed the room the backend states.
 
-`privacy.excluded_apps` blocks `front_window` capture and full-monitor capture while an excluded app is in front. Until `main` has synced the list, every capture fails closed with `capture_policy_unavailable`.
+`privacy.excluded_apps` blocks `front_window` capture and full-monitor capture while an excluded app or unresolvable owner is in front. Until `main` has synced the list, every capture fails closed with `capture_policy_unavailable` unless Screen Recording is denied first.
 
 ### `body`
 

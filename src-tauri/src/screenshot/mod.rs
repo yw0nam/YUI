@@ -327,46 +327,58 @@ pub async fn capture_front_window(
     max_edge: u32,
     excluded: tauri::State<'_, std::sync::Arc<ExcludedAppsPolicy>>,
 ) -> Result<WindowCaptureDto, String> {
-    capture_gate(screen_capture_preflight())?;
-    let excluded = excluded.inner().clone();
-    if !excluded.is_configured() {
-        return Err("capture_policy_unavailable".into());
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (max_edge, excluded);
+        return Err("unsupported_platform".into());
     }
-    let target = crate::os_event_watcher::frontmost_window_target()
-        .ok_or_else(|| "no_user_window".to_string())?;
-    excluded
-        .check_candidates(&[
-            target.owner_name.as_deref(),
-            target.executable_name.as_deref(),
-        ])
-        .map_err(str::to_string)?;
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        capture_gate(screen_capture_preflight())?;
+        let excluded = excluded.inner().clone();
+        if !excluded.is_configured() {
+            return Err("capture_policy_unavailable".into());
+        }
+        let target = crate::os_event_watcher::frontmost_window_target()
+            .ok_or_else(|| "no_user_window".to_string())?;
+        excluded
+            .check_candidates(&[
+                target.owner_name.as_deref(),
+                target.executable_name.as_deref(),
+            ])
+            .map_err(str::to_string)?;
 
-    #[cfg(target_os = "windows")]
-    let permit = acquire_window_capture_permit().await?;
-
-    let blocked_target = target.clone();
-    let raw = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "windows")]
-        let _permit = permit;
-        platform_capture_window(&blocked_target)
-    })
-    .await
-    .map_err(|e| {
-        log::error!("capture_front_window_join_failed error={e}");
-        e.to_string()
-    })??;
+        let permit = acquire_window_capture_permit().await?;
 
-    let after = crate::os_event_watcher::frontmost_window_target();
-    let app = revalidate_front_window(&excluded, &target, after.as_ref())?;
-    let title = after
-        .and_then(|w| w.title)
-        .and_then(|t| crate::os_event_watcher::sanitise_window_title(&t));
-    let data_url = encode_capture(raw, max_edge)?;
-    Ok(WindowCaptureDto {
-        data_url,
-        app,
-        title,
-    })
+        let blocked_target = target.clone();
+        let handle = tauri::async_runtime::spawn_blocking(move || {
+            #[cfg(target_os = "windows")]
+            let _permit = permit;
+            let raw = platform_capture_window(&blocked_target)?;
+            let after = crate::os_event_watcher::frontmost_window_target();
+            let app = revalidate_front_window(&excluded, &blocked_target, after.as_ref())?;
+            let title = after
+                .and_then(|w| w.title)
+                .and_then(|t| crate::os_event_watcher::sanitise_window_title(&t));
+            let data_url = encode_capture(raw, max_edge)?;
+            Ok(WindowCaptureDto {
+                data_url,
+                app,
+                title,
+            })
+        });
+        #[cfg(target_os = "windows")]
+        let joined = tokio::time::timeout(std::time::Duration::from_secs(5), handle)
+            .await
+            .map_err(|_| "window_capture_failed".to_string())?;
+        #[cfg(not(target_os = "windows"))]
+        let joined = handle.await;
+        joined.map_err(|e| {
+            log::error!("capture_front_window_join_failed error={e}");
+            e.to_string()
+        })?
+    }
 }
 
 /// Bounds concurrent `PrintWindow` calls; a hung window keeps its slot until it returns.
@@ -382,6 +394,7 @@ async fn acquire_window_capture_permit() -> Result<tokio::sync::SemaphorePermit<
     .map_err(|_| "window_capture_failed".to_string())
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn platform_capture_window(
     target: &crate::os_event_watcher::FrontWindowTarget,
 ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
@@ -392,11 +405,6 @@ fn platform_capture_window(
     #[cfg(target_os = "windows")]
     {
         windows::capture_window(target)
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        let _ = target;
-        Err("unsupported_platform".into())
     }
 }
 

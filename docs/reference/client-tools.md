@@ -510,17 +510,17 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 
 ### yui_look_screen
 
-`yui_look_screen` is declared in every Tauri pet window (`main` and bound `pet-*`) and returns the captured image with the model's call.
+`yui_look_screen` runs in every Tauri pet window (`main` and `pet-*`) and returns the captured image.
 
-- `source` is `"front_window"` or `"monitor"` (default); other values answer `error: invalid field source` before the consent card. `monitor` with `front_window` answers `error: monitor cannot be used with front_window`.
-- A front-window result reads `screenshot of front_window <app> — "<title>"`, with the title left out when empty or equal to the app, and bare `screenshot of front_window` when no window is known.
-- `monitor` names a display by index or part of its name, as `yui.info.read().monitors` lists them. Digits alone are an index. With no `monitor`, the call captures the display under her feet or her window's centre.
-- An unknown or ambiguous `monitor` answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
-- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) and looks once the user allows it. A note the user wrote follows the text as `; the user's note: <note>`.
-- Deny answers `denied` or `denied: <note>`; no answer in 60 s answers `denied: no answer in 60 s`. Neither takes a screenshot.
-- A macOS Screen Recording denial answers `error: screen recording permission is off` and raises no request. Other failures answer `error: <reason>`, such as `error: app_excluded`; the tokens are in [Not attached](client-context.md#not-attached).
+- `source` is `"front_window"` or `"monitor"` (default); other values return `error: invalid field source` before consent. Combining `monitor` with `front_window` returns `error: monitor cannot be used with front_window`.
+- Front-window text reads `screenshot of front_window <app> — "<title>"`, omitting empty or duplicate titles, or bare `screenshot of front_window`.
+- `monitor` matches index or name substring (case-insensitive, whole before part). Digits mean index. Omitting it captures her display.
+- Unknown or ambiguous `monitor` returns `error: no such display; displays: 0 "<name>", 1 "<name>"`.
+- When `privacy.screen_requests` is off, it raises the [Settings request](#settings-request) first. Any user note appends `; the user's note: <note>`.
+- Deny returns `denied` or `denied: <note>`; timeout (60 s) returns `denied: no answer in 60 s`. Neither captures.
+- Screen Recording denial returns `error: screen recording permission is off` without prompting. Other failures return `error: <reason>` using the eleven capture tokens in [Not attached](client-context.md#not-attached), plus `error: screen capture is off` and `error: screen capture failed`.
 
-The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The backend adapters wait 80 s.
+Client waits 75 s (60 s card + 15 s capture); backend adapters wait 80 s.
 
 ### body_action
 
