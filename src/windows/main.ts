@@ -166,15 +166,15 @@ async function bootstrap(): Promise<BootstrapHandle> {
   } catch (err) {
     if (isDisposed()) return { dispose };
     log.error("renderer_init_failed", { error: String(err) });
+    showBootError(root, err, register, "graphics");
     if (isTauri()) {
       // The OS click-through flag outlives a reload or crash, and no hit test runs on this path.
-      await createTauriHitTestWindow()
+      void createTauriHitTestWindow()
         .setIgnoreCursorEvents(false)
         .catch((ignoreErr) =>
           log.warn("set_ignore_failed", { ignore: false, error: String(ignoreErr) }),
         );
     }
-    if (!isDisposed()) showBootError(root, err, register, "graphics");
     return { dispose };
   }
   const { renderer, ambient, lockWheelZoom } = stageRenderer;
