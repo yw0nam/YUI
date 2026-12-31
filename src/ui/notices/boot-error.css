@@ -23,6 +23,16 @@
   line-height: 1.5;
 }
 
+/* Korean keeps words whole; Japanese breaks between phrases where the engine can. */
+.yui-boot-error:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.yui-boot-error:lang(ja) {
+  word-break: auto-phrase;
+}
+
 .yui-boot-error__title {
   display: block;
   padding-right: 1.6rem;
