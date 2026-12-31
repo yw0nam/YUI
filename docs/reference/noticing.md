@@ -110,7 +110,7 @@ The Caution row in Settings, "App names and window and message titles are sent t
 | --- | --- |
 | When she asks | `onTick` in `noticing-source.ts`, the due idle cue in `idle-cue.ts`, and the news timing in `wire-news.ts` |
 | What is sent | `buildDecisionState` in `decision-state.ts`, `conversation.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, the card from `wire-noticing.ts`, and the news timing state in `news-timing.ts` |
-| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs`, and `conversation.ts` while its switch is off |
+| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded_name` in `excluded_apps.rs`, and `conversation.ts` while its switch is off |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
 

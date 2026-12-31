@@ -80,6 +80,7 @@ fn build_screen_source<E: std::fmt::Display>(
 // ─── Pure capture guards ──────────────────────────────────────────────────────
 
 /// The first trimmed non-empty name of the app's owner and executable names.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 fn first_non_empty_name(owner: Option<&str>, executable: Option<&str>) -> Option<String> {
     [owner, executable]
         .into_iter()
@@ -109,6 +110,7 @@ fn front_monitor_gate(
 }
 
 /// Confirms the captured window is still the same allowed front window.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 fn revalidate_front_window(
     policy: &ExcludedAppsPolicy,
     before: &crate::os_event_watcher::FrontWindowTarget,
@@ -160,8 +162,10 @@ pub(crate) fn visible_crop_rect(
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn is_all_black_bgra(bytes: &[u8]) -> bool {
     bytes
-        .chunks_exact(4)
-        .all(|pixel| pixel[0] == 0 && pixel[1] == 0 && pixel[2] == 0)
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .all(|&[b, g, r, _]| b == 0 && g == 0 && r == 0)
 }
 
 // ─── Screen Recording permission ───────────────────────────────────────────────
@@ -330,7 +334,7 @@ pub async fn capture_front_window(
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = (max_edge, excluded);
-        return Err("unsupported_platform".into());
+        Err("unsupported_platform".into())
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {

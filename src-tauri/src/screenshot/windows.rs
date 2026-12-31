@@ -121,8 +121,8 @@ pub(super) fn capture_window(
         .ok_or_else(|| "window_capture_failed".to_string())?;
 
     let mut rgba = Vec::with_capacity(bytes.len());
-    for pixel in bytes.chunks_exact(4) {
-        rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
+    for &[b, g, r, _] in bytes.as_chunks::<4>().0 {
+        rgba.extend_from_slice(&[r, g, b, 255]);
     }
     let image = ImageBuffer::from_raw(width as u32, height as u32, rgba)
         .ok_or_else(|| "window_capture_failed".to_string())?;

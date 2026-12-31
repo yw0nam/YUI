@@ -309,8 +309,8 @@ fn rasterize(image: &RetainedCgImage) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, 
     }
     let bytes = unsafe { std::slice::from_raw_parts(data.cast::<u8>(), width * height * 4) };
     let mut pixels = Vec::with_capacity(width * height * 4);
-    for pixel in bytes.chunks_exact(4) {
-        pixels.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
+    for &[r, g, b, _] in bytes.as_chunks::<4>().0 {
+        pixels.extend_from_slice(&[r, g, b, 255]);
     }
     ImageBuffer::from_raw(width as u32, height as u32, pixels)
         .ok_or_else(|| "window_capture_failed".to_string())
