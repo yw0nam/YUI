@@ -468,13 +468,13 @@ export const ROWS: readonly SettingRow[] = [
     access: "allow",
     labelKey: "screenshot.source_label",
     toField: (index) => ({ kind: "monitor", index }),
-    // A window or browser tab source names no display.
+    // A front_window source names no display.
     read: (stores) => {
       const { source } = stores.screenshotSettings.get();
       return source.kind === "monitor" ? source.index : null;
     },
     type: "number | null",
-    note: "null means a window or tab source and cannot be written",
+    note: "null means a front_window source and cannot be written",
     write: (stores, value) =>
       stores.screenshotSettings.setSource({ kind: "monitor", index: value as number }),
     ordinalKey: "screenshot.display",

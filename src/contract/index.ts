@@ -34,6 +34,7 @@ export type {
   BlinkMode,
   // Current posture reported each turn
   BodyState,
+  CaptureFailureReason,
   CharacterEntry,
   ChatApi,
   // Flat system-message context (client → backend each turn)
@@ -83,6 +84,7 @@ export type {
   ScreenRect,
   // Input context
   ScreenSource,
+  ScreenshotNotAttachedReason,
   // One sentence of a line on the sink: its clip started, ended, or was skipped unheard
   SentencePlayback,
   SignalEnvelope,
@@ -112,6 +114,7 @@ export type {
   TriggerMeta,
   TtsProviderName,
   TurnEnded,
+  TurnImageDropReason,
   Usage,
   UtteranceIdentity,
   // Voice direction schema
