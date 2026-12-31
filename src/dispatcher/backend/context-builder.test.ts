@@ -503,24 +503,28 @@ describe("buildClientContext — cue forwarding", () => {
     expect(client.screenshot).toEqual({ enabled: true, source: { kind: "monitor", index: 0 } });
   });
 
-  it("keeps the blocked marker beside enabled + source", () => {
+  it("projects window and not_attached beside enabled + source, and never emits blocked", () => {
     const client = buildClientContext(
       {
         ...CTX,
         screenshot: {
           enabled: true,
-          source: { kind: "monitor", index: 0 },
+          source: { kind: "front_window" },
+          window: { app: "Cursor", title: "contract.md" },
+          not_attached: "window_capture_failed",
           blocked: true,
-        },
+        } as unknown as NonNullable<InputContext["screenshot"]>,
       },
       cueEnv({}),
     );
 
     expect(client.screenshot).toEqual({
       enabled: true,
-      source: { kind: "monitor", index: 0 },
-      blocked: true,
+      source: { kind: "front_window" },
+      window: { app: "Cursor", title: "contract.md" },
+      not_attached: "window_capture_failed",
     });
+    expect(client.screenshot).not.toHaveProperty("blocked");
   });
 });
 
@@ -1530,16 +1534,24 @@ describe("context builder — excluded apps while noticing is on", () => {
       buildContext(DROPPED, {
         reader,
         hiddenApp: (app) => isHidden && app === "Notes",
-        getScreenshot: async () => ({
-          enabled: true,
-          source: { kind: "window", app: "Notes", window_title: "Groceries" },
-        }),
+        getScreenshot: async () =>
+          isHidden
+            ? { enabled: true, source: { kind: "front_window" }, not_attached: "app_excluded" }
+            : {
+                enabled: true,
+                source: { kind: "front_window" },
+                window: { app: "Notes", title: "Groceries" },
+              },
       });
 
     const hidden = (await built(true)).clientContext;
     expect(hidden.env).not.toHaveProperty("frontmost");
     expect(hidden.body_state?.posture).not.toHaveProperty("perched_on");
-    expect(hidden.screenshot).toBeUndefined();
+    expect(hidden.screenshot).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      not_attached: "app_excluded",
+    });
     expect(hidden.trigger).not.toHaveProperty("landing");
 
     const shown = (await built(false)).clientContext;
@@ -1549,10 +1561,10 @@ describe("context builder — excluded apps while noticing is on", () => {
       window_title: "Groceries",
       edge: "top",
     });
-    expect(shown.screenshot?.source).toEqual({
-      kind: "window",
-      app: "Notes",
-      window_title: "Groceries",
+    expect(shown.screenshot).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      window: { app: "Notes", title: "Groceries" },
     });
     expect(shown.trigger.landing).toEqual({
       surface: "window",

@@ -1,4 +1,5 @@
 /** WebSocket transport path of a turn: send the frame on the socket and hold the call open until that turn ends. */
+import type { ClientContext, TurnImageDropReason } from "../../contract";
 import { fitTurnImages } from "../../io/chat/websocket/fit-turn-images";
 import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import type { Logger } from "../../logger";
@@ -42,6 +43,10 @@ export interface WebSocketCallArgs {
   env: BusEnvelope;
   clientContext: Awaited<ReturnType<typeof buildContext>>["clientContext"];
   turnInput: TurnInput;
+  /** Whether the frame's images open with the automatic screenshot. */
+  hasAutoScreenshot?: boolean;
+  /** Renders the framed client_context block again after the screenshot metadata changes. */
+  renderContext?: (clientContext: ClientContext) => string;
   startSessionToken: string | undefined;
   endThinking: () => void;
   externalSignal?: AbortSignal;
@@ -167,26 +172,57 @@ export function createWebSocketCall(deps: WebSocketCallDeps, log: Logger): WebSo
     env,
     clientContext,
     turnInput,
+    hasAutoScreenshot = false,
+    renderContext,
     startSessionToken,
     endThinking,
     externalSignal,
     onErrorDetail,
   }: WebSocketCallArgs): Promise<TurnOutcome> {
     if (externalSignal?.aborted) return "superseded_by_user";
-    const images = turnInput.images;
+    let effectiveClientContext = clientContext;
+    let remainingImages = turnInput.images;
     const frame: WebSocketTurnFrame = {
       turn_id: String(turn.id),
       client_context: turnInput.framedClientContext,
       text: turnInput.userText ?? "",
     };
+    const dropAutoScreenshot = (reason: TurnImageDropReason): void => {
+      remainingImages = remainingImages.slice(1);
+      if (!effectiveClientContext.screenshot) return;
+      const { window: _window, ...rest } = effectiveClientContext.screenshot;
+      effectiveClientContext = {
+        ...effectiveClientContext,
+        screenshot: { ...rest, not_attached: reason },
+      };
+      frame.client_context = renderContext?.(effectiveClientContext) ?? frame.client_context;
+    };
     const size = clientContext.skill ? deps.webSocketTurnSize?.(frame) : undefined;
     const refused = size && refuseOversizedSkill(size, log, onErrorDetail);
     if (refused) return refused;
     const room = deps.webSocketImageRoom?.(frame);
-    if (images.length > 0) {
-      // Over the stated room the images are re-encoded smaller; with none stated the socket leaves them out.
-      const resize = deps.fitTurnImages ?? fitTurnImages;
-      frame.images = room === undefined ? images : await resize(images, room);
+    if (hasAutoScreenshot && room === undefined) {
+      dropAutoScreenshot("image_transport_unsupported");
+    }
+    const resize = deps.fitTurnImages ?? fitTurnImages;
+    if (remainingImages.length > 0 && room !== undefined) {
+      // Over the stated room the images are re-encoded smaller; the automatic screenshot is dropped first.
+      const fitted = await resize(remainingImages, room);
+      const fittedBytes = fitted.reduce((sum, image) => sum + image.length, 0) + fitted.length * 3;
+      if (hasAutoScreenshot && fittedBytes > room) {
+        dropAutoScreenshot("image_too_large");
+        const nextRoom = deps.webSocketImageRoom?.(frame);
+        if (remainingImages.length > 0) {
+          if (nextRoom !== undefined) frame.images = await resize(remainingImages, nextRoom);
+          else delete frame.images;
+        } else {
+          delete frame.images;
+        }
+      } else {
+        frame.images = fitted;
+      }
+    } else if (remainingImages.length > 0) {
+      frame.images = remainingImages;
     }
     if (externalSignal?.aborted) return "superseded_by_user";
     const accepted = deps.webSocketTurn?.(frame);
@@ -202,7 +238,7 @@ export function createWebSocketCall(deps: WebSocketCallDeps, log: Logger): WebSo
       eventName: env.event_name,
       userText: turnInput.userText,
       turnId: String(turn.id),
-      clientContext,
+      clientContext: effectiveClientContext,
       startSessionToken,
       spokeText: false,
       userHalfOnly: true,

@@ -22,7 +22,7 @@
  * Silent drop classification: parse_error(WARN) / network_drop(WARN) / network_stall(WARN, idle timeout).
  */
 
-import { type EndpointsConfig, isWebSocketApi } from "../../contract";
+import { type ClientContext, type EndpointsConfig, isWebSocketApi } from "../../contract";
 import {
   type ChatHistoryEntry,
   selectSendSuffix,
@@ -30,6 +30,7 @@ import {
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { type ChatRequest, streamChat } from "../../io/chat/stream/chat-client";
 import { buildCCMessages } from "../../io/chat/stream/chat-completions";
+import { frameClientContext } from "../../io/chat/stream/client-context-frame";
 import type { ClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
@@ -192,11 +193,8 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       // Single "now" snapshot reused for every duration computed into this turn's rendered
       // client_context, so the lines stay consistent with one another.
       const nowMs = Date.now();
-      const clientContextText = renderClientContext(
-        clientContext,
-        nowMs,
-        deps.getContextWording?.(),
-      );
+      const wording = deps.getContextWording?.();
+      const clientContextText = renderClientContext(clientContext, nowMs, wording);
       const turnInput = buildTurnInput(ctx, clientContextText);
       // The overheard lines are heard only once the turn that carried them ended ok.
       const done = (outcome: TurnOutcome): TurnOutcome => {
@@ -212,6 +210,9 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
             env,
             clientContext,
             turnInput,
+            hasAutoScreenshot: Boolean(ctx.screenshot?.data_url),
+            renderContext: (cc: ClientContext) =>
+              frameClientContext(renderClientContext(cc, nowMs, wording)),
             startSessionToken,
             endThinking,
             externalSignal,

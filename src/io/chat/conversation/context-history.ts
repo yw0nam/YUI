@@ -84,16 +84,12 @@ export function redactClientContext(ctx: ClientContext): ClientContext {
     out.body_state = body;
   }
   if (ctx.screenshot) {
-    const {
-      window_title: _title,
-      tab_title: _tab,
-      url: _url,
-      ...source
-    } = ctx.screenshot.source as unknown as Record<string, unknown>;
-    out.screenshot = {
-      ...ctx.screenshot,
-      source: source as unknown as NonNullable<ClientContext["screenshot"]>["source"],
-    };
+    const next = { ...ctx.screenshot };
+    if (next.window) {
+      const { title: _title, ...window } = next.window;
+      next.window = window;
+    }
+    out.screenshot = next;
   }
   if (ctx.trigger) out.trigger = stripTrigger(ctx.trigger) as ClientContext["trigger"];
   return out;

@@ -473,7 +473,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
         allowRequests: false,
         source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
       },
-      "blocked",
+      { ok: false, reason: "screen_recording_denied" },
     );
     caller = createBackendCaller({
       config: CC_CONFIG,
