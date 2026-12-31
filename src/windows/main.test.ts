@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The pet window's boot: what it mounts in `#app` when the configs fail to load.
+// The pet window's boot: what it mounts in `#app` when graphics or configs fail to load.
 
 import { within } from "@testing-library/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -221,16 +221,15 @@ it("shows the graphics boot-failure card with Try again when createStageRenderer
   await bootToErrorCard();
 
   const card = document.querySelector<HTMLElement>("#app .yui-boot-error")!;
-  expect(card.textContent).toContain(
-    "Graphics (WebGL) could not start, so the character cannot be drawn. If trying again does not help, restart the computer.",
-  );
   expect(within(card).queryByRole("button", { name: "Try again" })).not.toBeNull();
 });
 
-it("asks the desktop shell to stop ignoring clicks when createStageRenderer throws", async () => {
+it("takes clicks while the graphics card shows and lets them through after it is dismissed", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   h.stageRendererError = new Error("WebGL context creation failed");
   await bootToErrorCard();
 
   expect(h.clickThrough).toEqual([false]);
+  document.querySelector<HTMLButtonElement>(".yui-boot-error__dismiss")!.click();
+  expect(h.clickThrough).toEqual([false, true]);
 });

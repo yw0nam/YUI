@@ -167,7 +167,7 @@ const ja: Record<string, string> = {
   "boot.error_vrm":
     "VRM モデルが見つかりません。resources/vrms/ に .vrm ファイルを置いて再起動してください。",
   "boot.error_graphics":
-    "グラフィックス（WebGL）を開始できず、キャラクターを表示できません。再試行しても直らない場合は、パソコンを再起動してください。",
+    "グラフィックス（WebGL）を開始できず、キャラクターを表示できません。再試行しても直らない場合は、コンピューターを再起動してください。",
   "boot.retry": "再試行",
   "boot.error_dismiss": "閉じる",
   "boot.error_detail": "詳細",

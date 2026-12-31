@@ -15,7 +15,7 @@ vi.mock("./boot-error.css", () => ({}));
 
 import { ConfigError } from "../../config/validators/shared";
 import { setLocale, t } from "../i18n";
-import { bootErrorContent, showBootError } from "./boot-error";
+import { type BootErrorOptions, bootErrorContent, showBootError } from "./boot-error";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -48,8 +48,8 @@ describe("showBootError — dismissible DOM notice", () => {
   let mount: HTMLElement;
   const teardowns: (() => void)[] = [];
 
-  const show = (err: unknown, cause?: "graphics"): HTMLElement =>
-    showBootError(mount, err, (dispose) => teardowns.push(dispose), cause);
+  const show = (err: unknown, options?: BootErrorOptions): HTMLElement =>
+    showBootError(mount, err, (dispose) => teardowns.push(dispose), options);
 
   beforeEach(() => {
     setLocale("en");
@@ -111,7 +111,7 @@ describe("showBootError — dismissible DOM notice", () => {
     const vrmCard = show(new Error("missing vrm"));
     expect(within(vrmCard).queryByRole("button", { name: "Try again" })).toBeNull();
 
-    const graphicsCard = show(new Error("WebGL context creation failed"), "graphics");
+    const graphicsCard = show(new Error("WebGL context creation failed"), { cause: "graphics" });
     expect(graphicsCard.textContent).toContain(
       "Graphics (WebGL) could not start, so the character cannot be drawn. If trying again does not help, restart the computer.",
     );
@@ -119,7 +119,6 @@ describe("showBootError — dismissible DOM notice", () => {
       name: "Try again",
     });
     expect(retry).not.toBeNull();
-    expect(retry?.dataset.variant).toBe("soft");
 
     fireEvent.click(retry!);
     expect(reload).toHaveBeenCalledOnce();

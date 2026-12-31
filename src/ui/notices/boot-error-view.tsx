@@ -1,4 +1,4 @@
-/** The boot-failure card as drawn: its title, dismiss button and guidance, with the raw detail folded. */
+/** Boot-failure card view: title, dismiss button, guidance, optional Try again button, and folded raw detail. */
 
 import "../controls/controls.css";
 import { Button } from "../controls/button/button";

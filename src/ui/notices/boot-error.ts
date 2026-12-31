@@ -1,8 +1,4 @@
-/**
- * Boot-failure notice — a static, dismissible error card shown when boot fails
- * (graphics, config, or VRM load) and the transparent window would otherwise stay blank.
- * Rendering only; no judgment or recovery logic lives here.
- */
+/** Dismissible boot-failure card shown when graphics, config, or VRM loading fails and the window would stay blank. */
 
 import { createElement } from "react";
 import { ConfigError } from "../../config/validators/shared";
@@ -50,12 +46,17 @@ export function bootErrorContent(err: unknown, cause?: BootErrorCause): BootErro
   };
 }
 
+export interface BootErrorOptions {
+  cause?: BootErrorCause;
+  onDismiss?(): void;
+}
+
 /** Mounts the notice into `mount`; the dismiss button removes it. The registrar unmounts the card with its window. */
 export function showBootError(
   mount: HTMLElement,
   err: unknown,
   register: (dispose: () => void) => void,
-  cause?: BootErrorCause,
+  options?: BootErrorOptions,
 ): HTMLElement {
   const el = document.createElement("div");
   el.className = "yui-boot-error";
@@ -64,8 +65,8 @@ export function showBootError(
   const view = mountReactRoot(
     el,
     createElement(BootErrorView, {
-      content: bootErrorContent(err, cause),
-      onDismiss: dispose,
+      content: bootErrorContent(err, options?.cause),
+      onDismiss: dismiss,
     }),
     { name: "boot-error" },
   );
@@ -73,6 +74,11 @@ export function showBootError(
   function dispose(): void {
     view.unmount();
     el.remove();
+  }
+
+  function dismiss(): void {
+    dispose();
+    options?.onDismiss?.();
   }
 
   mount.appendChild(el);
