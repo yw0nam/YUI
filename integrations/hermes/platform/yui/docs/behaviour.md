@@ -153,7 +153,7 @@
 - Client tools register at hello and at every turn start, and `generate_express` at plugin load and at every turn start with the chat's vocabulary; every registration happens again even when nothing changed.
 - A Hermes plugin reload drops them: they come back one second later for every connected chat, an idle chat first, the home chat after the other idle chats, and a chat whose turn runs last.
 - A name whose schema differs per chat is registered again at turn start with that chat's schema, because Hermes keeps one schema per tool name.
-- A `tools` frame only replaces the tools stored for the chat; the next turn start or a plugin reload registers them, so a description that changed while connected reaches the model from then on, and a name the new list omits stays registered.
+- A `tools` frame only replaces the tools stored for the chat; the next turn start or a plugin reload registers them, so a description that changed while connected reaches the model from then on. A name the new list omits stays registered until a plugin reload.
 - So the model calls `body_action` to move the character, `yui_look_screen` to see her screen, and `yui_run` to reach her yui API: her state, Threads, letters, terminals, plugins, the waiting list, activity and the guides.
 
 ## Tool search
