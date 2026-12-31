@@ -375,7 +375,7 @@ describe("helpText", () => {
         path: "privacy.screen_display",
         type: "number | null",
         comment:
-          "L(screenshot.source_label) [global, allow]; null means a window or tab source and cannot be written; index from yui.info.read().monitors",
+          "L(screenshot.source_label) [global, allow]; null means a front_window source and cannot be written; index from yui.info.read().monitors",
       },
       {
         path: "privacy.screen_watch.enabled",

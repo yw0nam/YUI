@@ -26,10 +26,8 @@ function isScreenSource(v: unknown): v is ScreenSource {
   switch (s.kind) {
     case "monitor":
       return typeof s.index === "number" && Number.isInteger(s.index) && s.index >= 0;
-    case "browser_tab":
-      return typeof s.browser === "string" && typeof s.tab_title === "string";
-    case "window":
-      return typeof s.app === "string" && typeof s.window_title === "string";
+    case "front_window":
+      return true;
     default:
       return false;
   }

@@ -270,7 +270,7 @@ export function wireDispatcher(deps: {
         const screenshot = screenshotSettings.get();
         if (!screenshot.enabled) return undefined;
         const capture = await screenCapturer.capture(screenshot.source);
-        return buildScreenshotBlock(screenshot, capture ?? undefined);
+        return buildScreenshotBlock(screenshot, capture);
       },
       getPrevious: previousTurn.get,
       getToolSwitches: () => turnTools().switches(),

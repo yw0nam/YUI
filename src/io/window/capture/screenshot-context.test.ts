@@ -3,82 +3,120 @@
  *
  * Verify:
  *  - enabled=false → undefined
- *  - enabled=true, no capture → {enabled:true, source}
- *  - enabled=true, with capture → {enabled:true, source, data_url}
+ *  - enabled=true, no result → not_attached fallback by source kind
+ *  - ok result → data_url and optional window
+ *  - failed result → not_attached reason
  */
 
 import { describe, expect, it } from "vitest";
 import type { ScreenshotSettings } from "../../../settings/capture/screenshot-settings";
-import { buildScreenshotBlock, type ScreenCapture } from "./screenshot-context";
+import { buildScreenshotBlock, type ScreenCaptureResult } from "./screenshot-context";
 
 const BASE_SOURCE = { kind: "monitor" as const, index: 0 };
+const BASE_SETTINGS: ScreenshotSettings = {
+  enabled: true,
+  allowRequests: false,
+  source: BASE_SOURCE,
+};
 
 describe("buildScreenshotBlock — disabled", () => {
-  it("returns undefined when enabled=false regardless of capture", () => {
+  it("returns undefined when enabled=false regardless of result", () => {
     const settings: ScreenshotSettings = {
       enabled: false,
       allowRequests: false,
       source: BASE_SOURCE,
     };
     expect(buildScreenshotBlock(settings)).toBeUndefined();
-    const capture: ScreenCapture = {
+    const result: ScreenCaptureResult = {
+      ok: true,
       data_url: "data:image/png;base64,abc",
     };
-    expect(buildScreenshotBlock(settings, capture)).toBeUndefined();
+    expect(buildScreenshotBlock(settings, result)).toBeUndefined();
   });
 });
 
-describe("buildScreenshotBlock — enabled, no capture", () => {
-  it("returns {enabled:true, source} with no image fields", () => {
-    const settings: ScreenshotSettings = {
+describe("buildScreenshotBlock — no capture result", () => {
+  it.each<[string, ScreenshotSettings["source"], string]>([
+    ["monitor", { kind: "monitor", index: 1, label: "메인" }, "screen_capture_failed"],
+    ["front_window", { kind: "front_window" }, "window_capture_failed"],
+  ])("reports the %s fallback reason when no result arrived", (_name, source, reason) => {
+    const settings: ScreenshotSettings = { enabled: true, allowRequests: false, source };
+    expect(buildScreenshotBlock(settings)).toEqual({
       enabled: true,
-      allowRequests: false,
-      source: { kind: "monitor", index: 1, label: "메인" },
-    };
-    const result = buildScreenshotBlock(settings);
-    expect(result).toEqual({ enabled: true, source: settings.source });
+      source,
+      not_attached: reason,
+    });
   });
 });
 
-describe("buildScreenshotBlock — enabled, with capture", () => {
-  it("carries the pixels and drops the capture dimensions no consumer reads", () => {
-    const settings: ScreenshotSettings = {
-      enabled: true,
-      allowRequests: false,
-      source: { kind: "monitor", index: 0 },
-    };
-    const capture: ScreenCapture = {
+describe("buildScreenshotBlock — ok capture", () => {
+  it("carries the pixels", () => {
+    const result: ScreenCaptureResult = {
+      ok: true,
       data_url: "data:image/png;base64,xyz",
     };
-    const result = buildScreenshotBlock(settings, capture);
-    expect(result).toEqual({
+    expect(buildScreenshotBlock(BASE_SETTINGS, result)).toEqual({
       enabled: true,
-      source: settings.source,
-      data_url: capture.data_url,
+      source: BASE_SOURCE,
+      data_url: "data:image/png;base64,xyz",
     });
   });
 
-  it("states a blocked capture without an image", () => {
+  it("carries the captured window owner and title", () => {
     const settings: ScreenshotSettings = {
       enabled: true,
       allowRequests: false,
-      source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+      source: { kind: "front_window" },
     };
-    const result = buildScreenshotBlock(settings, "blocked");
-    expect(result).toEqual({
+    const result: ScreenCaptureResult = {
+      ok: true,
+      data_url: "data:image/jpeg;base64,YQ==",
+      window: { app: "Cursor", title: "contract.md" },
+    };
+    expect(buildScreenshotBlock(settings, result)).toEqual({
       enabled: true,
-      source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
-      blocked: true,
+      source: { kind: "front_window" },
+      window: { app: "Cursor", title: "contract.md" },
+      data_url: "data:image/jpeg;base64,YQ==",
+    });
+  });
+
+  it("omits window when the capture did not name one", () => {
+    const settings: ScreenshotSettings = {
+      enabled: true,
+      allowRequests: false,
+      source: { kind: "front_window" },
+    };
+    const result: ScreenCaptureResult = {
+      ok: true,
+      data_url: "data:image/jpeg;base64,YQ==",
+    };
+    expect(buildScreenshotBlock(settings, result)).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      data_url: "data:image/jpeg;base64,YQ==",
+    });
+  });
+});
+
+describe("buildScreenshotBlock — failed capture", () => {
+  it("states why no image is attached", () => {
+    const result: ScreenCaptureResult = { ok: false, reason: "screen_recording_denied" };
+    expect(buildScreenshotBlock(BASE_SETTINGS, result)).toEqual({
+      enabled: true,
+      source: BASE_SOURCE,
+      not_attached: "screen_recording_denied",
     });
   });
 
   it("source in result matches settings.source (not mutated)", () => {
     const source = { kind: "monitor" as const, index: 2, label: "외부" };
     const settings: ScreenshotSettings = { enabled: true, allowRequests: false, source };
-    const capture: ScreenCapture = {
+    const result: ScreenCaptureResult = {
+      ok: true,
       data_url: "data:image/png;base64,test",
     };
-    const result = buildScreenshotBlock(settings, capture);
-    expect(result?.source).toEqual(source);
+    const block = buildScreenshotBlock(settings, result);
+    expect(block?.source).toEqual(source);
   });
 });
