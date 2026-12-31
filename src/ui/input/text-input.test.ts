@@ -990,7 +990,7 @@ describe("showInputError — Retry in the composer", () => {
   }
   async function addImage(): Promise<void> {
     field().dispatchEvent(makePasteEvent([pngFile("a.png")]));
-    while (tray().children.length === 0) await new Promise((r) => setTimeout(r, 0));
+    await vi.waitFor(() => expect(tray().children.length).toBe(1));
   }
 
   it("offers Retry only while the field holds text, and keeps it through an edit that keeps text", async () => {
