@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { guardrailsFixture } from "../../config/load-test-helpers";
-import type { DroppedItem } from "../../contract";
+import type { AttachedThread, DroppedItem } from "../../contract";
 import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
@@ -950,8 +950,19 @@ describe("showInputError — Retry in the composer", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
 
+  const THREAD: AttachedThread = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+  const FILE: DroppedItem = {
+    token: "tok-file",
+    name: "notes.md",
+    kind: "file",
+    display_path: "~/Desktop/notes.md",
+  };
+
   beforeEach(() => {
     ({ s, mount } = makeSurfaces());
+    s.setAttachmentLimits(LIMITS);
+    s.onThreadRemove(() => s.setThreads([]));
+    s.onFileRemove(() => s.setFilePills([]));
   });
 
   afterEach(() => {
@@ -963,6 +974,7 @@ describe("showInputError — Retry in the composer", () => {
   const field = (): HTMLTextAreaElement =>
     mount.querySelector(".yui-input__field") as HTMLTextAreaElement;
   const errorEl = (): HTMLElement => mount.querySelector(".yui-input__error") as HTMLElement;
+  const tray = (): HTMLElement => mount.querySelector(".yui-input__tray") as HTMLElement;
   const retry = (): HTMLButtonElement | undefined =>
     Array.from(errorEl().querySelectorAll<HTMLButtonElement>(".yui-input__error-action")).find(
       (b) => !b.hidden && b.textContent === "Retry",
@@ -975,6 +987,10 @@ describe("showInputError — Retry in the composer", () => {
     s.summonInput();
     await new Promise((r) => requestAnimationFrame(r));
     s.restoreInput(text, []);
+  }
+  async function addImage(): Promise<void> {
+    field().dispatchEvent(makePasteEvent([pngFile("a.png")]));
+    while (tray().children.length === 0) await new Promise((r) => setTimeout(r, 0));
   }
 
   it("offers Retry only while the field holds text, and keeps it through an edit that keeps text", async () => {
@@ -995,6 +1011,31 @@ describe("showInputError — Retry in the composer", () => {
     expect(retry()).not.toBeUndefined();
   });
 
+  it.each<[string, () => void | Promise<void>, () => HTMLButtonElement]>([
+    ["image", addImage, () => mount.querySelector<HTMLButtonElement>(".yui-chip__remove")!],
+    [
+      "Thread",
+      () => s.setThreads([THREAD]),
+      () => mount.querySelector<HTMLButtonElement>(".yui-input__thread button")!,
+    ],
+    [
+      "file",
+      () => s.setFilePills([FILE]),
+      () => mount.querySelector<HTMLButtonElement>(".yui-input__file button")!,
+    ],
+  ])("offers Retry while the only draft is a %s, hides it when its × removes it, and offers it again when one is added back", async (_, add, removeButton) => {
+    s.summonInput();
+    await add();
+    s.showInputError("No response · check connection", "retry");
+    expect(retry()).not.toBeUndefined();
+
+    removeButton().click();
+    expect(retry()).toBeUndefined();
+
+    await add();
+    expect(retry()).not.toBeUndefined();
+  });
+
   it("resends the field's current text on a Retry click", async () => {
     const seen: string[] = [];
     s.onSubmit((text) => seen.push(text));
@@ -1003,10 +1044,12 @@ describe("showInputError — Retry in the composer", () => {
     edit("hello again");
 
     expect(retry()).not.toBeUndefined();
+    retry()!.focus();
     retry()!.click();
 
     expect(seen).toEqual(["hello again"]);
     expect(form().classList.contains("is-error")).toBe(false);
+    expect(document.activeElement).toBe(field());
   });
 });
 
