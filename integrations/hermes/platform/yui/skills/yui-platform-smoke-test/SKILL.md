@@ -7,8 +7,10 @@ description: "Smoke-test the yui platform plugin from a YUI checkout on a live H
 
 Runs the plugin at `integrations/hermes/platform/yui/` from the checkout under test inside a new
 Hermes profile, drives two WebSocket clients through [`smoke.py`](smoke.py), and deletes the profile.
+
 The profile is bare: it carries the model block and nothing else, so the test reaches no chat
-platform, memory provider, cron job or MCP server of the host's real profiles.
+platform, memory provider or MCP server of the host's real profiles. The gateway's ticker can
+still reach other profiles' scheduled jobs; step 1 checks for them.
 
 Run the steps in order. Each ends with a check; when one fails, stop there and report it. Replace
 `$YUI` with the absolute path of the checkout under test, `<profile>` with a new lowercase name,
@@ -22,6 +24,17 @@ lsof -iTCP:<port> -sTCP:LISTEN -P
 
 Check: prints nothing. A tunnel or a running gateway often holds `8646`, and a gateway whose port
 is taken starts without its socket.
+
+The gateway's cron ticker visits every other profile that is not standalone or parked and whose
+gateway is not running, so before starting check each one for a due job:
+
+```bash
+hermes profile list
+hermes -p <name> cron list
+```
+
+Run the second command for each profile the first lists other than `<profile>`. The run is safe
+when every other profile's gateway is running or no other profile holds an enabled job.
 
 ## 2. Create the profile
 
@@ -57,6 +70,7 @@ platforms:
       key: <key>
 platform_toolsets:
   yui: [yui, no_mcp]
+  cron: [yui, no_mcp]
 display:
   platforms:
     yui:
@@ -65,8 +79,10 @@ display:
 
 `gateway.standalone` lets this profile run a gateway of its own; without it a Hermes that serves
 every profile from one host gateway refuses step 5. `yui` is the only toolset the model needs to
-place cues, and `no_mcp` excludes MCP tools from the turn. A profile meant to use skills adds the `skills` toolset to
-`platform_toolsets.yui`.
+place cues, and `no_mcp` excludes MCP tools from the turn.
+
+A scheduled job takes its toolsets from `platform_toolsets.cron`. A profile meant to use skills
+adds the `skills` toolset to `platform_toolsets.yui`.
 
 Check: `grep -A6 '^platforms:' ~/.hermes/profiles/<profile>/config.yaml` prints the `yui` block
 with `<port>`, and `grep -A3 '^plugins:' ~/.hermes/profiles/<profile>/config.yaml` prints only
@@ -108,12 +124,20 @@ uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port
 Client A publishes `motion_ids: [laugh, dance]`, client B `[laugh]`, both connect before
 any turn, and the turns run A, B, A. Both publish the same `voice_schema` (the Irodori v5
 `tags` / `scope` / `style_caption` shape), with `voice_spec_id` `smoke-1`; a cue may carry a
-`voice` of that shape. The script reads the
-gateway log written during the run and
-fails when a turn ends without a `render`, when a chat's turn does not declare its own
-`address_character` schema again (each client gives it a different enum), when the
-`generate_express schema declared` lines do not name each turn's chat with its own motion count, or
-when a gate logs `dropped input`. Each turn takes one model call, so the run needs a minute or more.
+`voice` of that shape. Each turn takes a model call; the run needs a minute or more.
+
+The script reads the gateway log written during the run. It fails when a turn ends without a
+`render`, when the last `schema declared` or `address_character` declaration before a turn's
+`response ready` line does not name that turn's chat (with its motion count for the schema), or
+when a gate logs `dropped input`.
+
+After the turns the script creates a job due in one minute; the gateway's ticker starts it as it
+starts a character's job. The home chat's client gets an `address_character` call and answers
+`ok`, then the same client gets a `render` carrying `yui-smoke-job-ok` and its `turn_end`; the
+other client gets no call.
+
+A passing run takes under two minutes from the job's creation to the reply; a failing run waits
+`--timeout` plus 120 s.
 
 Check: the last line is `PASS`. For PR evidence, keep the printed cues and the `yui:` lines of
 `~/.hermes/profiles/<profile>/logs/agent.log`.
