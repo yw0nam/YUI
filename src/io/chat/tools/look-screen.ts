@@ -1,11 +1,12 @@
-/** yui_look_screen: a screenshot of a display, declared as its own client tool. */
+/** yui_look_screen: a screenshot of a display or the focused window, declared as its own client tool. */
 
 import { type ClientTool, TURN_STOPPED } from "./client-tools";
 import { findDisplay, listDisplays, type NamedDisplay } from "./displays";
 import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
 const DESCRIPTION =
-  "Look at the user's screen: a screenshot of the display she is on, or of another. " +
+  "Look at the user's screen: a screenshot of the display she is on, or of another, " +
+  'or of the user\'s focused window when source is "front_window". ' +
   "Returns its text and image. While screen requests are off, the call asks the user to turn them on, " +
   "so look then only when they asked you to.";
 
@@ -40,6 +41,12 @@ export function createLookScreenTool(
         parameters: {
           type: "object",
           properties: {
+            source: {
+              type: "string",
+              enum: ["front_window", "monitor"],
+              description:
+                'what to capture: "front_window" for the focused window, or "monitor" (default) for a display',
+            },
             monitor: {
               type: ["integer", "string"],
               description:
@@ -55,11 +62,19 @@ export function createLookScreenTool(
       },
     },
     execute: async (args, signal = new AbortController().signal) => {
+      const rawSource = args.source ?? undefined;
+      if (rawSource !== undefined && rawSource !== "front_window" && rawSource !== "monitor") {
+        return "error: invalid field source";
+      }
+      const source = rawSource ?? "monitor";
       const named = args.monitor ?? undefined;
+      if (source === "front_window" && named !== undefined) {
+        return "error: monitor cannot be used with front_window";
+      }
       let monitor: number | undefined;
       /** Finds the named display; the refusal when there is none. */
       const locate = async (): Promise<string | null> => {
-        if (named === undefined) return null;
+        if (source === "front_window" || named === undefined) return null;
         const displays = await deps.displays();
         monitor = findDisplay(named, displays) ?? undefined;
         return monitor === undefined ? `error: no such display; ${listDisplays(displays)}` : null;
@@ -80,7 +95,7 @@ export function createLookScreenTool(
         if (gone !== null) return gone;
       }
       if (signal.aborted) return TURN_STOPPED;
-      const result = await queryScreen(screen, monitor);
+      const result = await queryScreen(screen, monitor, source);
       return typeof result === "string" ? result : { ...result, text: `${result.text}${note}` };
     },
     // The 60 s Ask card, then 15 s for the capture.
