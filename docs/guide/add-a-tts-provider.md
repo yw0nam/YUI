@@ -69,9 +69,11 @@ The voice list refresh stores the `voiceSchema` from `listVoices` in `voiceSchem
 
 A schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`. Each property carries a `description`.
 
-The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The public `voiceSpec({ model, serverVoiceSchema })` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
+The subset's rules are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The public `voiceSpec({ model, serverVoiceSchema })` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
 
 Optionally, `emotionVoices` gives this provider's voice for each of the ten emotions a filler line can carry: a `Record<EmotionId, Record<string, unknown> | null>`, with `null` for an emotion the model does not take. `voiceForEmotion` passes each value through the voice schema check. The default `null` declares no voices, as Qwen3-TTS does; its filler lines play plain.
+
+On an OpenAI-compatible server, filler lines are spoken plainly. Directed speech needs a server and model that accept `instructions`.
 
 ## 5. List and change voices
 

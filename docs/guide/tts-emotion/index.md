@@ -35,7 +35,7 @@ The sentence, `emotion_id` and `motion_id` still play. An invalid `voice` is nev
 | Provider | `voice` | What the adapter sends |
 |---|---|---|
 | [Irodori](./irodori.md) | `tags`: free text, at most 200 characters; `scope`: one of `soft`, `whisper`, `slow`, `fast`, `forceful`; `style_caption`: free text, at most 140 characters | `tags` in one `[...]` pair and `scope` as a scoped tag in the input, and `style_caption` as `irodori.style_caption` |
-| OpenAI-compatible | `instructions`: free text, at most 200 characters | `instructions` |
+| OpenAI-compatible | `instructions`: free text, at most 200 characters | `instructions`; directed speech needs a server and model that accept `instructions` |
 | Qwen3-TTS Base | No cue direction | The selected reference ID goes in the speech request's `voice` field. |
 | Style-Bert-VITS2 | `style`: one of the active model's `style2id` names, read from `GET /models/info` | `style` as the `style` query parameter. Omitted when the cue has none, and the server uses its default, `Neutral`. **Voice tuning** sets style weight and length. |
 | Fish Audio | `direction`: free text, at most 200 characters | one `[...]` pair ahead of the text; a `[` or `]` inside the direction is removed, because Fish reads it as the edge of a direction |
@@ -52,7 +52,9 @@ The emotion also shows on her face while the line sounds, unless another face is
 
 A stored `"none"`, or no value in the character's setting or the config, is no emotion and gives no voice. An emotion the adapter maps to `null`, or one the active model cannot take, gives no voice either, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
 
-The filler audio cache keys a line by its sentence and its voice. A sentence that two kinds speak with the same voice has one entry, and an emotion or schema change drops the lines whose key changed. Backend speech never reads or fills this cache, with or without a `voice`.
+On an OpenAI-compatible server, filler lines are spoken plainly.
+
+The filler audio cache keys a line by sentence and voice. A sentence that two kinds speak with the same voice has one entry, and an emotion or schema change drops the lines whose key changed. Backend speech never reads or fills this cache, with or without a `voice`.
 
 ## See also
 
