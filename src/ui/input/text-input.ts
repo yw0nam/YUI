@@ -329,7 +329,11 @@ export function createTextInput(
   // Redraw the chips, keeping Retry offered only while a draft remains.
   function redrawChips(next: Partial<InputDraw>): void {
     draw.set(next);
-    if (retryButton) retryButton.hidden = !hasDraft();
+    if (retryButton) {
+      const draft = hasDraft();
+      if (!draft && !conditionText?.nodeValue) clearInputError();
+      else retryButton.hidden = !draft;
+    }
     if (!formEl.hidden) liftBubbleAboveInput();
   }
 

@@ -1036,6 +1036,19 @@ describe("showInputError — Retry in the composer", () => {
     expect(retry()).not.toBeUndefined();
   });
 
+  it("clears a blanked error line when the last attachment leaves", async () => {
+    s.summonInput();
+    await addImage();
+    s.showInputError("No response · check connection", "retry");
+
+    edit("word");
+    edit("");
+    expect(retry()).not.toBeUndefined();
+
+    mount.querySelector<HTMLButtonElement>(".yui-chip__remove")!.click();
+    expect(form().classList.contains("is-error")).toBe(false);
+  });
+
   it("resends the field's current text on a Retry click", async () => {
     const seen: string[] = [];
     s.onSubmit((text) => seen.push(text));
