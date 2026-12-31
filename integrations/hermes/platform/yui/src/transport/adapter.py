@@ -263,10 +263,27 @@ class YuiAdapter(BasePlatformAdapter):
             loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, self._declare_again)
 
     def _declare_again(self) -> None:
-        """The hooks, and the tools of every chat whose turn is still running."""
+        """The hooks, and the tools of every connected chat, a chat in a turn last."""
         hooks.declare()
-        for chat_id in state.chats_in_turn():
+        in_turn = state.chats_in_turn()
+        connected = state.connected_chats()
+        home = self._home_chat()
+        for chat_id in connected:
+            if chat_id not in in_turn and chat_id != home:
+                self._declare_tools(chat_id)
+        if home in connected and home not in in_turn:
+            self._declare_tools(home)
+        for chat_id in in_turn:
             self._declare_tools(chat_id)
+
+    def _home_chat(self) -> str | None:
+        """The chat scheduled jobs reach: the scoped secret first, then the adopted home channel."""
+        secret = get_scoped_secret("YUI_HOME_CHANNEL")
+        if secret:
+            return str(secret)
+        home = getattr(self.config, "home_channel", None)
+        chat_id = getattr(home, "chat_id", None)
+        return str(chat_id) if chat_id is not None else None
 
     def _declare_tools(self, chat_id: str) -> None:
         vocab = state.vocabulary(chat_id)
