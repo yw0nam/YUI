@@ -470,7 +470,7 @@ describe("createVoiceListRefresh — voice schema", () => {
 });
 
 describe("createVoiceListRefresh — openai", () => {
-  it("scopes a custom OpenAI-compatible URL to its own empty voice list", async () => {
+  it("scopes an OpenAI-compatible URL to its own empty voice list", async () => {
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
@@ -568,19 +568,21 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
 
 describe("createVoiceListRefresh — provider switch", () => {
   it("clears the previous provider's voices when the new provider's list fails", async () => {
-    let provider: "irodori" | "openai" = "openai";
+    let provider: "irodori" | "fish" = "irodori";
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
-        tts_base_url: provider === "openai" ? "https://api.openai.com" : "http://a",
+        tts_base_url: provider === "irodori" ? "http://a" : "https://api.fish.audio",
         tts_provider: provider,
       }),
       speakerSelection: store,
       log: noopLog,
     });
+    fetchVoices.mockResolvedValueOnce(voiceList("natsume"));
     await refresh();
+    expect(store._manifest().available.map((o: SpeakerOption) => o.id)).toEqual(["natsume"]);
 
-    provider = "irodori";
+    provider = "fish";
     fetchVoices.mockRejectedValue(new Error("server unreachable"));
     await refresh();
 

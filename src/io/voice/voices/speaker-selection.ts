@@ -40,7 +40,7 @@ export interface SpeakerOption {
   revision?: number;
   /** The TTS provider a user voice belongs to; only the active provider's user voices are listed. */
   provider?: TtsProviderName;
-  /** The endpoint a pasted voice ID belongs to, at a URL whose voice IDs are its own (a custom OpenAI-compatible URL). */
+  /** The endpoint a pasted voice ID belongs to, at a URL whose voice IDs are its own (an OpenAI-compatible URL). */
   endpoint?: string;
 }
 

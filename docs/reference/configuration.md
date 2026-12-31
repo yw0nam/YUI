@@ -146,6 +146,8 @@ If the server does not list the voice that a local clip was imported under, the 
 
 The `openai` provider is any server that answers `POST /v1/audio/speech`. Picking it clears the server URL and sets the model `tts-1`. Set the server's own URL and model, for vLLM-Omni, openedai-speech, Kokoro-FastAPI, or another compatible server. Enter a key only if the server asks for one.
 
+An empty URL in Settings falls back to `tts_base_url` in `configs/endpoints.json`, which the shipped file leaves unset.
+
 ```json
 "tts_provider": "openai",
 "tts_base_url": "<server-url>",

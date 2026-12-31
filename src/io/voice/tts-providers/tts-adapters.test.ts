@@ -280,7 +280,7 @@ describe("TTS_ADAPTERS", () => {
     ).resolves.toEqual({ kind: "ok", voices: [] });
   });
 
-  it("checks the OpenAI server through its model list", async () => {
+  it("checks the OpenAI-compatible server through its model list", async () => {
     const fetchMock = vi.fn<FetchFn>(
       async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
     );

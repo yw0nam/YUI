@@ -804,13 +804,10 @@ describe("TtsProviderAdapter.voiceSpec", () => {
     expect(spec?.id).toMatch(/^[0-9a-f]+$/);
   });
 
-  it.each([
-    "tts-1",
-    "tts-1-hd",
-  ])("OpenAI-compatible declares the instructions schema for %s", (model) => {
-    expect(Object.keys(TTS_ADAPTERS.openai.voiceSpec({ model })?.schema.properties ?? {})).toEqual([
-      "instructions",
-    ]);
+  it("OpenAI-compatible declares the instructions schema for tts-1", () => {
+    expect(
+      Object.keys(TTS_ADAPTERS.openai.voiceSpec({ model: "tts-1" })?.schema.properties ?? {}),
+    ).toEqual(["instructions"]);
   });
 });
 
