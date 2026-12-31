@@ -110,6 +110,7 @@ describe("builtin-client-tools.json", () => {
       "rate_relation",
       "set_mood",
       "address_character",
+      "yui_look_screen",
       "show_artifact",
       "yui_run",
       "yui_read_file",

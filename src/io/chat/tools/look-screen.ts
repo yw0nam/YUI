@@ -5,9 +5,9 @@ import { findDisplay, listDisplays, type NamedDisplay } from "./displays";
 import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
 const DESCRIPTION =
-  "Look at the user's screen: a screenshot of the display she is on, or of another, " +
-  'or of the user\'s focused window when source is "front_window". ' +
-  "Returns its text and image. While screen requests are off, the call asks the user to turn them on, " +
+  "Look at the user's screen: capture a display or the focused window. " +
+  'Reads the display she is on, another display, or the focused window when source is "front_window", ' +
+  "and returns its text and image. While screen requests are off, the call asks the user to turn them on, " +
   "so look then only when they asked you to.";
 
 /** What the Settings request for screen requests answers; undefined when it could not be raised. */
