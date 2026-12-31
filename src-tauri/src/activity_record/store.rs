@@ -129,7 +129,9 @@ impl ActivityStore {
         let Some(opened) = opened.as_mut() else {
             return;
         };
-        let skipped = !*enabled || *paused || is_excluded(excluded, sample.app.as_deref());
+        let skipped = !*enabled
+            || *paused
+            || crate::excluded_apps::is_excluded_name(excluded, sample.app.as_deref());
         if skipped {
             opened.gap_start.get_or_insert(now_ms);
             opened.detector.reset();
@@ -198,7 +200,10 @@ impl ActivityStore {
         opened
             .entries
             .iter()
-            .filter(|entry| entry.ts >= since && !is_excluded(excluded, entry.app.as_deref()))
+            .filter(|entry| {
+                entry.ts >= since
+                    && !crate::excluded_apps::is_excluded_name(excluded, entry.app.as_deref())
+            })
             .cloned()
             .collect()
     }
@@ -222,7 +227,9 @@ impl ActivityStore {
         let mut exact = Vec::new();
         let mut shared = Vec::new();
         for entry in &opened.entries {
-            if entry.kind != RecordKind::AppChange || is_excluded(excluded, entry.app.as_deref()) {
+            if entry.kind != RecordKind::AppChange
+                || crate::excluded_apps::is_excluded_name(excluded, entry.app.as_deref())
+            {
                 continue;
             }
             let day = local_date(entry.ts, *offset);
@@ -261,7 +268,7 @@ impl ActivityStore {
     /// Worked minutes in the present stretch and local days `app` with `title` was seen.
     pub fn facts(&self, app: &str, title: &str) -> ActivityFacts {
         let state = self.lock_state();
-        if is_excluded(&state.excluded, Some(app)) {
+        if crate::excluded_apps::is_excluded_name(&state.excluded, Some(app)) {
             return ActivityFacts {
                 worked_minutes: 0,
                 days_seen: 0,
@@ -322,7 +329,7 @@ impl ActivityStore {
             .rev()
             .filter(|entry| {
                 entry.kind == RecordKind::AppChange
-                    && !is_excluded(excluded, entry.app.as_deref())
+                    && !crate::excluded_apps::is_excluded_name(excluded, entry.app.as_deref())
                     && (entry
                         .app
                         .as_deref()
@@ -558,16 +565,6 @@ fn strip_unread_prefix(title: &str) -> &str {
         Some(rest) => rest.trim_start(),
         None => title,
     }
-}
-
-fn is_excluded(excluded: &[String], app: Option<&str>) -> bool {
-    let Some(app) = app else {
-        return false;
-    };
-    let app = app.trim().to_lowercase();
-    excluded
-        .iter()
-        .any(|name| name.trim().to_lowercase() == app)
 }
 
 #[cfg(test)]

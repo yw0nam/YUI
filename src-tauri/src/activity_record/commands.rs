@@ -17,6 +17,7 @@ pub fn activity_configure(
     app: AppHandle,
     window: tauri::Window,
     store: State<'_, Arc<ActivityStore>>,
+    excluded_policy: State<'_, Arc<crate::excluded_apps::ExcludedAppsPolicy>>,
     enabled: bool,
     paused: bool,
     excluded: Vec<String>,
@@ -24,6 +25,7 @@ pub fn activity_configure(
     if window.label() != "main" {
         return Err("only main configures the activity record".into());
     }
+    excluded_policy.sync(&excluded);
     let status = store.configure(
         Configure {
             enabled,
