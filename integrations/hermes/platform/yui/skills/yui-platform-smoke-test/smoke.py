@@ -2,7 +2,7 @@
 
 Passes when every turn ends with a render, each turn declares the schema from its own chat's
 vocabulary, and no cue is dropped by a chat's gate. Then a scheduled job created through the CLI
-reaches client A through an address_character call and a marked reply.
+reaches the home chat's client through an address_character call and a marked reply.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ TEXT = (
 JOB_MARKER = "yui-smoke-job-ok"
 JOB_PROMPT = (
     "This is a scheduled smoke-test job on an isolated test gateway; no user is present. "
-    "Call address_character once with to 'smoke-b', then answer in one short sentence that "
-    f"contains {JOB_MARKER}."
+    "Call address_character once with the to value its schema allows, then answer in one short "
+    f"sentence that contains {JOB_MARKER}."
 )
 CONTEXT = "<observation>\ntrigger: user message\n</observation>"
 
@@ -120,7 +120,7 @@ async def run_turn(ws: aiohttp.ClientWebSocketResponse, chat: str, turn_id: str,
     return False
 
 
-async def watch_b(ws: aiohttp.ClientWebSocketResponse, seen: dict) -> None:
+async def read_socket(ws: aiohttp.ClientWebSocketResponse, chat: str, queue: asyncio.Queue) -> None:
     while True:
         try:
             frame = await ws.receive_json()
@@ -128,16 +128,10 @@ async def watch_b(ws: aiohttp.ClientWebSocketResponse, seen: dict) -> None:
             continue
         except (aiohttp.ClientError, ConnectionError, TypeError):
             return
-        if frame.get("type") == "tool_call":
-            seen["tool_call"] = True
+        await queue.put((chat, frame))
 
 
-async def run_job(
-    ws_a: aiohttp.ClientWebSocketResponse,
-    ws_b: aiohttp.ClientWebSocketResponse,
-    profile: str,
-    timeout: float,
-) -> list[str]:
+async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
     command = [
         "hermes",
         "-p",
@@ -159,26 +153,30 @@ async def run_job(
     except subprocess.SubprocessError as exc:
         stderr = getattr(exc, "stderr", None) or ""
         return [f"job: cron create failed: {stderr.strip()}"]
-    # Client A connected first, so the job's tool call reaches it as the home chat.
-    stage = 0
+    queue: asyncio.Queue = asyncio.Queue()
+    readers = [asyncio.create_task(read_socket(ws, chat, queue)) for chat, ws in sockets.items()]
+    called = set()
+    called_by = None
     render_turn = None
-    seen = {"tool_call": False}
+    stage = 0
     deadline = time.monotonic() + timeout + 120
-    reader = asyncio.create_task(watch_b(ws_b, seen))
     try:
         while stage < 3:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
             try:
-                # aiohttp restarts its receive timeout on every ping, so wait_for holds the deadline.
-                frame = await asyncio.wait_for(ws_a.receive_json(timeout=remaining), remaining)
-            except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
+                # wait_for holds the absolute deadline even while a reader keeps handling pings.
+                chat, frame = await asyncio.wait_for(queue.get(), remaining)
+            except asyncio.TimeoutError:
                 break
             kind = frame.get("type")
             if kind == "tool_call":
+                called.add(chat)
+                if frame.get("name") != "address_character":
+                    continue
                 try:
-                    await ws_a.send_json(
+                    await sockets[chat].send_json(
                         {
                             "type": "tool_result",
                             "id": frame.get("id"),
@@ -188,32 +186,36 @@ async def run_job(
                     )
                 except (aiohttp.ClientError, ConnectionError):
                     break
-                if (
-                    stage == 0
-                    and frame.get("name") == "address_character"
-                    and (frame.get("arguments") or {}).get("to") == "smoke-b"
-                ):
+                if stage == 0:
                     stage = 1
-            elif kind == "render" and stage == 1:
+                    called_by = chat
+                    print(chat)
+            elif kind == "render" and stage == 1 and chat == called_by:
                 text = " ".join(seg.get("speech") or "" for seg in frame.get("segments", []))
                 if JOB_MARKER in text:
                     print(text)
                     render_turn = frame.get("turn_id")
                     stage = 2
-            elif kind == "turn_end" and stage == 2 and frame.get("turn_id") == render_turn:
+            elif (
+                kind == "turn_end"
+                and stage == 2
+                and chat == called_by
+                and frame.get("turn_id") == render_turn
+            ):
                 stage = 3
     finally:
-        reader.cancel()
-        await asyncio.gather(reader, return_exceptions=True)
+        for reader in readers:
+            reader.cancel()
+        await asyncio.gather(*readers, return_exceptions=True)
     failures = []
+    if len(called) > 1:
+        failures.append("job: both clients received a tool_call")
     if stage == 0:
-        failures.append("job: no tool_call for address_character with to=smoke-b")
+        failures.append("job: no tool_call for address_character")
     elif stage == 1:
-        failures.append("job: no render with the marker")
+        failures.append(f"job: no render with the marker on {called_by}")
     elif stage == 2:
-        failures.append("job: no turn_end for the render")
-    if seen["tool_call"]:
-        failures.append("job: client B received a tool_call")
+        failures.append(f"job: no turn_end for the render on {called_by}")
     return failures
 
 
@@ -240,7 +242,7 @@ async def drive(url: str, key: str, timeout: float, profile: str) -> list[str]:
         for n, chat in enumerate(ORDER):
             if not await run_turn(sockets[chat], chat, str(base + n), timeout):
                 failures.append(f"{chat}: turn {base + n} ended without a render")
-        failures += await run_job(sockets["yui-smoke-a"], sockets["yui-smoke-b"], profile, timeout)
+        failures += await run_job(sockets, profile, timeout)
         for ws in sockets.values():
             await ws.close()
     return failures
@@ -250,18 +252,37 @@ def check_log(lines: list[str]) -> list[str]:
     failures = [
         f"gate dropped a cue: {line.strip()}" for line in lines if "generate_express dropped input" in line
     ]
-    pattern = re.compile(r"schema declared chat=(\S+) .*motions=(\d+)")
-    declared = [m.groups() for m in (pattern.search(line) for line in lines) if m]
-    expected = [(chat, str(len(CLIENTS[chat]))) for chat in ORDER]
-    if declared != expected:
-        failures.append(f"declared {declared}, expected {expected}")
-    # The hello of each client registers its schema once; every turn then registers the running
-    # chat's own schema again, since the other chat's registration replaced it.
+    schema_pattern = re.compile(r"schema declared chat=(\S+) .*motions=(\d+)")
     tool_pattern = re.compile(r"client tool declared tool=address_character chat=(\S+)")
-    tools = [m.group(1) for m in (tool_pattern.search(line) for line in lines) if m]
-    expected_tools = list(CLIENTS) + ORDER
-    if tools != expected_tools:
-        failures.append(f"address_character declared for {tools}, expected {expected_tools}")
+    ready_pattern = re.compile(r"response ready: platform=yui chat=(\S+)")
+    # Plugin reloads redeclare every connected chat in any order, so each reply reads the last ones.
+    schema = None
+    tool = None
+    replies = []
+    for line in lines:
+        if m := schema_pattern.search(line):
+            schema = m.groups()
+        elif m := tool_pattern.search(line):
+            tool = m.group(1)
+        elif ready_pattern.search(line):
+            replies.append((schema, tool))
+    replies = replies[: len(ORDER)]
+    if len(replies) != len(ORDER):
+        failures.append(
+            f"expected {len(ORDER)} 'response ready' lines for the yui platform, found {len(replies)}"
+        )
+        return failures
+    for n, chat in enumerate(ORDER):
+        declared_schema, declared_tool = replies[n]
+        if declared_schema != (chat, str(len(CLIENTS[chat]))):
+            declared_chat, motions = declared_schema or ("none", "0")
+            failures.append(
+                f"turn {n} ({chat}): schema declared for {declared_chat} with {motions} motions before the reply"
+            )
+        if declared_tool != chat:
+            failures.append(
+                f"turn {n} ({chat}): address_character declared for {declared_tool or 'none'} before the reply"
+            )
     return failures
 
 

@@ -124,17 +124,17 @@ uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port
 Client A publishes `motion_ids: [laugh, dance]`, client B `[laugh]`, both connect before
 any turn, and the turns run A, B, A. Both publish the same `voice_schema` (the Irodori v5
 `tags` / `scope` / `style_caption` shape), with `voice_spec_id` `smoke-1`; a cue may carry a
-`voice` of that shape. The script reads the
-gateway log written during the run and
-fails when a turn ends without a `render`, when a chat's turn does not declare its own
-`address_character` schema again (each client gives it a different enum), when the
-`generate_express schema declared` lines do not name each turn's chat with its own motion count, or
-when a gate logs `dropped input`. Each turn takes one model call, so the run needs a minute or more.
+`voice` of that shape. Each turn takes a model call; the run needs a minute or more.
 
-After the turns the script creates a job due in one minute; the gateway's ticker starts it,
-as it starts a character's job. The script answers an `address_character` call to `smoke-b` with
-`ok`, then waits on client A for a `render` carrying `yui-smoke-job-ok` and its `turn_end`; client
-B must get no `tool_call`. The run takes about three minutes more.
+The script reads the gateway log written during the run. It fails when a turn ends without a
+`render`, when the last `schema declared` or `address_character` declaration before a turn's
+`response ready` line does not name that turn's chat (with its motion count for the schema), or
+when a gate logs `dropped input`.
+
+After the turns the script creates a job due in one minute; the gateway's ticker starts it as it
+starts a character's job. The home chat's client gets one `address_character` call and answers
+`ok`, then the same client gets a `render` carrying `yui-smoke-job-ok` and its `turn_end`; the
+other client gets no call. The job phase takes about three minutes.
 
 Check: the last line is `PASS`. For PR evidence, keep the printed cues and the `yui:` lines of
 `~/.hermes/profiles/<profile>/logs/agent.log`.
