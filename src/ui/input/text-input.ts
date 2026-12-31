@@ -326,6 +326,17 @@ export function createTextInput(
     );
   }
 
+  // Redraw the chips, keeping Retry offered only while a draft remains.
+  function redrawChips(next: Partial<InputDraw>): void {
+    draw.set(next);
+    if (retryButton) {
+      const draft = hasDraft();
+      if (!draft && !conditionText?.nodeValue) clearInputError();
+      else retryButton.hidden = !draft;
+    }
+    if (!formEl.hidden) liftBubbleAboveInput();
+  }
+
   function showInputError(message: string, action?: InputErrorOffer): void {
     retryButton = null;
     // Shown first — the alert only announces content inserted while it is in the tree.
@@ -340,7 +351,10 @@ export function createTextInput(
       if (action === "retry") {
         button.textContent = t("input.action_retry");
         button.hidden = !hasDraft();
-        button.addEventListener("click", submitCurrent);
+        button.addEventListener("click", () => {
+          submitCurrent();
+          field.focus();
+        });
         retryButton = button;
       } else {
         button.textContent = action.label;
@@ -376,13 +390,11 @@ export function createTextInput(
   }
 
   function setThreads(threads: AttachedThread[]): void {
-    draw.set({ threads });
-    if (!formEl.hidden) liftBubbleAboveInput();
+    redrawChips({ threads });
   }
 
   function setFilePills(items: DroppedItem[]): void {
-    draw.set({ filePills: items });
-    if (!formEl.hidden) liftBubbleAboveInput();
+    redrawChips({ filePills: items });
   }
 
   // The attach affordance stays off while there is nothing to validate a picked image against.
@@ -394,8 +406,7 @@ export function createTextInput(
   function clearAttachments(): void {
     inFlight = 0;
     epoch++;
-    draw.set({ attachments: [] });
-    if (!formEl.hidden) liftBubbleAboveInput();
+    redrawChips({ attachments: [] });
   }
 
   function addFiles(files: FileList | File[]): void {
@@ -438,13 +449,11 @@ export function createTextInput(
 
   function addChips(urls: string[]): void {
     const added = urls.map((url) => ({ id: nextAttachmentId++, url }));
-    draw.set({ attachments: [...draw.get().attachments, ...added] });
-    if (!formEl.hidden) liftBubbleAboveInput();
+    redrawChips({ attachments: [...draw.get().attachments, ...added] });
   }
 
   function removeAttachment(id: number): void {
-    draw.set({ attachments: draw.get().attachments.filter((a) => a.id !== id) });
-    if (!formEl.hidden) liftBubbleAboveInput();
+    redrawChips({ attachments: draw.get().attachments.filter((a) => a.id !== id) });
   }
 
   function onStop(cb: () => void): void {
