@@ -163,6 +163,9 @@ const ko: Record<string, string> = {
   "boot.error_config": "설정을 불러오지 못했어요: {file}",
   "boot.error_vrm":
     "VRM 모델을 찾을 수 없어요. resources/vrms/에 .vrm 파일을 넣고 다시 시작해 주세요.",
+  "boot.error_graphics":
+    "그래픽(WebGL)을 시작하지 못해 캐릭터를 그릴 수 없어요. 다시 시도해도 같으면 컴퓨터를 다시 시작해 주세요.",
+  "boot.retry": "다시 시도",
   "boot.error_dismiss": "닫기",
   "boot.error_detail": "자세히",
 

@@ -420,7 +420,7 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 
 ### Boot-failure notice
 
-A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+A dismissible floating notice (`boot-error.css`) shown when graphics, config, or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, a graphics failure offers a soft Try again button above Details that reloads the window, the raw error is folded under Details, and a quiet × removes the notice.
 
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)

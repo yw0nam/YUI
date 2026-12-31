@@ -125,6 +125,14 @@ export function createTauriHitTestWindow(): HitTestWindow {
   };
 }
 
+/** Sets the window's ignore-cursor-events flag once when no hit-test controller is running. */
+export function setWindowIgnoreCursorEvents(ignore: boolean): void {
+  if (!isTauri()) return;
+  void createTauriHitTestWindow()
+    .setIgnoreCursorEvents(ignore)
+    .catch((err) => log.warn("set_ignore_failed", { ignore, error: String(err) }));
+}
+
 export function createHitTestController(opts: HitTestOptions): HitTestController {
   // Mirror window-drag.ts: inert in a plain browser so Vite/browser dev still boots.
   if (!isTauri()) {

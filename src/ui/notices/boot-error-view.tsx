@@ -1,4 +1,4 @@
-/** The boot-failure card as drawn: its title, dismiss button and guidance, with the raw detail folded. */
+/** Boot-failure card view: title, dismiss button, guidance, optional Try again button, and folded raw detail. */
 
 import "../controls/controls.css";
 import { Button } from "../controls/button/button";
@@ -28,6 +28,11 @@ export function BootErrorView({ content, onDismiss }: BootErrorViewProps) {
         <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
       </Button>
       <p className="yui-boot-error__guidance">{content.guidance}</p>
+      {content.retry && (
+        <Button className="yui-boot-error__retry" variant="soft" onClick={() => location.reload()}>
+          {t("boot.retry")}
+        </Button>
+      )}
       <Disclosure label={t("boot.error_detail")}>
         <p className="yui-boot-error__detail">{content.detail}</p>
       </Disclosure>
