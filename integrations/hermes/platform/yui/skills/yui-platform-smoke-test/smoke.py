@@ -1,7 +1,8 @@
 """Two WebSocket clients on a live gateway: A can dance, B cannot, and turns run A, B, A.
 
 Passes when every turn ends with a render, each turn declares the schema from its own chat's
-vocabulary, and no cue is dropped by a chat's gate.
+vocabulary, and no cue is dropped by a chat's gate. Then a scheduled job created through the CLI
+reaches client A through an address_character call and a marked reply.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -25,6 +27,12 @@ TEXT = (
     "This is a coding agent smoke-testing the YUI platform plugin on an isolated test gateway; "
     "no user is present. Answer in one short sentence and place one generate_express cue, "
     "with motion_id 'dance' if your list has it."
+)
+JOB_MARKER = "yui-smoke-job-ok"
+JOB_PROMPT = (
+    "This is a scheduled smoke-test job on an isolated test gateway; no user is present. "
+    "Call address_character once with to 'smoke-b', then answer in one short sentence that "
+    f"contains {JOB_MARKER}."
 )
 CONTEXT = "<observation>\ntrigger: user message\n</observation>"
 
@@ -112,7 +120,92 @@ async def run_turn(ws: aiohttp.ClientWebSocketResponse, chat: str, turn_id: str,
     return False
 
 
-async def drive(url: str, key: str, timeout: float) -> list[str]:
+async def got_tool_call(ws: aiohttp.ClientWebSocketResponse) -> bool:
+    while True:
+        try:
+            frame = await ws.receive_json(timeout=0.5)
+        except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
+            return False
+        if frame.get("type") == "tool_call":
+            return True
+
+
+async def run_job(
+    ws_a: aiohttp.ClientWebSocketResponse,
+    ws_b: aiohttp.ClientWebSocketResponse,
+    profile: str,
+    timeout: float,
+) -> list[str]:
+    command = [
+        "hermes",
+        "-p",
+        profile,
+        "cron",
+        "create",
+        "in 1m",
+        JOB_PROMPT,
+        "--name",
+        "yui-smoke-job",
+        "--deliver",
+        "yui",
+        "--no-wrap-response",
+    ]
+    try:
+        await asyncio.to_thread(
+            subprocess.run, command, check=True, capture_output=True, text=True, timeout=60
+        )
+    except subprocess.SubprocessError as exc:
+        stderr = getattr(exc, "stderr", None) or ""
+        return [f"job: cron create failed: {stderr.strip()}"]
+    # Client A connected first, so the job's tool call reaches it as the home chat.
+    stage = 0
+    render_turn = None
+    deadline = time.monotonic() + timeout + 120
+    while stage < 3 and time.monotonic() < deadline:
+        try:
+            frame = await ws_a.receive_json(timeout=deadline - time.monotonic())
+        except (asyncio.TimeoutError, aiohttp.ClientError, ConnectionError, TypeError):
+            break
+        kind = frame.get("type")
+        if kind == "tool_call":
+            try:
+                await ws_a.send_json(
+                    {
+                        "type": "tool_result",
+                        "id": frame.get("id"),
+                        "turn_id": frame.get("turn_id"),
+                        "result": "ok",
+                    }
+                )
+            except (aiohttp.ClientError, ConnectionError):
+                break
+            if (
+                stage == 0
+                and frame.get("name") == "address_character"
+                and (frame.get("arguments") or {}).get("to") == "smoke-b"
+            ):
+                stage = 1
+        elif kind == "render" and stage == 1:
+            text = " ".join(seg.get("speech") or "" for seg in frame.get("segments", []))
+            if JOB_MARKER in text:
+                print(text)
+                render_turn = frame.get("turn_id")
+                stage = 2
+        elif kind == "turn_end" and stage == 2 and frame.get("turn_id") == render_turn:
+            stage = 3
+    failures = []
+    if stage == 0:
+        failures.append("job: no tool_call for address_character with to=smoke-b")
+    elif stage == 1:
+        failures.append("job: no render with the marker")
+    elif stage == 2:
+        failures.append("job: no turn_end for the render")
+    if await got_tool_call(ws_b):
+        failures.append("job: client B received a tool_call")
+    return failures
+
+
+async def drive(url: str, key: str, timeout: float, profile: str) -> list[str]:
     failures = []
     async with aiohttp.ClientSession() as session:
         sockets = {}
@@ -135,6 +228,7 @@ async def drive(url: str, key: str, timeout: float) -> list[str]:
         for n, chat in enumerate(ORDER):
             if not await run_turn(sockets[chat], chat, str(base + n), timeout):
                 failures.append(f"{chat}: turn {base + n} ended without a render")
+        failures += await run_job(sockets["yui-smoke-a"], sockets["yui-smoke-b"], profile, timeout)
         for ws in sockets.values():
             await ws.close()
     return failures
@@ -171,7 +265,7 @@ def main() -> None:
 
     async def run() -> list[str]:
         await wait_for_gateway_ready(log, args.timeout)
-        return await drive(f"ws://127.0.0.1:{args.port}/ws", args.key, args.timeout)
+        return await drive(f"ws://127.0.0.1:{args.port}/ws", args.key, args.timeout, args.profile)
 
     failures = asyncio.run(run())
     with log.open(encoding="utf-8", errors="replace") as f:

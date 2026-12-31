@@ -7,8 +7,10 @@ description: "Smoke-test the yui platform plugin from a YUI checkout on a live H
 
 Runs the plugin at `integrations/hermes/platform/yui/` from the checkout under test inside a new
 Hermes profile, drives two WebSocket clients through [`smoke.py`](smoke.py), and deletes the profile.
+
 The profile is bare: it carries the model block and nothing else, so the test reaches no chat
-platform, memory provider, cron job or MCP server of the host's real profiles.
+platform, memory provider or MCP server of the host's real profiles. Its gateway's ticker still
+visits every other profile that is not standalone or parked and whose gateway is not running.
 
 Run the steps in order. Each ends with a check; when one fails, stop there and report it. Replace
 `$YUI` with the absolute path of the checkout under test, `<profile>` with a new lowercase name,
@@ -22,6 +24,17 @@ lsof -iTCP:<port> -sTCP:LISTEN -P
 
 Check: prints nothing. A tunnel or a running gateway often holds `8646`, and a gateway whose port
 is taken starts without its socket.
+
+The gateway's cron ticker visits every other profile that is not standalone or parked and whose
+gateway is not running, so before starting check each one for a due job:
+
+```bash
+hermes profile list
+hermes -p <name> cron list
+```
+
+Run the second command for each profile the first lists other than `<profile>`. The run is safe
+when every other profile's gateway is running or no other profile holds an enabled job.
 
 ## 2. Create the profile
 
@@ -57,6 +70,7 @@ platforms:
       key: <key>
 platform_toolsets:
   yui: [yui, no_mcp]
+  cron: [yui, no_mcp]
 display:
   platforms:
     yui:
@@ -65,8 +79,10 @@ display:
 
 `gateway.standalone` lets this profile run a gateway of its own; without it a Hermes that serves
 every profile from one host gateway refuses step 5. `yui` is the only toolset the model needs to
-place cues, and `no_mcp` excludes MCP tools from the turn. A profile meant to use skills adds the `skills` toolset to
-`platform_toolsets.yui`.
+place cues, and `no_mcp` excludes MCP tools from the turn.
+
+A scheduled job takes its toolsets from `platform_toolsets.cron`. A profile meant to use skills
+adds the `skills` toolset to `platform_toolsets.yui`.
 
 Check: `grep -A6 '^platforms:' ~/.hermes/profiles/<profile>/config.yaml` prints the `yui` block
 with `<port>`, and `grep -A3 '^plugins:' ~/.hermes/profiles/<profile>/config.yaml` prints only
@@ -114,6 +130,11 @@ fails when a turn ends without a `render`, when a chat's turn does not declare i
 `address_character` schema again (each client gives it a different enum), when the
 `generate_express schema declared` lines do not name each turn's chat with its own motion count, or
 when a gate logs `dropped input`. Each turn takes one model call, so the run needs a minute or more.
+
+After the turns the script creates a job due in one minute; the gateway's ticker starts it,
+as it starts a character's job. The script answers an `address_character` call to `smoke-b` with
+`ok`, then waits on client A for a `render` carrying `yui-smoke-job-ok` and its `turn_end`; client
+B must get no `tool_call`. The run takes about three minutes more.
 
 Check: the last line is `PASS`. For PR evidence, keep the printed cues and the `yui:` lines of
 `~/.hermes/profiles/<profile>/logs/agent.log`.
