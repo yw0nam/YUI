@@ -101,23 +101,30 @@ function renderScreenshot(
 ): string | undefined {
   if (!screenshot?.enabled) return undefined;
   const source = screenshot.source;
-  const blockedText = screenshot.blocked
-    ? oneLine(interpolateWording(templateOf(wording, "screenshot_blocked"), {}))
-    : "";
-  const blocked = blockedText ? ` ${blockedText}` : "";
+  const blockedText =
+    screenshot.not_attached === "screen_recording_denied"
+      ? oneLine(interpolateWording(templateOf(wording, "screenshot_blocked"), {}))
+      : "";
+  const suffix =
+    screenshot.not_attached === "screen_recording_denied"
+      ? blockedText
+        ? ` ${blockedText}`
+        : ""
+      : screenshot.not_attached
+        ? ` (not attached: ${screenshot.not_attached})`
+        : "";
   if (source.kind === "monitor") {
     const label = source.label ? ` (${oneLine(source.label)})` : "";
-    return `screenshot source: monitor ${source.index}${label}${blocked}`;
+    return `screenshot source: monitor ${source.index}${label}${suffix}`;
   }
-  if (source.kind === "browser_tab") {
-    const url = source.url ? ` (${oneLine(source.url)})` : "";
-    const tab = source.tab_title ? ` — ${quoted(source.tab_title)}` : "";
-    return `screenshot source: browser_tab ${oneLine(source.browser)}${tab}${url}${blocked}`;
+  if (!screenshot.not_attached && screenshot.window) {
+    const app = oneLine(screenshot.window.app);
+    const title = screenshot.window.title ? oneLine(screenshot.window.title) : "";
+    return title && title !== app
+      ? `screenshot source: front_window ${app} — ${quoted(title)}`
+      : `screenshot source: front_window ${app}`;
   }
-  const title = source.window_title;
-  return title
-    ? `screenshot source: window ${oneLine(source.app)} — ${quoted(title)}${blocked}`
-    : `screenshot source: window ${oneLine(source.app)}${blocked}`;
+  return `screenshot source: front_window${suffix}`;
 }
 
 /** The body state word for every posture state; sitting and peeking add their edge below. */

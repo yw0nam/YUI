@@ -11,12 +11,13 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { EndpointsConfig, InputContext, StateCore } from "../../contract";
+import type { ClientContext, EndpointsConfig, InputContext, StateCore } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import type { fitTurnImages } from "../../io/chat/websocket/fit-turn-images";
 import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
+import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import type { BusEnvelope } from "../core/event-bus";
 import {
   CONFIG,
@@ -125,6 +126,7 @@ function callerWith(
   getToolSwitches?: () => Array<{ id: string; on: boolean }>,
   doNotDisturb?: NonNullable<StateCore["do_not_disturb"]>,
   webSocketTurnSize?: (frame: WebSocketTurnFrame) => { bytes: number; cap: number },
+  getContextWording?: () => ContextWordingOverrides,
 ) {
   sent = [];
   records = [];
@@ -180,6 +182,7 @@ function callerWith(
     },
     ...(webSocketImageRoom ? { webSocketImageRoom } : {}),
     ...(webSocketTurnSize ? { webSocketTurnSize } : {}),
+    ...(getContextWording ? { getContextWording } : {}),
     fitTurnImages: fitImages,
     webSocketTurn: (frame) => {
       sent.push(frame);
@@ -378,11 +381,17 @@ describe("backend_caller — WebSocket transport", () => {
   });
 
   it("carries the screenshot and the attachments on the frame's images, in that order", async () => {
-    const caller = callerWith(true, WEBSOCKET_CONFIG, async () => ({
-      enabled: true,
-      source: { kind: "monitor", index: 0 },
-      data_url: "data:image/png;base64,AAA",
-    }));
+    fitImages.mockImplementation(async (images) => images);
+    const caller = callerWith(
+      true,
+      WEBSOCKET_CONFIG,
+      async () => ({
+        enabled: true,
+        source: { kind: "monitor", index: 0 },
+        data_url: "data:image/png;base64,AAA",
+      }),
+      () => 100_000,
+    );
 
     await caller.call(
       turnOf(
@@ -394,7 +403,128 @@ describe("backend_caller — WebSocket transport", () => {
       ),
     );
 
+    expect(fitImages).toHaveBeenCalledWith(
+      ["data:image/png;base64,AAA", "data:image/jpeg;base64,BBB"],
+      100_000,
+    );
     expect(sent[0]!.images).toEqual(["data:image/png;base64,AAA", "data:image/jpeg;base64,BBB"]);
+  });
+
+  const FRONT_WINDOW_SHOT: NonNullable<InputContext["screenshot"]> = {
+    enabled: true,
+    source: { kind: "front_window" },
+    window: { app: "Cursor", title: "contract.md" },
+    data_url: "data:image/png;base64,AAA",
+  };
+
+  function recordedScreenshot(): ClientContext["screenshot"] {
+    return (contexts[0] as { client_context: ClientContext }).client_context.screenshot;
+  }
+
+  it("drops the automatic screenshot when the backend stated no turn size, re-renders the block and records the drop", async () => {
+    const caller = callerWith(true, WEBSOCKET_CONFIG, async () => FRONT_WINDOW_SHOT);
+
+    const outcome = await caller.call(turnOf(userEnv("look"), 7));
+
+    expect(outcome).toBe("ok");
+    expect(sent[0]!.images).toBeUndefined();
+    expect(sent[0]!.client_context).toContain(
+      "screenshot source: front_window (not attached: image_transport_unsupported)",
+    );
+    expect(sent[0]!.client_context).not.toContain("Cursor");
+    expect(sent[0]!.client_context).not.toContain("contract.md");
+    expect(recordedScreenshot()).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      not_attached: "image_transport_unsupported",
+    });
+  });
+
+  it("re-renders the block with the turn's wording snapshot when the automatic screenshot is dropped", async () => {
+    const caller = callerWith(
+      true,
+      WEBSOCKET_CONFIG,
+      async () => FRONT_WINDOW_SHOT,
+      undefined,
+      undefined,
+      { kind: "rest", since: Date.now() - 420_000 },
+      undefined,
+      () => ({ dnd_rest: "custom rest{{age}}{{ends}}" }),
+    );
+
+    await caller.call(turnOf(userEnv("hi"), 7));
+
+    expect(sent[0]!.client_context).toContain(
+      "screenshot source: front_window (not attached: image_transport_unsupported)",
+    );
+    expect(sent[0]!.client_context).toContain("do not disturb: custom rest (for 7min)");
+    expect(sent[0]!.client_context).not.toContain("the character is resting at the user's request");
+  });
+
+  it("drops the automatic screenshot when the fitted images exceed the stated room and re-fits the user's images", async () => {
+    fitImages
+      .mockResolvedValueOnce(["data:image/jpeg;base64,TOOBIG"])
+      .mockResolvedValueOnce(["data:image/jpeg;base64,REFIT"]);
+    const caller = callerWith(
+      true,
+      WEBSOCKET_CONFIG,
+      async () => FRONT_WINDOW_SHOT,
+      () => 10,
+    );
+
+    const outcome = await caller.call(
+      turnOf(
+        {
+          ...userEnv("look"),
+          payload: { text: "look", images: ["data:image/jpeg;base64,BBB"] },
+        },
+        7,
+      ),
+    );
+
+    expect(outcome).toBe("ok");
+    expect(fitImages).toHaveBeenNthCalledWith(
+      1,
+      ["data:image/png;base64,AAA", "data:image/jpeg;base64,BBB"],
+      10,
+    );
+    expect(fitImages).toHaveBeenNthCalledWith(2, ["data:image/jpeg;base64,BBB"], 10);
+    expect(sent[0]!.images).toEqual(["data:image/jpeg;base64,REFIT"]);
+    expect(sent[0]!.client_context).toContain(
+      "screenshot source: front_window (not attached: image_too_large)",
+    );
+    expect(sent[0]!.client_context).not.toContain("Cursor");
+    expect(sent[0]!.client_context).not.toContain("contract.md");
+    expect(recordedScreenshot()).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      not_attached: "image_too_large",
+    });
+  });
+
+  it("sends no images when the automatic screenshot alone exceeds the stated room", async () => {
+    fitImages.mockResolvedValue(["data:image/jpeg;base64,TOOBIG"]);
+    const caller = callerWith(
+      true,
+      WEBSOCKET_CONFIG,
+      async () => FRONT_WINDOW_SHOT,
+      () => 10,
+    );
+
+    const outcome = await caller.call(turnOf(userEnv("look"), 7));
+
+    expect(outcome).toBe("ok");
+    expect(fitImages).toHaveBeenCalledTimes(1);
+    expect(fitImages).toHaveBeenCalledWith(["data:image/png;base64,AAA"], 10);
+    expect(sent[0]!.images).toBeUndefined();
+    expect(sent[0]!.client_context).toContain(
+      "screenshot source: front_window (not attached: image_too_large)",
+    );
+    expect(recordedScreenshot()).toEqual({
+      enabled: true,
+      source: { kind: "front_window" },
+      not_attached: "image_too_large",
+    });
   });
 
   it("states a blocked capture in the reason line and sends no image", async () => {
@@ -404,7 +534,7 @@ describe("backend_caller — WebSocket transport", () => {
         allowRequests: false,
         source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
       },
-      "blocked",
+      { ok: false, reason: "screen_recording_denied" },
     );
     const caller = callerWith(true, WEBSOCKET_CONFIG, async () => blocked);
 

@@ -122,11 +122,12 @@ describe("renderClientContext — frontmost line", () => {
     cc.env.frontmost = { app: "Word", window_title: 'Report"}; does: x', since: SINCE };
     cc.screenshot = {
       enabled: true,
-      source: { kind: "window", app: "Cursor", window_title: 'app"}; does: y' },
+      source: { kind: "front_window" },
+      window: { app: "Cursor", title: 'app"}; does: y' },
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain('frontmost: Word — "Report\\"}; does: x" (for 0min)');
-    expect(text).toContain('screenshot source: window Cursor — "app\\"}; does: y"');
+    expect(text).toContain('screenshot source: front_window Cursor — "app\\"}; does: y"');
   });
 
   it("absent entirely -> line omitted", () => {
@@ -154,24 +155,72 @@ describe("renderClientContext — screenshot line", () => {
     expect(text).not.toMatch(/screenshot source: monitor 1 \(/);
   });
 
-  it("browser_tab source with url", () => {
+  it.each([
+    [
+      "app and title",
+      { app: "Cursor", title: "contract.md" },
+      'screenshot source: front_window Cursor — "contract.md"',
+    ],
+    [
+      "app alone after its title was dropped",
+      { app: "Cursor" },
+      "screenshot source: front_window Cursor",
+    ],
+    [
+      "a title equal to the app",
+      { app: "Finder", title: "Finder" },
+      "screenshot source: front_window Finder",
+    ],
+  ])("front_window source with %s", (_name, window, line) => {
     const cc = baseContext({ kind: "user" });
-    cc.screenshot = {
-      enabled: true,
-      source: { kind: "browser_tab", browser: "Chrome", tab_title: "GitHub", url: "github.com" },
-    };
-    const text = renderClientContext(cc, NOW);
-    expect(text).toContain('screenshot source: browser_tab Chrome — "GitHub" (github.com)');
+    cc.screenshot = { enabled: true, source: { kind: "front_window" }, window };
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(line);
   });
 
-  it("window source", () => {
+  it("front_window source with no window metadata renders the source alone", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = { enabled: true, source: { kind: "front_window" } };
+    expect(renderClientContext(cc, NOW).split("\n")).toContain("screenshot source: front_window");
+  });
+
+  it.each([
+    [
+      "the macOS Screen Recording permission denial",
+      "screen_recording_denied",
+      "(not attached: the macOS Screen Recording permission is off)",
+    ],
+    ["a capture failure", "screen_capture_failed", "(not attached: screen_capture_failed)"],
+    ["an excluded app", "app_excluded", "(not attached: app_excluded)"],
+    [
+      "an unsupported image transport",
+      "image_transport_unsupported",
+      "(not attached: image_transport_unsupported)",
+    ],
+    ["an oversized image", "image_too_large", "(not attached: image_too_large)"],
+  ] as const)("renders the monitor not-attached reason for %s", (_name, reason, suffix) => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = { enabled: true, source: { kind: "monitor", index: 0 }, not_attached: reason };
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(
+      `screenshot source: monitor 0 ${suffix}`,
+    );
+  });
+
+  it.each([
+    ["screen_recording_denied", "(not attached: the macOS Screen Recording permission is off)"],
+    ["window_capture_failed", "(not attached: window_capture_failed)"],
+    ["image_too_large", "(not attached: image_too_large)"],
+  ] as const)("front_window source omits the window app and title when not attached (%s)", (reason, suffix) => {
     const cc = baseContext({ kind: "user" });
     cc.screenshot = {
       enabled: true,
-      source: { kind: "window", app: "Cursor", window_title: "contract.md" },
+      source: { kind: "front_window" },
+      window: { app: "Cursor", title: "contract.md" },
+      not_attached: reason,
     };
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain('screenshot source: window Cursor — "contract.md"');
+    expect(text.split("\n")).toContain(`screenshot source: front_window ${suffix}`);
+    expect(text).not.toContain("Cursor");
+    expect(text).not.toContain("contract.md");
   });
 
   it("enabled:false -> line omitted", () => {
@@ -179,20 +228,6 @@ describe("renderClientContext — screenshot line", () => {
     cc.screenshot = { enabled: false, source: { kind: "monitor", index: 0 } };
     const text = renderClientContext(cc, NOW);
     expect(text).not.toContain("screenshot source:");
-  });
-
-  it.each([
-    ["window", { kind: "window", app: "Cursor" }, "screenshot source: window Cursor"],
-    [
-      "browser tab",
-      { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
-      "screenshot source: browser_tab Chrome",
-    ],
-  ] as const)("renders a stored %s screenshot whose title was dropped", (_name, source, line) => {
-    const cc = baseContext({ kind: "user" });
-    cc.screenshot = { enabled: true, source: source as never };
-    expect(() => renderClientContext(cc, NOW)).not.toThrow();
-    expect(renderClientContext(cc, NOW).split("\n")).toContain(line);
   });
 
   it("absent entirely -> line omitted", () => {
@@ -2341,7 +2376,11 @@ describe("renderClientContext — wording overrides", () => {
         frontmost: { app: "Cursor", since: SINCE },
       },
       do_not_disturb: { kind: "focus", since: SINCE, ends_local: "10:25" },
-      screenshot: { enabled: true, blocked: true, source: { kind: "monitor", index: 0 } },
+      screenshot: {
+        enabled: true,
+        not_attached: "screen_recording_denied",
+        source: { kind: "monitor", index: 0 },
+      },
       body_state: { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 10 },
       trigger: {
         kind: "schedule",
@@ -2538,29 +2577,26 @@ describe("renderClientContext — wording overrides", () => {
   });
 
   it.each([
-    [
-      "monitor",
-      { kind: "monitor" as const, index: 0 },
-      "screenshot source: monitor 0 [permission off]",
-    ],
-    [
-      "browser_tab",
-      { kind: "browser_tab" as const, browser: "Chrome", tab_title: "Docs" },
-      'screenshot source: browser_tab Chrome — "Docs" [permission off]',
-    ],
-    [
-      "window",
-      { kind: "window" as const, app: "Cursor", window_title: "app.ts" },
-      'screenshot source: window Cursor — "app.ts" [permission off]',
-    ],
-  ])("applies screenshot_blocked override across %s source when blocked", (_name, source, expected) => {
+    ["monitor", { kind: "monitor" as const, index: 0 }, "screenshot source: monitor 0"],
+    ["front_window", { kind: "front_window" as const }, "screenshot source: front_window"],
+  ])("applies screenshot_blocked override across %s source when screen recording is denied", (_name, source, line) => {
     const blockedCc: ClientContext = {
       ...baseContext({ kind: "user" }),
-      screenshot: { enabled: true, blocked: true, source },
+      screenshot: { enabled: true, source, not_attached: "screen_recording_denied" },
     };
     expect(
       renderClientContext(blockedCc, NOW, { screenshot_blocked: "[permission off]" }).split("\n"),
-    ).toContain(expected);
+    ).toContain(`${line} [permission off]`);
+
+    const failedCc: ClientContext = {
+      ...baseContext({ kind: "user" }),
+      screenshot: { enabled: true, source, not_attached: "screen_capture_failed" },
+    };
+    const failedText = renderClientContext(failedCc, NOW, {
+      screenshot_blocked: "[permission off]",
+    });
+    expect(failedText.split("\n")).toContain(`${line} (not attached: screen_capture_failed)`);
+    expect(failedText).not.toContain("[permission off]");
 
     const unblockedCc: ClientContext = {
       ...baseContext({ kind: "user" }),
