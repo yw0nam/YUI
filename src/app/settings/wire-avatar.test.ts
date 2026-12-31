@@ -890,7 +890,6 @@ describe("wireSpeakerSelection — openai", () => {
 
     const ids = speakerSelection.list().map((o) => o.id);
     expect(ids).toEqual([]);
-    expect(ids).not.toContain("myvoice");
 
     eps = IRODORI;
     await refreshVoiceList();
