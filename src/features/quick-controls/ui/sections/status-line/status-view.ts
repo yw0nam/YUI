@@ -2,7 +2,7 @@
  * The status line's view and the one view for a read with no usable answer — pure, no DOM.
  */
 
-import type { ServerFailure } from "../../../../../io/chat/models/server-check";
+import type { ServerFailure } from "../../../../../io/http/server-check";
 import { t } from "../../../../../ui/i18n";
 
 export interface StatusView {

@@ -4,7 +4,7 @@ import { resolveAssetUrl, resolveUserFileSrc } from "../../config/asset-url";
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import { ttsProviderOf } from "../../config/tts-provider";
-import type { Closeness, EndpointsConfig, TtsProviderName } from "../../contract";
+import type { EndpointsConfig, TtsProviderName } from "../../contract";
 import { removeOrphanImport } from "../../io/assets/user-asset-import";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import {
@@ -12,8 +12,8 @@ import {
   localStorageUserVrmStorage,
   localStorageVrmStorage,
 } from "../../io/assets/vrm-selection";
-import type { ServerCheck } from "../../io/chat/models/server-check";
-import { selectFetch } from "../../io/chat/stream/chat-client";
+import { selectFetch } from "../../io/http/select-fetch";
+import type { ServerCheck } from "../../io/http/server-check";
 import { TTS_ADAPTERS, ttsAdapterOf } from "../../io/voice/tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../../io/voice/tts-providers/tts-provider-adapter";
 import {
@@ -21,6 +21,7 @@ import {
   localStorageSpeakerEndpointStorage,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
+  NO_VOICE_ID,
   nextRevision,
   type SpeakerOption,
   type UserSpeakerOption,
@@ -28,22 +29,28 @@ import {
 import { createTtsServerCheck } from "../../io/voice/voices/tts-server-check";
 import { migrateUserVoiceIds } from "../../io/voice/voices/voice-id-migration";
 import {
+  pickVoiceFile,
   removeUserVoice as removeUserVoiceFile,
   renameUserVoice,
+  takeDroppedVoiceFile,
 } from "../../io/voice/voices/voice-import";
 import {
   createVoiceImportFlow,
   type PickedVoiceImport,
   type VoiceImportDetails,
+  type VoiceImportIo,
 } from "../../io/voice/voices/voice-import-flow";
 import {
   createVoiceListRefresh,
   type VoiceListOutcome,
   wireVoiceListAutoRefresh,
 } from "../../io/voice/voices/voice-list-refresh";
+import {
+  createVoiceSchemaStore,
+  type VoiceSchemaStore,
+} from "../../io/voice/voices/voice-schema-store";
 import type { Logger } from "../../logger";
 import type { Renderer, VrmLoadResult } from "../../renderer";
-import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { type EndpointOverrides, mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import {
   mergeSttServer,
@@ -55,11 +62,15 @@ export function wireVrmSelection(deps: {
   renderer: Renderer;
   log: Logger;
   broadcastSettings: () => void;
+  /** Whether this load also draws and returns her portrait. */
+  wantsPortrait?: () => boolean;
 }): {
   vrmSelection: ReturnType<typeof createVrmSelection>;
   loadVrmSerialized: (url: string) => Promise<VrmLoadResult>;
   swapVrm: (option: { id: string; url: string }) => Promise<void>;
   importVrm: () => Promise<void>;
+  /** Subscribes to each finished serialized VRM load; returns an unsubscribe function. */
+  onVrmLoaded: (cb: (result: VrmLoadResult) => void) => () => void;
 } {
   const { renderer, log, broadcastSettings } = deps;
   // VRM selection store + swap. The pet window is renderer-backed: commit the store
@@ -75,11 +86,25 @@ export function wireVrmSelection(deps: {
   // pass through this chain. loadVRM is not re-entrant safe, so serialize it while
   // still propagating failures to the caller.
   let vrmSwap: Promise<unknown> = Promise.resolve();
+  const vrmLoadedListeners = new Set<(result: VrmLoadResult) => void>();
   function loadVrmSerialized(url: string): Promise<VrmLoadResult> {
     // Resolve the logical path (/vrms/*.vrm) to a runtime URL — dev passthrough, Tauri bundled-resource absolute URL.
-    const next = vrmSwap.then(async () => renderer.loadVRM(await resolveAssetUrl(url)));
+    const next = vrmSwap.then(async () =>
+      renderer.loadVRM(await resolveAssetUrl(url), {
+        portrait: deps.wantsPortrait?.() ?? false,
+      }),
+    );
     vrmSwap = next.catch(() => {}); // keep the chain alive even on failure,
-    return next; // but propagate the reject only to this caller.
+    return next.then((result) => {
+      for (const listener of [...vrmLoadedListeners]) {
+        try {
+          listener(result);
+        } catch (err) {
+          log.error("vrm_loaded_listener", { error: String(err) });
+        }
+      }
+      return result;
+    }); // and propagate the reject only to this caller.
   }
   // Commit the store only on load success. On failure the await throws → store not committed (UI shows error + auto-recovers).
   const swapVrm = async (option: { id: string; url: string }): Promise<void> => {
@@ -111,7 +136,16 @@ export function wireVrmSelection(deps: {
   };
   // Announce cross-window so the VRM picked in this window reflects in the settings-window UI (loop guard lives in broadcastSettings).
   vrmSelection.subscribe(broadcastSettings);
-  return { vrmSelection, loadVrmSerialized, swapVrm, importVrm };
+  return {
+    vrmSelection,
+    loadVrmSerialized,
+    swapVrm,
+    importVrm,
+    onVrmLoaded(cb) {
+      vrmLoadedListeners.add(cb);
+      return () => vrmLoadedListeners.delete(cb);
+    },
+  };
 }
 
 /**
@@ -133,15 +167,29 @@ export function createEffectiveEndpoints(deps: {
   };
 }
 
+/** The voice file operations and provider adapters the speaker selection composes. */
+export type VoiceSpeakerIo = VoiceImportIo;
+
+const defaultVoiceIo: VoiceSpeakerIo = {
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice: removeUserVoiceFile,
+  renameUserVoice,
+  removeOrphanImport,
+  adapters: TTS_ADAPTERS,
+};
+
 export function wireSpeakerSelection(deps: {
   /** Effective endpoints, or null while a best-effort config load has not finished. */
   getEndpoints: () => {
     tts_base_url?: string;
+    tts_model?: string;
     tts_speaker?: string;
     tts_provider?: TtsProviderName;
   } | null;
   /** Resolves the TTS server key (Bearer). Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
+  io?: VoiceSpeakerIo;
   log: Logger;
   broadcastSettings: () => void;
 }): {
@@ -172,13 +220,17 @@ export function wireSpeakerSelection(deps: {
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
+  /** This window's snapshot of the selected model's server-discovered voice schema. */
+  voiceSchemaStore: VoiceSchemaStore;
 } {
   const { getEndpoints, getApiKey, log, broadcastSettings } = deps;
+  const io = deps.io ?? defaultVoiceIo;
+  const adapters = io.adapters;
   // Speaker selection store. Starts with an empty fallback since config is not loaded yet —
   // the panel is needed early. After config loads, refreshVoiceList injects the server-reported
   // voice list and default.
   const speakerSelection = createSpeakerSelection({
-    defaultValue: "",
+    defaultValue: NO_VOICE_ID,
     storage: localStorageSpeakerStorage(),
     userStorage: localStorageUserSpeakerStorage(),
     endpointStorage: localStorageSpeakerEndpointStorage(),
@@ -195,20 +247,20 @@ export function wireSpeakerSelection(deps: {
     const eps = getEndpoints();
     if (!eps?.tts_base_url) throw new Error(`voice ${action} requires tts_base_url`);
     const provider = ttsProviderOf(eps);
-    const adapter = TTS_ADAPTERS[provider];
+    const adapter = adapters[provider];
     const op = pick(adapter);
     if (!op) throw new Error(`TTS provider "${provider}" has no voice ${action}`);
     return { baseUrl: eps.tts_base_url, provider, op };
   };
   const liveAdapter = (): TtsProviderAdapter | undefined => {
     const eps = getEndpoints();
-    return eps ? ttsAdapterOf(eps) : undefined;
+    return eps ? ttsAdapterOf(eps, adapters) : undefined;
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
   const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.canReuploadVoice);
   const canPasteVoiceId = (): boolean => {
     const eps = getEndpoints();
-    return eps ? ttsAdapterOf(eps).takesPastedVoiceId(eps.tts_base_url) : false;
+    return eps ? ttsAdapterOf(eps, adapters).takesPastedVoiceId(eps.tts_base_url) : false;
   };
   // Re-upload the reference clip — server-side force-refresh only, does not change the selection.
   const refreshSpeaker = async (option: SpeakerOption): Promise<void> => {
@@ -251,6 +303,7 @@ export function wireSpeakerSelection(deps: {
           speakerSelection.addUserOption(option);
         },
       },
+      io,
       log,
     });
   // Deletes the server-side voice; a user-imported one also drops its local clip. A user voice with
@@ -261,10 +314,11 @@ export function wireSpeakerSelection(deps: {
     const { baseUrl, op: remove } = voiceServer("delete", (a) => a.removeVoice);
     const f = await selectFetch();
     await remove({ baseUrl, id, fetch: f, getApiKey, logger: log });
-    if (option?.source === "user") await removeUserVoiceFile(id);
+    if (option?.source === "user") await io.removeUserVoice(id);
   };
   // Announce cross-window so the speaker picked in this window reflects in the settings-window UI.
   speakerSelection.subscribe(broadcastSettings);
+  const voiceSchemaStore = createVoiceSchemaStore();
   // A fresh server with no voices yields a genuinely empty available[] — expected, not an error
   // (selection-store then has nothing to select).
   const refreshVoiceList = createVoiceListRefresh({
@@ -272,12 +326,15 @@ export function wireSpeakerSelection(deps: {
     getApiKey,
     speakerSelection,
     reuploadUserVoice: refreshSpeaker,
+    adapters,
+    voiceSchemaStore,
     log,
   });
   const checkTtsServer = createTtsServerCheck({
     getEndpoints,
     getApiKey: async () => getApiKey?.(),
     refreshVoiceList,
+    adapters,
   });
   return {
     speakerSelection,
@@ -293,11 +350,12 @@ export function wireSpeakerSelection(deps: {
     canManageVoices,
     canReuploadVoices,
     canPasteVoiceId,
+    voiceSchemaStore,
     migrateVoiceIds: () =>
       migrateUserVoiceIds({
         speakerSelection,
-        renameUserVoice,
-        removeUserVoice: removeUserVoiceFile,
+        renameUserVoice: io.renameUserVoice,
+        removeUserVoice: io.removeUserVoice,
         log,
       }),
   };
@@ -314,19 +372,28 @@ export function wireAvatarSelection(deps: {
   endpointsSettings: Pick<SettingsStores["endpointsSettings"], "subscribe">;
   ttsKeySettings: Pick<SettingsStores["ttsKeySettings"], "subscribe">;
   config: Pick<ConfigStore, "subscribe">;
+  io?: VoiceSpeakerIo;
   log: Logger;
   broadcastSettings: () => void;
   register: (dispose: () => void) => void;
+  /** Whether a VRM load also draws and returns her portrait. */
+  wantsPortrait?: () => boolean;
 }): {
   vrm: ReturnType<typeof wireVrmSelection>;
   speaker: ReturnType<typeof wireSpeakerSelection>;
 } {
   const { renderer, getEndpoints, log, broadcastSettings, register } = deps;
-  const vrm = wireVrmSelection({ renderer, log, broadcastSettings });
+  const vrm = wireVrmSelection({
+    renderer,
+    log,
+    broadcastSettings,
+    wantsPortrait: deps.wantsPortrait,
+  });
   register(() => vrm.vrmSelection.dispose());
   const speaker = wireSpeakerSelection({
     getEndpoints,
     getApiKey: deps.getTtsKey,
+    io: deps.io,
     log,
     broadcastSettings,
   });
@@ -350,41 +417,26 @@ export function wireAvatarSelection(deps: {
   return { vrm, speaker };
 }
 
+/** Applies the avatar's face, framing, gaze, attention, hit test and VRM manifest; motions live in wire-motion-catalog. */
 export function applyAvatarConfig(deps: {
   cfg: AppConfig;
-  getConfig: () => AppConfig;
-  renderer: Renderer;
-  idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get" | "subscribe">;
-  getCloseness: () => Closeness;
-  subscribeCloseness: (cb: () => void) => () => void;
+  renderer: Pick<
+    Renderer,
+    | "setEmotionRegistry"
+    | "setFaceHoldMs"
+    | "setFraming"
+    | "setGaze"
+    | "setAttention"
+    | "setHitTestThreshold"
+  >;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
-  register: (teardown: () => void) => void;
 }): void {
-  const {
-    cfg,
-    getConfig,
-    renderer,
-    idleMotionSettings,
-    getCloseness,
-    subscribeCloseness,
-    vrmSelection,
-    register,
-  } = deps;
+  const { cfg, renderer, vrmSelection } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
   renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
-  // Applied before the registry so the first baseline play honors the pool, then on every change.
-  const applyIdleVariants = (): void => {
-    const pool = getConfig().motions.idle;
-    if (pool) {
-      renderer.setIdleVariants(enabledIdleVariants(pool, idleMotionSettings.get(), getCloseness()));
-    }
-  };
-  applyIdleVariants();
-  register(idleMotionSettings.subscribe(applyIdleVariants));
-  register(subscribeCloseness(applyIdleVariants));
-  renderer.setMotionRegistry(cfg.motions);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);
+  renderer.setAttention(cfg.avatar.attention);
   renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
   vrmSelection.setManifest({
     available: cfg.avatar.available,

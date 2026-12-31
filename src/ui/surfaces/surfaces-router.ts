@@ -6,13 +6,16 @@
  * stop callbacks register once and fire from whichever side the user types on.
  */
 
+import type { SentencePlayback } from "../../contract";
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
+import type { ThingsAvailability, ThingsPick } from "../../io/bridge/message/things";
 import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { SkillSubmitHandler } from "../commands/command-input";
+import type { BubbleLook } from "../message/speech-bubble";
 import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
-import type { DraftSurfaces, Surfaces } from "./surfaces";
+import type { DraftSurfaces, Surfaces, SurfacesPopover } from "./surfaces";
 
 /** The surfaces router adds the send gate and its gated submit to the composer's `Surfaces`. */
 export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
@@ -20,10 +23,24 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onSubmit(cb: GatedSubmitHandler): void;
   /** Set the send gate that activates the held files before a submit, or drop it. */
   setSubmitGate(gate: SubmitGate | null): void;
+  /** Subscribes to the line occupying the character window's own bubble; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
+  /** Calls back true when the character window's own bubble shows something, false on every hide; returns the unsubscribe. */
+  onShown(listener: (shown: boolean) => void): () => void;
+  /** Whether the character window's own bubble is on the screen now. */
+  isOnScreen(): boolean;
+  /** The pet input's popover host, when the window's input has a leading button. */
+  readonly popover: SurfacesPopover["popover"];
+  /** The character window's Things to do availability, for the message window's list. */
+  setThingsAvailability(value: ThingsAvailability): void;
+  /** Opens the input her chat uses with the Things to do list beside it; `openHere` opens the character window's list. Never asked while the unified window shows, whose composer has no list. */
+  summonThings(openHere: () => void): void;
+  /** Registers a listener for a Things to do pick the message window sends. */
+  onThingsPick(cb: (pick: ThingsPick) => void): void;
 }
 
 interface SurfacesRouterOptions {
-  local: DraftSurfaces;
+  local: DraftSurfaces & Partial<SurfacesPopover>;
   remote: RemoteSurfaces;
   /** The speech stream to the unified chat window. */
   stream: RemoteSurfaces;
@@ -35,9 +52,11 @@ interface SurfacesRouterOptions {
 type SpeechSide = Pick<
   Surfaces,
   | "beginSpeech"
+  | "restoreSpeech"
   | "pushSpeech"
   | "endSpeech"
   | "finishSpeech"
+  | "speechPlayback"
   | "hideSpeech"
   | "quoteUser"
   | "quoteSignals"
@@ -48,7 +67,13 @@ type SpeechSide = Pick<
 
 type LineSide = Pick<
   Surfaces,
-  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
+  | "beginSpeech"
+  | "restoreSpeech"
+  | "pushSpeech"
+  | "endSpeech"
+  | "finishSpeech"
+  | "speechPlayback"
+  | "hideSpeech"
 >;
 
 export function createSurfacesRouter({
@@ -71,14 +96,44 @@ export function createSurfacesRouter({
   let commandSide: Pick<Surfaces, "showCommandReply"> | undefined;
   const noLine: LineSide = {
     beginSpeech() {},
+    restoreSpeech() {},
     pushSpeech() {},
     endSpeech() {},
     finishSpeech() {},
+    speechPlayback() {},
     hideSpeech() {},
   };
   const line = (): LineSide =>
     lineSide === "stream" ? stream : lineSide === "pet" ? speech() : noLine;
   const quote = (): SpeechSide => (shown.get() ? stream : speech());
+  // The concrete side a parking begin drew on, kept apart from the line's side so restore reaches the same box.
+  type ParkSide = "local" | "remote" | "stream";
+  let parkSide: ParkSide | null = null;
+  const sideFor = (side: ParkSide) =>
+    side === "stream" ? stream : side === "remote" ? remote : local;
+  // The one routing rule for a line: a chat line goes to the unified stream while it shows, else her side by the mode.
+  const routeOf = (chat: boolean): ParkSide =>
+    shown.get() && chat ? "stream" : getMode() === "popped" ? "remote" : "local";
+
+  // Composing follows the same route as a chat line: only the live side's state reaches the renderer.
+  let composing = false;
+  const composingHandlers: Array<(composing: boolean) => void> = [];
+  const emitComposing = (next: boolean): void => {
+    if (next === composing) return;
+    composing = next;
+    for (const cb of composingHandlers) cb(next);
+  };
+  const onSideComposing =
+    (side: ParkSide) =>
+    (next: boolean): void => {
+      if (routeOf(true) !== side) return;
+      emitComposing(next);
+    };
+  const stopComposing = [
+    local.onComposingChange(onSideComposing("local")),
+    remote.onComposingChange(onSideComposing("remote")),
+    stream.onComposingChange(onSideComposing("stream")),
+  ];
 
   const submitHandlers: GatedSubmitHandler[] = [];
   const submitGate = createSubmitGateRunner();
@@ -118,7 +173,10 @@ export function createSurfacesRouter({
   let lastMode = getMode();
   const unsubscribeMode = subscribeMode((mode) => {
     if (mode === lastMode) return;
+    // A break-off's parked line stays on the side it began on; leaving that side drops the restore.
+    parkSide = null;
     lastMode = mode;
+    emitComposing(false);
     // The unified window takes over the input, so nothing is carried across.
     if (shown.get()) return;
     (mode === "popped" ? local : remote).hideSpeech();
@@ -137,6 +195,9 @@ export function createSurfacesRouter({
     remote.handOverInput(awaitedInputDraftId);
   });
   const unsubscribeShown = shown.subscribe((on) => {
+    // The unified window takes the line over, so a parked pet line has no box to come back to.
+    parkSide = null;
+    emitComposing(false);
     if (!on) return;
     // A chat line already under way on the character's bubble shows from its next line, in the unified window.
     if (lineSide === "pet" && chatLine) lineSide = "none";
@@ -153,6 +214,9 @@ export function createSurfacesRouter({
     el: local.el,
     chipColumn: local.chipColumn,
     askChipSlot: local.askChipSlot,
+    popover: local.popover ?? null,
+    setThingsAvailability: (value) => remote.setThingsAvailability(value),
+    onThingsPick: (cb) => remote.onThingsPick(cb),
     // Her cards answer in her Ask window; the plate on either side and the chip on her pet window show that one waits.
     setAsks(frames) {
       local.setAsks(frames);
@@ -160,17 +224,28 @@ export function createSurfacesRouter({
     },
 
     beginSpeech(...args) {
-      chatLine = args[0] !== undefined || args[1]?.aside === true;
-      lineSide = shown.get() && chatLine ? "stream" : "pet";
+      chatLine = args[0] !== undefined || args[1]?.aside === true || args[1]?.parks !== undefined;
+      lineSide = routeOf(chatLine) === "stream" ? "stream" : "pet";
+      if (args[1]?.parks === "new") parkSide = routeOf(chatLine);
       line().beginSpeech(...args);
+    },
+    restoreSpeech() {
+      if (parkSide === null) return;
+      if (routeOf(true) !== parkSide) return;
+      sideFor(parkSide).restoreSpeech();
+      parkSide = null;
     },
     pushSpeech: (...args) => line().pushSpeech(...args),
     endSpeech: (...args) => line().endSpeech(...args),
     finishSpeech: (...args) => line().finishSpeech(...args),
+    speechPlayback: (event: SentencePlayback) => line().speechPlayback(event),
     hideSpeech: () => line().hideSpeech(),
+    onLineChange: (listener) => local.onLineChange(listener),
+    onShown: (listener) => local.onShown(listener),
+    isOnScreen: () => local.isOnScreen(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
-    showSpeechActions: (actions) => speech().showSpeechActions(actions),
+    showSpeechActions: (...args) => speech().showSpeechActions(...args),
     quoteUser: (q) => quote().quoteUser(q),
     quoteSignals: (lines) => quote().quoteSignals(lines),
     quoteTrigger: (text) => quote().quoteTrigger(text),
@@ -180,10 +255,15 @@ export function createSurfacesRouter({
     showTool: local.showTool,
     finishTool: local.finishTool,
     hideTool: local.hideTool,
-    setToolHidden: local.setToolHidden,
 
     // The unified composer is always open, so it takes the summons, the errors and a failed send; there is nothing to dismiss.
     summonInput: () => (shown.get() ? stream : input()).summonInput(),
+    summonThings(openHere) {
+      const isPopped = getMode() === "popped";
+      input().summonInput();
+      if (isPopped) remote.openThings();
+      else openHere();
+    },
     dismissInput() {
       if (!shown.get()) input().dismissInput();
     },
@@ -260,12 +340,21 @@ export function createSurfacesRouter({
       local.onStop(cb);
       remote.onStop(cb);
     },
+    onComposingChange(cb) {
+      composingHandlers.push(cb);
+      return () => {
+        const index = composingHandlers.indexOf(cb);
+        if (index >= 0) composingHandlers.splice(index, 1);
+      };
+    },
 
     setInputAnchor: local.setInputAnchor,
 
     dispose() {
       unsubscribeMode();
       unsubscribeShown();
+      for (const stop of stopComposing) stop();
+      composingHandlers.length = 0;
       remote.dispose();
       local.dispose();
     },

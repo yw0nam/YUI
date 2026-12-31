@@ -15,6 +15,8 @@ export interface PresetEntry {
   name: string;
   /** The file URL of the preset thumbnail; a PNG card import sets it, JSON never does. */
   thumbnail?: string;
+  /** The file URL of her head rendered from her model; shown while there is no photo. */
+  portrait?: string;
   /** The photo's framing; only an entry with a thumbnail keeps one. */
   crop?: PhotoCrop;
 }
@@ -32,16 +34,17 @@ export function parsePresetState(v: unknown): PresetState | null {
   const raw = v as { active?: unknown; list?: unknown };
   const list: PresetEntry[] = [];
   for (const item of Array.isArray(raw.list) ? raw.list : []) {
-    const { id, name, thumbnail, crop } = (item ?? {}) as {
+    const { id, name, thumbnail, portrait, crop } = (item ?? {}) as {
       id?: unknown;
       name?: unknown;
       thumbnail?: unknown;
+      portrait?: unknown;
       crop?: unknown;
     };
     if (typeof id !== "string" || !id || typeof name !== "string" || !name.trim()) continue;
     if (list.some((e) => e.id === id)) continue;
     if (typeof thumbnail !== "string" || !thumbnail) {
-      list.push({ id, name });
+      list.push(typeof portrait === "string" && portrait ? { id, name, portrait } : { id, name });
       continue;
     }
     const kept = coercePhotoCrop(crop);

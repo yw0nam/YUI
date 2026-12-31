@@ -1,9 +1,8 @@
-/** The History page's Session section: the context-occupancy readout, and the delegated work under it. */
+/** The running conversation: how much of its context is used, and the work it delegated. */
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import { t } from "../../../../../ui/i18n";
 import type { DelegationFeed } from "../../delegations/delegation-feed";
-import { SectionHead } from "../../sections/section-head/section-head";
 import type { HistoryPorts } from "../history-ports";
 import { DelegatedRows } from "./delegated-rows";
 import "./session-section.css";
@@ -70,18 +69,15 @@ export function SessionReadout({
   useSyncExternalStore(delegations.subscribe, delegations.version);
   const items = delegations.get();
   return (
-    <div className="yui-sec">
-      <SectionHead title={t("session.section")} />
-      <div className="yui-group yui-session">
-        <Occupancy diagnostics={diagnostics} />
-        <div className="yui-stack yui-session__deleg" hidden={!isLost && items.length === 0}>
-          <h3 className="yui-session__deleg-title">{t("deleg.list_title")}</h3>
-          <p className="yui-session__deleg-lost" hidden={!isLost}>
-            <span className="yui-session__deleg-lost-dot" aria-hidden="true" />
-            <span>{t("deleg.chip_lost")}</span>
-          </p>
-          <DelegatedRows items={items} />
-        </div>
+    <div className="yui-session">
+      <Occupancy diagnostics={diagnostics} />
+      <div className="yui-stack yui-session__deleg" hidden={!isLost && items.length === 0}>
+        <h3 className="yui-session__deleg-title">{t("deleg.list_title")}</h3>
+        <p className="yui-session__deleg-lost" hidden={!isLost}>
+          <span className="yui-session__deleg-lost-dot" aria-hidden="true" />
+          <span>{t("deleg.chip_lost")}</span>
+        </p>
+        <DelegatedRows items={items} />
       </div>
     </div>
   );

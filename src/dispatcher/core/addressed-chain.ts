@@ -2,7 +2,7 @@
 export interface AddressedChain {
   /** Whether one more fits, with `pending` already admitted but not yet counted. */
   canAdmit(pending?: number): boolean;
-  /** Counts `n` admitted addressed turns, one by default. */
+  /** Counts `n` admitted addressed turns, one by default; a negative `n` gives back turns that go out again. */
   count(n?: number): void;
   /** The count after the last charge; the exchange line's used. */
   taken(): number;

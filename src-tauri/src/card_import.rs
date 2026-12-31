@@ -25,6 +25,9 @@ pub(crate) const MAX_JSON_BYTES: u64 = 16 * 1024 * 1024;
 /// Max accepted source size for a card PNG.
 pub(crate) const MAX_PNG_BYTES: u64 = 32 * 1024 * 1024;
 
+/// Max accepted size for a drawn portrait PNG.
+const MAX_PORTRAIT_BYTES: usize = 1024 * 1024;
+
 pub(crate) const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 /// The card file extensions the picker offers and a dropped file must have.
@@ -387,10 +390,80 @@ pub async fn pick_preset_photo(
     .map(Some)
 }
 
-/// Delete a thumbnail file by temp id or preset id. Idempotent — missing is Ok.
+/// Delete a thumbnail and portrait file by temp id or preset id. Idempotent — missing is Ok.
 #[command]
 pub fn remove_card_thumbnail(app: AppHandle, id: String) -> Result<(), String> {
-    remove_thumbnail_at(&cards_dir(&app)?, &id)
+    remove_card_files(&cards_dir(&app)?, &id)
+}
+
+fn portraits_dir(cards: &Path) -> PathBuf {
+    cards.join("portraits")
+}
+
+/// Remove a preset's thumbnail and portrait files.
+fn remove_card_files(cards: &Path, id: &str) -> Result<(), String> {
+    remove_thumbnail_at(cards, id)?;
+    remove_portrait_at(cards, id)
+}
+
+/// Delete `cards/portraits/<sanitized id>.png` if present. Idempotent — missing is Ok.
+fn remove_portrait_at(cards: &Path, id: &str) -> Result<(), String> {
+    if !cards.exists() {
+        return Ok(());
+    }
+    let dest = portraits_dir(cards).join(format!("{}.png", sanitize_stem(id)));
+    ensure_within(cards, &dest)?;
+    if dest.exists() {
+        std::fs::remove_file(&dest).map_err(|e| {
+            log::error!("remove_failed dest={} error={e}", dest.display());
+            "remove failed".to_string()
+        })?;
+    }
+    Ok(())
+}
+
+/// Store a portrait PNG under `cards/portraits/`, returning its path.
+fn store_portrait_at(cards: &Path, preset_id: &str, png: &[u8]) -> Result<String, String> {
+    if png.len() > MAX_PORTRAIT_BYTES {
+        return Err("portrait too large".to_string());
+    }
+    if !sniff_ok(png, SniffKind::Png) {
+        return Err("unrecognized file type".to_string());
+    }
+    let dir = portraits_dir(cards);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("storage unavailable: {e}"))?;
+    let stem = sanitize_stem(preset_id);
+    let dest = dir.join(format!("{stem}.png"));
+    ensure_within(cards, &dest)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "storage unavailable".to_string())?
+        .as_nanos();
+    let tmp = dir.join(format!(".{stem}.{nanos}.tmp"));
+    ensure_within(cards, &tmp)?;
+    let fail = |e: std::io::Error| format!("portrait store failed: {e}");
+    if let Err(e) = std::fs::write(&tmp, png) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(fail(e));
+    }
+    if let Err(e) = std::fs::rename(&tmp, &dest) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(fail(e));
+    }
+    Ok(dest.to_string_lossy().into_owned())
+}
+
+/// Store a base64 PNG portrait drawn by the webview as the preset's portrait, returning its path.
+#[command]
+pub fn store_portrait(
+    app: AppHandle,
+    preset_id: String,
+    png_base64: String,
+) -> Result<String, String> {
+    let png = B64
+        .decode(&png_base64)
+        .map_err(|_| "portrait unreadable".to_string())?;
+    store_portrait_at(&cards_dir(&app)?, &preset_id, &png)
 }
 
 #[cfg(test)]
@@ -585,6 +658,76 @@ mod tests {
 
         assert_eq!(err, "unsupported file".to_string());
         assert!(!cards.join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_is_stored_under_its_preset_and_replaced() {
+        let cards = unique_dir("portrait_store");
+        let first = encoded(8, 8, image::ImageFormat::Png);
+        let second = encoded(9, 9, image::ImageFormat::Png);
+
+        let dest = store_portrait_at(&cards, "abcd1234", &first).unwrap();
+        assert_eq!(
+            dest,
+            cards
+                .join("portraits")
+                .join("abcd1234.png")
+                .to_string_lossy()
+                .into_owned()
+        );
+        assert_eq!(
+            std::fs::read(cards.join("portraits").join("abcd1234.png")).unwrap(),
+            first
+        );
+
+        store_portrait_at(&cards, "abcd1234", &second).unwrap();
+        assert_eq!(
+            std::fs::read(cards.join("portraits").join("abcd1234.png")).unwrap(),
+            second
+        );
+        assert_eq!(
+            std::fs::read_dir(cards.join("portraits")).unwrap().count(),
+            1
+        );
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_that_is_no_png_is_refused_and_stores_nothing() {
+        let cards = unique_dir("portrait_bad");
+
+        let err = store_portrait_at(&cards, "abcd1234", b"not a png").unwrap_err();
+
+        assert_eq!(err, "unrecognized file type".to_string());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_over_one_mib_is_refused_and_stores_nothing() {
+        let cards = unique_dir("portrait_huge");
+        let mut png = PNG_SIGNATURE.to_vec();
+        png.resize(1024 * 1024 + 1, 0);
+
+        let err = store_portrait_at(&cards, "abcd1234", &png).unwrap_err();
+
+        assert_eq!(err, "portrait too large".to_string());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn removing_a_preset_removes_its_portrait_with_its_thumbnail() {
+        let cards = unique_dir("portrait_remove");
+        std::fs::create_dir_all(cards.join("portraits")).unwrap();
+        std::fs::write(cards.join("abcd1234.png"), b"photo").unwrap();
+        std::fs::write(cards.join("portraits").join("abcd1234.png"), b"head").unwrap();
+
+        remove_card_files(&cards, "abcd1234").unwrap();
+
+        assert!(!cards.join("abcd1234.png").exists());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
         std::fs::remove_dir_all(&cards).ok();
     }
 }

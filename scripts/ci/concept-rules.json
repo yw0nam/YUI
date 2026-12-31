@@ -37,31 +37,6 @@
     "reason": "https://github.com/yw0nam/YUI/issues/2142"
   },
   {
-    "id": "page-lifecycle",
-    "concept": "the lifecycle names of a settings page controller",
-    "owner": "src/features/quick-controls/ui/page-view.tsx:PageView",
-    "patterns": [
-      {
-        "regex": "(?:^|\\n)[ \\t]*(?:commit|reflect|loadMonitorsIfEnabled)\\s*[(:]",
-        "paths": ["src/features/quick-controls/ui/**/*-page.ts"]
-      },
-      {
-        "regex": "\\b\\w+Page\\??\\.\\s*(?:commit|reflect|loadMonitorsIfEnabled|refresh|entered|close|dispose)\\(",
-        "paths": [
-          "src/features/quick-controls/ui/**/*.ts",
-          "src/features/quick-controls/ui/**/*.tsx"
-        ],
-        "exclude": [
-          "src/features/quick-controls/ui/page-lifecycle.ts",
-          "src/features/quick-controls/ui/**/*.test.ts",
-          "src/features/quick-controls/ui/**/*.test.tsx"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2142"
-  },
-  {
     "id": "switch-row",
     "concept": "a settings on/off row: the label, the sub line and the switch",
     "owner": "src/features/quick-controls/ui/switches/switch-row.tsx:SwitchRow",
@@ -91,110 +66,7 @@
         "paths": ["**/*.test.ts", "**/*.test.tsx"]
       }
     ],
-    "baseline": [
-      { "file": "docs/landing/story.test.ts", "text": "vi.mock(\".", "count": 7 },
-      {
-        "file": "src/ambient/locomotion/climb/wire-climb.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/ambient/locomotion/perch/wire-perch.test.ts",
-        "text": "vi.mock(\".",
-        "count": 2
-      },
-      {
-        "file": "src/ambient/locomotion/travel/wire-travel-frame.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/bootstrap-configured.tools.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/cross-window/wire-cross-window.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
-      {
-        "file": "src/app/cross-window/wire-window-sync.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
-      { "file": "src/app/dev/wire-dev-globals.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/message/wire-message-surface-ops.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/settings/wire-avatar.test.ts", "text": "vi.mock(\".", "count": 5 },
-      { "file": "src/app/settings/wire-config.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/settings/wire-cue-locale-sync.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/stage/stage-renderer.test.ts", "text": "vi.mock(\".", "count": 3 },
-      { "file": "src/app/stage/wire-gestures.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/stage/wire-settings-visit.test.ts", "text": "vi.mock(\".", "count": 2 },
-      { "file": "src/app/stage/wire-stage.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/stage/wire-window-sources.host-loss.test.ts",
-        "text": "vi.mock(\".",
-        "count": 5
-      },
-      {
-        "file": "src/app/turn/push/delegation-chip-mount.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/turn/push/push-stores.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/turn/turn-core.test.ts", "text": "vi.mock(\".", "count": 6 },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-cache.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-degraded.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.list-retry.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.speak-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.synth-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/turn/voice/wire-voice.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/turn/wire-dispatcher.test.ts", "text": "vi.mock(\".", "count": 4 },
-      { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/turn/wire-sources.test.ts", "text": "vi.mock(\".", "count": 7 },
-      { "file": "src/io/chat/push/tool-calls.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/fish-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/tts-server-check.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/tts-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/io/voice/voices/voice-import-flow.test.ts",
-        "text": "vi.mock(\".",
-        "count": 5
-      },
-      { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2250"
   },
   {
@@ -225,28 +97,7 @@
         "exclude": ["src/**/*.test.tsx"]
       }
     ],
-    "baseline": [
-      {
-        "file": "src/features/quick-controls/ui/connection/chat/chat-type.tsx",
-        "text": ".classList.",
-        "count": 2
-      },
-      {
-        "file": "src/features/quick-controls/ui/listening/readings/readings-section.tsx",
-        "text": ".classList.",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/plugins/plugin-parts.tsx",
-        "text": ".classList.",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/sections/endpoint-fields/endpoint-row.tsx",
-        "text": ".classList.",
-        "count": 1
-      }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/1982"
   },
   {
@@ -369,16 +220,10 @@
       }
     ],
     "baseline": [
-      { "file": "src/app/stage/wire-pet-stage.ts", "text": ".getCharacterAnchor(", "count": 1 },
       {
         "file": "src/features/devtools/ui/motion-preview/perch-hook.ts",
         "text": ".getPerchProbe(",
         "count": 1
-      },
-      {
-        "file": "src/features/settings-visit/ambient/settings-visit.ts",
-        "text": ".getCharacterAnchor(",
-        "count": 3
       },
       {
         "file": "src/features/settings-visit/ambient/stage-pin.ts",
@@ -398,33 +243,13 @@
         "paths": ["src/features/quick-controls/ui/**/*.tsx"],
         "exclude": [
           "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**",
           "src/features/quick-controls/ui/body/relations/relation-row.tsx",
-          "src/features/quick-controls/ui/history/start-fresh.tsx",
           "src/features/quick-controls/ui/together/characters/characters-section.tsx"
         ]
       }
     ],
     "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, start-fresh.tsx keeps its session action classes so search results do not change, characters-section.tsx leads with a character face"
-  },
-  {
-    "id": "section-head",
-    "concept": "a settings section heading: the title, its right-side control and the note under it",
-    "owner": "src/features/quick-controls/ui/sections/section-head/section-head.tsx:SectionHead",
-    "patterns": [
-      {
-        "regex": "className=\"yui-sec__head\"",
-        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
-        "exclude": [
-          "src/features/quick-controls/ui/sections/section-head/section-head.tsx",
-          "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, characters-section.tsx leads with a character face"
   },
   {
     "id": "number-row",
@@ -434,10 +259,7 @@
       {
         "regex": "<NumberField\\b",
         "paths": ["src/features/quick-controls/ui/**/*.tsx"],
-        "exclude": [
-          "src/features/quick-controls/ui/sections/number-row/number-row.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
-        ]
+        "exclude": ["src/features/quick-controls/ui/sections/number-row/number-row.tsx"]
       }
     ],
     "baseline": [],
@@ -457,8 +279,7 @@
         "exclude": [
           "src/features/quick-controls/ui/sections/set-value/set-value.ts",
           "src/features/quick-controls/ui/**/*.test.ts",
-          "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
+          "src/features/quick-controls/ui/**/*.test.tsx"
         ]
       }
     ],
@@ -480,13 +301,17 @@
   },
   {
     "id": "yui-start",
-    "concept": "the Quick Start block's classes, kept for the flow that retires with #2370",
+    "concept": "the No agent yet row's classes",
     "owner": "src/features/quick-controls/ui/connection/quick-start/quick-start.css:.yui-start__rise",
     "patterns": [
       {
         "regex": "(?<![A-Za-z0-9_-])yui-start(?:__[A-Za-z0-9_-]+|-rise)(?![A-Za-z0-9_-])",
         "paths": ["src/**", "DESIGN.md"],
-        "exclude": ["src/features/quick-controls/ui/connection/quick-start/**"]
+        "exclude": [
+          "src/features/quick-controls/ui/connection/quick-start/**",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
       }
     ],
     "baseline": [],
@@ -596,5 +421,56 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2558 — tier-1 checks perch pose dedup and stage-pin checks a returning state clip; explicit idle resets remain in speak-turn (thinking end), sitter (stand-up), stage-pin (replaced branch), renderer/index (pin clear), and motion-playback (deferred kept release)."
+  },
+  {
+    "id": "websocket-api",
+    "concept": "how src decides a chat API is websocket",
+    "owner": "src/contract/types.ts:isWebSocketApi",
+    "patterns": [
+      {
+        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])[^\\n;&|,]*?(?:===|!==|==|!=)\\s*[\"']websocket[\"']",
+        "paths": ["src/**"],
+        "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      },
+      {
+        "regex": "(?<![\"'`])[\"']websocket[\"']\\s*(?:===|!==|==|!=)[^\\n;&|,]*?(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])",
+        "paths": ["src/**"],
+        "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2499"
+  },
+  {
+    "id": "shared-button",
+    "concept": "the app's text and icon button",
+    "owner": "src/ui/controls/button/button.tsx:Button",
+    "patterns": [
+      {
+        "regex": "(?<![\\w-])yui-(?:pill(?:--(?:go|ok))?|link-btn|page-link|reset|iconbtn|help-btn|add-btn|settings-card__button|local-card__(?:danger|allow-all-link)|root-fallback__(?:reload|copy)|motions__(?:icon-btn|play|err-dismiss|member-remove)|preset-export__go|ask-qbar__arrow|input__(?:btn|file-remove|thread-remove)|artifact-chip__dismiss|things-pop__connect|threads-button|settings-card__(?:allow|link))(?![\\w-])",
+        "paths": ["src/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2747"
+  },
+  {
+    "id": "sticker-icons",
+    "concept": "an icon drawn as inline svg",
+    "owner": "src/ui/glyph/icon/icon-markup.ts:iconMarkup",
+    "patterns": [
+      {
+        "regex": "<svg(?=\\s)",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/ui/glyph/**",
+          "src/features/relation-shift/ui/staging/staging-primitives.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2503"
   }
 ]

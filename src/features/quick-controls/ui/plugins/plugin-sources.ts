@@ -1,6 +1,6 @@
 /** What differs by where a plugin comes from; string fields are i18n keys. */
 
-import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
+import type { PluginErrorCode, PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 
 export interface SourceInfo {
   review: string;
@@ -54,9 +54,10 @@ export const SOURCES: Record<PluginHostPlugin["source"], SourceInfo> = {
   },
 };
 
-/** A managing call's rejection: its lead's i18n key, the host's string, and whether Retry repeats the update. */
+/** A managing call's rejection: its lead's i18n key, the host's string, its code when the host gave one, and whether Retry repeats the update. */
 export interface Failure {
   lead: string;
   message: string;
+  code?: PluginErrorCode;
   retry?: boolean;
 }

@@ -6,10 +6,12 @@ import type { VrmInspection } from "../../../../../io/assets/preset-file/preset-
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../../logger";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import type { CardIoPorts, PresetExportParts } from "./card-io";
+import "./card-rows.css";
 import "./preset-export-panel.css";
 
 type Subscribe<T> = (cb: (active: T) => void) => () => void;
@@ -45,30 +47,33 @@ const VRM_STATUS: Record<Inspected, { tone: Tone; status: string; reason?: strin
   },
 };
 
+export interface PresetExportPanelProps {
+  vrmSelection: { getActive(): AvatarOption; subscribe: Subscribe<AvatarOption> };
+  speakerSelection: { getActive(): SpeakerOption; subscribe: Subscribe<SpeakerOption> };
+  /** The preset this window edits. */
+  entry: PresetEntry;
+  /** The name the card goes out under. */
+  cardLabel: string;
+  inspectPresetVrm: CardIoPorts["inspectPresetVrm"];
+  /** Writes the preset file; true when it was saved. */
+  onExport(parts: PresetExportParts): Promise<boolean>;
+  /** Writes the card text alone into the preset's picture. */
+  onExportPng(): void;
+  onClose(): void;
+  log: Logger;
+}
+
 export function PresetExportPanel({
-  open,
   vrmSelection,
   speakerSelection,
   entry,
   cardLabel,
   inspectPresetVrm,
   onExport,
+  onExportPng,
   onClose,
   log,
-}: {
-  open: boolean;
-  vrmSelection: { getActive(): AvatarOption; subscribe: Subscribe<AvatarOption> };
-  speakerSelection: { getActive(): SpeakerOption; subscribe: Subscribe<SpeakerOption> };
-  /** The preset this window edits. */
-  entry: () => PresetEntry;
-  /** The name the card goes out under. */
-  cardLabel: () => string;
-  inspectPresetVrm: CardIoPorts["inspectPresetVrm"];
-  /** Writes the preset file; true when it was saved. */
-  onExport(parts: PresetExportParts): Promise<boolean>;
-  onClose(): void;
-  log: Logger;
-}) {
+}: PresetExportPanelProps) {
   // Both selections clone on read, so the snapshot keeps the value until the source notifies.
   const vrm = useSnapshot(vrmSelection.getActive, vrmSelection.subscribe);
   const voice = useSnapshot(speakerSelection.getActive, speakerSelection.subscribe);
@@ -80,7 +85,7 @@ export function PresetExportPanel({
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
-    if (!open || vrm.source !== "user" || inspected?.id === vrm.id) return;
+    if (vrm.source !== "user" || inspected?.id === vrm.id) return;
     const id = vrm.id;
     setInspected({ id, license: null });
     inspectPresetVrm(id).then(
@@ -90,7 +95,7 @@ export function PresetExportPanel({
         setInspected((cur) => (cur?.id === id ? { id, license: "unreadable" } : cur));
       },
     );
-  }, [open, vrm, inspected, inspectPresetVrm, log]);
+  }, [vrm, inspected, inspectPresetVrm, log]);
 
   const vrmState = (): RowState => {
     const label = vrm.label ?? vrm.id;
@@ -110,9 +115,10 @@ export function PresetExportPanel({
 
   /** The active VRM and voice as the request names them. */
   function parts(): PresetExportParts {
-    const e = entry();
     return {
-      ...(e.thumbnail ? { thumbnailPresetId: e.id, ...(e.crop ? { crop: e.crop } : {}) } : {}),
+      ...(entry.thumbnail
+        ? { thumbnailPresetId: entry.id, ...(entry.crop ? { crop: entry.crop } : {}) }
+        : {}),
       // A VRM from the config file has no copy the receiver can resolve, so it stays out.
       ...(vrm.source === "user"
         ? { vrm: { kind: "user", id: vrm.id, label: vrm.label || vrm.id } }
@@ -128,7 +134,7 @@ export function PresetExportPanel({
   const included = t("preset_export.included");
   const request = parts();
   const rows: ExportRow[] = [
-    { label: t("preset_export.card"), tone: "in", status: included, sub: cardLabel() },
+    { label: t("preset_export.card"), tone: "in", status: included, sub: cardLabel },
     ...(request.thumbnailPresetId
       ? [{ label: t("preset_export.thumbnail"), tone: "in" as const, status: included }]
       : []),
@@ -156,9 +162,9 @@ export function PresetExportPanel({
   }
 
   return (
-    <div className="yui-preset-export" hidden={!open}>
+    <div className="yui-preset-export">
       <p className="yui-preset-export__title">{t("preset_export.title")}</p>
-      <div className="yui-group yui-preset-export__items">
+      <div className="yui-preset-export__items">
         {rows.map(({ label, tone, status, sub }) => (
           <Row
             className="yui-preset-export__item"
@@ -171,8 +177,8 @@ export function PresetExportPanel({
         ))}
       </div>
       <p className="yui-sec__foot">{t("preset_export.foot")}</p>
-      <div className="yui-group yui-preset-export__rights">
-        <Row label={t("preset_export.rights")} sub={t("preset_export.rights_sub")}>
+      <div className="yui-preset-export__rights">
+        <Row label={t("preset_export.rights")}>
           {/* biome-ignore lint/a11y/useSemanticElements: the rights control is a switch-styled button */}
           <button
             className="yui-switch"
@@ -185,18 +191,29 @@ export function PresetExportPanel({
         </Row>
       </div>
       <div className="yui-preset-export__acts">
-        <button className="yui-pill yui-preset-export__cancel" type="button" onClick={onClose}>
+        <Button
+          variant="link"
+          className="yui-preset-export__png"
+          disabled={!entry.thumbnail}
+          onClick={onExportPng}
+        >
+          {t("card.export_png")}
+        </Button>
+        <Button size="sm" onClick={onClose}>
           {t("preset_export.cancel")}
-        </button>
-        <button
-          className="yui-pill yui-preset-export__go"
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           disabled={exporting || !rights}
           onClick={() => void exportNow()}
         >
           {t("preset_export.go")}
-        </button>
+        </Button>
       </div>
+      {entry.thumbnail ? null : (
+        <p className="yui-preset-export__reason">{t("card.png_no_picture")}</p>
+      )}
     </div>
   );
 }

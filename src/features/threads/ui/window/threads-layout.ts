@@ -17,7 +17,7 @@ export function layoutOf(width: number): ThreadsLayout {
 }
 
 export interface ThreadsLayoutControl {
-  /** The head button and Control+Command+S: collapse in wide, the overlay in medium, nothing in narrow. */
+  /** The head button and the list shortcut: collapse in wide, the overlay in medium, nothing in narrow. */
   toggle(): void;
   /** Closes the medium overlay; false when none was open. */
   escape(): boolean;

@@ -12,6 +12,8 @@ export function NumberRow({
   hint,
   min,
   max,
+  placeholder,
+  digits,
   unit,
   value,
   commit,
@@ -23,6 +25,10 @@ export function NumberRow({
   min: number;
   /** No upper bound when left out. */
   max?: number;
+  /** Shown while the field is empty. */
+  placeholder?: string;
+  /** The widest value's digit count; the field's default width holds three. */
+  digits?: 4 | 5 | 7;
   unit?: string;
   /** The field's value; null shows it empty. */
   value: number | null;
@@ -36,7 +42,15 @@ export function NumberRow({
       sub={sub}
       detail={hint ? <span className="yui-row__sub">{hint}</span> : null}
     >
-      <NumberField id={id} value={value} min={min} max={max} onCommit={commit}>
+      <NumberField
+        id={id}
+        value={value}
+        min={min}
+        max={max}
+        placeholder={placeholder}
+        digits={digits}
+        onCommit={commit}
+      >
         <span className="yui-num__unit">{unit}</span>
       </NumberField>
     </Row>

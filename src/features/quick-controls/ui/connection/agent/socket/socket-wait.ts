@@ -5,14 +5,24 @@
  */
 
 import { useEffect, useReducer, useState } from "react";
-import type { PushSocketState } from "../../../../../../io/chat/push/push-socket";
-import type { AgentDeps } from "../agent-deps";
-import type { SocketChange } from "./socket-connection";
+import { isWebSocketApi } from "../../../../../../contract";
+import type { WebSocketClientState } from "../../../../../../io/chat/websocket/websocket-client";
+import type { ChatReading } from "../../chat-connection";
+import type { WebSocketClientPanelPort } from "../../websocket-client-port";
 
 // How long the line pulses before it says what to check.
 const SLOW_MS = 60_000;
 
 type WaitLine = "waiting" | "slow" | "refused";
+
+/** What a write changes: nothing, the key on the address in use, or the address. */
+type SocketChange = "none" | "key" | "address";
+
+/** What connecting `chat` to WebSocket on `url` with `key` would change. */
+export function socketChange(chat: ChatReading, url: string, key: string): SocketChange {
+  if (chat.url !== url) return "address";
+  return isWebSocketApi(chat.api) && chat.key === key ? "none" : "key";
+}
 
 export interface SocketWait {
   /** Connect is about to write `change` on `url`: an unchanged write on a ready socket closes row 1, on any other it reopens the socket. */
@@ -22,18 +32,18 @@ export interface SocketWait {
   /** A wait the page shows that no attempt started: the minute runs. */
   watch(): void;
   /** A state the socket reported. */
-  observe(state: PushSocketState): void;
+  observe(state: WebSocketClientState): void;
   /** An attempt is waiting: no ready counts as connected until it completes. */
   pending(): boolean;
   /** The line under the key row; null while the socket is ready on `url` with no attempt running. */
-  line(state: PushSocketState | undefined, url: string): WaitLine | null;
+  line(state: WebSocketClientState | undefined, url: string): WaitLine | null;
   /** Try again: the socket opens now, and the minute starts again. */
   retry(): void;
   dispose(): void;
 }
 
 function createSocketWait(deps: {
-  getState(): PushSocketState;
+  getState(): WebSocketClientState;
   reconnectNow(): void;
   onChange(): void;
   onConnected(): void;
@@ -44,7 +54,7 @@ function createSocketWait(deps: {
     url: string;
     change: SocketChange;
     sawNonReady: boolean;
-    last: PushSocketState | null;
+    last: WebSocketClientState | null;
   } | null = null;
   let slow = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -62,7 +72,7 @@ function createSocketWait(deps: {
       deps.onChange();
     }, SLOW_MS);
   }
-  const accepts = (state: PushSocketState): boolean =>
+  const accepts = (state: WebSocketClientState): boolean =>
     attempt !== null &&
     state.kind === "ready" &&
     state.base_url === attempt.url &&
@@ -120,9 +130,9 @@ function createSocketWait(deps: {
   };
 }
 
-/** The page's wait over the panel's push port; null where the panel has none. */
+/** The connect card's wait over the panel's WebSocket port; null where the panel has none. */
 export function useSocketWait(
-  port: AgentDeps["pushSocket"],
+  port: WebSocketClientPanelPort | undefined,
   on: { connected: () => void; unchanged: () => void },
 ): SocketWait | null {
   const [, changed] = useReducer((n: number) => n + 1, 0);

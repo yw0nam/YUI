@@ -6,9 +6,16 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { InputContext, PreviousTurn, ToolStatus, Usage } from "../../contract";
+import type {
+  InputContext,
+  PreviousTurn,
+  StateCore,
+  StateReader,
+  ToolStatus,
+  Usage,
+} from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
-import type { PushTurnFrame } from "../../io/chat/push/push-frames";
+import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
@@ -24,9 +31,42 @@ import {
   turnOf,
   userEnv,
 } from "../test-helpers";
-import { createPushTurns } from "../turn/push-turn";
 import { createTurnFeed } from "../turn/turn-feed";
+import { createWebSocketTurns } from "../turn/websocket-turn";
 import type { BackendCaller } from "./backend-caller";
+
+/** Decode the rendered client_context text from the observation block in the trailing user message. */
+function clientContextOf(messages: unknown): string {
+  const items = messages as Array<{ role: string; content: string }>;
+  return clientContextTextOf(items[items.length - 1]!.content);
+}
+
+const STATE_CORE: StateCore = {
+  time: "2026-07-31T09:30:00+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "standing" },
+    since: 0,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    mouth: null,
+    away: null,
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+};
+
+function readerOf(over: Partial<StateCore>): StateReader {
+  return {
+    core: () => ({ ...STATE_CORE, ...over }),
+    read: async () => ({}) as never,
+  };
+}
 
 const script = createScriptedStream();
 let applyDirective: ReturnType<typeof vi.fn>;
@@ -63,8 +103,8 @@ describe("backend_caller — B1 package_context (contract §4 InputContext)", ()
     expect(script.spy).toHaveBeenCalledTimes(1);
     const [cfg, request] = script.spy.mock.calls[0];
     expect(cfg).toEqual(CONFIG);
-    // input must be an array carrying the user text (OpenAI Responses input shape).
-    const json = JSON.stringify(request.input);
+    // The user text rides in the messages the caller sends.
+    const json = JSON.stringify(request.messages);
     expect(json).toContain("오늘 일정?");
   });
 
@@ -88,9 +128,7 @@ describe("backend_caller — B1 package_context (contract §4 InputContext)", ()
     const TS = 1_717_000_000_000;
     await caller.call(turnOf(userEnv("now?")));
     const [, request] = script.spy.mock.calls[0];
-    const items = request.input as Array<{ role: string; content: string }>;
-    const user = items.find((m) => m.role === "user")!;
-    const text = clientContextTextOf(user.content);
+    const text = clientContextOf(request.messages);
     const ts = /^time: (\S+) \(/m.exec(text)![1]!;
     // local wall-clock form with explicit ±HH:MM offset (not UTC "…Z").
     expect(ts).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
@@ -266,13 +304,13 @@ describe("backend_caller — screenshot port", () => {
     data_url: "data:image/png;base64,AAA",
   };
 
-  /** find the user message in the input passed to streamChat. */
-  function userMessageOf(input: unknown): { role: string; content: unknown } {
-    const items = input as Array<{ role: string; content: unknown }>;
+  /** find the user message in the messages passed to streamChat. */
+  function userMessageOf(messages: unknown): { role: string; content: unknown } {
+    const items = messages as Array<{ role: string; content: unknown }>;
     return items.find((m) => m.role === "user")!;
   }
 
-  it("getScreenshot block → user content is array with input_text + input_image (data_url)", async () => {
+  it("getScreenshot block → user content is array with text + image_url (data_url)", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     caller = createBackendCaller({
       config: CONFIG,
@@ -285,12 +323,14 @@ describe("backend_caller — screenshot port", () => {
     });
     await caller.call(turnOf(userEnv("이 화면 뭐야?")));
     const [, request] = script.spy.mock.calls[0];
-    const content = userMessageOf(request.input).content as Array<Record<string, unknown>>;
+    const content = userMessageOf(request.messages).content as Array<Record<string, unknown>>;
     expect(Array.isArray(content)).toBe(true);
-    const textPart = content.find((p) => p.type === "input_text");
+    const textPart = content.find((p) => p.type === "text");
     expect(textPart?.text).toContain("이 화면 뭐야?");
-    const imagePart = content.find((p) => p.type === "input_image");
-    expect(imagePart?.image_url).toBe("data:image/png;base64,AAA");
+    const imagePart = content.find((p) => p.type === "image_url") as
+      | { image_url: { url: string } }
+      | undefined;
+    expect(imagePart?.image_url.url).toBe("data:image/png;base64,AAA");
   });
 
   it("a blocked capture reaches the request as the stated reason and no image", async () => {
@@ -314,19 +354,19 @@ describe("backend_caller — screenshot port", () => {
     });
     await caller.call(turnOf(userEnv("이 화면 뭐야?")));
     const [, request] = script.spy.mock.calls[0];
-    const content = userMessageOf(request.input).content;
+    const content = userMessageOf(request.messages).content;
     expect(typeof content).toBe("string");
-    expect(clientContextTextOf(content as string)).toContain(
+    expect(clientContextOf(request.messages)).toContain(
       "screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)",
     );
-    expect(JSON.stringify(request.input)).not.toContain("input_image");
+    expect(JSON.stringify(request.messages)).not.toContain("image_url");
   });
 
   it("getScreenshot omitted → user content is a plain string (unchanged)", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(userEnv("그냥 텍스트")));
     const [, request] = script.spy.mock.calls[0];
-    expect(userMessageOf(request.input).content).toContain("그냥 텍스트");
+    expect(userMessageOf(request.messages).content).toContain("그냥 텍스트");
   });
 
   it("getScreenshot rejects → turn still proceeds without an image (reaches streamChat)", async () => {
@@ -348,7 +388,7 @@ describe("backend_caller — screenshot port", () => {
     expect(res).toBe("ok");
     expect(script.spy).toHaveBeenCalledTimes(1);
     const [, request] = script.spy.mock.calls[0];
-    expect(userMessageOf(request.input).content).toContain("캡처 실패");
+    expect(userMessageOf(request.messages).content).toContain("캡처 실패");
   });
 });
 
@@ -356,38 +396,34 @@ describe("backend_caller — user_images (chat attachments)", () => {
   const IMG_A = "data:image/png;base64,AAA";
   const IMG_B = "data:image/jpeg;base64,BBB";
 
-  /** find the user message in the input passed to streamChat. */
-  function userMessageOf(input: unknown): { role: string; content: unknown } {
-    const items = input as Array<{ role: string; content: unknown }>;
+  /** find the user message in the messages passed to streamChat. */
+  function userMessageOf(messages: unknown): { role: string; content: unknown } {
+    const items = messages as Array<{ role: string; content: unknown }>;
     return items.find((m) => m.role === "user")!;
-  }
-
-  /** the input_text part of the user message passed to streamChat. */
-  function userTextPartOf(input: unknown): string {
-    const content = userMessageOf(input).content as Array<Record<string, unknown>>;
-    return content.find((p) => p.type === "input_text")!.text as string;
   }
 
   function imgEnv(text: string, images: string[]): BusEnvelope {
     return { ...userEnv(text), payload: { text, images } };
   }
 
-  it("payload.images → user content carries one input_image part per image + input_text", async () => {
+  it("payload.images → user content carries one image_url part per image + text", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(imgEnv("이거 봐", [IMG_A, IMG_B])));
     const [, request] = script.spy.mock.calls[0];
-    const content = userMessageOf(request.input).content as Array<Record<string, unknown>>;
+    const content = userMessageOf(request.messages).content as Array<Record<string, unknown>>;
     expect(Array.isArray(content)).toBe(true);
-    expect(content.find((p) => p.type === "input_text")?.text).toContain("이거 봐");
-    const images = content.filter((p) => p.type === "input_image");
-    expect(images.map((p) => p.image_url)).toEqual([IMG_A, IMG_B]);
+    expect(content.find((p) => p.type === "text")?.text).toContain("이거 봐");
+    const images = content.filter((p) => p.type === "image_url") as Array<{
+      image_url: { url: string };
+    }>;
+    expect(images.map((p) => p.image_url.url)).toEqual([IMG_A, IMG_B]);
   });
 
   it("image data URLs are absent from the client_context block", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(imgEnv("이거 봐", [IMG_A, IMG_B])));
     const [, request] = script.spy.mock.calls[0];
-    const text = clientContextTextOf(userTextPartOf(request.input));
+    const text = clientContextOf(request.messages);
     expect(text).not.toContain(IMG_A);
     expect(text).not.toContain(IMG_B);
   });
@@ -412,30 +448,20 @@ describe("backend_caller — user_images (chat attachments)", () => {
     });
     await caller.call(turnOf(imgEnv("둘 다", [IMG_A, IMG_B])));
     const [, request] = script.spy.mock.calls[0];
-    const content = userMessageOf(request.input).content as Array<Record<string, unknown>>;
-    const urls = content.filter((p) => p.type === "input_image").map((p) => p.image_url);
+    const content = userMessageOf(request.messages).content as Array<Record<string, unknown>>;
+    const urls = (
+      content.filter((p) => p.type === "image_url") as Array<{
+        image_url: { url: string };
+      }>
+    ).map((p) => p.image_url.url);
     expect(urls).toEqual([SHOT, IMG_A, IMG_B]);
-  });
-
-  it("no images and no screenshot → user content stays a plain string", async () => {
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv("그냥 텍스트")));
-    const [, request] = script.spy.mock.calls[0];
-    expect(userMessageOf(request.input).content).toContain("그냥 텍스트");
   });
 });
 
 describe("backend_caller — flat client_context envelope", () => {
-  /** decode the rendered client_context text block from the user message. */
-  function clientContextOf(input: unknown): string {
-    const items = input as Array<{ role: string; content: string }>;
-    const user = items.find((m) => m.role === "user")!;
-    return clientContextTextOf(user.content);
-  }
-
-  function userMessageContentOf(input: unknown): unknown {
-    const items = input as Array<{ role: string; content: unknown }>;
-    return items.find((m) => m.role === "user")!.content;
+  function userMessageContentOf(messages: unknown): unknown {
+    const items = messages as Array<{ role: string; content: unknown }>;
+    return items[items.length - 1]!.content;
   }
 
   function proactiveEnv(): BusEnvelope {
@@ -448,11 +474,11 @@ describe("backend_caller — flat client_context envelope", () => {
     };
   }
 
-  it("(a) proactive envelope → trigger line carries kind + idle_elapsed_min; NO input_context/dispatcher_state; user message is proactive marker", async () => {
+  it("(a) proactive envelope → trigger line carries kind + idle_elapsed_min; NO input_context/dispatcher_state; trailing user message is the observation block alone", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(proactiveEnv()));
     const [, request] = script.spy.mock.calls[0];
-    const text = clientContextOf(request.input);
+    const text = clientContextOf(request.messages);
     // no leftover keys from the old JSON shape
     expect(text).not.toContain("input_context");
     expect(text).not.toContain("dispatcher_state");
@@ -461,15 +487,15 @@ describe("backend_caller — flat client_context envelope", () => {
     // no raw event_name/source/seq_id anywhere in the block
     expect(text).not.toContain("event_name");
     expect(text).not.toContain("seq_id");
-    // proactive turn (no user_text) → proactive background marker string
-    expect(userMessageContentOf(request.input)).toContain("(I've gone quiet for a while)");
+    // proactive turn (no user_text) → the observation block alone, with no marker
+    expect(userMessageContentOf(request.messages)).toBe(`<observation>\n${text}\n</observation>`);
   });
 
   it("(b) user turn → trigger line is 'user message'; time line has timestamp+timezone; no user_text leaks into the client_context block", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(userEnv("진짜 텍스트")));
     const [, request] = script.spy.mock.calls[0];
-    const text = clientContextOf(request.input);
+    const text = clientContextOf(request.messages);
     expect(text).toContain("trigger: user message");
     expect(text).not.toMatch(/the user has been idle/);
     // first line is "time: <timestamp> (<timezone>)"
@@ -477,7 +503,7 @@ describe("backend_caller — flat client_context envelope", () => {
     // NO user text in the client_context block
     expect(text).not.toContain("진짜 텍스트");
     // user text appears in the user-role message
-    expect(userMessageContentOf(request.input)).toContain("진짜 텍스트");
+    expect(userMessageContentOf(request.messages)).toContain("진짜 텍스트");
   });
 
   it("(c) schedule envelope → trigger line carries kind 'schedule'", async () => {
@@ -491,12 +517,12 @@ describe("backend_caller — flat client_context envelope", () => {
     };
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
-    const text = clientContextOf(request.input);
+    const text = clientContextOf(request.messages);
     expect(text).toContain("trigger: schedule");
     expect(text).not.toMatch(/the user has been idle/);
   });
 
-  it("(c2) first_activity milestone envelope → trigger headline + the day-start marker", async () => {
+  it("(c2) first_activity milestone envelope → trigger headline + the day-start observation alone", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 6,
@@ -507,13 +533,12 @@ describe("backend_caller — flat client_context envelope", () => {
     };
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
-    expect(clientContextOf(request.input)).toContain(
-      "trigger: milestone first_activity (fired at 08:12)",
-    );
-    expect(userMessageContentOf(request.input)).toContain("(I've just started my day)");
+    const text = clientContextOf(request.messages);
+    expect(text).toContain("trigger: milestone first_activity (fired at 08:12)");
+    expect(userMessageContentOf(request.messages)).toBe(`<observation>\n${text}\n</observation>`);
   });
 
-  it("(d) voice envelope → user message content is the STT transcript text, not the proactive marker", async () => {
+  it("(d) voice envelope → user message carries the STT transcript after the observation block", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 9,
@@ -525,7 +550,9 @@ describe("backend_caller — flat client_context envelope", () => {
     };
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
-    expect(userMessageContentOf(request.input)).toContain("こんにちは");
+    expect(userMessageContentOf(request.messages)).toBe(
+      `<observation>\n${clientContextOf(request.messages)}\n</observation>\n\nこんにちは`,
+    );
   });
 });
 
@@ -613,10 +640,9 @@ describe("backend_caller — previous-turn line", () => {
     await caller2.call(turnOf(userEnv()));
 
     const [, request] = script.spy.mock.calls[0];
-    const items = request.input as Array<{ role: string; content: string }>;
-    const text = clientContextTextOf(items.find((m) => m.role === "user")!.content);
+    const text = clientContextOf(request.messages);
     expect(text).toContain(
-      "previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago)",
+      "previous turn: the reply to user message was cut off mid-speech (0min ago)",
     );
   });
 
@@ -624,8 +650,7 @@ describe("backend_caller — previous-turn line", () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(userEnv()));
     const [, request] = script.spy.mock.calls[0];
-    const items = request.input as Array<{ role: string; content: string }>;
-    const text = clientContextTextOf(items.find((m) => m.role === "user")!.content);
+    const text = clientContextOf(request.messages);
     expect(text).toContain("trigger: user message");
     expect(text).not.toContain("previous turn:");
   });
@@ -658,7 +683,7 @@ describe("backend_caller — overheard lines", () => {
 
     expect(await caller.call(turnOf(userEnv("hi")))).toBe(outcome);
 
-    expect(JSON.stringify(script.spy.mock.calls[0][1].input)).toContain(
+    expect(JSON.stringify(script.spy.mock.calls[0][1].messages)).toContain(
       "overheard: perlica ↔ user, 1 line",
     );
     expect(commitOverheard.mock.calls).toEqual(committed);
@@ -669,43 +694,23 @@ describe("backend_caller — do not disturb line on the request transports", () 
   const LINE =
     "do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local";
 
-  it.each([
-    [
-      "responses",
-      (request: any) =>
-        clientContextTextOf(
-          (request.input as Array<{ role: string; content: string }>).find(
-            (m) => m.role === "user",
-          )!.content,
-        ),
-    ],
-    [
-      "chat_completions",
-      (request: any) =>
-        clientContextTextOf(
-          (request.messages as Array<{ role: string; content: string }>).find(
-            (m) => m.role === "system" && m.content.startsWith("<client_context>"),
-          )!.content,
-        ),
-    ],
-  ] as const)("%s carries the line in its serialized request", async (chatApi, contextOf) => {
+  it("carries the line in its serialized request", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env = userEnv("hi");
-    const endsAt = new Date();
-    endsAt.setHours(8, 0, 0, 0);
     caller = createBackendCaller({
-      config: { ...CONFIG, chat_api: chatApi },
+      config: CONFIG,
       renderer: { applyDirective } as never,
       getApiKey: async () => "k",
       getFetch: async () => undefined,
       stream: script.stream,
       turnOutput,
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "morning",
-          startedAt: Date.now() - 720_000,
-          endsAt: endsAt.getTime() + 86_400_000,
+        reader: readerOf({
+          do_not_disturb: {
+            kind: "rest",
+            since: Date.now() - 720_000,
+            ends_local: "08:00",
+          },
         }),
       },
     });
@@ -713,40 +718,19 @@ describe("backend_caller — do not disturb line on the request transports", () 
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
 
-    expect(contextOf(JSON.parse(JSON.stringify(request))).split("\n")).toContain(LINE);
+    expect(clientContextOf(request.messages).split("\n")).toContain(LINE);
   });
 });
 
-describe("backend_caller — context wording overrides across transports", () => {
-  it.each([
-    [
-      "responses",
-      (request: any) =>
-        clientContextTextOf(
-          (request.input as Array<{ role: string; content: string }>).find(
-            (m) => m.role === "user",
-          )!.content,
-        ),
-    ],
-    [
-      "chat_completions",
-      (request: any) =>
-        clientContextTextOf(
-          (request.messages as Array<{ role: string; content: string }>).find(
-            (m) => m.role === "system" && m.content.startsWith("<client_context>"),
-          )!.content,
-        ),
-    ],
-  ] as const)("%s renders identical overridden lines from getContextWording", async (chatApi, contextOf) => {
+describe("backend_caller — context wording overrides", () => {
+  it("renders the overridden lines from getContextWording", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const getContextWording = vi.fn(() => ({
       dnd_rest: "custom rest{{age}}{{ends}}",
       cue_note: "custom intent: {{context}}",
     }));
-    const endsAt = new Date();
-    endsAt.setHours(8, 0, 0, 0);
     caller = createBackendCaller({
-      config: { ...CONFIG, chat_api: chatApi },
+      config: CONFIG,
       renderer: { applyDirective } as never,
       getApiKey: async () => "k",
       getFetch: async () => undefined,
@@ -754,11 +738,12 @@ describe("backend_caller — context wording overrides across transports", () =>
       turnOutput,
       getContextWording,
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "morning",
-          startedAt: Date.now() - 720_000,
-          endsAt: endsAt.getTime() + 86_400_000,
+        reader: readerOf({
+          do_not_disturb: {
+            kind: "rest",
+            since: Date.now() - 720_000,
+            ends_local: "08:00",
+          },
         }),
       },
     });
@@ -773,7 +758,7 @@ describe("backend_caller — context wording overrides across transports", () =>
       }),
     );
     const [, request] = script.spy.mock.calls[0];
-    const lines = contextOf(JSON.parse(JSON.stringify(request))).split("\n");
+    const lines = clientContextOf(request.messages).split("\n");
     expect(lines).toContain(
       "do not disturb: custom rest (for 12min); the rest ends at 08:00 local",
     );
@@ -792,11 +777,7 @@ describe("backend_caller — context wording overrides across transports", () =>
       turnOutput,
       getContextWording: () => ({ dnd_rest: "x".repeat(260 * 1024) }),
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "until_off",
-          startedAt: Date.now(),
-        }),
+        reader: readerOf({ do_not_disturb: { kind: "rest", since: Date.now() } }),
       },
     });
     const details: number[] = [];
@@ -820,41 +801,38 @@ describe("backend_caller — context wording overrides across transports", () =>
     ]);
   });
 
-  it("push renders identical overridden lines from getContextWording", async () => {
+  it("WebSocket renders identical overridden lines from getContextWording", async () => {
     const getContextWording = vi.fn(() => ({
       dnd_focus: "deep work{{age}}{{ends}}",
       cue_note: "intent: {{context}}",
     }));
-    const pushTurns = createPushTurns();
-    const sentFrames: PushTurnFrame[] = [];
-    const pushCaller = createBackendCaller({
-      config: { ...CONFIG, chat_api: "push" },
+    const webSocketTurns = createWebSocketTurns();
+    const sentFrames: WebSocketTurnFrame[] = [];
+    const webSocketCaller = createBackendCaller({
+      config: { ...CONFIG, chat_api: "websocket" },
       renderer: { applyDirective: vi.fn() } as never,
       getApiKey: async () => "k",
       getFetch: async () => undefined,
       turnOutput,
       getContextWording,
       contextProviders: {
-        getRest: () => ({
-          kind: "focus",
-          choice: "focus_25",
-          startedAt: Date.now() - 300_000,
-          endsAt: Date.now() + 1_200_000,
+        reader: readerOf({
+          do_not_disturb: { kind: "focus", since: Date.now() - 300_000 },
         }),
       },
-      pushTurn: (frame) => {
+      webSocketTurn: (frame) => {
         sentFrames.push(frame);
         queueMicrotask(() => {
-          pushTurns.rendered(frame.turn_id);
-          pushTurns.ended(frame.turn_id);
+          webSocketTurns.rendered(frame.turn_id);
+          webSocketTurns.ended(frame.turn_id);
         });
         return true;
       },
-      pushTurns,
+      webSocketTurns,
       turnFeed: createTurnFeed({ onToolStatus: toolStatusSink, reasoning: createReasoningStore() }),
     });
 
-    const outcome = await pushCaller.call(
+    const outcome = await webSocketCaller.call(
       turnOf({
         seq_id: 4,
         source: "timer_scheduler",

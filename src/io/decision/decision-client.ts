@@ -1,0 +1,158 @@
+/** The decision model client: noul questions to the provider's model and its typed failure. */
+
+import { createLogger, type Logger } from "../../logger";
+import { createDeadlineSignal, untilAborted } from "../http/deadline";
+import { noRedirectInit } from "../http/no-redirect";
+import { isValidDecisionAddress } from "./alibaba";
+import { DECISION_ADAPTERS } from "./decision-adapters";
+import type {
+  DecisionAnswer,
+  DecisionConnection,
+  DecisionFailure,
+  DecisionProviderAdapter,
+  DecisionQuestion,
+} from "./decision-provider-adapter";
+
+export type { DecisionAnswer, DecisionConnection, DecisionFailure, DecisionQuestion };
+export { isValidDecisionAddress };
+
+// 8 s: all questions of one call with no retry; a moment that waits this long has passed.
+const TIMEOUT_MS = 8_000;
+const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
+const CHECK_QUESTION = "Is this state the connection check?";
+
+export type DecisionDecideInput = {
+  state: unknown;
+  questions: Record<string, DecisionQuestion>;
+};
+
+export interface DecisionClient {
+  decide(
+    input: DecisionDecideInput,
+    signal?: AbortSignal,
+  ): Promise<DecisionAnswer | DecisionFailure>;
+  check(signal?: AbortSignal): Promise<DecisionAnswer | DecisionFailure>;
+}
+
+type Sent = { ok: true; answer: DecisionAnswer } | { ok: false; failure: DecisionFailure };
+
+export function createDecisionClient(
+  connection: DecisionConnection,
+  deps: { fetch?: typeof globalThis.fetch; logger?: Logger } = {},
+): DecisionClient {
+  const log = deps.logger ?? createLogger("decision-client");
+  const fetchImpl = deps.fetch ?? globalThis.fetch;
+  const adapter: DecisionProviderAdapter = DECISION_ADAPTERS[connection.provider];
+
+  function logCall(
+    level: "info" | "warn",
+    outcome: string,
+    started: number,
+    tokens: number,
+    status?: number,
+  ): void {
+    log[level]("decision_call", {
+      provider: connection.provider,
+      outcome,
+      ...(status === undefined ? {} : { status }),
+      tokens,
+      ms: Date.now() - started,
+    });
+  }
+
+  async function send(
+    state: unknown,
+    questions: Record<string, DecisionQuestion>,
+    started: number,
+    deadline: AbortSignal,
+    signal?: AbortSignal,
+  ): Promise<Sent> {
+    const request = adapter.request(connection, { state, questions });
+    const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const init = noRedirectInit({
+      method: "POST",
+      headers: request.headers,
+      body: JSON.stringify(request.body),
+      signal: requestSignal,
+    });
+    let status: number | undefined;
+    try {
+      const res = await untilAborted(fetchImpl(request.url, init), requestSignal);
+      status = res.status;
+      const bodyText = await untilAborted(res.text(), requestSignal);
+      if (!res.ok) {
+        const failure = adapter.failure(status, bodyText, Date.now());
+        logCall("warn", failure.kind, started, 0, status);
+        return { ok: false, failure };
+      }
+      const body: unknown = JSON.parse(bodyText);
+      const answer = adapter.readAnswers(body, questions);
+      if (answer === null) {
+        logCall("warn", "unreachable", started, 0, status);
+        return { ok: false, failure: { kind: "unreachable" } };
+      }
+      logCall("info", "ok", started, answer.inputTokens);
+      return { ok: true, answer };
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      logCall("warn", "unreachable", started, 0, status);
+      return { ok: false, failure: { kind: "unreachable" } };
+    }
+  }
+
+  async function decide(
+    input: DecisionDecideInput,
+    signal?: AbortSignal,
+  ): Promise<DecisionAnswer | DecisionFailure> {
+    const entries = Object.entries(input.questions);
+    if (entries.length === 0) {
+      return { probabilities: {}, inputTokens: 0 };
+    }
+    const started = Date.now();
+    if (!PRINTABLE_ASCII_KEY.test(connection.key) || !adapter.accepts(connection)) {
+      logCall("warn", "refused", started, 0);
+      return { kind: "refused" };
+    }
+    const chunks: Record<string, DecisionQuestion>[] = [];
+    for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
+      chunks.push(Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)));
+    }
+    const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
+    try {
+      const sent = await Promise.all(
+        chunks.map((questions) => send(input.state, questions, started, deadline.signal, signal)),
+      );
+      const answers: DecisionAnswer[] = [];
+      let firstFailure: DecisionFailure | null = null;
+      for (const result of sent) {
+        if (result.ok) answers.push(result.answer);
+        else firstFailure ??= result.failure;
+      }
+      if (answers.length === 0) {
+        return firstFailure ?? { kind: "unreachable" };
+      }
+      const probabilities: Record<string, number> = {};
+      let inputTokens = 0;
+      for (const answer of answers) {
+        Object.assign(probabilities, answer.probabilities);
+        inputTokens += answer.inputTokens;
+      }
+      return { probabilities, inputTokens };
+    } finally {
+      deadline.clear();
+    }
+  }
+
+  return {
+    decide,
+    check: (signal) =>
+      decide({ state: { check: true }, questions: { check: CHECK_QUESTION } }, signal).then(
+        (result) => {
+          if ("kind" in result) return result;
+          return typeof result.probabilities.check === "number"
+            ? result
+            : ({ kind: "unreachable" } as const);
+        },
+      ),
+  };
+}

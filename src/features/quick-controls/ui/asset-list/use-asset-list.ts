@@ -10,10 +10,9 @@ import {
   useRef,
 } from "react";
 import type { Logger } from "../../../../logger";
+import { useArmedRemove } from "../../../../ui/controls/armed-remove/use-armed-remove";
 import "../row-actions.css";
 import "./asset-list.css";
-
-const REMOVE_CONFIRM_MS = 4000;
 
 /** The roving tab stop: the last roved row while it is listed, else the active one. */
 function resolveRovedId(roved: string | null, ids: string[], activeId: string): string {
@@ -58,10 +57,6 @@ interface ListState {
   errorId: string | null;
   removingId: string | null;
   swappingId: string | null;
-  /** The remove waiting for its confirming click, from the open it was armed in. */
-  armed: { id: string; revision: number } | null;
-  /** The last arm's row and count; it outlives a disarm, so the button keeps its node. */
-  lastArm: { id: string; seq: number } | null;
 }
 
 const INITIAL: ListState = {
@@ -70,8 +65,6 @@ const INITIAL: ListState = {
   errorId: null,
   removingId: null,
   swappingId: null,
-  armed: null,
-  lastArm: null,
 };
 
 export interface AssetList<T extends AssetOption> {
@@ -119,13 +112,38 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
   const swapping = useRef(false);
   const removing = useRef(false);
 
-  const update = useCallback((patch: Partial<ListState>): void => {
+  const markFocus = useCallback((): void => {
     const group = groupRef.current;
     hadFocus.current ||= !!group?.contains(group.ownerDocument.activeElement);
-    dispatch(patch);
   }, []);
+  const update = useCallback(
+    (patch: Partial<ListState>): void => {
+      markFocus();
+      dispatch(patch);
+    },
+    [markFocus],
+  );
+
+  const options = selection.list();
+  const activeId = selection.getActiveId();
+  const ids = options.map((o) => o.id);
+  const rovedId = resolveRovedId(state.rovedId, ids, activeId);
+  const renamingId =
+    state.renamingId !== null && ids.includes(state.renamingId) ? state.renamingId : null;
+  const armedRemove = useArmedRemove({
+    buttonSelector: `.${classPrefix}__remove`,
+    revision,
+    validIds: ids,
+    hostRef: groupRef,
+    onAutoDisarm: markFocus,
+  });
+  const { armedId, disarm } = armedRemove;
+
   // A repaint drops an armed remove.
-  const repaint = useCallback((): void => update({ armed: null }), [update]);
+  const repaint = useCallback((): void => {
+    disarm();
+    update({});
+  }, [disarm, update]);
 
   // A swap repaints in its own finally, so the store's notice skips it.
   useEffect(
@@ -136,46 +154,10 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     [selection, repaint],
   );
 
-  const options = selection.list();
-  const activeId = selection.getActiveId();
-  const ids = options.map((o) => o.id);
-  const rovedId = resolveRovedId(state.rovedId, ids, activeId);
-  const renamingId =
-    state.renamingId !== null && ids.includes(state.renamingId) ? state.renamingId : null;
-  const armedId =
-    state.armed?.revision === revision && ids.includes(state.armed.id) ? state.armed.id : null;
-
-  // A rename or an arm on an option that left the list ends, so a re-added option starts clean.
+  // A rename on an option that left the list ends, so a re-added option starts clean.
   useLayoutEffect(() => {
-    const renamingGone = state.renamingId !== null && renamingId === null;
-    const armedGone = state.armed !== null && armedId === null;
-    if (renamingGone || armedGone) {
-      dispatch({
-        ...(renamingGone && { renamingId: null }),
-        ...(armedGone && { armed: null }),
-      });
-    }
+    if (state.renamingId !== null && renamingId === null) dispatch({ renamingId: null });
   });
-
-  // The arm ends on the timer, an outside click or Escape.
-  useEffect(() => {
-    if (armedId === null) return;
-    const doc = groupRef.current?.ownerDocument ?? document;
-    const timer = setTimeout(repaint, REMOVE_CONFIRM_MS);
-    const onClick = (e: MouseEvent): void => {
-      if (!(e.target as Element | null)?.closest(`.${classPrefix}__remove`)) repaint();
-    };
-    const onKey = (e: globalThis.KeyboardEvent): void => {
-      if (e.key === "Escape") repaint();
-    };
-    doc.addEventListener("click", onClick, true);
-    doc.addEventListener("keydown", onKey);
-    return () => {
-      clearTimeout(timer);
-      doc.removeEventListener("click", onClick, true);
-      doc.removeEventListener("keydown", onKey);
-    };
-  }, [armedId, repaint, classPrefix]);
 
   // A commit that dropped the group's focused node hands focus back to the roved row.
   useLayoutEffect(() => {
@@ -204,21 +186,21 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
       log.error(`${logPrefix}_swap_failed`, { id: option.id, error: String(err) });
     } finally {
       swapping.current = false;
-      update({ swappingId: null, armed: null });
+      disarm();
+      update({ swappingId: null });
     }
   }
 
   async function remove(id: string): Promise<void> {
     if (removing.current) return;
     if (armedId !== id) {
-      update({
-        armed: { id, revision },
-        lastArm: { id, seq: (state.lastArm?.seq ?? 0) + 1 },
-      });
+      markFocus();
+      armedRemove.arm(id);
       return;
     }
     removing.current = true;
-    update({ armed: null, removingId: id, errorId: null });
+    disarm();
+    update({ removingId: id, errorId: null });
     const wasActive = selection.getActiveId() === id;
     log.info(`${logPrefix}_delete`, { id });
     try {
@@ -226,14 +208,16 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     } catch (err) {
       // The file stays, so the row stays.
       removing.current = false;
-      update({ armed: null, removingId: null, errorId: id });
+      disarm();
+      update({ removingId: null, errorId: id });
       log.error(`${logPrefix}_delete_failed`, { id, error: String(err) });
       return;
     }
     removing.current = false;
     removeFromStore(id);
     // Removing an option that is not the active one does not notify, so the update repaints.
-    update({ armed: null, removingId: null });
+    disarm();
+    update({ removingId: null });
     if (!wasActive) return;
     try {
       await swap(selection.getActive());
@@ -245,7 +229,8 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
 
   function commitRename(id: string, label: string): boolean {
     if (renamingId !== id) return false;
-    update({ armed: null, renamingId: null });
+    disarm();
+    update({ renamingId: null });
     // An empty label is refused by the store, which keeps the old one.
     selection.renameUserOption(id, label);
     log.info(`${logPrefix}_rename`, { id });
@@ -286,15 +271,21 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     rovedId,
     renamingId,
     armedId,
-    removeKey: (id) => (state.lastArm?.id === id ? state.lastArm.seq : 0),
+    removeKey: armedRemove.armKey,
     errorId: state.errorId,
     removingId: state.removingId,
     swappingId: state.swappingId,
     groupRef,
     swapTo,
-    startRename: (id) => update({ armed: null, renamingId: id }),
+    startRename: (id) => {
+      disarm();
+      update({ renamingId: id });
+    },
     commitRename,
-    cancelRename: () => update({ armed: null, renamingId: null }),
+    cancelRename: () => {
+      disarm();
+      update({ renamingId: null });
+    },
     remove,
     repaint,
     onKeyDown,

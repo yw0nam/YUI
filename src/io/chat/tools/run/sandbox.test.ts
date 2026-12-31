@@ -64,8 +64,12 @@ describe("runScript", () => {
     ["return await yui.echo(Symbol('s'), Promise.resolve(1))", [null, {}]],
     ["return await yui.echo(undefined)", [null]],
     [
-      "return [typeof fetch, typeof window, typeof document, typeof setTimeout]",
+      "return [typeof fetch, typeof window, typeof document, typeof setInterval]",
       ["undefined", "undefined", "undefined", "undefined"],
+    ],
+    [
+      "setTimeout(async () => ({}), 1); setTimeout(() => new Promise(() => {}), 1); await new Promise((r) => setTimeout(r, 10)); return 1",
+      1,
     ],
   ])("runs `%s` to its return value", async (code, result) => {
     const yui: HostApi = {
@@ -115,17 +119,107 @@ describe("runScript", () => {
     expect(await result).toEqual({ status: "completed", result: "late", logs: [] });
   });
 
+  it("waits for a setTimeout without spending the CPU budget", async () => {
+    vi.useFakeTimers();
+    const at = vi.fn(async () => Date.now());
+    const result = run(
+      "const a = await yui.at(); const v = await new Promise((r) => setTimeout(r, 4000, 'up')); return [v, (await yui.at()) - a]",
+      { at },
+      { cpuMs: 200 },
+    );
+    await vi.waitFor(() => expect(at).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toEqual({ status: "completed", result: ["up", 4000], logs: [] });
+  });
+
+  it("runs callbacks by their time, and none that clearTimeout dropped", async () => {
+    const code = `
+      const order = [];
+      setTimeout(() => order.push("late"), 30);
+      const dropped = setTimeout(() => order.push("dropped"), 5);
+      setTimeout(() => order.push("soon"));
+      clearTimeout(dropped);
+      await new Promise((r) => setTimeout(r, 60));
+      return order;`;
+
+    expect(await run(code)).toEqual({ status: "completed", result: ["soon", "late"], logs: [] });
+  });
+
+  it("keeps a callback and its arguments while it clears its own timer", async () => {
+    const code = `
+      return await new Promise((resolve) => {
+        const id = setTimeout((v) => {
+          clearTimeout(id);
+          const a = [];
+          for (let i = 0; i < 5000; i++) a.push({ i, s: "x" + i });
+          resolve(v);
+        }, 1, { up: [1, 2, 3] });
+      });`;
+
+    expect(await run(code)).toEqual({
+      status: "completed",
+      result: { up: [1, 2, 3] },
+      logs: [],
+    });
+  });
+
+  it.each([
+    ["returns", "return 1", { status: "completed", result: 1, logs: [] }],
+    ["is stopped", "await yui.hold(); return 1", { status: "error", error: "stopped", logs: [] }],
+  ])("leaves no timer behind when the run %s first", async (_how, ending, outcome) => {
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
+    const armed = vi.spyOn(globalThis, "setTimeout");
+    const hold = pendingCall();
+    const stop = new AbortController();
+    const result = runScript(
+      `setTimeout(() => {}, 98765); ${ending}`,
+      { yui: { hold: hold.fn }, help: async () => "" },
+      stop.signal,
+    );
+    await Promise.race([hold.called, result]);
+    stop.abort();
+
+    expect(await result).toEqual(outcome);
+    const timer = armed.mock.results[armed.mock.calls.findIndex(([, ms]) => ms === 98765)]?.value;
+    expect(timer).toBeDefined();
+    expect(cleared).toHaveBeenCalledWith(timer);
+  });
+
   it.each([
     ["await new Promise(() => {})", "the script awaited something that never settles"],
+    [
+      "await new Promise((r) => setTimeout(r, 1)); await new Promise(() => {})",
+      "the script awaited something that never settles",
+    ],
     ["const f = () => f(); f()", "InternalError: stack overflow"],
     [
       "const a = []; for (let i = 0; i < 40; i++) a.push(new Uint8Array(4e6))",
       "InternalError: out of memory",
     ],
     ["await yui.fail()", "Error: nope"],
+    ["await new Promise(() => setTimeout(() => { throw new Error('late') }, 1))", "Error: late"],
+    [
+      "return await new Promise((r) => setTimeout(async () => { r(1); throw new Error('lost') }, 1))",
+      "Error: lost",
+    ],
+    [
+      "await new Promise((r) => setTimeout(async () => { await yui.fail(); r() }, 1))",
+      "Error: nope",
+    ],
+    ["setTimeout('1')", "TypeError: setTimeout: the first argument must be a function"],
+    [
+      "setTimeout(() => { for (;;); }, 1); await new Promise(() => {})",
+      "the script used more than 1000 ms of CPU",
+    ],
     ["return 1n", BIGINT],
     ["await yui.v(); return 1n", BIGINT],
     ["return await yui.echo(1n)", BIGINT],
+    [
+      "return { h: help(), s: await yui.v() }",
+      'Error: the returned value holds a Promise at "h"; await it',
+    ],
+    ["return [1, yui.v()]", 'Error: the returned value holds a Promise at "1"; await it'],
     ["return await yui.big()", "a host function returned a value that is not JSON"],
     ['return "x".repeat(70000)', "result too large"],
     ['for (let i = 0; i < 100; i++) console.log("x".repeat(1000))', "result too large"],

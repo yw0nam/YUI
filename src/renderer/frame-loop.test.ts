@@ -1,4 +1,4 @@
-import type { VRM } from "@pixiv/three-vrm";
+import { type VRM, VRMSpringBoneJoint, VRMSpringBoneManager } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../logger";
@@ -14,6 +14,7 @@ interface Harness {
   loop: ReturnType<typeof createFrameLoop>;
   hooks: Set<TickFn>;
   offsetHooks: Set<BoneOffsetFn>;
+  faceBlink: { step(): void; restore(): void };
   dts: number[];
   log: Logger;
   setConverging(on: boolean): void;
@@ -45,8 +46,13 @@ function setup(): Harness {
   const hooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
   const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
+  const faceBlink = {
+    step: () => order.push("faceBlink"),
+    restore: () => order.push("faceBlink.restore"),
+  };
   const loop = createFrameLoop({
     participants,
+    faceBlink,
     motion: { isConverging: () => false, step: () => order.push("motion") },
     rig: { isConverging: () => false, step: () => order.push("rig") },
     rootYaw: { isConverging: () => false, step: () => order.push("rootYaw") },
@@ -62,6 +68,7 @@ function setup(): Harness {
     loop,
     hooks,
     offsetHooks,
+    faceBlink,
     dts,
     log,
     setConverging: (on) => {
@@ -127,14 +134,35 @@ describe("createFrameLoop", () => {
       "rig",
       "hook",
       "motion",
+      "faceBlink",
       "rootYaw",
       "offsetHook",
       "participant",
       "vrm.update",
       "render",
       "restore",
+      "faceBlink.restore",
     ]);
     h.loop.dispose();
+  });
+
+  it("keeps the frame going when face-blink throws", () => {
+    const h = setup();
+    h.faceBlink.step = () => {
+      throw new Error("boom");
+    };
+    let thrown: unknown;
+    try {
+      h.loop.start();
+    } catch (err) {
+      thrown = err;
+    }
+    h.loop.dispose();
+    expect(thrown).toBeUndefined();
+    expect(h.log.error).toHaveBeenCalledWith("face_blink_error", { error: "Error: boom" });
+    expect(h.order).toContain("motion");
+    expect(h.order).toContain("vrm.update");
+    expect(h.order.slice(-3)).toEqual(["render", "restore", "faceBlink.restore"]);
   });
 
   it("a held clip keeps its rotation under two offsets every frame, and the bone holds the clip's rotation between frames", () => {
@@ -152,6 +180,7 @@ describe("createFrameLoop", () => {
     } as unknown as VRM;
     const loop = createFrameLoop({
       participants: [{ step: () => boneOffsets.add(head, xDeg(2)), isConverging: () => false }],
+      faceBlink: { step: () => {}, restore: () => {} },
       motion: {
         isConverging: () => true,
         step: (ctx) => {
@@ -197,6 +226,7 @@ describe("createFrameLoop", () => {
           isConverging: () => false,
         },
       ],
+      faceBlink: { step: () => {}, restore: () => {} },
       motion: { isConverging: () => true, step: (ctx) => mixer.update(ctx.dt) },
       rig: { isConverging: () => false, step: () => {} },
       rootYaw: { isConverging: () => false, step: () => {} },
@@ -226,7 +256,7 @@ describe("createFrameLoop", () => {
     h.loop.start();
     expect(h.log.error).toHaveBeenCalledWith("tick_hook_error", { error: "Error: boom" });
     expect(h.order).toContain("vrm.update");
-    expect(h.order.slice(-2)).toEqual(["render", "restore"]);
+    expect(h.order.slice(-3)).toEqual(["render", "restore", "faceBlink.restore"]);
     h.loop.dispose();
   });
 
@@ -263,6 +293,90 @@ describe("createFrameLoop", () => {
     vi.advanceTimersByTime(FRAME_MS);
     expect(h.order).toContain("render");
     h.loop.dispose();
+  });
+
+  it("drawCut draws the cut pose with its springs at rest while suspended and skips tick hooks", () => {
+    stubVisibleDocument();
+    const xAxis = new THREE.Vector3(1, 0, 0);
+    const turned = new THREE.Quaternion().setFromAxisAngle(xAxis, Math.PI / 2);
+    const springChain = (parentQuaternion?: THREE.Quaternion) => {
+      const root = new THREE.Object3D();
+      const parent = new THREE.Object3D();
+      const bone = new THREE.Object3D();
+      const tail = new THREE.Object3D();
+      tail.position.set(0, -0.1, 0);
+      root.add(parent);
+      parent.add(bone);
+      bone.add(tail);
+      if (parentQuaternion) parent.quaternion.copy(parentQuaternion);
+      const manager = new VRMSpringBoneManager();
+      manager.addJoint(new VRMSpringBoneJoint(bone, tail, { stiffness: 1, gravityPower: 0 }));
+      root.updateMatrixWorld(true);
+      manager.setInitState();
+      return { parent, bone, manager, rest: bone.quaternion.clone() };
+    };
+    const angleDeg = (a: THREE.Quaternion, b: THREE.Quaternion): number =>
+      THREE.MathUtils.radToDeg(a.angleTo(b));
+    const chain = springChain();
+    const dts: number[] = [];
+    const vrm = {
+      update: (dt: number) => {
+        dts.push(dt);
+        chain.manager.update(dt);
+      },
+      springBoneManager: chain.manager,
+    } as unknown as VRM;
+    let renders = 0;
+    const atRest = chain.rest.clone();
+    let tickCalls = 0;
+    let offsetCalls = 0;
+    const loop = createFrameLoop({
+      participants: [],
+      faceBlink: { step: () => {}, restore: () => {} },
+      motion: { isConverging: () => true, step: () => {} },
+      rig: { isConverging: () => false, step: () => {} },
+      rootYaw: { isConverging: () => false, step: () => {} },
+      tickHooks: new Set<TickFn>([
+        () => {
+          tickCalls += 1;
+        },
+      ]),
+      offsetHooks: new Set<BoneOffsetFn>([
+        () => {
+          offsetCalls += 1;
+        },
+      ]),
+      boneOffsets: { add: () => {}, restore: () => {} },
+      getVrm: () => vrm,
+      render: () => {
+        renders += 1;
+        atRest.copy(chain.bone.quaternion);
+      },
+      log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
+    });
+    loop.start();
+    chain.parent.quaternion.copy(turned);
+    vi.advanceTimersByTime(FRAME_MS);
+    expect(angleDeg(chain.bone.quaternion, chain.rest)).toBeGreaterThan(10);
+
+    loop.suspend();
+    const rendersBefore = renders;
+    const ticksBefore = tickCalls;
+    const offsetsBefore = offsetCalls;
+    loop.drawCut();
+
+    expect(renders).toBe(rendersBefore + 1);
+    expect(angleDeg(atRest, chain.rest)).toBeCloseTo(0, 3);
+    expect(tickCalls).toBe(ticksBefore);
+    expect(offsetCalls).toBe(offsetsBefore + 1);
+
+    loop.resume();
+    vi.advanceTimersByTime(FRAME_MS);
+    const moved = angleDeg(atRest, chain.bone.quaternion);
+    const fresh = springChain(turned);
+    fresh.manager.update(dts.at(-1) as number);
+    expect(moved).toBeLessThanOrEqual(angleDeg(fresh.rest, fresh.bone.quaternion) + 1e-6);
+    loop.dispose();
   });
 
   it("resume() while the document is hidden draws nothing until it is visible", () => {

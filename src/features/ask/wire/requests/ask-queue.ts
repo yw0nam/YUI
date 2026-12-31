@@ -1,17 +1,18 @@
-/** The cards one pet window holds open, the push socket's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
+/** The cards one pet window holds open, the WebSocket client's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
 
 import type { AskAnswer, LocalAccessRequestFrame } from "../../../../contract";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,
 } from "../../../../io/chat/tools/run/plugin-request-frame";
-import type {
-  AskWindowAnswer,
-  AskWindowFrame,
-  SettingsRequestDecision,
-  SettingsRequestFrame,
+import {
+  type AskWindowAnswer,
+  type AskWindowFrame,
+  type SettingsRequestDecision,
+  type SettingsRequestFrame,
+  takesAnswer,
 } from "../../../../io/chat/tools/run/settings-request-frame";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 
 /** Who raised a frame: it takes the user's pick and may give the frame a deadline from its arrival. */
 export interface AskOwner<A extends AskWindowAnswer = AskWindowAnswer> {
@@ -38,11 +39,6 @@ export interface AskQueue {
 
 const idOf = (frame: AskWindowFrame): string =>
   frame.type === "ask" ? frame.ask.ask_id : frame.request_id;
-
-/** A Plugin or Local access request past its answer: its owner removes it, and it takes no answer. */
-const phased = (frame: AskWindowFrame): boolean =>
-  (frame.type === "plugin_request" || frame.type === "local_access_request") &&
-  frame.phase !== undefined;
 
 export function createAskQueue({
   surfaces,
@@ -89,7 +85,7 @@ export function createAskQueue({
     const [kind, id] =
       "ask_id" in answer ? ["ask", answer.ask_id] : [answer.type, answer.request_id];
     const entry = open.find(({ frame }) => frame.type === kind && idOf(frame) === id);
-    if (!entry || phased(entry.frame)) return false;
+    if (!entry || !takesAnswer(entry.frame)) return false;
     if (entry.frame.expires_at !== undefined && entry.frame.expires_at <= now()) return false;
     const taken = entry.owner.answer(answer);
     if (taken) open = open.filter((other) => other !== entry);
@@ -107,7 +103,7 @@ export function createAskQueue({
     );
     // A client request's deadline counts from its first arrival; a phased frame has none.
     const frame =
-      owner.waitMs === undefined || phased(arrived)
+      owner.waitMs === undefined || !takesAnswer(arrived)
         ? arrived
         : { ...arrived, expires_at: open[index]?.frame.expires_at ?? now() + owner.waitMs };
     if (index < 0) open.push({ owner, frame });

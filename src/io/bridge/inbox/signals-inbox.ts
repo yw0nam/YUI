@@ -16,6 +16,8 @@ export type SignalsBatch = {
   ts: number;
   /** Id of the plugin whose MCP server sent the group; absent on the HTTP path. */
   plugin?: string;
+  /** A plugin updates or takes back a group it sent before. */
+  update?: boolean;
 };
 
 /** Subscribe to the `signals-inbox` Tauri event channel. */

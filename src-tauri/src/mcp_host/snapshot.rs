@@ -1,6 +1,7 @@
 //! The published snapshot, its types, and the name conflict rule.
 
 use super::builtin_skill;
+use super::error::ErrorCode;
 use super::manifest::Manifest;
 use super::server::Phase;
 use super::store::{Source, StoredPlugin};
@@ -56,14 +57,17 @@ pub struct ServerEntry {
     pub status: Status,
     pub phase: Option<Phase>,
     pub reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<ErrorCode>,
 }
 
 impl ServerEntry {
-    /// Sets the status and clears the phase and reason.
+    /// Sets the status and clears the phase, reason and code.
     pub fn reset(&mut self, status: Status) {
         self.status = status;
         self.phase = None;
         self.reason = None;
+        self.code = None;
     }
 }
 
@@ -207,5 +211,28 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
         for skill in skills.iter_mut() {
             skill.hidden = !claim(&mut skill_holders, Kind::Skill, &skill.name);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_entry_serializes_its_code_only_while_it_has_one() {
+        let mut entry = ServerEntry {
+            id: "yui-test/main".to_string(),
+            name: "main".to_string(),
+            command: "python3 server.py".to_string(),
+            status: Status::Failed,
+            phase: Some(Phase::Initialize),
+            reason: Some("timed out after 300 ms".to_string()),
+            code: Some(ErrorCode::StartTimeout),
+        };
+        let json = serde_json::to_value(&entry).unwrap();
+        assert_eq!(json["code"], "start_timeout");
+        entry.reset(Status::Stopped);
+        let json = serde_json::to_value(&entry).unwrap();
+        assert!(!json.as_object().unwrap().contains_key("code"), "{json}");
     }
 }

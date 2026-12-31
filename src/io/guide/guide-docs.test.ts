@@ -5,9 +5,9 @@ import { runNamespace } from "../chat/tools/run/namespace-test-run";
 import { createGuideApi, readGuide, renderGuideBlock } from "./guide-docs";
 
 describe("readGuide", () => {
-  it("returns the guide as the user reads it, without the site's pictures", () => {
+  it("returns the guide as the user reads it, without the site's frontmatter and pictures", () => {
     const text = readGuide("controls");
-    expect(text).toContain("# Controls");
+    expect(text.split("\n")[0]).toBe("# Controls");
     expect(text).not.toContain("![");
   });
 });
@@ -16,7 +16,7 @@ describe("renderGuideBlock", () => {
   it("names the controls guide and its yui.guide.read call instead of carrying the document", () => {
     const block = renderGuideBlock("controls");
     expect(block).toBe(
-      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.',
+      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.',
     );
     expect(block).not.toContain("# Controls");
   });
@@ -47,5 +47,14 @@ describe("yui.guide.read", () => {
       status: "error",
       error: expect.stringMatching(/^Error: yui\.guide\.read: /),
     });
+  });
+
+  it("returns the guide to writing an HTML artifact, naming the kit's classes", async () => {
+    const result = await runNamespace(
+      "guide",
+      createGuideApi().methods,
+      'return await yui.guide.read("artifact-html")',
+    );
+    expect(result.status === "completed" ? result.result : "").toContain("`.timeline`");
   });
 });

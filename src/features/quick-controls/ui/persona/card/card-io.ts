@@ -13,6 +13,7 @@ import type { Logger } from "../../../../../logger";
 import { extensionsWithActiveHours } from "../../../../../settings/active-hours/card-active-hours";
 import type { Span } from "../../../../../settings/active-hours/spans";
 import { extensionsWithFiller } from "../../../../../settings/voice/card-filler";
+import type { CustomEmotions } from "../../../../../settings/voice/filler-emotions";
 import type { FillerSettings } from "../../../../../settings/voice/filler-settings";
 import { t } from "../../../../../ui/i18n";
 
@@ -67,6 +68,11 @@ export interface CardIo {
   importDropped(): Promise<"imported" | "busy" | "unreadable" | "failed">;
 }
 
+/** Whether a card import left its notice for this window to show. */
+export function hasImportNotice(): boolean {
+  return sessionStorage.getItem(CARD_IMPORT_NOTICE_KEY) !== null;
+}
+
 /** Reads the one-shot voice notice the import leaves behind, and removes the key. */
 export function takeImportNotice(): boolean {
   const notice = sessionStorage.getItem(CARD_IMPORT_NOTICE_KEY);
@@ -81,8 +87,8 @@ export function createCardIo(deps: {
   >;
   currentCard: () => Card;
   entry: () => { id: string; name: string };
-  /** The active preset's custom filler pools, carried in the export's extensions.yui. */
-  fillerPools: () => FillerSettings["customPools"];
+  /** The active preset's custom filler pools and emotions, carried in the export's extensions.yui. */
+  filler: () => { pools: FillerSettings["customPools"]; emotions: CustomEmotions };
   /** The edited active-hours spans the export writes beside them; null keeps the card's own key. */
   activeHoursSpans: () => Span[] | null;
   log: Logger;
@@ -92,9 +98,11 @@ export function createCardIo(deps: {
     const card = deps.currentCard();
     const name = cardName(card, deps.entry());
     const envelope = toV2Envelope(card, name);
+    const filler = deps.filler();
     envelope.data.extensions = extensionsWithFiller(
       envelope.data.extensions as Record<string, unknown>,
-      deps.fillerPools(),
+      filler.pools,
+      filler.emotions,
     );
     envelope.data.extensions = extensionsWithActiveHours(
       envelope.data.extensions as Record<string, unknown>,

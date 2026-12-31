@@ -3,6 +3,7 @@ import { CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY } from "openclaw/plu
 import { registerChannelRuntimeContext } from "openclaw/plugin-sdk/channel-runtime-context";
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
 import { Asks } from "../asks/asks.js";
+import { BackgroundRuns } from "../activity/background-runs.js";
 import { Delegations } from "../activity/delegations.js";
 import { attachActivity } from "../activity/hub.js";
 import { refusal, type YuiAccount } from "../channel/account.js";
@@ -18,6 +19,9 @@ import { serveSockets } from "../transport/server.js";
 import { Turns } from "../turns/turns.js";
 import { track } from "./running.js";
 
+// Idle background runs are swept every 30 s.
+const SWEEP_EVERY_MS = 30_000;
+
 export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>, "scheduler">): Promise<void> {
   const { accountId, account } = ctx;
   const { host, port, key } = account;
@@ -31,23 +35,39 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
-  const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId), (chatId) => asks.replay(chatId));
+  const chats: Chats = new Chats(
+    ctx.log,
+    (chatId) => {
+      backgroundRuns.popChat(chatId);
+      calls.gone(chatId);
+    },
+    (chatId) => {
+      delegations.announce(chatId);
+      asks.replay(chatId);
+    },
+  );
   const asks = new Asks(chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();
-  const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
-  const delegations = new Delegations(send);
+  const backgroundRuns = new BackgroundRuns();
+  // Activity is live progress: held for an away client, it would push out the reply the client missed.
+  const send = (chatId: string, frame: Frame) => chats.trySend(chatId, frame);
+  // Every ready sends the whole list, so a change while the client is away is not held.
+  const delegations: Delegations = new Delegations((chatId, frame) => chats.trySend(chatId, frame));
+  const replies = new Replies(chats);
   const turns = new Turns({
     runtime,
     cfg: ctx.cfg,
     accountId,
-    replies: new Replies(chats),
+    replies,
     cues,
     present: (chatId, payload) => presentQuestion(accountId, chatId, payload),
     onReset: (chatId) => {
       delegations.clear(chatId);
+      for (const run of backgroundRuns.popChat(chatId)) replies.endLive(chatId, run.turnId);
       asks.reset(chatId);
     },
+    takeBackgroundTurn: (_chatId, sessionKey) => (sessionKey ? backgroundRuns.popForSession(sessionKey) : undefined),
     log: ctx.log,
   });
   const sockets = await serveSockets({
@@ -79,21 +99,40 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     log: ctx.log,
     tools: {
       declared: (chatId) => chats.declared(chatId),
-      runningTurn: (chatId) => turns.runningTurn(chatId),
+      runningTurn: (chatId) => turns.runningTurn(chatId) ?? backgroundRuns.activeTurnForChat(chatId),
       chatOfSession: (sessionKey) => turns.ofSession(sessionKey)?.chatId,
       call: (...call) => calls.call(...call),
       record: (chatId, placements) => cues.record(chatId, placements),
     },
   });
-  const detach = attachActivity(accountId, { find: (sessionKey) => turns.ofSession(sessionKey), send, delegations });
+  const detach = attachActivity(accountId, {
+    find: (sessionKey) => turns.ofSession(sessionKey),
+    send,
+    delegations,
+    backgroundRuns,
+    connectedIds: () => chats.connectedIds(),
+    hasRunningWork: (chatId) => turns.hasRunningWork(chatId),
+    mintTurnId: () => replies.mintTurnId(),
+    endTurn: (chatId, turnId) => {
+      replies.endLive(chatId, turnId);
+    },
+  });
+  // Closing an idle background run must not hold the process open.
+  const sweep = setInterval(() => {
+    for (const run of backgroundRuns.popExpired(Date.now())) replies.endLive(run.chatId, run.turnId);
+  }, SWEEP_EVERY_MS);
+  sweep.unref?.();
+  const stopSweep = () => clearInterval(sweep);
   ctx.log?.info?.(`yui: accepting clients on ws://${host}:${port}/ws`);
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: true, lastError: null });
   await new Promise<void>((resolve) => {
     if (ctx.abortSignal.aborted) resolve();
     else ctx.abortSignal.addEventListener("abort", () => resolve(), { once: true });
   });
+  stopSweep();
   untrack();
   detach();
+  backgroundRuns.clear();
   approvals?.dispose();
   try {
     await sockets.close();

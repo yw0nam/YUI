@@ -6,6 +6,7 @@
  */
 
 import { createPersistedStore, type PersistedStorage } from "../persisted-store";
+import { reseedLocale } from "../seeded-locale";
 
 /** Locale for seeding default cue text. Structurally compatible with ui's Locale — not imported to keep io free of ui. */
 export type CueLocale = "en" | "ja" | "ko";
@@ -87,15 +88,12 @@ export function createCueListSettings<C extends Cue>(cfg: CueListConfig<C>) {
     /** Gives each cue whose text still equals a seed cue of any locale the text of `next`'s cue of that id. */
     syncLocale(seeds: CueListSettings<C>[], next: CueListSettings<C>): void {
       const current = core.current();
-      const textKey = (cue: Cue): string => JSON.stringify([cue.id, cue.label, cue.context]);
-      const nextById = new Map(next.entries.map((cue) => [cue.id, cue]));
-      const seedText = new Set(seeds.flatMap((s) => s.entries.map(textKey)));
-      const entries = current.entries.map((cue) => {
-        const nextCue = nextById.get(cue.id);
-        return nextCue && seedText.has(textKey(cue))
-          ? { ...cue, label: nextCue.label, context: nextCue.context }
-          : cue;
-      });
+      const entries = reseedLocale(
+        current.entries,
+        seeds.map((s) => s.entries),
+        next.entries,
+        ["label", "context"] as const,
+      );
       core.commit({ ...current, entries });
     },
 

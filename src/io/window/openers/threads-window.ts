@@ -4,6 +4,8 @@ import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge, ThreadsOpen, ThreadsTab } from "../../bridge/settings-bridge";
+import { petAnchorRect } from "../geometry/beside-pet";
+import type { ReadFootprint } from "../geometry/footprint";
 import { screenWindow } from "../geometry/tauri-frame-window";
 import { createAppWindow } from "./create-app-window";
 import { createReadyWindowController } from "./ready-window";
@@ -60,6 +62,7 @@ export function createThreadsWindowController(deps: {
     SettingsBridge,
     "emitThreadsOpen" | "onThreadsReady" | "onThreadsClosed" | "onThreadsPresented"
   >;
+  footprint?: ReadFootprint;
 }): ThreadsWindowController {
   const listeners = new Set<(shown: boolean) => void>();
   const notify = (shown: boolean): void => {
@@ -95,14 +98,25 @@ export function createThreadsWindowController(deps: {
   const offPresented = deps.bridge.onThreadsPresented(({ present }) =>
     settle(present, "presented"),
   );
-  /** Sends `request` once the chip rect is in screen px; false where no window opens. */
+  /** Sends `request` once the chip rect and body box are in screen px; false where no window opens. */
   function send(chip: ScreenRect | undefined, request: ThreadsOpen, id?: string): boolean {
     if (!isTauri()) return false;
     notify(true);
-    (chip ? toScreen(chip) : Promise.resolve(undefined)).then(
-      (screen) => {
+    const placed = chip ? toScreen(chip) : Promise.resolve(undefined);
+    const anchor = deps.footprint
+      ? petAnchorRect(deps.footprint).catch((error) => {
+          log.warn("threads_pet_anchor_failed", { error: String(error) });
+          return undefined;
+        })
+      : Promise.resolve(undefined);
+    Promise.all([placed, anchor]).then(
+      ([screen, pet]) => {
         open = true;
-        ready.open({ ...(screen ? { chip: screen } : {}), ...request });
+        ready.open({
+          ...(screen ? { chip: screen } : {}),
+          ...(pet ? { pet } : {}),
+          ...request,
+        });
       },
       (error) => {
         log.error("threads_window_open_failed", { error: String(error) });

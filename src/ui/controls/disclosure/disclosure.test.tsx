@@ -23,7 +23,7 @@ describe("Disclosure", () => {
     expect(details).not.toBeNull();
     if (!details) return;
 
-    expect(details.className).toBe("yui-more");
+    expect(details.classList.contains("yui-more")).toBe(true);
     expect(details.hasAttribute("open")).toBe(false);
     expect(details.querySelector("summary")?.textContent?.trim()).toBe("Advanced");
     expect(details.querySelector("p")?.textContent).toBe("row");

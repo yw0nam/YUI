@@ -9,6 +9,8 @@ interface SwitchRowProps {
   icon?: ReactNode;
   sub?: ReactNode;
   detail?: ReactNode;
+  /** A line across the whole row, under the label and the switch. */
+  below?: ReactNode;
   ariaLabel: string;
   checked: boolean;
   onCheckedChange(next: boolean): void;
@@ -23,6 +25,7 @@ export function SwitchRow({
   icon,
   sub,
   detail,
+  below,
   ariaLabel,
   checked,
   onCheckedChange,
@@ -47,6 +50,7 @@ export function SwitchRow({
         label={ariaLabel}
         onCheckedChange={onCheckedChange}
       />
+      {below}
     </Row>
   );
 }

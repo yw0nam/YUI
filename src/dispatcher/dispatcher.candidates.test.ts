@@ -183,6 +183,37 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
+  it("records a noticed candidate with its kind and speaking reason label, and no window title", async () => {
+    const d = make();
+    bus.push({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: NOW,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+        earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+      },
+    });
+    await advance();
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+    await resolveLast("ok");
+
+    expect(records).toEqual([
+      record({
+        event_name: "proactive.noticed",
+        kind: "noticed",
+        label: "Stuck",
+        holds: [],
+        outcome: "spoken",
+      }),
+    ]);
+    d.stop();
+  });
+
   it("expires a waiting idle cue on user activity", async () => {
     const d = make();
     bus.push(userEnv("first"));
@@ -353,7 +384,7 @@ describe("dispatcher — candidate records", () => {
     expect(records).toEqual([
       record({
         event_name: "proactive.touch_chest",
-        kind: "proactive",
+        kind: "touch",
         label: "touch_chest",
         due_at: NOW + 1,
         holds: [],
@@ -505,7 +536,7 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
-  it("records a cut push turn's members as stopped when the call was not aborted", async () => {
+  it("records a cut WebSocket turn's members as stopped when the call was not aborted", async () => {
     dndOn = true;
     const d = make();
     bus.push(scheduleCue("lunch"));
@@ -673,7 +704,7 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
-  it("records a cut push turn's members as spoken when the turn produced speech text", async () => {
+  it("records a cut WebSocket turn's members as spoken when the turn produced speech text", async () => {
     dndOn = true;
     const d = make();
     bus.push(scheduleCue("first", NOW));
@@ -742,7 +773,6 @@ describe("dispatcher — a fall she started herself under do-not-disturb", () =>
     bus.push(fall(false));
     await advance();
     dndOn = false;
-    d.releaseWaiting();
     await advance();
 
     expect(callDeferred).toHaveLength(0);

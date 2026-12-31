@@ -1,6 +1,10 @@
+---
+description: "The contract for POST /signals, the local HTTP ingress that external producers send events to in YUI."
+---
+
 # Signals ingress
 
-External producers send signal groups to the loopback HTTP ingress with `POST /signals`, and a YUI-hosted MCP server sends them as an MCP notification. This page is the contract for both: the routes, the envelope fields, the two delivery classes, and the validation that accepts or refuses a request.
+External producers send signal groups to the loopback HTTP ingress with `POST /signals`, and a YUI-hosted MCP server sends them as an MCP notification. This page is the contract for both: the routes, the envelope fields, the two delivery classes, the requested reminder, and the validation that accepts or refuses a request.
 
 A backend author or agent reads it to build a producer the client accepts, and to know when the client turns a group into a turn.
 
@@ -16,10 +20,14 @@ flowchart TD
   G -->|"yes"| A["HTTP 200: batch emitted to the target window"]
   A --> V{"Envelope valid?"}
   V -->|"no, signals on"| X["Group dropped, one warning"]
+  V -->|"time-sensitive"| R{"Pipeline idle and she is not away?"}
+  R -->|"yes"| T["Turn"]
+  R -->|"no"| Q["Reminder buffer"]
+  Q --> T
   V -->|"urgent"| N{"User present and pipeline idle?"}
-  N -->|"yes"| T["Turn"]
+  N -->|"yes"| T
   N -->|"no"| U["Urgent buffer"]
-  V -->|"batched"| B["Batch buffer, five-minute interval"]
+  V -->|"batched"| B["Batch buffer; leaves at a lull or after 30 minutes"]
   U --> T
   B --> T
 ```
@@ -38,13 +46,17 @@ sequenceDiagram
   C->>C: Validate the envelope
   alt the envelope is invalid
     C->>C: Drop the group and log one warning
+  else time-sensitive
+    C->>K: Fire at once when the pipeline is idle and she is not away
+    C->>B: Otherwise hold in the reminder buffer
+    B->>K: One turn for all that wait, on the idle edge, her return or an OS idle tick
   else urgent
     C->>K: Fire at once when present and idle
     C->>B: Otherwise hold in the urgent buffer
     B->>K: One urgent catch-up turn on the present or idle edge
   else batched
-    C->>B: Hold in the batch buffer, five-minute interval
-    B->>K: One turn at the boundary, or on a drain at a free slot
+    C->>B: Hold in the batch buffer
+    B->>K: One turn at a lull or the 30-minute bound; else it rides the next turn
   end
   K-->>C: Reply
 ```
@@ -86,7 +98,9 @@ One listener on one port serves every window, and the path chooses the recipient
 | any other unknown bare path | none: HTTP 400 |
 | a preset id that exists while its pet window is closed | none: HTTP 503 |
 
-The `position` in an `/avatar/state` answer, bare or under `/presets/<id>/`, is that pet window's top-left in screen points: logical points, top-left origin, y down.
+The `/avatar/state` answer, bare or under `/presets/<id>/`, is `{ body, output }`. Its `body.position` is that pet window's top-left in screen points: logical points, top-left origin, y down.
+
+`body` carries the snapshot body facts: `posture`, `since`, `for_min`, `place`, `holding`, `mouth`, `away`, `position`, `moving`, `vrm_id` and `vrm_label`, plus [`doze`](client-tools.md#the-doze-in-the-state-snapshot) in the armchair and [`window_push`](client-tools.md#the-window-push-in-the-state-snapshot) after she moved a window aside. `output` is `{ voice, bubble }`. Private facts such as `frontmost`, `mood`, `relations` and `characters` stay off the unauthenticated loopback route.
 
 ### Preset ids
 
@@ -101,6 +115,7 @@ The listener is loopback-only and carries no authentication, so a local caller c
 | `source` | Non-empty string identifying the producer |
 | `event_type` | Non-empty string identifying the producer-defined event type |
 | `delivery` | Exactly `"urgent"` or `"batched"` |
+| `interruption_level` | Optional: exactly `"time-sensitive"`, for a [requested reminder](#requested-reminders); any other value makes the envelope invalid |
 | `event_id` | Non-empty opaque string |
 | `label` | Optional string: the producer's one-line origin |
 | `occurred_at` | Finite epoch-millisecond number in the inclusive range `-8.64e15` through `8.64e15`, representable as an ISO-8601 date |
@@ -111,7 +126,9 @@ There is no fallback timestamp.
 
 A group replaces a buffered group with the same `event_id` and the same sending plugin in the same buffer, at its position; a group without a plugin matches only another without one.
 
-A group with the same `event_id` from the same plugin waiting in the other buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when either buffer already holds its same-id group. A delivered group is not compared.
+A group with the same `event_id` from the same plugin waiting in another buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when any buffer already holds its same-id group. A delivered group is not compared.
+
+A plugin can also change or take back a group that still waits, without starting a turn ([Update a sent group](#update-a-sent-group)).
 
 ### The label field
 
@@ -137,67 +154,149 @@ Urgent groups never share a catch-up turn with `batched` groups. The drains belo
 
 ### Batched
 
-A `batched` group always waits in the batch buffer, where the first group starts a five-minute delivery interval.
+A `batched` group always waits in the batch buffer. Groups that may leave go out alone at a lull, or 30 minutes after the first waiting group came, at the next moment a turn may start. They ride any turn that starts before that: a user message, a turn of her own, or a client-fired candidate that drains the buffer.
 
-At the interval boundary, all pending batched groups that may leave fire together when the user is present and the pipeline is idle.
+#### Lulls
 
-If those conditions are not met, the groups remain buffered without another timer, and leave on the next drain.
+A lull starts on one of three events:
 
-::: tip
-A batched group that misses its deadline starts no second timer. It leaves on the next drain of the batch buffer.
-:::
+- The user has been idle for 60 seconds while present.
+- The user comes back after at least 5 minutes away.
+- A Focus ends.
+
+A change of the frontmost window is not a lull. An idle stretch gives one lull: more idle ticks in the same stretch start none.
+
+At a lull, the deliverable groups fire together as one `signals.batch` turn when the user is present and no hold is on. The holds are a running turn, do-not-disturb, Step aside, the screen lock, and the proactive gap.
+
+A lull that comes while a hold is on sends at the end of that hold only if the user is still in that lull or the 30 minutes are over. If the user left the lull before the hold ended, the groups stay buffered.
+
+#### 30-minute bound
+
+With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end. A bound send that starts no turn (the hourly cap, a backend in the degraded state) goes again a minute later.
+
+While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
+
+### News timing
+
+#### The question
+
+While noticing takes over, each labelled `batched` group that arrives or changes state asks the decision model one question: whether the user must know this news now, stopping what they are doing. The question carries what yes and no mean. A group with no label is not asked and waits as batched.
+
+What is sent:
+
+- `message.from`: the envelope's `source`.
+- `message.title`: the envelope's `label`.
+- `message.times_same_notice_came_in_7_days`: how often that source and title came in the last seven local days, this occurrence excluded.
+- `window_now`: the front app and title, omitted while the front app is an excluded app.
+- `recent_conversation`: the last 10 chat lines while the conversation switch is on; absent while it is off.
+
+The signal items are never sent.
+
+#### Promotion
+
+A `now` answer of 0.5 or more promotes the group. It stays in the batch buffer with its `occurred_at` and unchanged `delivery`, and leaves alone as a `signals.batch` turn from `urgent_signal_source` when the urgent rules allow: the urgent busy predicate, presence, and do-not-disturb.
+
+It takes the urgent hourly limit and no gesture debounce, and its headline stays a plain signal count.
+
+A group a Thread reaction holds waits for its release. An overflow group stays an overflow title. A refused push or a restored group keeps its promotion. Urgent catch-up and promoted groups never send one group twice.
+
+A lower answer, no answer, or a failed request leaves the group to wait for a lull or the 30-minute bound. A failure is recorded in the decision health the speaking reasons share.
+
+News has its own request in flight. Groups arriving during a request wait their turn, keeping only the newest state for each group, and one group's `occurred_at` is asked at most once.
+
+Turning noticing off, pausing it, turning the conversation switch off, or deleting the activity record aborts the request. The queue is forgotten except when only the conversation switch changed.
+
+#### Counts and logs
+
+The count stores SHA-256 of the source and the normalised title for each new `occurred_at`, per local day for seven days. The title is trimmed, lower-cased, and has a leading `(n) ` removed. Only hashes and numbers are stored. The counts are cleared when noticing turns off and when the activity record is deleted.
+
+Each answer logs `news_timing` with `probability` and `now`; the line holds no title and no source.
+
+### Requested reminders
+
+`interruption_level: "time-sensitive"` marks a reminder the user asked for, such as "remind me at 3". Use it for nothing else: a briefing, news, or a check-in the agent thought of carries no mark.
+
+A marked group goes out whatever its `delivery`. A Focus, a Rest, an Active hours off span, the proactive gap and the hourly cap do not hold it, and it does not wait for the user to be present.
+
+It waits in its own buffer in these cases:
+
+- A call is in flight or speech plays. It leaves when the pipeline is idle.
+- She has stepped aside, a presentation runs, or the screen is locked. It leaves on her return.
+- The client could not start the turn. The next OS idle tick tries again.
+
+All marked groups that wait go out as one `signals.time_sensitive` turn, and no other group or waiting line rides it. No drain takes them.
+
+#### When it counts as said
+
+A reminder is sent again until she says it, or until the backend answers with silence: an empty reply or `[SILENT]` ends it too.
+
+Once her first words are out, it counts as said when:
+
+- Stop, a user message or a step aside cuts the turn. On WebSocket a barge-in cuts it too; on Chat Completions the reply runs on, muted, and shows in the bubble.
+- A Chat Completions reply goes quiet, or its stream ends without completing.
+- A WebSocket turn fails after a render or `speech` frame with words.
+
+It does not count as said when the connection breaks or the backend reports an error while a Chat Completions reply streams. She then says the whole reminder again, although the user may have heard its first sentences.
+
+#### When the backend is unreachable
+
+After a failed call the next attempt waits 30 seconds. The wait doubles with each further failure, up to 5 minutes, and any backend call that succeeds ends it. After the wait the reminder goes out at the next OS idle tick, when the pipeline goes idle, or together with a new reminder.
+
+When other turns fail repeatedly, the client starts no turn of its own except a [Focus end](client-context.md#when-the-backend-is-unreachable) and a reminder.
+
+A reminder's own failures do not count toward that, so a reminder the backend refuses keeps no other group and no cue from going out.
+
+Only a failure starts the wait. A reminder that comes back for another reason goes out at the next edge.
+
+A group that waits lives in memory only: quitting YUI loses it.
 
 ### Disabled signals
 
-The External signals switch gates the groups of the HTTP routes and of Thread updates. A group a plugin's server sent is ungated: it arrives, buffers and leaves the same way whether the switch is on or off.
+The **Signals from other programs** switch gates the groups of the HTTP routes and of Thread updates. A group a plugin's server sent is ungated: it arrives, buffers and leaves the same way whether the switch is on or off.
 
-While signals are disabled, the client drops every gated group that arrives, and every gated group stays out of catch-ups, timer firings, drains and restored turns. The next OS idle tick removes the gated groups already buffered.
+While signals are disabled, the client drops every gated group that arrives, and every gated group stays out of catch-ups, lull and bound sends, drains and restored turns. The next OS idle tick removes the gated groups already buffered.
 
 A group a Thread reaction holds survives that removal, and leaves when its reaction fires or releases it while signals are enabled.
 
 ### Drains
 
-The batch buffer has no catch-up of its own: the dispatcher drains it, in arrival order. At every free slot (no call in flight, no speech owed, do-not-disturb, Step aside and the screen lock all off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
+The dispatcher drains the batch buffer in arrival order when a turn starts. At every free slot (no call in flight, no speech owed, do-not-disturb, Step aside and the screen lock all off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
 
-With no line waiting, they go out alone as one `signals.catchup` turn, with room under the hourly cap, and only on the edge into a free slot:
+With no line waiting, a free-slot edge sends nothing by itself. The signals source sends the groups alone as one `signals.batch` turn at a lull or the 30-minute bound, as [Batched](#batched) describes.
 
-- the pipeline goes from busy to idle
-- a do-not-disturb, Step aside, screen-lock or proactive-gap hold ends
-- the user returns to present
-
-Inside a free stretch, a batched group waits for a turn to ride or for its batch timer.
-
-A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included.
+A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included. During a Focus, and while the turn that closes one [waits to be sent again](client-context.md#when-the-backend-is-unreachable), a user message leaves the buffer as it is.
 
 Two client-fired candidates also drain the buffer when they arise: a `proactive.tap_bored` turn and the `time_milestone.first_activity` turn. Each takes every pending batched group that no Thread reaction holds; a candidate that has to wait puts them back.
 
 #### Held and gated groups
 
-An urgent catch-up, a timer firing and a drain carry only the groups that may leave: none that a Thread reaction holds, and no gated group while signals are disabled. Each removes only the groups it carried.
+A lull send, a bound send and a drain carry only the groups that may leave: none that a Thread reaction holds, and no gated group while signals are disabled. Each removes only the groups it carried.
 
-With the Thread reactions switch on, a Thread reaction holds every Thread turn group. The held groups stay out of every timer firing and drain.
+With the Thread reactions switch on, a Thread reaction holds every Thread turn group. The held groups stay out of every lull send, bound send and drain.
 
 When a reaction finishes, every held, buffered group leaves together as one `signals.batch` turn; a turn the bus refuses leaves them held for the next reaction.
 
-The five-group cap of the batch buffer can still push a held group out, and the switch going off releases every held group to normal delivery ([Threads](./threads.md#withdrawn-groups-and-reactions)).
+The five-group cap of the batch buffer can still push a held group out of the five groups with items, leaving it as an overflow title, and the switch going off releases every held group to normal delivery ([Threads](./threads.md#withdrawn-groups-and-reactions)).
 
 ### Groups that go back
 
-Groups go back to the front of their buffers, and the next urgent edge or drain delivers them, when:
+Groups go back to the front of their buffers, and the next lull, bound or drain that serves the buffer delivers them, when:
 
 - a candidate that carries groups has to wait
 - a `signals.*` turn cannot go out now
-- the user's message cancels the turn that carries them
-- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock
+- the user's message cancels the turn that carries them, except a requested reminder that [counts as said](#when-it-counts-as-said)
+- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock; a requested reminder goes back for Step aside and the screen lock only
 - a guardrail debounce or a degraded backend drops the turn
 - the bus refuses the push
-- the call fails in transport or at the backend
+- the call fails in transport or at the backend, except a requested reminder that counts as said
 
 ### Buffer and rate limits
 
-Each buffer retains at most five groups and drops its oldest group on overflow.
+The batch buffer keeps five groups with items. A newer group pushes the oldest out of those five. The pushed group loses its items and keeps its source and label, or its event type when it has no label, as one overflow title.
 
-Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` (default 120), and they do not count toward the tier-2 cap.
+The overflow list keeps the 20 newest titles and counts the rest. It travels in the same turn as the groups with items. The urgent and requested reminder buffers each retain at most five groups and drop the oldest on overflow.
+
+Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` (default 120), and they do not count toward the tier-2 cap. A requested reminder counts toward neither.
 
 ## From a plugin
 
@@ -209,7 +308,21 @@ The host stamps the payload with server time and the plugin's id, then emits it 
 
 A refused notification whose `params` is absent, `null`, or an object is one `signals refused: <reason>` line in the plugin log; scalar or array `params` are refused while the frame is decoded and leave no line.
 
-A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. External signals does not gate the group ([Disabled signals](#disabled-signals)).
+A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. **Signals from other programs** does not gate the group ([Disabled signals](#disabled-signals)).
+
+### Update a sent group
+
+A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/signals/updated`, for example when the user answered an approval at the terminal. Its `params` has the shape of the signals notification and passes the same checks. `envelope.event_id` names a group the same plugin sent before, and `signals` holds the items that remain; an empty array takes the group back.
+
+The client changes the group where it still holds it: in a buffer, and as a chip. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
+
+An update never makes a group more urgent than it was sent. An `urgent` group updated to `batched` moves to the batched ones; a `batched` group stays `batched`. The group keeps the `interruption_level` it was first sent with, so an update neither makes nor ends a [requested reminder](#requested-reminders).
+
+When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back. The client remembers the last 20 updates for this; an older one is lost, and the group returns as it was sent.
+
+There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
+
+The client handles each notification on its own, so two sent back to back can arrive in either order. An update that arrives before its group changes nothing.
 
 ## Relations
 
@@ -243,7 +356,9 @@ The client never writes the `note`, and it renders the note on the `relation:` l
 
 A `PUT` body that is not an object, has a key that is neither `user` nor an existing preset id, or breaks any range receives HTTP 400 and leaves the store unchanged; a valid body answers 200 with the stored body.
 
-A key for the window's own preset id is accepted, stored, and never rendered, and any other method receives 405.
+A key for the window's own preset id is accepted, stored, and never rendered.
+
+A method other than `GET` or `PUT` receives 405.
 
 The window renders the relation on its next turn, and its preset row shows it at once.
 

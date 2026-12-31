@@ -4,7 +4,7 @@
  * list refresh and voices client feed the pipeline; only fetch and the audio sink are faked.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const state = { serverUp: false };
@@ -35,16 +35,12 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import type { EndpointsConfig } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
@@ -68,6 +64,8 @@ const surfaces = {
   pushSpeech: vi.fn(),
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
+  restoreSpeech: vi.fn(),
+  speechPlayback: vi.fn(),
 };
 
 /**
@@ -86,7 +84,12 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),
@@ -105,19 +108,31 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: opts.filler ?? false, language: "ja" as const, customPools: {} }),
+      get: () => ({
+        enabled: opts.filler ?? false,
+        language: "ja" as const,
+        customPools: {},
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: speaker.speakerSelection,
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: speaker.refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   if (opts.filler) await new Promise<void>((resolve) => voice.onTtsReach(() => resolve()));
@@ -129,12 +144,17 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
 const count = (suffix: string) => mocks.calls.filter((u) => u.endsWith(suffix)).length;
 
 describe("wireVoicePipeline voice list retry", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.calls.length = 0;
     mocks.state.serverUp = false;
     surfaces.finishSpeech.mockClear();
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("speaks the next reply once a server that was down at boot comes up", async () => {

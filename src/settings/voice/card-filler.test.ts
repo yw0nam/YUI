@@ -49,37 +49,37 @@ describe("card-filler", () => {
     },
     {
       name: "with merges filler into an existing yui and keeps every other extension",
-      run: () => extensionsWithFiller({ yui: { keep: "x" }, other: {} }, pools),
+      run: () => extensionsWithFiller({ yui: { keep: "x" }, other: {} }, pools, {}),
       want: { yui: { keep: "x", filler: pools }, other: {} },
     },
     {
       name: "with adds yui while the extensions hold none",
-      run: () => extensionsWithFiller({ other: {} }, pools),
+      run: () => extensionsWithFiller({ other: {} }, pools, {}),
       want: { other: {}, yui: { filler: pools } },
     },
     {
       name: "with omits filler while no list tier holds a phrase",
-      run: () => extensionsWithFiller({ other: {} }, { ja: { first: [] } }),
+      run: () => extensionsWithFiller({ other: {} }, { ja: { first: [] } }, {}),
       want: { other: {} },
     },
     {
       name: "with omits filler while every tool entry is empty",
-      run: () => extensionsWithFiller({ other: {} }, { ja: { tool: { _default: [] } } }),
+      run: () => extensionsWithFiller({ other: {} }, { ja: { tool: { _default: [] } } }, {}),
       want: { other: {} },
     },
     {
       name: "with keeps a tool entry that holds a phrase",
-      run: () => extensionsWithFiller({ other: {} }, { ja: { tool: { _default: ["x"] } } }),
+      run: () => extensionsWithFiller({ other: {} }, { ja: { tool: { _default: ["x"] } } }, {}),
       want: { other: {}, yui: { filler: { ja: { tool: { _default: ["x"] } } } } },
     },
     {
       name: "with carries a threads tier phrase",
-      run: () => extensionsWithFiller({ other: {} }, { ja: { threads_open: ["x"] } }),
+      run: () => extensionsWithFiller({ other: {} }, { ja: { threads_open: ["x"] } }, {}),
       want: { other: {}, yui: { filler: { ja: { threads_open: ["x"] } } } },
     },
     {
       name: "with omits filler while the pools are empty",
-      run: () => extensionsWithFiller({ other: {} }, {}),
+      run: () => extensionsWithFiller({ other: {} }, {}, {}),
       want: { other: {} },
     },
   ])("$name", ({ run, want }) => {

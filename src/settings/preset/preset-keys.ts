@@ -14,6 +14,7 @@ export const PRESET_COPIED_KEYS: readonly string[] = [
   "yui.vrm",
   "yui.dominant-hand",
   "yui.camera",
+  "yui.motion_settings",
   "yui.filler",
   "yui.tts-params",
 ];
@@ -25,14 +26,13 @@ export const PRESET_KEYS: readonly string[] = [
   "yui.speaker.endpoints",
   // A preset made from another does not copy it; the card carries the spans instead.
   "yui.active-hours",
+  // Each character's own speaking reasons; a new preset starts from the seeds.
+  "yui.speaking-reasons",
   "yui.message-window",
   "yui.chat-id",
   "yui.chat_transcript",
   "yui.signal_history",
   "yui.delegation_history",
-  "yui.previous_response_id",
-  // Derived by the session store from its base key; it moves with that key.
-  "yui.previous_response_id.tool_outputs",
   "yui.context-history",
   "yui.session_diagnostics",
   "yui.previous-turn",
@@ -40,6 +40,7 @@ export const PRESET_KEYS: readonly string[] = [
   "yui.relations",
   "yui.mood",
   "yui.together",
+  "yui.letters",
   // Written once by a card import; the bound pet window consumes it at its next boot.
   "yui.greeting-pending",
 ];

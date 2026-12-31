@@ -41,6 +41,7 @@ let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
+  cutArmchair: () => void;
   playMotion: typeof playMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -51,6 +52,7 @@ let guardrails: Guardrails;
 let dispatcher: Dispatcher;
 let logger: Logger;
 let turnLog: TurnLog;
+let restoreSignals: ReturnType<typeof vi.fn<(env: BusEnvelope) => void>>;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -63,6 +65,7 @@ beforeEach(() => {
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
   renderer = {
+    cutArmchair: vi.fn(),
     applyDirective,
     setPerchTarget,
     setPeekTarget,
@@ -73,6 +76,7 @@ beforeEach(() => {
   guardrails = createGuardrails(permissiveGuardrailsConfig(), { now: () => Date.now() });
   logger = makeLogger();
   turnLog = createTurnLog();
+  restoreSignals = vi.fn<(env: BusEnvelope) => void>();
   const deps = {
     bus,
     renderer: renderer as never,
@@ -84,6 +88,7 @@ beforeEach(() => {
     peek: { enter: peekEnter, exit: peekExit },
     logger,
     peekConfig: () => PEEK_CONFIG,
+    restoreSignals,
   };
   dispatcher = createDispatcher(deps);
 });
@@ -166,6 +171,47 @@ describe("dispatcher — degraded state (3 consecutive backend call failures)", 
     await vi.advanceTimersByTimeAsync(20);
     expect((backendCaller.call as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBefore);
     expect(dispatcher.recentDrops(5).some((d) => d.reason === "degraded_drop")).toBe(true);
+  });
+
+  it("while degraded, a signals.batch turn gives its groups back instead of dropping them", async () => {
+    dispatcher.start();
+    await runOneCall(0, NOW, "network_drop");
+    await runOneCall(1, NOW + 1, "network_drop");
+    await runOneCall(2, NOW + 2, "network_drop");
+    expect(dispatcher.state()).toBe("degraded");
+
+    const callsBefore = (backendCaller.call as ReturnType<typeof vi.fn>).mock.calls.length;
+    const signals = [
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "workflow_done",
+          delivery: "batched" as const,
+          event_id: "run-1",
+          occurred_at: 1_787_449_000_000,
+        },
+        items: [{ ok: true }],
+      },
+    ];
+    bus.push({
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: NOW + 100,
+      payload: { signals },
+    });
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect((backendCaller.call as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBefore);
+    expect(restoreSignals).toHaveBeenCalledOnce();
+    expect(restoreSignals.mock.calls[0]![0]).toMatchObject({
+      event_name: "signals.batch",
+      payload: { signals },
+    });
+    expect(
+      dispatcher
+        .recentDrops(5)
+        .some((drop) => drop.event_name === "signals.batch" && drop.reason === "degraded_drop"),
+    ).toBe(false);
   });
 
   it("while degraded, user.text_submitted still reaches backendCaller (judgment stays with the backend)", async () => {

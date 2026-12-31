@@ -37,7 +37,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: none;
   font: inherit;
   color: inherit;
@@ -47,7 +47,7 @@
 
 .yui-cue__label:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 /* Leading chevron — rotates 90 degrees when expanded */
@@ -116,7 +116,7 @@
   box-sizing: border-box;
   height: 2rem;
   padding: 0 0.5rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   outline: none;
   background: var(--yui-field);
@@ -130,11 +130,6 @@
     box-shadow var(--yui-dur-fast) var(--yui-ease);
 }
 
-/* An inset Hairline at rest, so the field shows on Dawn's light group (as the key field does). */
-.yui-time-input {
-  box-shadow: inset 0 0 0 1px var(--yui-edge);
-}
-
 .yui-cue__name-input {
   flex: 1;
   min-width: 0;
@@ -143,7 +138,7 @@
 .yui-time-input:hover,
 .yui-cue__name-input:hover,
 .yui-cue__ctx-wrap:hover {
-  border-color: var(--yui-edge);
+  border-color: var(--yui-text-mute);
 }
 
 .yui-time-input:focus,
@@ -159,50 +154,18 @@
   color: var(--yui-text-mute);
 }
 
-/* Delete button — shown on hover only. The icon is small but the hit area is at least 24px. */
+/* Delete button — shown on hover only. */
 .yui-cue__delete {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-mute);
-  cursor: pointer;
   opacity: 0;
-  transition:
-    opacity var(--yui-dur-fast) var(--yui-ease),
-    background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-cue:hover .yui-cue__delete,
-.yui-cue--expanded .yui-cue__delete,
-.yui-cue__delete:focus-visible {
+.yui-cue--expanded .yui-cue__delete {
   opacity: 0.65;
 }
 
-.yui-cue__delete:hover {
-  opacity: 1 !important;
-  background: var(--yui-danger-faint);
-  color: var(--yui-danger);
-}
-
-.yui-cue__delete:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-danger-soft);
-}
-
-/* display: grid beats the UA's [hidden] rule, so hide it explicitly (confirm step). */
-.yui-cue__delete[hidden] {
-  display: none;
-}
-
-.yui-cue__delete svg {
-  width: 0.82rem;
-  height: 0.82rem;
+.yui-cue .yui-cue__delete:is(:hover, :focus-visible) {
+  opacity: 1;
 }
 
 /* Delete confirm row — the panel's .yui-confirm, under the row's hairline */
@@ -237,7 +200,7 @@
 
 /* Context textarea — label and field inside one field box */
 .yui-cue__ctx-wrap {
-  border: 1px solid transparent;
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   transition:

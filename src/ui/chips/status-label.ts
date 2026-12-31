@@ -1,6 +1,6 @@
 /**
- * Status label — the screen-watch, capture, voice, tool, Rest, Click-through, all-commands and
- * failure tells in one icon-first label at the top of the character window.
+ * Status label — the screen-watch, capture, voice, tool, voice-off, Rest, Click-through,
+ * all-commands and failure tells in one icon-first label at the top of the character window.
  *
  * Pure renderer — firing ≠ judgment: it wires its stores, disclosure state and pure segment
  * builder into StatusLabelView. No brain, persona, or mode branching lives here.
@@ -10,14 +10,18 @@ import "./status-label.css";
 import { createElement } from "react";
 import type { ToolStatus as TurnToolStatus } from "../../contract";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
+import type { VoiceOutput } from "../../settings/voice/output/voice-output";
 import { afterFadeOut } from "../fade-out/fade-out";
+import { readDurationMs } from "../fade-out/read-duration-ms";
 import { subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
+import type { NoticingTellSource } from "./noticing-tell";
 import { createStatusDisclosure } from "./status-disclosure";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import {
@@ -37,8 +41,6 @@ export interface ToolStatus {
   finishTool(failed?: boolean): void;
   /** Clear the tool segment immediately. */
   hideTool(): void;
-  /** Draw no tool segment while true, keeping its state for when it is shown again. */
-  setToolHidden?(hidden: boolean): void;
 }
 
 /** Puts a turn's tool status on the tool segment. */
@@ -51,8 +53,8 @@ export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
-  /** Draw no tool segment while true, keeping its state for when it is shown again. */
-  setToolHidden(hidden: boolean): void;
+  /** Draws the notebook segment from `source` until the label is disposed. */
+  setNoticing(source: NoticingTellSource): void;
   dispose(): void;
 }
 
@@ -64,7 +66,7 @@ interface StatusLabelOptions {
   screenSettings?: Pick<FlagSettingsStore, "get" | "subscribe">;
   voice: VoiceInputStatus;
   /** Opens the settings panel (or a specific page when named). */
-  onOpenSettings?: (page?: SettingsPage) => void;
+  onOpenSettings?: (page?: SettingsTab, focus?: SettingsFocus) => void;
   /** Opens the system's microphone privacy pane beside a blocked mic; without it the label offers none. */
   onOpenMicSettings?: () => void;
   /** A failed turn's notice and its action; without it the label carries none. */
@@ -73,10 +75,16 @@ interface StatusLabelOptions {
   info?: Pick<TurnNoticeStore, "get" | "subscribe" | "clear">;
   /** Toggles voice input on mic click; without it clicking the mic reveals its detail. */
   onToggleVoice?: () => void;
-  /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
-  rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
-  /** Ends a running Rest or Focus early from Rest's revealed detail; without it no End now action shows. */
+  /** What holds her own turns, behind the still moon segment, and the break after a Focus, behind its cup; without it the segment is absent. */
+  rest?: {
+    rest(): RestState | null;
+    focusBreak(): Pick<FocusBreak, "endsAt"> | null;
+    subscribeRest(cb: () => void): () => void;
+  };
+  /** Ends a running Rest, Focus or break early from Rest's revealed detail; without it no End now action shows. */
   onEndRest?: () => void;
+  /** Whether her voice is on, behind the muted speaker of a Focus; without it the segment is absent. */
+  voiceOutput?: Pick<VoiceOutput, "get" | "setEnabled" | "subscribe">;
   /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
   allCommands?: AllCommandsCue;
   /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
@@ -86,18 +94,6 @@ interface StatusLabelOptions {
 const TOOL_DONE_HOLD_MS = 1500;
 const DEFAULT_DWELL_MS = 5000;
 const DEFAULT_HIDE_DELAY_MS = 200;
-
-/** Reads a CSS duration token in ms, falling back when stylesheets are absent. */
-function readDurationMs(el: HTMLElement, token: string, fallback: number): number {
-  const raw = getComputedStyle(el).getPropertyValue(token).trim();
-  if (raw === "") return fallback;
-  const ms = raw.endsWith("ms")
-    ? parseFloat(raw)
-    : raw.endsWith("s")
-      ? parseFloat(raw) * 1000
-      : parseFloat(raw);
-  return Number.isFinite(ms) && ms > 0 ? ms : fallback;
-}
 
 export function createStatusLabel({
   mount,
@@ -111,6 +107,7 @@ export function createStatusLabel({
   onToggleVoice,
   rest,
   onEndRest,
+  voiceOutput,
   allCommands,
   clickThrough,
 }: StatusLabelOptions): StatusLabel {
@@ -121,19 +118,30 @@ export function createStatusLabel({
   el.hidden = true;
 
   let tool: { state: ToolMark; label: string } | null = null;
-  let toolHidden = false;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
   let prevInfoToken: string | TurnNotice | null = null;
   let prevPassthroughOn = false;
+  let prevTrouble: string | null = null;
+  let noticing: NoticingTellSource | null = null;
+  let unsubscribeNoticing = (): void => {};
+  /** The running Focus or break by an instant only it has, so its start is told from a window opened in its middle. */
+  const blockNow = (): number | undefined => {
+    const state = rest?.rest();
+    return state?.kind === "focus" ? state.startedAt : rest?.focusBreak()?.endsAt;
+  };
+  let prevBlock = blockNow();
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
 
+  // A zero token reads as absent, so a label never leaves the moment it opens.
+  const dwellMs = (): number => readDurationMs(el, "--yui-dwell") || DEFAULT_DWELL_MS;
+
   const disclosure = createStatusDisclosure({
     el,
     onChange: () => render(),
-    readHideDelayMs: () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
+    readHideDelayMs: () => readDurationMs(el, "--yui-dur") || DEFAULT_HIDE_DELAY_MS,
   });
   const allCommandsCue = createAllCommandsCue(allCommands, () => render(), disclosure);
 
@@ -150,10 +158,16 @@ export function createStatusLabel({
 
   function render(): void {
     const allCommandsOn = allCommandsCue.on();
-    const screenOn = screenSettings ? screenSettings.get().enabled : false;
+    const tell = noticing?.get() ?? null;
+    const screenOn = (screenSettings?.get().enabled ?? false) && !tell?.coversScreen;
     const captureOn = settings ? settings.get().enabled : false;
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
+    const focusBreak = rest?.focusBreak() ?? null;
+    const voiceOff = restState?.kind === "focus" && voiceOutput?.get().enabled === false;
+    const block = blockNow();
+    const blockStarted = block !== undefined && block !== prevBlock;
+    prevBlock = block;
     const passthroughOn = clickThrough ? clickThrough.get().enabled : false;
     const activeFailure = resolveFailure({
       offErrNotice: allCommandsCue.errorNotice(),
@@ -170,12 +184,14 @@ export function createStatusLabel({
       activeFailure === null ? resolveInfo(info?.get() ?? null, () => info?.clear()) : null;
 
     const activeKeys = activeSegmentKeys({
+      noticingOn: tell !== null,
       allCommandsOn,
       screenOn,
       captureOn,
       voiceVisible: snapshot.visible,
-      hasTool: !toolHidden && tool !== null,
-      dndOn: restState !== null,
+      hasTool: tool !== null,
+      voiceOff,
+      dndOn: restState !== null || focusBreak !== null,
       passthroughOn,
       hasFailure: activeFailure !== null,
       hasInfo: activeInfo !== null,
@@ -185,6 +201,7 @@ export function createStatusLabel({
     if (activeKeys.size === 0) {
       prevFailureToken = null;
       prevInfoToken = null;
+      prevTrouble = null;
       prevPassthroughOn = false;
       disclosure.clearTimers();
       draw.set({
@@ -201,33 +218,54 @@ export function createStatusLabel({
 
     disclosure.prune(activeKeys);
 
+    // An open failure notice keeps the slot; the block's icon still shows beside it.
+    if (blockStarted && disclosure.expanded() !== "failure") {
+      disclosure.autoReveal("rest", dwellMs());
+    }
+
     // Click-through ignores OS cursor events, so its tray hint auto-reveals on onset for --yui-dwell.
     if (passthroughOn && !prevPassthroughOn) {
-      disclosure.autoReveal("passthrough", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("passthrough", dwellMs());
     }
     prevPassthroughOn = passthroughOn;
 
+    // The notebook's trouble opens like a failure notice, and leaves the slot to one that is open.
+    const trouble = tell?.look === "trouble" ? tell.text : null;
+    if (trouble !== null && trouble !== prevTrouble && disclosure.expanded() !== "failure") {
+      disclosure.autoReveal("noticing", dwellMs());
+    }
+    prevTrouble = trouble;
+
     // Failure notices auto-reveal on arrival and fold after --yui-dwell without resetting on unrelated renders.
     const nextFailureToken = activeFailure?.token ?? null;
-    if (nextFailureToken !== null && nextFailureToken !== prevFailureToken) {
-      disclosure.autoReveal("failure", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+    if (
+      nextFailureToken !== null &&
+      nextFailureToken !== prevFailureToken &&
+      !activeFailure?.closed
+    ) {
+      disclosure.autoReveal("failure", dwellMs());
     }
     prevFailureToken = nextFailureToken;
 
     const nextInfoToken = activeInfo?.token ?? null;
     if (nextInfoToken !== null && nextInfoToken !== prevInfoToken) {
-      disclosure.autoReveal("info", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("info", dwellMs());
     }
     prevInfoToken = nextInfoToken;
 
     const { segments, wrapFailure, messaged } = buildStatusSegments({
+      noticing: tell,
+      onNoticingPress: (button) => noticing?.onPress(button),
       allCommandsOn,
       turnOffAllCommands: allCommandsCue.turnOff,
       screenOn,
       captureOn,
       voice: snapshot,
-      tool: toolHidden ? null : tool,
+      tool,
+      voiceOff,
+      onTurnVoiceOn: () => voiceOutput?.setEnabled(true),
       restState,
+      focusBreak,
       passthroughOn,
       activeFailure,
       activeInfo,
@@ -239,7 +277,7 @@ export function createStatusLabel({
 
     draw.set({ segments });
 
-    el.classList.toggle("has-failure", activeFailure !== null);
+    el.classList.toggle("has-failure", activeFailure !== null || tell?.danger === true);
     el.classList.toggle("is-allow-all-only", allCommandsOn && segments.length === 1);
     if (wrapFailure) el.dataset.wrap = "true";
     else delete el.dataset.wrap;
@@ -317,9 +355,11 @@ export function createStatusLabel({
     render();
   }
 
-  function setToolHidden(hidden: boolean): void {
-    if (disposed || toolHidden === hidden) return;
-    toolHidden = hidden;
+  function setNoticing(source: NoticingTellSource): void {
+    if (disposed) return;
+    unsubscribeNoticing();
+    noticing = source;
+    unsubscribeNoticing = source.subscribe(render);
     render();
   }
 
@@ -328,6 +368,7 @@ export function createStatusLabel({
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
+  const unsubscribeVoiceOutput = voiceOutput?.subscribe(render) ?? ((): void => {});
   const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeInfo = info?.subscribe(render) ?? ((): void => {});
@@ -343,15 +384,17 @@ export function createStatusLabel({
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
+    unsubscribeVoiceOutput();
     allCommandsCue.dispose();
     disclosure.dispose();
     unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeInfo();
     unsubscribeLocale();
+    unsubscribeNoticing();
     view.unmount();
     el.remove();
   }
 
-  return { el, showTool, finishTool, hideTool, setToolHidden, dispose };
+  return { el, showTool, finishTool, hideTool, setNoticing, dispose };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FillerConfig } from "../../../config/validators/filler";
+import type { FillerConfig, FillerTier } from "../../../config/validators/filler";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { effectiveFillerPool, fillerSubmissions, phraseSentences } from "./filler-pool";
 import { fillerPool as pool } from "./filler-test-helpers";
@@ -25,7 +25,7 @@ const cfg: FillerConfig = {
 };
 
 function settings(over: Partial<FillerSettings> = {}): FillerSettings {
-  return { enabled: true, language: "ja", customPools: {}, ...over };
+  return { enabled: true, language: "ja", customPools: {}, customEmotions: {}, ...over };
 }
 
 describe("effectiveFillerPool", () => {
@@ -94,6 +94,15 @@ describe("effectiveFillerPool", () => {
     });
     const result = effectiveFillerPool(s, askConfig);
     expect([result.ask_allow, result.ask_choose]).toEqual([["これでいい?"], ["こっちにする"]]);
+  });
+
+  it("a custom resume list wins over the config's", () => {
+    const resumeConfig: FillerConfig = {
+      ...cfg,
+      pools: { ja: pool({ resume: ["えっと、続きね。"] }) },
+    };
+    const s = settings({ language: "ja", customPools: { ja: { resume: ["あ、そうだ!"] } } });
+    expect(effectiveFillerPool(s, resumeConfig).resume).toEqual(["あ、そうだ!"]);
   });
 
   it("prefers custom.tool over config.tool when custom.tool has ≥1 key", () => {
@@ -167,15 +176,18 @@ describe("phraseSentences", () => {
 });
 
 describe("fillerSubmissions", () => {
+  const line = (sentence: string) => JSON.stringify([sentence, null]);
+  const noVoice = () => undefined;
+
   it("unions the sentences of first and repeat", () => {
-    expect(fillerSubmissions(pool({ first: ["うーん。"], repeat: ["まだ考えてます。"] }))).toEqual(
-      new Set(["うーん。", "まだ考えてます。"]),
-    );
+    expect(
+      fillerSubmissions(pool({ first: ["うーん。"], repeat: ["まだ考えてます。"] }), noVoice),
+    ).toEqual(new Set([line("うーん。"), line("まだ考えてます。")]));
   });
 
   it("collapses a phrase shared by both pools into one submission", () => {
-    expect(fillerSubmissions(pool({ first: ["うーん。"], repeat: ["うーん。"] }))).toEqual(
-      new Set(["うーん。"]),
+    expect(fillerSubmissions(pool({ first: ["うーん。"], repeat: ["うーん。"] }), noVoice)).toEqual(
+      new Set([line("うーん。")]),
     );
   });
 
@@ -185,18 +197,42 @@ describe("fillerSubmissions", () => {
       timeout: ["諦めちゃった。"],
       unreachable: ["つながらないみたい。"],
     });
-    expect(fillerSubmissions(p)).toEqual(
-      new Set(["まだかかりそう。", "諦めちゃった。", "つながらないみたい。"]),
+    expect(fillerSubmissions(p, noVoice)).toEqual(
+      new Set([line("まだかかりそう。"), line("諦めちゃった。"), line("つながらないみたい。")]),
     );
   });
 
   it("includes the threads_open and threads_raise phrases", () => {
     const p = pool({ threads_open: ["開くね。"], threads_raise: ["持ってくるね。"] });
-    expect(fillerSubmissions(p)).toEqual(new Set(["開くね。", "持ってくるね。"]));
+    expect(fillerSubmissions(p, noVoice)).toEqual(
+      new Set([line("開くね。"), line("持ってくるね。")]),
+    );
   });
 
-  it("includes every tool phrase across every tool_id", () => {
+  it("includes the break-off interjection and resume phrases", () => {
+    const p = pool({
+      ask_allow_interject: ["これ、いい?"],
+      ask_choose_interject: ["どっちにする?"],
+      resume: ["続きね。"],
+    });
+    expect(fillerSubmissions(p, noVoice)).toEqual(
+      new Set([line("これ、いい?"), line("どっちにする?"), line("続きね。")]),
+    );
+  });
+
+  it("includes the quit-confirm phrases", () => {
+    const p = pool({ quit_confirm: ["もう行っちゃうの?"] });
+    expect(fillerSubmissions(p, noVoice)).toEqual(new Set([line("もう行っちゃうの?")]));
+  });
+
+  it("includes every tool phrase across every tool_id, with the voice of the tool kind", () => {
     const p = pool({ tool: { _default: ["調べてみるね。"], terminal: ["動かすね。"] } });
-    expect(fillerSubmissions(p)).toEqual(new Set(["調べてみるね。", "動かすね。"]));
+    const voiceOf = (tier: FillerTier) => (tier === "tool" ? { tags: "curious" } : undefined);
+    expect(fillerSubmissions(p, voiceOf)).toEqual(
+      new Set([
+        JSON.stringify(["調べてみるね。", { tags: "curious" }]),
+        JSON.stringify(["動かすね。", { tags: "curious" }]),
+      ]),
+    );
   });
 });

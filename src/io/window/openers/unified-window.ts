@@ -14,6 +14,7 @@ import {
   COMPANION_HANDLE_HEIGHT,
   resolveCompanionPosition,
 } from "../geometry/companion-position";
+import type { ReadFootprint } from "../geometry/footprint";
 import { createSerialQueue } from "../serial-queue";
 import { createAppWindow } from "./create-app-window";
 
@@ -52,8 +53,11 @@ async function tauriUnifiedWindow() {
   return WebviewWindow.getByLabel(UNIFIED_WINDOW_LABEL);
 }
 
-async function createTauriUnifiedWindow(stored: UnifiedWindowSettings): Promise<void> {
-  const { x, y } = await resolveCompanionPosition(stored);
+async function createTauriUnifiedWindow(
+  stored: UnifiedWindowSettings,
+  footprint?: ReadFootprint,
+): Promise<void> {
+  const { x, y } = await resolveCompanionPosition(stored, footprint);
   try {
     await createAppWindow(UNIFIED_WINDOW_LABEL, {
       url: "unified.html",
@@ -77,10 +81,13 @@ async function createTauriUnifiedWindow(stored: UnifiedWindowSettings): Promise<
 }
 
 /** Open/close handle for the unified chat window; both halves run on one chain, since a second create while the first is in flight is refused for the duplicate label. */
-export function createUnifiedWindowController(store: {
-  get(): UnifiedWindowSettings;
-  reloadFromStorage(): void;
-}): {
+export function createUnifiedWindowController(
+  store: {
+    get(): UnifiedWindowSettings;
+    reloadFromStorage(): void;
+  },
+  footprint?: ReadFootprint,
+): {
   open(): void;
   close(): void;
 } {
@@ -96,7 +103,7 @@ export function createUnifiedWindowController(store: {
             create: () => {
               // The unified window writes its position; this window reads what it last wrote.
               store.reloadFromStorage();
-              return createTauriUnifiedWindow(store.get());
+              return createTauriUnifiedWindow(store.get(), footprint);
             },
           });
         } catch (error) {

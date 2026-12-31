@@ -1,0 +1,91 @@
+/* Why she speaks up: what a reason says, and its fields. The rows are Disclosure rows. */
+
+.yui-reasons__list > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-reason__body {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+}
+
+.yui-reason__says {
+  display: grid;
+  grid-template-columns: fit-content(10rem) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+}
+
+.yui-reason__says dt {
+  color: var(--yui-text-dim);
+  font-weight: 600;
+}
+
+.yui-reason__says dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-reason__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Alone on its line, a link's text starts where the line does. */
+.yui-reason__line > [data-variant="link"]:first-child {
+  margin-left: -0.25rem;
+}
+
+/* ── Fields ── */
+.yui-reason__editor {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.yui-reason__field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.yui-reason__field > :is(label, span) {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+/* An inset Hairline at rest, so a field shows on Dawn's light group (as the key field does). */
+.yui-reason__field > :is(.yui-input-wrap, .yui-textarea):not(:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+.yui-reason__text {
+  min-height: 0;
+  padding: 0.375rem 0.625rem;
+  resize: none;
+}
+
+.yui-reason__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.625rem 1.25rem;
+}
+
+.yui-reason__line {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-reason__line:empty {
+  display: none;
+}

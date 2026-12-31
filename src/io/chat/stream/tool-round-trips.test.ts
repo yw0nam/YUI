@@ -40,10 +40,7 @@ const call = (
   ...extra,
 });
 
-const roundEnd = (responseId: string): WireRoundEvent<number> => ({
-  type: "round_end",
-  responseId,
-});
+const roundEnd = (): WireRoundEvent<number> => ({ type: "round_end" });
 
 async function collect(gen: AsyncGenerator<ChatStreamEvent>): Promise<ChatStreamEvent[]> {
   const events: ChatStreamEvent[] = [];
@@ -69,7 +66,7 @@ describe("runToolRoundTrips — a client call runs as its event arrives", () => 
           yield call(0, { callId: "c1" });
           order.push("next");
           yield { type: "speech_delta", text: "ok" } as const;
-          yield roundEnd("resp_1");
+          yield roundEnd();
         },
         appendRoundTrip() {},
       })),
@@ -101,7 +98,7 @@ describe("runToolRoundTrips — speech across rounds", () => {
             } as const;
             yield call(index, { callId: `c${index}` });
           }
-          yield roundEnd(`resp_${index + 1}`);
+          yield roundEnd();
         },
         appendRoundTrip({ roundText }) {
           roundTexts.push(roundText);
@@ -118,7 +115,6 @@ describe("runToolRoundTrips — speech across rounds", () => {
     expect(events.at(-1)).toEqual({
       type: "completed",
       envelope: { speech_text: "Let me check. It is 42." },
-      responseId: "resp_3",
     });
   });
 });
@@ -140,7 +136,7 @@ describe("runToolRoundTrips — call identity", () => {
             yield call(3);
           }
           round++;
-          yield roundEnd("resp_n");
+          yield roundEnd();
         },
         appendRoundTrip({ executed }) {
           executedIds.push(executed.map((e) => e.callId));
@@ -163,7 +159,7 @@ describe("runToolRoundTrips — in-band errors", () => {
           rounds++;
           yield call(0);
           yield { type: "in_band_error", message: "boom" } as const;
-          yield roundEnd("resp_1");
+          yield roundEnd();
         },
         appendRoundTrip() {},
       })),
@@ -174,13 +170,12 @@ describe("runToolRoundTrips — in-band errors", () => {
     expect(events.at(-1)).toEqual({
       type: "completed",
       envelope: { speech_text: "" },
-      responseId: "resp_1",
     });
   });
 });
 
 describe("runToolRoundTrips — the round-trip cap", () => {
-  it("stops after eight round trips and carries the last round's unanswered calls", async () => {
+  it("stops after eight round trips", async () => {
     let rounds = 0;
 
     const events = await collect(
@@ -188,15 +183,9 @@ describe("runToolRoundTrips — the round-trip cap", () => {
         async *openRound() {
           const n = rounds++;
           yield call(n, { callId: `c${n}` });
-          yield roundEnd(`resp_${n}`);
+          yield roundEnd();
         },
         appendRoundTrip() {},
-        unansweredOutputs: (executed) =>
-          executed.map((e) => ({
-            type: "function_call_output",
-            call_id: e.callId,
-            output: "42",
-          })),
       })),
     );
 
@@ -205,8 +194,6 @@ describe("runToolRoundTrips — the round-trip cap", () => {
     expect(events.at(-1)).toEqual({
       type: "completed",
       envelope: { speech_text: "" },
-      responseId: "resp_8",
-      toolOutputs: [{ type: "function_call_output", call_id: "c8", output: "42" }],
     });
   });
 });
@@ -223,7 +210,7 @@ describe("runToolRoundTrips — the request's signal", () => {
       runToolRoundTrips<number>(registry(tool({ execute })), { signal: request.signal }, () => ({
         async *openRound() {
           yield call(0, { callId: "c1" });
-          yield roundEnd("resp_1");
+          yield roundEnd();
         },
         appendRoundTrip() {},
       })),

@@ -1,4 +1,4 @@
-/** The Voice page's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
+/** The Voice tab's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
 
 import type {
   createSpeakerSelection,
@@ -10,8 +10,9 @@ import type {
 } from "../../../../../io/voice/voices/voice-import-flow";
 import type { SubscribeFileDrop } from "../../../../../io/window/file-drop/file-drop";
 import type { Logger } from "../../../../../logger";
+import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
-import { RenameInput } from "../../asset-list/rename-input";
 import { useAssetList } from "../../asset-list/use-asset-list";
 import type { Audition } from "./audition";
 import { ConsentImportForm } from "./consent-import-form";
@@ -98,7 +99,7 @@ export function SpeakerSection({
   const managed = canManageVoices();
   const swapping = list.swappingId !== null;
   return (
-    <div className="yui-group">
+    <div className="yui-speakers">
       <div className="yui-spk-scroll">
         <div
           ref={list.groupRef}
@@ -165,18 +166,7 @@ export function SpeakerSection({
           </span>
         </button>
         <p className="yui-spk__import-error" role="status" hidden={!imports.importError}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4M12 16h.01" />
-          </svg>
+          <Icon name="warn" size={18} />
           <span>{imports.importError}</span>
         </p>
       </div>

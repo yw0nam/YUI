@@ -10,7 +10,7 @@ unset.
 
 ## Speak
 
-How much to say, how to group it, and in what voice is your call as the persona. Six
+How much to say, how to group it, and in what voice is your call as the persona. Seven
 rules are fixed:
 
 1. Briefings are told grouped by the `date` in their front matter, oldest day first. Every
@@ -32,6 +32,12 @@ rules are fixed:
    `never spoken:` text (see `docs/reference/client-context.md` in the YUI checkout, or
    https://raw.githubusercontent.com/yw0nam/YUI/main/docs/reference/client-context.md) shows
    where the user stopped hearing; pick up from there.
+7. When you leave items out and the turn declares `show_artifact`, open one sheet with the
+   full lists and say in one line that they are on it. One call carries every briefing you
+   shortened, because a second sheet replaces the first: `kind` `markdown`, a `title` of at
+   most 120 characters such as the date, and as `content` the bodies of those files
+   without their front matter. On a size error, drop the excerpts and call once more. When
+   that fails too, the counts of rule 3 are enough.
 
 Done when: each mentioned item carries exactly one link and each day other than today is
 named.
@@ -41,5 +47,5 @@ named.
 Point 7 of "Check an existing schedule" confirms both:
 
 1. The schedule's entries are the producers of step 8 alone.
-2. `printenv YUI_BRIEFING_LINK`, run in the environment your own shell commands run in,
-   exits 1, the variable being unset.
+2. `echo "$YUI_BRIEFING_LINK"`, run in the environment your own shell commands run in,
+   prints an empty line and exits 0, the variable being unset.

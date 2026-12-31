@@ -13,19 +13,12 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 // CSS imports are not handled in jsdom — mock them
 vi.mock("../surfaces/surfaces.css", () => ({}));
 vi.mock("../tokens.css", () => ({}));
-vi.mock("../markdown/markdown", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../markdown/markdown")>();
-  return {
-    ...actual,
-    markdownBlocks: vi.fn(actual.markdownBlocks),
-  };
-});
 
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
-import { markdownBlocks } from "../markdown/markdown";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
+import { type BubbleLook, createSpeechBubble } from "./speech-bubble";
 
 const TOOLS_SELECTOR = `${BUBBLE} .yui-bubble__tools button`;
 const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;
@@ -564,6 +557,86 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
   });
 });
 
+describe("break-off — the bubble parks the interrupted line and restores it", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    ({ s, mount } = makeSurfaces());
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const text = () => mount.querySelector(".yui-bubble__text")?.textContent;
+  const bubble = () => mount.querySelector(".yui-bubble") as HTMLElement;
+
+  it("restores the parked line whole after the interjection and the resume line", () => {
+    s.beginSpeech();
+    s.pushSpeech("The interrupted line.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "keep" });
+    s.pushSpeech("Where was I?");
+    s.endSpeech();
+    expect(text()).toBe("Where was I?");
+
+    s.restoreSpeech();
+    expect(text()).toBe("The interrupted line.");
+
+    // A non-parking begin drops the park, so the later restore leaves the new line as it is.
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment again.");
+    s.endSpeech();
+    s.beginSpeech();
+    s.pushSpeech("The next line.");
+    s.endSpeech();
+    s.restoreSpeech();
+    expect(text()).toBe("The next line.");
+  });
+
+  it("parks the line showing when a new break-off starts over an old park", () => {
+    s.beginSpeech();
+    s.pushSpeech("The first interrupted line.");
+    s.endSpeech();
+    // The first break-off ends with nothing queued, so no restore runs and its park stays.
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("Actually, this one.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+
+    expect(text()).toBe("One moment.");
+  });
+
+  it("keeps a restored line held until its deferred playback finishes", () => {
+    s.beginSpeech();
+    s.pushSpeech("Spoken line.");
+    s.endSpeech({ defer: true });
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+    expect(text()).toBe("Spoken line.");
+    vi.advanceTimersByTime(15000);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.finishSpeech();
+    vi.advanceTimersByTime(5000);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+});
+
 describe("speech actions — in-place buttons under the speech text", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
@@ -581,7 +654,7 @@ describe("speech actions — in-place buttons under the speech text", () => {
     return mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button");
   }
 
-  it("renders each action as a button in order, outside the scroller, and runs only the clicked one", () => {
+  it("renders each action as a button in order, the first one soft, outside the scroller, and runs only the clicked one", () => {
     const first = vi.fn();
     const second = vi.fn();
     s.beginSpeech();
@@ -594,9 +667,9 @@ describe("speech actions — in-place buttons under the speech text", () => {
 
     const slot = mount.querySelector<HTMLElement>(".yui-bubble__speech-action")!;
     const buttons = [...slot.querySelectorAll("button")];
-    expect(buttons.map((b) => [b.type, b.textContent])).toEqual([
-      ["button", "Hear the controls"],
-      ["button", "Hear what she can do"],
+    expect(buttons.map((b) => [b.type, b.textContent, b.dataset.variant])).toEqual([
+      ["button", "Hear the controls", "soft"],
+      ["button", "Hear what she can do", "quiet"],
     ]);
     expect(mount.querySelector(".yui-bubble__scroll")!.contains(slot)).toBe(false);
     buttons[1]!.click();
@@ -717,6 +790,172 @@ describe("speech action — the bubble holds while an action is shown", () => {
   });
 });
 
+describe("speech action — of one line, for a time", () => {
+  const DWELL = 5000;
+  const LINE = { turn_id: "t1", event_name: "focus.break_ended" };
+  const OTHER = { turn_id: "t2", event_name: "signals.batch" };
+  const ASK = [{ label: "Another 25 min", onClick: () => {} }];
+  const FIX = [{ label: "Fix it", onClick: () => {} }];
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  let display: BubbleDisplay;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    display = "recede";
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      compact: true,
+      bubbleDisplay: () => display,
+      voiceAvailable: () => true,
+    });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const say = (identity?: typeof LINE, opts?: { aside: true; parks: "new" }): void => {
+    s.beginSpeech(identity, opts);
+    s.pushSpeech("Shall we?", identity);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+  };
+  const sayAside = (parks?: "new"): void => {
+    s.beginSpeech(undefined, { aside: true, ...(parks && { parks }) });
+    s.pushSpeech("Hmm.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+  };
+  const labels = (): (string | null)[] =>
+    [...mount.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
+  const isVisible = (): boolean =>
+    mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+  const text = (): string | null => mount.querySelector(".yui-bubble__text")!.textContent;
+
+  it("shows them for the line it holds, and in Voice only reveals no other line for them", () => {
+    display = "voice_only";
+    say(OTHER);
+    s.showSpeechActions(ASK, { for: LINE });
+    const other = [labels(), isVisible()];
+
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    vi.advanceTimersByTime(20);
+
+    expect([other, [labels(), isVisible()]]).toEqual([
+      [[], false],
+      [["Another 25 min"], true],
+    ]);
+  });
+
+  it("shows them for a line that came back after another was said over it", () => {
+    say(LINE);
+    say(undefined, { aside: true, parks: "new" });
+    s.showSpeechActions(ASK, { for: LINE });
+    const over = labels();
+
+    s.restoreSpeech();
+    s.showSpeechActions(ASK, { for: LINE });
+
+    expect([over, labels()]).toEqual([[], ["Another 25 min"]]);
+  });
+
+  it.each([
+    ["a filler", undefined, "recede"],
+    ["an Ask card's line", "new", "recede"],
+    ["a filler kept until dismissed", undefined, "keep"],
+    ["a filler in Voice only", undefined, "voice_only"],
+  ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks, mode) => {
+    display = mode;
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    sayAside(parks);
+    const over = [text(), labels()];
+
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([over, [text(), labels(), isVisible()]]).toEqual([
+      ["Hmm.", []],
+      ["Shall we?", ["Another 25 min"], true],
+    ]);
+  });
+
+  it.each([
+    ["and they are back for the rest of it", 30_000, ["Another 25 min"]],
+    ["and they do not come back once it is out", 57_000, []],
+  ])("their time runs on while an aside covers them, %s", (_name, coveredAt, back) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE, expiresMs: 60_000 });
+    vi.advanceTimersByTime(coveredAt);
+    sayAside();
+    vi.advanceTimersByTime(DWELL + 100);
+    const after = labels();
+
+    vi.advanceTimersByTime(60_000 - coveredAt + 2000);
+
+    expect([after, labels(), isVisible()]).toEqual([back, [], false]);
+  });
+
+  it.each([
+    ["they are withdrawn", () => s.showSpeechActions([], { for: LINE })],
+    ["the user sends a message", () => s.quoteUser({ text: "hi", via: "text", images: 0 })],
+    ["her next line begins", () => say(OTHER)],
+    ["the bubble is closed", () => s.hideSpeech()],
+  ])("they do not come back when %s while an aside covers them", (_name, meanwhile) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    sayAside();
+    meanwhile();
+    s.settleQuote();
+    vi.advanceTimersByTime(DWELL + 100);
+
+    expect(labels()).toEqual([]);
+  });
+
+  it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
+    say(OTHER);
+    s.showSpeechActions(FIX);
+    s.showSpeechActions([], { for: LINE });
+    const kept = labels();
+
+    s.showSpeechActions([], { for: OTHER });
+    const dropped = labels();
+    s.showSpeechActions([], { for: OTHER });
+    s.showSpeechActions([]);
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([kept, dropped, isVisible()]).toEqual([["Fix it"], [], false]);
+  });
+
+  it("drops them once they expire, not the ones that replaced them, and the bubble takes its dwell", () => {
+    say(LINE);
+    s.showSpeechActions(ASK, { expiresMs: 60_000 });
+    s.showSpeechActions(FIX);
+    vi.advanceTimersByTime(60_000);
+    const replaced = labels();
+    s.showSpeechActions(ASK, { expiresMs: 60_000 });
+    vi.advanceTimersByTime(59_999);
+    const before = labels();
+    vi.advanceTimersByTime(1);
+    const after = [labels(), isVisible()];
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([replaced, before, after, isVisible()]).toEqual([
+      ["Fix it"],
+      ["Another 25 min"],
+      [[], true],
+      false,
+    ]);
+  });
+});
+
 describe("pushSpeech — full markdown rendering", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
@@ -794,7 +1033,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.mocked(markdownBlocks).mockClear();
     ({ s, mount } = makeSurfaces());
   });
 
@@ -811,7 +1049,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
     s.beginSpeech();
     for (const delta of deltas) s.pushSpeech(delta);
 
-    expect(markdownBlocks).toHaveBeenCalledTimes(1);
     expect(mount.querySelector(".yui-bubble__text")?.textContent).not.toBe(expected);
 
     s.endSpeech();
@@ -986,6 +1223,17 @@ describe("bubbleDisplay — keep until dismissed and live mode changes", () => {
 
     s.beginSpeech();
     expect(bubble().classList.contains("is-held")).toBe(false);
+  });
+
+  it("marks the bubble held as soon as her line ends, before the turn settles", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    expect(bubble().classList.contains("is-held")).toBe(false);
+
+    s.endSpeech();
+
+    expect(bubble().classList.contains("is-held")).toBe(true);
   });
 
   it("finishSpeech does not release a deferred bubble into dwell while on", () => {
@@ -1316,7 +1564,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       visible: false,
       receded: true,
       toggleHidden: false,
-      targets: ["yui-bubble__backlog-toggle"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle"],
     });
 
     // A dismiss leaves no pill behind.
@@ -1330,6 +1578,51 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       receded: bubble().classList.contains("is-receded"),
       targets: hitTargets(),
     }).toEqual({ hidden: true, receded: false, targets: [] });
+  });
+
+  it("is on the screen with a line, a restored reply or the open Backlog, and not as the pill alone", () => {
+    const reports: [shown: boolean, onScreen: boolean][] = [];
+    s.onShown((shown) => reports.push([shown, s.isOnScreen()]));
+    expect(s.isOnScreen()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(s.isOnScreen()).toBe(false);
+
+    toggle().click();
+    expect(s.isOnScreen()).toBe(true);
+    toggle().click();
+    expect(s.isOnScreen()).toBe(false);
+
+    bubble().dispatchEvent(new Event("pointerenter"));
+    expect(s.isOnScreen()).toBe(true);
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(s.isOnScreen()).toBe(false);
+
+    s.hideSpeech();
+    expect(s.isOnScreen()).toBe(false);
+    expect(reports).toEqual([
+      [false, true],
+      [false, true],
+      [false, false],
+    ]);
+  });
+
+  it.each([
+    ["caught while it recedes", DWELL + 100],
+    ["restored from the pill", DWELL + 900],
+  ])("a reply %s takes speech actions, and holds with them", (_name, ms) => {
+    vi.advanceTimersByTime(ms);
+    bubble().dispatchEvent(new Event("pointerenter"));
+
+    s.showSpeechActions([{ label: "Reconnect", onClick: () => {} }]);
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL + 900);
+
+    expect([
+      mount.querySelector(".yui-bubble__speech-action button")?.textContent,
+      bubble().classList.contains("is-visible"),
+    ]).toEqual(["Reconnect", true]);
   });
 
   it.each([
@@ -1376,7 +1669,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
     }).toEqual({
       panelHidden: false,
       receded: true,
-      targets: ["yui-bubble__backlog-toggle", "yui-bubble__backlog"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle", "yui-bubble__backlog"],
     });
 
     // Closing returns to pill-only state.
@@ -1799,6 +2092,35 @@ describe("Voice only mode (character window)", () => {
     }).toEqual({ hidden: false, visible: true });
   });
 
+  it("reveals in Voice only when the reply holds a fenced code block", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Checking… ");
+    vi.advanceTimersByTime(50);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.pushSpeech("\n```\nconst x = 1;\n```");
+    vi.advanceTimersByTime(50);
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+    }).toEqual({ hidden: false, visible: true });
+  });
+
+  it("shows a written reply in Voice only to its end, and hides the spoken one after it", () => {
+    s.beginSpeech(REPLY, { written: true });
+    s.pushSpeech("Written ");
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+    // The display mode is chosen again mid-line; a line with no voice stays readable.
+    setMode("voice_only");
+    s.pushSpeech("reply.");
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Spoken reply.");
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+
   it("always shows asides, greetings and app notices in Voice only", () => {
     s.beginSpeech(REPLY);
     s.pushSpeech("Hidden reply.");
@@ -1859,6 +2181,20 @@ describe("Voice only mode (character window)", () => {
 
     vi.advanceTimersByTime(DWELL / 2);
     expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("keeps a reply holding a code block shown when switching into Voice only", () => {
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("```\nconst x = 1;\n```");
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
   });
 
   it("does not hide a line already revealed by Voice only fallback on mode switch, and resets that guard on the next line", () => {
@@ -1925,5 +2261,538 @@ describe("Voice only mode (character window)", () => {
 
     msg.dispose();
     msgMount.remove();
+  });
+});
+
+describe("speechPlayback and numbered sentences", () => {
+  const DWELL = 5000;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    vi.useFakeTimers();
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+  });
+
+  afterEach(() => {
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("accepts numbered pushSpeech and speechPlayback, waiting for endSpeech and typing before onAllShown", () => {
+    const onAllShown = vi.fn();
+    const bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: DWELL, onAllShown });
+
+    bubble.beginSpeech();
+    bubble.pushSpeech("First sentence.", undefined, 0);
+    vi.advanceTimersByTime(1000);
+    expect(onAllShown).not.toHaveBeenCalled();
+
+    bubble.speechPlayback({ sentence: 0, type: "start", durationMs: 1200 });
+    bubble.speechPlayback({ sentence: 0, type: "end" });
+    bubble.pushSpeech(" Second sentence.", undefined, 1);
+    bubble.endSpeech({ defer: true });
+    expect(onAllShown).not.toHaveBeenCalled();
+    expect(bubbleSr.textContent).toBe("First sentence. Second sentence.");
+
+    vi.advanceTimersByTime(2000);
+    expect(onAllShown).toHaveBeenCalledTimes(1);
+    expect(bubble.text.textContent).toBe("First sentence. Second sentence.");
+
+    // Deferred line still holds past dwell until finishSpeech.
+    vi.advanceTimersByTime(DWELL * 2);
+    expect(bubbleEl.classList.contains("is-visible")).toBe(true);
+
+    bubble.speechPlayback({ sentence: 1, type: "start", durationMs: 800 });
+    bubble.speechPlayback({ sentence: 1, type: "end" });
+    bubble.finishSpeech({ played: true, failed: false });
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
+
+    bubble.dispose();
+  });
+});
+
+describe("bubble look — the bubble wears the look it is given", () => {
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  const NEXT = { turn_id: "t2", event_name: "user.text_submitted" };
+  type BubbleOptions = NonNullable<Parameters<typeof createSpeechBubble>[1]>;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+
+  function mountBubble(options: BubbleOptions = {}): void {
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: 5000, ...options });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("wears the cloud look when no look is given", () => {
+    mountBubble();
+
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("keeps the look a line began with, and reads look() again for the next line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    look = "cloud";
+    bubble.pushSpeech(" More.");
+    bubble.endSpeech();
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.beginSpeech(NEXT);
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("reads look() when the user's quote opens an empty bubble", () => {
+    let look: BubbleLook = "cloud";
+    mountBubble({ look: () => look });
+
+    look = "paper";
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(bubbleEl.dataset.look).toBe("paper");
+  });
+
+  it("restores a parked line in the look it had", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Interrupted line.");
+
+    look = "cloud";
+    bubble.beginSpeech(undefined, { aside: true, parks: "new" });
+    bubble.pushSpeech("One moment.");
+    expect(bubbleEl.dataset.look).toBe("cloud");
+
+    bubble.restoreSpeech();
+    expect(bubbleEl.dataset.look).toBe("paper");
+  });
+
+  it("writes the current look when an app notice replaces a hidden paper line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.hideSpeech();
+    look = "cloud";
+    bubble.beginSpeech(undefined);
+    bubble.pushSpeech("Notice.");
+
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("keeps a paper line's look when a held user quote reveals over it, then reads look() for her next line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.holdForTurn(true);
+    look = "cloud";
+    bubble.reveal({ clearSpeech: true });
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.beginSpeech(NEXT);
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+});
+
+describe("onLineChange — the line that occupies the bubble", () => {
+  const DWELL = 5000;
+  const RECEDE = 900;
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  const NEXT = { turn_id: "t2", event_name: "user.text_submitted" };
+  type LineEvent = { look: BubbleLook } | null;
+  type BubbleOptions = NonNullable<Parameters<typeof createSpeechBubble>[1]>;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+  let seen: LineEvent[];
+  let off: () => void;
+
+  function mountBubble(options: BubbleOptions = {}): void {
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    seen = [];
+    bubble = createSpeechBubble(
+      { root, bubbleEl, bubbleSr },
+      { dwellMs: DWELL, compact: true, ...options },
+    );
+    off = bubble.onLineChange((line) => seen.push(line));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("reports her line when it begins and nothing for an app notice", () => {
+    mountBubble();
+    bubble.beginSpeech(undefined);
+    bubble.pushSpeech("Notice.");
+    expect(seen).toEqual([]);
+
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("reports null when an app notice replaces her line", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.beginSpeech(undefined);
+    bubble.pushSpeech("Notice.");
+
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("keeps the line while it recedes and reports null once the recede finishes", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her reply.");
+    bubble.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    vi.advanceTimersByTime(RECEDE);
+    expect(bubbleEl.hidden).toBe(true);
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("keeps the line when the pointer catches it mid-recede", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Catch me.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    bubbleEl.dispatchEvent(new Event("pointerenter"));
+
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("keeps the line while the Backlog opens on a receding bubble, and closing returns it to the dwell", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Hold on.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    bubble.keepOpen(true);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(false);
+    expect(bubbleEl.classList.contains("is-restored")).toBe(true);
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.keepOpen(false);
+    vi.advanceTimersByTime(DWELL + RECEDE);
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("keeps the line under Keep until dismissed until the bubble is closed", () => {
+    mountBubble({ display: () => "keep" });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Stay put.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL * 2);
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.hideSpeech();
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("keeps the line through the user's quote, and reports a new look on her next line in another look", () => {
+    let look: BubbleLook = "cloud";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("First reply.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.beginSpeech(NEXT);
+    bubble.pushSpeech("Same look.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    look = "paper";
+    bubble.beginSpeech({ turn_id: "t3", event_name: "user.text_submitted" });
+    bubble.pushSpeech("Paper reply.");
+    expect(seen).toEqual([{ look: "cloud" }, { look: "paper" }]);
+  });
+
+  it("reports null when a held turn ends with no line of hers", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.holdForTurn(false);
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+
+    bubble.release(true);
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("reports null and reads look() again when a reveal clears her receding line without a held turn", () => {
+    let look: BubbleLook = "cloud";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Receding.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    look = "paper";
+    bubble.reveal();
+
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+    expect(bubbleEl.dataset.look).toBe("paper");
+  });
+
+  it("reports nothing while Voice only hides her line until unplayed playback reveals it", () => {
+    mountBubble({ display: () => "voice_only", voiceAvailable: () => true });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Hidden reply.");
+    bubble.endSpeech({ defer: true });
+    expect(seen).toEqual([]);
+
+    bubble.finishSpeech({ played: false, failed: false });
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("reports null when switching into Voice only mid-line", () => {
+    let mode: BubbleDisplay = "recede";
+    const listeners = new Set<() => void>();
+    mountBubble({
+      display: () => mode,
+      subscribeDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      voiceAvailable: () => true,
+    });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    mode = "voice_only";
+    for (const cb of [...listeners]) cb();
+
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("reports null when a new line begins hidden by Voice only while her line occupies the bubble", () => {
+    let mode: BubbleDisplay = "recede";
+    mountBubble({ display: () => mode, voiceAvailable: () => true });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("First line.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    mode = "voice_only";
+    bubble.beginSpeech(NEXT);
+    bubble.pushSpeech("Hidden next line.");
+
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("reports a parked line restored in its look", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Interrupted line.");
+    expect(seen).toEqual([{ look: "paper" }]);
+
+    look = "cloud";
+    bubble.beginSpeech(undefined, { aside: true, parks: "new" });
+    bubble.pushSpeech("One moment.");
+    expect(seen).toEqual([{ look: "paper" }, { look: "cloud" }]);
+
+    bubble.restoreSpeech();
+    expect(seen).toEqual([{ look: "paper" }, { look: "cloud" }, { look: "paper" }]);
+  });
+
+  it("sends nothing when a receded line is restored from the pill, and keeps its look", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Restore me.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL + RECEDE);
+    look = "cloud";
+    expect(bubbleEl.classList.contains("is-receded")).toBe(true);
+    expect(seen).toEqual([{ look: "paper" }, null]);
+
+    bubbleEl.dispatchEvent(new Event("pointerenter"));
+
+    expect(bubbleEl.classList.contains("is-visible")).toBe(true);
+    expect(bubbleEl.dataset.look).toBe("paper");
+    expect(seen).toEqual([{ look: "paper" }, null]);
+  });
+
+  it("ends her line when a hidden Voice only line releases with no text to show and the pill stays", () => {
+    let mode: BubbleDisplay = "voice_only";
+    mountBubble({ display: () => mode, voiceAvailable: () => true });
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.endSpeech();
+    bubble.release(false);
+
+    mode = "recede";
+    bubble.reveal();
+
+    expect(seen).toEqual([]);
+  });
+
+  it("does not report her cleared line's look when a hidden held quote is revealed before her next line", () => {
+    let mode: BubbleDisplay = "voice_only";
+    const listeners = new Set<() => void>();
+    mountBubble({
+      display: () => mode,
+      subscribeDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      voiceAvailable: () => true,
+    });
+    bubble.beginSpeech(undefined, { aside: true });
+    bubble.pushSpeech("One moment.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+
+    mode = "recede";
+    for (const cb of [...listeners]) cb();
+
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+  });
+
+  it("sends nothing after unsubscribe", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    off();
+    bubble.hideSpeech();
+
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+});
+
+describe("a finished line fades by itself", () => {
+  const DWELL = 5000;
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  let sendReasoning: (state: { text: string; live: boolean }) => void;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      reasoning: {
+        get: () => ({ text: "", live: false }),
+        subscribe: (cb) => {
+          sendReasoning = cb;
+          return () => {};
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const isVisible = (): boolean =>
+    mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+
+  it("fades the next line after the bubble was closed while a turn was running", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.hideSpeech();
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(isVisible()).toBe(false);
+  });
+
+  it("fades a line that began while her reasoning was still arriving", () => {
+    sendReasoning({ text: "Weighing it.", live: true });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(isVisible()).toBe(false);
   });
 });

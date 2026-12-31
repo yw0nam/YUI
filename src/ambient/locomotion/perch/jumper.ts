@@ -12,7 +12,7 @@
 
 import type { JumpConfig, PerchWalkConfig } from "../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../contract";
-import { MOVE_TH, uncoveredSpan } from "../../../io/window/geometry/perch";
+import { hasMoved, uncoveredSpan } from "../../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
 import type { MotionClaim, TickFn } from "../../../renderer";
@@ -218,7 +218,7 @@ export function createJumper(deps: JumperDeps): Jumper {
   async function targetMoved(target: WindowRect): Promise<boolean> {
     const windows = await deps.listWindows();
     const now = windows.find((w) => w.windowNumber === target.windowNumber);
-    return !now || Math.abs(now.x - target.x) > MOVE_TH || Math.abs(now.y - target.y) > MOVE_TH;
+    return !now || hasMoved(now, target);
   }
 
   function move(f: Flight, x: number, y: number): void {

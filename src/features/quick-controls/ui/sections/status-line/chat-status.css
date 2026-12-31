@@ -1,4 +1,4 @@
-/* ── Chat status line — the shared dot, the push state row and its reconnect action ── */
+/* ── Chat status line — the shared dot, the WebSocket state row and its reconnect action ── */
 
 .yui-chat-status {
   display: flex;

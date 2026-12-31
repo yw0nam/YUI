@@ -31,7 +31,7 @@
   row-gap: 2px;
   min-height: 34px;
   padding: 8px;
-  border-radius: var(--yui-radius-control);
+  border-radius: var(--yui-radius-row);
   cursor: pointer;
   font-size: var(--yui-fs-body);
   font-weight: 500;
@@ -60,20 +60,11 @@
   color: var(--yui-text-mute);
 }
 .yui-cmd-list__footer {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+  overflow: hidden;
   padding: 4px 8px 2px;
   border-top: 1px solid var(--yui-edge);
-  font-size: var(--yui-fs-caption);
   color: var(--yui-text-mute);
-}
-.yui-cmd-list__footer > :first-child {
-  flex: none;
-}
-.yui-cmd-list__footer > :last-child {
-  min-width: 0;
-  overflow: hidden;
+  font-size: var(--yui-fs-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

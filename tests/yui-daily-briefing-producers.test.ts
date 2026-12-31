@@ -119,6 +119,12 @@ function spoolFiles(spool: string): string[] {
     .sort();
 }
 
+function localToday(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 function dayOf(path: string): string {
   const [, year, month, , day] = path.split("/");
   return `${year}-${month}-${day}`;
@@ -365,13 +371,33 @@ describe("briefing.py pending and mark-spoken", () => {
     return spool;
   }
 
+  it("names today on stderr when no briefing was written today", () => {
+    expect(run(tempDir(), ["pending"])).toEqual({
+      status: 0,
+      stdout: "",
+      stderr: `no briefing written for ${localToday()}\n`,
+    });
+  });
+
+  it("writes nothing on stderr once today holds a briefing", () => {
+    const spool = tempDir();
+    expect(
+      run(
+        spool,
+        ["write", "--source", "news"],
+        JSON.stringify({ sources: [{ name: "news", status: "ok" }], refs: [] }),
+      ).status,
+    ).toBe(0);
+    expect(run(spool, ["pending"]).stderr).toBe("");
+  });
+
   it("prints every unspoken briefing in order under its path, and nothing once all are spoken", () => {
     const spool = seeded();
     expect(run(spool, ["pending"])).toEqual({
       status: 0,
       stdout:
         "=== reports/2026/10/W1/01/arxiv.md ===\narxiv\n\n=== reports/2026/10/W1/01/news.md ===\nnews\n\n=== reports/2026/10/W1/01/zz.md ===\nz�\n\n",
-      stderr: "",
+      stderr: `no briefing written for ${localToday()}\n`,
     });
     const all = [
       "reports/2026/10/W1/01/arxiv.md",

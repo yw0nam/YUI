@@ -225,12 +225,12 @@ describe("architecture map", () => {
       "flows: flow step 1 cites edge, which is outside its modules",
     ],
     [
-      "a request step that cites a push exchange",
+      "a request step that cites a websocket exchange",
       (map) => {
-        map.edges[0].transport = "push";
+        map.edges[0].transport = "websocket";
         map.flows[0].steps[0].transport = "request";
       },
-      "flows: flow step 1 cites edge, which is push only",
+      "flows: flow step 1 cites edge, which is websocket only",
     ],
     [
       "a part map that is not a file",

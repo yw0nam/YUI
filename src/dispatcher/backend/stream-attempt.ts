@@ -1,11 +1,6 @@
 /** One stream attempt of a turn: consumes the backend stream, feeds the speech pipeline, and judges how it ended. */
 import type { ControlEnvelope, EndpointsConfig, Usage } from "../../contract";
-import type {
-  ChatRequest,
-  StreamChatOptions,
-  streamChat,
-  ToolOutputItem,
-} from "../../io/chat/stream/chat-client";
+import type { ChatRequest, StreamChatOptions, streamChat } from "../../io/chat/stream/chat-client";
 import { createSilenceTokenFilter } from "../../io/chat/stream/silence-token";
 import type { Logger } from "../../logger";
 import type { Turn } from "../turn/turn";
@@ -16,11 +11,11 @@ import {
   type StallStage,
   withIdleWatchdog,
 } from "./idle-watchdog";
-import type { PushCallDeps } from "./push-call";
+import type { SettleDeps } from "./settle-reply";
 import type { TurnFailure } from "./turn-outcome";
 
 /** The subset of `createBackendCaller`'s deps that one stream attempt reads. */
-export interface StreamAttemptDeps extends Pick<PushCallDeps, "turnOutput"> {
+export interface StreamAttemptDeps extends Pick<SettleDeps, "turnOutput" | "reportSpokeText"> {
   /** chat endpoint config. */
   config: EndpointsConfig;
   /** The shared tool-status/reasoning consumer — the streaming path feeds it under this turn's owner. */
@@ -46,9 +41,6 @@ export type AttemptResult =
   | {
       kind: "reply";
       envelope: ControlEnvelope;
-      newResponseId: string | undefined;
-      /** Outputs of the final response's unanswered calls; persisted with its id. */
-      toolOutputs: ToolOutputItem[] | undefined;
       /** Post-flush value. */
       streamedAny: boolean;
       cueStreamed: boolean;
@@ -76,14 +68,27 @@ export function createStreamAttempt(
     const { turn, owner, externalSignal, abort, request, streamOpts, endThinking } = args;
     // B3: Receive ControlEnvelope from chat-client's completed event (no SSE re-parsing).
     let envelope: ControlEnvelope | undefined;
-    let newResponseId: string | undefined;
-    let toolOutputs: ToolOutputItem[] | undefined;
     // Streaming speech: did at least one delta arrive (completion drives turnOutput.end branching).
     let streamedAny = false;
     // Did at least one express cue arrive during stream (completion drives pipeline ownership branching).
     let cueStreamed = false;
     // Holds back the stream head until a bare [SILENT] token can be ruled out — re-created per attempt.
     const silenceFilter = createSilenceTokenFilter();
+    const say = (speech: string): void => {
+      deps.turnOutput?.delta(speech, {
+        turn_id: String(turn.id),
+        event_name: turn.trigger.event_name,
+      });
+      // Reported as it starts, so a line the user cuts counts as spoken.
+      if (!streamedAny) deps.reportSpokeText?.(turn.id, true);
+      streamedAny = true;
+    };
+    // A broken connection cuts the line short, so it no longer counts as spoken.
+    const breakLine = (): void => {
+      if (!streamedAny) return;
+      deps.turnOutput?.abort();
+      deps.reportSpokeText?.(turn.id, false);
+    };
     // The previous attempt's cycle and running tool die before this one streams.
     deps.turnFeed?.ended(owner);
     let streamError: string | undefined;
@@ -105,21 +110,16 @@ export function createStreamAttempt(
         if (externalSignal?.aborted) break;
         switch (ev.type) {
           case "speech_delta": {
-            // Actual response speech start — end thinking only here (thinkingDone ensures only first delta).
-            // usage/express/tool_status before don't break thinking.
+            // Actual response output — end any thinking still running (thinkingDone makes it once).
             endThinking();
             // A bare [SILENT] token stays held in the filter — only real speech reaches the bubble.
             const speech = silenceFilter.push(ev.text);
-            if (speech) {
-              deps.turnOutput?.delta(speech, {
-                turn_id: String(turn.id),
-                event_name: turn.trigger.event_name,
-              });
-              streamedAny = true;
-            }
+            if (speech) say(speech);
             break;
           }
           case "express":
+            // A cue is output — end the reply wait and thinking bridge before it, as a WebSocket render does.
+            endThinking();
             // Pass the entire cue as-is — TTS pipeline applies audio-timed at sentence playback.
             deps.turnOutput?.cue(ev.args);
             deps.turnOutput?.activity(turn.id);
@@ -144,8 +144,6 @@ export function createStreamAttempt(
             break;
           case "completed":
             envelope = ev.envelope;
-            newResponseId = ev.responseId || undefined;
-            toolOutputs = ev.toolOutputs;
             deps.turnFeed?.replied(owner);
             break;
           case "error":
@@ -161,7 +159,7 @@ export function createStreamAttempt(
       if (externalSignal?.aborted) {
         return { kind: "drop", outcome: "superseded_by_user" };
       }
-      if (streamedAny) deps.turnOutput?.abort();
+      breakLine();
       log.warn("network_drop", { stage: "stream_threw", error: String(err) });
       return { kind: "drop", outcome: "network_drop" };
     }
@@ -173,7 +171,7 @@ export function createStreamAttempt(
     }
 
     if (stallStage) {
-      // Nothing landed inside the budget for this phase — stalled.
+      // Nothing landed inside the budget for this phase — stalled; the words so far were heard.
       if (streamedAny) deps.turnOutput?.abort();
       log.warn("network_stall", {
         stage: stallStage,
@@ -185,7 +183,7 @@ export function createStreamAttempt(
 
     if (streamError !== undefined) {
       // If delta arrived, clean up speech bubble/audio — prevent getting stuck forever without next turn.
-      if (streamedAny) deps.turnOutput?.abort();
+      breakLine();
       // Distinguish auth-ish (401/403) status as http_4xx_drop — keep other 4xx/5xx/no-status as network_drop.
       if (streamErrorStatus === 401 || streamErrorStatus === 403) {
         log.warn("http_4xx_drop", {
@@ -214,15 +212,9 @@ export function createStreamAttempt(
     // A head the stream ended on before it could diverge is either a bare [SILENT]
     // (dropped) or a partial prefix cut short (spoken as-is).
     const rest = silenceFilter.flush();
-    if (rest) {
-      deps.turnOutput?.delta(rest, {
-        turn_id: String(turn.id),
-        event_name: turn.trigger.event_name,
-      });
-      streamedAny = true;
-    }
+    if (rest) say(rest);
 
-    return { kind: "reply", envelope, newResponseId, toolOutputs, streamedAny, cueStreamed };
+    return { kind: "reply", envelope, streamedAny, cueStreamed };
   }
 
   return { run };

@@ -98,7 +98,7 @@ describe("PhotoDialog", () => {
         r.querySelector("span:not(.yui-uc__avatar)")!.textContent,
       ]),
     ).toEqual([
-      ["36px", "Card · 36 px"],
+      ["40px", "Settings window · 40 px"],
       ["28px", "Character header · 28 px"],
       ["22px", "Unified chat · 22 px"],
       ["20px", "Name plate · 20 px"],

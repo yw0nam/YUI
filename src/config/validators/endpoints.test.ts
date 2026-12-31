@@ -41,7 +41,7 @@ describe("validateEndpoints — happy path", () => {
       baseRaw({
         chat_model: "natsume",
         chat_instructions: "use generate_express",
-        chat_api: "responses",
+        chat_api: "chat_completions",
         stt_model: "whisper-large-v3-turbo",
         stt_language: "ja",
         tts_provider: "openai",
@@ -53,7 +53,7 @@ describe("validateEndpoints — happy path", () => {
     );
     expect(out.chat_model).toBe("natsume");
     expect(out.chat_instructions).toBe("use generate_express");
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("chat_completions");
     expect(out.stt_model).toBe("whisper-large-v3-turbo");
     expect(out.stt_language).toBe("ja");
     expect(out.tts_provider).toBe("openai");
@@ -87,11 +87,11 @@ describe("validateEndpoints — unconfigured (empty) endpoints", () => {
 
   it("keeps the committed neutral defaults valid (chat_api + numeric knobs only)", () => {
     const out = validateEndpoints(FILE, {
-      chat_api: "responses",
+      chat_api: "chat_completions",
       chat_model_context_window: 200000,
       tts_max_inflight: 1,
     });
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("chat_completions");
     expect(out.chat_base_url).toBe("");
   });
 });
@@ -144,11 +144,18 @@ describe("validateEndpoints — chat_model / chat_instructions / chat_api", () =
   it("rejects an unknown chat_api", () => {
     expectIssue(baseRaw({ chat_api: "graphql" }), "chat_api must be");
   });
+
+  it.each([
+    "responses",
+    "push",
+  ])("refuses the removed '%s' chat_api, naming the two values it accepts", (chatApi) => {
+    expectIssue(baseRaw({ chat_api: chatApi }), '"chat_completions" | "websocket"');
+  });
 });
 
 describe("validateEndpoints — tts_provider", () => {
   it("accepts every provider, fish included", () => {
-    for (const p of ["irodori", "openai", "fish", "qwen3-tts"]) {
+    for (const p of ["irodori", "openai", "fish", "qwen3-tts", "style-bert-vits2"]) {
       expect(validateEndpoints(FILE, baseRaw({ tts_provider: p })).tts_provider).toBe(p);
     }
   });

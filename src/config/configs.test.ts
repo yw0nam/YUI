@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentTriggerableMotionIds } from "../io/chat/vocabulary/express-vocabulary";
+import { agentTriggerableMotionIds } from "../settings/avatar/motions/motion-catalog";
+import { FILLER_TIERS } from "../settings/voice/filler-emotions";
 import { validateAvatar } from "./validators/avatar";
 import { validateEndpoints } from "./validators/endpoints";
+import { validateFiller } from "./validators/filler";
 import { validateGuardrails } from "./validators/guardrails";
 import { validateHotkeys } from "./validators/hotkeys";
 import { validateMotions } from "./validators/motions";
@@ -20,20 +22,11 @@ const SHIPPED: Array<[string, (file: string, raw: unknown) => unknown]> = [
   ["configs/hotkeys.json", validateHotkeys],
   ["configs/motions.json", validateMotions],
   ["configs/persona.json", validatePersona],
+  ["configs/filler.json", validateFiller],
 ];
 
 it.each(SHIPPED)("passes the shipped %s through its validator", (file, validate) => {
   expect(() => validate(file, read(file))).not.toThrow();
-});
-
-describe("configs/persona.json", () => {
-  const persona = validatePersona("configs/persona.json", read("configs/persona.json"));
-
-  it("ships card descriptions of 6712, 3800 and 3336 characters", () => {
-    expect(persona.cards.en.description).toHaveLength(6712);
-    expect(persona.cards.ko.description).toHaveLength(3800);
-    expect(persona.cards.ja.description).toHaveLength(3336);
-  });
 });
 
 describe("configs/endpoints.json", () => {
@@ -57,6 +50,14 @@ describe("configs/endpoints.json", () => {
 
   it("keeps chat_instructions provider-neutral: no preferred caption language", () => {
     expect(ep.chat_instructions).not.toMatch(/japanese/i);
+  });
+});
+
+describe("configs/filler.json", () => {
+  it("gives every kind of filler line an emotion", () => {
+    expect(Object.keys(read("configs/filler.json").emotions).sort()).toEqual(
+      [...FILLER_TIERS].sort(),
+    );
   });
 });
 
@@ -120,7 +121,14 @@ describe("configs/avatar.json", () => {
       "headNeckSplit",
       "maxHeadPitch",
       "maxHeadYaw",
+      "saccadeMaxS",
+      "saccadeMinS",
+      "saccadePitchDeg",
+      "saccadeSmooth",
+      "saccadeTrackedDeg",
+      "saccadeYawDeg",
       "sensitivity",
+      "shiftDeg",
       "smooth",
     ]);
   });
@@ -173,10 +181,7 @@ describe("configs/motions.json", () => {
     ["sleep", ["/motions/sleep.vrma"]],
   ];
 
-  it.each(
-    NECOCOYA_CLIPS,
-  )("registers %s off the agent vocabulary with its exact clip files", (id, paths) => {
-    expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
+  it.each(NECOCOYA_CLIPS)("registers %s with its exact clip files", (id, paths) => {
     expect(m[id]?.vrma_path, `${id}.vrma_path`).toBe(paths[0]);
     expect(m[id]?.variants ?? [paths[0]], `${id}.variants`).toEqual(paths);
     for (const path of paths) {
@@ -184,6 +189,12 @@ describe("configs/motions.json", () => {
         true,
       );
     }
+  });
+
+  it.each(
+    NECOCOYA_CLIPS.filter(([id]) => !["flustered", "startled", "shy"].includes(id)),
+  )("registers %s off the agent vocabulary", (id) => {
+    expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
   });
 
   // kind decides whether a finishing oneshot returns to the clip (ambient/state); loop decides
@@ -203,19 +214,30 @@ describe("configs/motions.json", () => {
     ["jump", "oneshot", false],
     ["thinking", "state", true],
     ["head_pat", "reactive", true],
+    ["chair_sit_down", "oneshot", false],
+    ["chair_watch_in", "oneshot", false],
+    ["chair_watch", "state", true],
+    ["chair_doze_in_01", "oneshot", false],
+    ["chair_doze_01", "reactive", true],
+    ["chair_wake_01", "oneshot", false],
+    ["chair_doze_in_02", "oneshot", false],
+    ["chair_doze_02", "reactive", true],
+    ["chair_wake_02", "oneshot", false],
+    ["chair_stand_up", "oneshot", false],
   ])("registers %s, a clip the client plays, as kind %s with loop %s", (id, kind, loop) => {
     expect(m[id]?.kind, id).toBe(kind);
     expect(m[id]?.loop, id).toBe(loop);
   });
 
   it.each([
-    "calm",
     "dance",
     "embarrassed",
+    "flustered",
     "happy",
-    "idle_lively",
     "laugh",
     "sheepish",
+    "shy",
+    "startled",
     "sulk",
   ])("registers the agent-selectable %s as a oneshot that ends by itself", (id) => {
     expect(m[id]?.kind, id).toBe("oneshot");
@@ -260,11 +282,43 @@ describe("configs/motions.json", () => {
     expect(vocabulary).toContain("embarrassed");
   });
 
-  it("keeps the tool clips off the agent vocabulary", () => {
+  it("keeps the tool clips and their seated twins off the agent vocabulary", () => {
     const vocabulary = agentTriggerableMotionIds(m);
-    for (const id of ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"]) {
+    const standing = ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"];
+    const seated = standing.map((id) => id.replace("tool_", "tool_sit_"));
+    for (const id of [...standing, ...seated]) {
       expect(vocabulary, id).not.toContain(id);
       expect(m[id]?.broker_publish, id).toBe(false);
+    }
+  });
+
+  it("keeps the chair clips off the agent vocabulary, with their travel into and out of the seat", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    const ids = Object.keys(m).filter((id) => id.startsWith("chair_"));
+    expect(ids).toHaveLength(10);
+    for (const id of ids) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id].root_keep_xz, `${id}.root_keep_xz`).toBe(true);
+    }
+  });
+
+  it("keeps the foreign-window kick and push clips off the agent vocabulary with grounded xz travel", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    const expected: Array<[string, string, boolean]> = [
+      ["window_kick", "oneshot", false],
+      ["window_push_in", "oneshot", false],
+      ["window_push_heave", "oneshot", false],
+      ["window_push_out", "oneshot", false],
+    ];
+    for (const [id, kind, loop] of expected) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
+      expect(m[id]?.grounded, `${id}.grounded`).toBe(true);
+      expect(m[id]?.root_keep_xz, `${id}.root_keep_xz`).toBe(true);
+      expect(m[id]?.priority, `${id}.priority`).toBe(65);
+      expect(m[id]?.interrupt_policy, `${id}.interrupt_policy`).toBe("replace");
+      expect(m[id]?.kind, `${id}.kind`).toBe(kind);
+      expect(m[id]?.loop, `${id}.loop`).toBe(loop);
     }
   });
 
@@ -296,8 +350,8 @@ describe("configs/motions.json", () => {
     }
   });
 
-  it("ships dance and idle_lively as variant pools", () => {
-    for (const id of ["dance", "idle_lively"]) {
+  it("ships dance and talk as variant pools", () => {
+    for (const id of ["dance", "talk"]) {
       expect(m[id].variants?.length, `${id}.variants`).toBeGreaterThanOrEqual(2);
     }
   });
@@ -335,6 +389,21 @@ describe("configs/motions.json", () => {
       "climb_up",
       "climb_up_done",
     ]);
+  });
+
+  it("refuses a renderer-only default_vrma_path in a motion config", () => {
+    expect(() =>
+      validateMotions("configs/motions.json", {
+        idle: {
+          vrma_path: "/motions/calm.vrma",
+          kind: "ambient",
+          loop: true,
+          priority: 10,
+          interrupt_policy: "ignore",
+          default_vrma_path: "/motions/calm.vrma",
+        },
+      }),
+    ).toThrow(/default_vrma_path/);
   });
 });
 
@@ -426,5 +495,67 @@ describe("configs/motions.json and its clips", () => {
       if (!listed.has(id)) discrepancies.push(`${id} has no row in the catalog table`);
     }
     expect(discrepancies).toEqual([]);
+  });
+
+  it("registers entrance_peek and entrance_pop with launch framing flags and keeps them off the agent vocabulary", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    for (const id of ["entrance_peek", "entrance_pop"] as const) {
+      expect(m[id], `${id} entry`).toEqual({
+        vrma_path: `/motions/${id}.vrma`,
+        grounded: false,
+        root_lock_y: false,
+        root_keep_xz: false,
+        kind: "oneshot",
+        loop: false,
+        priority: 78,
+        interrupt_policy: "replace",
+        fade_ms: 0,
+        broker_publish: false,
+      });
+      expect(vocabulary, id).not.toContain(id);
+    }
+  });
+
+  it("ships entrance_peek.vrma and entrance_pop.vrma with VRM 1.0 preset-only expressions and no lookAt track", () => {
+    const vrm1Presets = new Set([
+      "happy",
+      "angry",
+      "sad",
+      "relaxed",
+      "surprised",
+      "aa",
+      "ih",
+      "ou",
+      "ee",
+      "oh",
+      "blink",
+      "blinkLeft",
+      "blinkRight",
+      "lookUp",
+      "lookDown",
+      "lookLeft",
+      "lookRight",
+      "neutral",
+    ]);
+    for (const fileName of ["entrance_peek.vrma", "entrance_pop.vrma"]) {
+      const filePath = resolve(process.cwd(), "public/motions", fileName);
+      expect(existsSync(filePath), `${fileName} exists under public/motions/`).toBe(true);
+      const buf = readFileSync(filePath);
+      expect(buf.toString("ascii", 0, 4), `${fileName} GLB magic`).toBe("glTF");
+      const jsonLen = buf.readUInt32LE(12);
+      expect(buf.toString("ascii", 16, 20), `${fileName} JSON chunk`).toBe("JSON");
+      const gltf = JSON.parse(buf.toString("utf-8", 20, 20 + jsonLen));
+      const vrma = gltf.extensions?.VRMC_vrm_animation;
+      expect(vrma, `${fileName} VRMC_vrm_animation`).toBeDefined();
+      expect(vrma.lookAt, `${fileName} lookAt`).toBeUndefined();
+      expect(Object.keys(vrma.expressions?.custom ?? {}), `${fileName} custom expressions`).toEqual(
+        [],
+      );
+      const presetKeys = Object.keys(vrma.expressions?.preset ?? {});
+      expect(presetKeys.length, `${fileName} preset expressions`).toBeGreaterThan(0);
+      for (const key of presetKeys) {
+        expect(vrm1Presets.has(key), `${fileName} preset ${key}`).toBe(true);
+      }
+    }
   });
 });

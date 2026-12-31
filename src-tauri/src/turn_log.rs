@@ -3,7 +3,7 @@
 //! sharing the app's dated-log directory and rotation/retention; another reads a
 //! preset's candidate lines back.
 //!
-//! One line per completed backend turn, per push render the client played, or
+//! One line per completed backend turn, per WebSocket render the client played, or
 //! per candidate record; the long-horizon analysis source for
 //! speak-rate/suppression measurement. TS calls this fire-and-forget — a failed
 //! append surfaces only as an `Err` string, which the caller swallows and logs at

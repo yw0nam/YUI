@@ -51,6 +51,19 @@ describe("createRootYaw", () => {
     expect(rootYaw.isConverging()).toBe(false);
   });
 
+  it("lands on the target in the same frame with a zero ease", () => {
+    const elapsedMs = 0;
+    const rootYaw = createRootYaw({ getElapsedMs: () => elapsedMs });
+    const vrm = { scene: { rotation: { y: Math.PI } } } as unknown as VRM;
+
+    rootYaw.onVrmLoaded(vrm);
+    rootYaw.setTarget(1, 0);
+    rootYaw.step({ vrm, dt: 0, elapsed: 0 });
+
+    expect(vrm.scene.rotation.y).toBe(Math.PI + 1);
+    expect(rootYaw.isConverging()).toBe(false);
+  });
+
   it("a hot swap resets the yaw", () => {
     let elapsedMs = 0;
     const rootYaw = createRootYaw({ getElapsedMs: () => elapsedMs });

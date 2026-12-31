@@ -9,7 +9,7 @@ import type { IClipboardProvider } from "@xterm/addon-clipboard";
 import type { AccessRequest, Terminal, TerminalSnapshot } from "../../../../contract";
 import type { TerminalClient } from "../../../../io/terminal/terminal-client";
 import { createLogger } from "../../../../logger";
-import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
+import { subscribe as subscribeLocale } from "../../../../ui/i18n";
 import type { TabBody, TabShell } from "../window/tab-body";
 import { createAccessLine } from "./access-line";
 import { createRequestCard } from "./request-card";
@@ -115,15 +115,7 @@ export function createTerminalView(deps: {
       if (!terminals.some((term) => term.id === selected)) selected = terminals[0]?.id ?? null;
       render();
     },
-    head: () => ({
-      count:
-        terminals.length === 0
-          ? ""
-          : terminals.length === 1
-            ? t("terminal.count_one")
-            : t("terminal.count", { n: terminals.length }),
-      waiting: requests.length > 0,
-    }),
+    waiting: () => requests.length > 0,
     hasSelection: () => selected !== null,
     focusList: list.focusSelected,
     focusRail: rail.focusSelected,

@@ -11,7 +11,9 @@
  * the caller's buffer (`bufferAdd`). The caller owns the buffer's shape and its cap.
  * With a `catchup`: on the idle→present edge OR the busy→idle edge, unless its
  * `nothingLeaves`, fires ONE catchup it builds, then hands it to its `removeCarried`. A core
- * without one leaves its buffer to the caller. `onTick` lets the caller purge on every OS idle tick.
+ * without one leaves its buffer to the caller. A `timeSensitive` core has no presence gate: it
+ * also fires its catchup on each arrival and each OS idle tick. `onTick` lets the caller purge on
+ * every OS idle tick.
  *
  * firing ≠ judgment: this only fires candidate events — the backend decides whether/what
  * to speak. No speak/don't-speak gate and no persona state live here.
@@ -31,12 +33,14 @@ import type { Logger } from "../../../logger";
 export interface InboxFiring {
   event_name: string;
   payload: Record<string, unknown>;
+  /** Bus source for this firing; the core's own when absent. */
+  source?: BusEnvelope["source"];
 }
 
 interface BufferedInboxSourceConfig<TRaw, TItem = TRaw> {
   bus: Pick<EventBus, "push">;
   /** Present iff cached OS idle ≤ this. */
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   /** Inbox subscriber (default already resolved by the caller). */
   onInbox: (cb: (p: TRaw) => void, deps?: { listen?: OsEventListen }) => () => void;
   /** Injectable channel listen; defaults to the resolved Tauri listen. */
@@ -52,6 +56,8 @@ interface BufferedInboxSourceConfig<TRaw, TItem = TRaw> {
   parse: (raw: TRaw) => TItem | undefined;
   /** Bus source stamped on every firing. Defaults to timer_scheduler. */
   busSource?: BusEnvelope["source"];
+  /** Fires whatever the user's presence, past do-not-disturb and the hourly cap, and flushes its buffer on each arrival and each OS idle tick too. */
+  timeSensitive?: true;
   /** Build the firing for a present-and-idle arrival. Absent when every arrival waits in the buffer. */
   buildLive?: (item: TItem) => InboxFiring;
   /** Add one arrived item to the buffer — dedup/cap policy owned by the caller. */
@@ -76,7 +82,7 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
   stop(): void;
   fireIfEligible(firing: InboxFiring): boolean;
 } {
-  const { bus, present_max_idle_ms, log } = config;
+  const { bus, presentMaxIdleMs, log } = config;
   const now = config.now ?? Date.now;
 
   let lastIdleMs: number | null = null;
@@ -88,7 +94,9 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
   let unlistenBusy: (() => void) | undefined;
 
   function isPresent(): boolean {
-    return lastIdleMs != null && lastIdleMs <= present_max_idle_ms;
+    return (
+      config.timeSensitive === true || (lastIdleMs != null && lastIdleMs <= presentMaxIdleMs())
+    );
   }
 
   function isBusy(): boolean {
@@ -97,10 +105,11 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
 
   function fire(firing: InboxFiring): boolean {
     return bus.push({
-      source: config.busSource ?? "timer_scheduler",
+      source: firing.source ?? config.busSource ?? "timer_scheduler",
       event_name: firing.event_name,
       ts: now(),
       payload: firing.payload,
+      ...(config.timeSensitive ? { dnd_override: true } : {}),
     });
   }
 
@@ -122,8 +131,8 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
     lastIdleMs = payload.data.os_idle_ms ?? null;
     const present = isPresent();
     config.onTick?.();
-    // Flush on the idle→present edge only (not on every present tick).
-    if (!wasPresent && present) {
+    // Flush on the idle→present edge only, unless time-sensitive: then on every tick.
+    if (config.timeSensitive || (!wasPresent && present)) {
       maybeFlush();
     }
     wasPresent = present;
@@ -136,7 +145,10 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
       if (item === undefined) return;
       const live = config.buildLive;
       if (live && isPresent() && !isBusy()) fire(live(item));
-      else config.bufferAdd(item);
+      else {
+        config.bufferAdd(item);
+        if (config.timeSensitive) maybeFlush();
+      }
     } catch (err) {
       log.debug("inbox_error", { degrade: true, error: String(err) });
     }

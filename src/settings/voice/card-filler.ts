@@ -1,9 +1,10 @@
 /**
- * The card's `extensions.yui.filler` wire key: the filler phrase pools a card carries,
+ * The card's `extensions.yui.filler` wire key: the filler phrase pools and emotions a card carries,
  * and the card and extensions transforms import and export apply around it.
  */
 
 import type { Card } from "../../config/validators/persona/types";
+import type { CustomEmotions } from "./filler-emotions";
 import { type FillerSettings, hasAnyPhrase } from "./filler-settings";
 
 /** The card's `extensions.yui.filler`; undefined while the card carries none. */
@@ -24,11 +25,14 @@ export function cardWithoutFiller(card: Card): Card {
   return { ...card, extensions };
 }
 
-/** The extensions with `yui.filler` set from the pools; the key stays out while no pool holds a phrase. */
+/** The extensions with `yui.filler` set from the pools and emotions; the key stays out while neither is set. */
 export function extensionsWithFiller(
   extensions: Record<string, unknown>,
   pools: FillerSettings["customPools"],
+  emotions: CustomEmotions,
 ): Record<string, unknown> {
-  if (!hasAnyPhrase(pools)) return extensions;
-  return { ...extensions, yui: { ...((extensions.yui ?? {}) as object), filler: pools } };
+  const hasEmotions = Object.keys(emotions).length > 0;
+  if (!hasAnyPhrase(pools) && !hasEmotions) return extensions;
+  const filler = hasEmotions ? { ...pools, emotions } : pools;
+  return { ...extensions, yui: { ...((extensions.yui ?? {}) as object), filler } };
 }

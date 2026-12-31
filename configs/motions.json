@@ -43,28 +43,6 @@
     "priority": 0,
     "interrupt_policy": "replace"
   },
-  "idle_lively": {
-    "vrma_path": "/motions/idle_02.vrma",
-    "variants": [
-      "/motions/idle_02.vrma",
-      "/motions/idle_03.vrma",
-      "/motions/idle_05.vrma",
-      "/motions/idle_06.vrma",
-      "/motions/idle_07.vrma",
-      "/motions/idle_08.vrma",
-      "/motions/idle_09.vrma",
-      "/motions/idle_10.vrma",
-      "/motions/idle_11.vrma",
-      "/motions/idle_13.vrma"
-    ],
-    "variant_policy": "random",
-    "grounded": true,
-    "kind": "oneshot",
-    "loop": false,
-    "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": true
-  },
   "drag": {
     "vrma_path": "/motions/drag.vrma",
     "kind": "reactive",
@@ -228,7 +206,23 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace"
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "talk": {
+    "vrma_path": "/motions/talk_01.vrma",
+    "variants": [
+      "/motions/talk_01.vrma",
+      "/motions/talk_02.vrma",
+      "/motions/talk_03.vrma"
+    ],
+    "variant_policy": "random",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 50,
+    "interrupt_policy": "replace",
+    "broker_publish": false
   },
   "peek": {
     "vrma_path": "/motions/peek.vrma",
@@ -362,8 +356,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "startled": {
     "vrma_path": "/motions/startled.vrma",
@@ -371,8 +364,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "stretch": {
     "vrma_path": "/motions/stretch.vrma",
@@ -421,8 +413,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "sleep": {
     "vrma_path": "/motions/sleep.vrma",
@@ -526,6 +517,268 @@
     "loop": false,
     "priority": 60,
     "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_pull": {
+    "vrma_path": "/motions/tool_sit_pull.vrma",
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_tap": {
+    "vrma_path": "/motions/tool_sit_tap.vrma",
+    "fade_ms": 80,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_push": {
+    "vrma_path": "/motions/tool_sit_push.vrma",
+    "fade_ms": 80,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_puzzled": {
+    "vrma_path": "/motions/tool_sit_puzzled.vrma",
+    "fade_ms": 200,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_solved": {
+    "vrma_path": "/motions/tool_sit_solved.vrma",
+    "fade_ms": 80,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "entrance_peek": {
+    "vrma_path": "/motions/entrance_peek.vrma",
+    "grounded": false,
+    "root_lock_y": false,
+    "root_keep_xz": false,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 78,
+    "interrupt_policy": "replace",
+    "fade_ms": 0,
+    "broker_publish": false
+  },
+  "entrance_pop": {
+    "vrma_path": "/motions/entrance_pop.vrma",
+    "grounded": false,
+    "root_lock_y": false,
+    "root_keep_xz": false,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 78,
+    "interrupt_policy": "replace",
+    "fade_ms": 0,
+    "broker_publish": false
+  },
+  "quit_take": {
+    "vrma_path": "/motions/quit_take.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "quit_return": {
+    "vrma_path": "/motions/quit_return.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "note_raise": {
+    "vrma_path": "/motions/note_raise.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "note_hold": {
+    "vrma_path": "/motions/note_hold.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "note_lower": {
+    "vrma_path": "/motions/note_lower.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "chair_sit_down": {
+    "vrma_path": "/motions/chair_sit_down.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_watch_in": {
+    "vrma_path": "/motions/chair_watch_in.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_watch": {
+    "vrma_path": "/motions/chair_watch.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "state",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_in_01": {
+    "vrma_path": "/motions/chair_doze_in_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_01": {
+    "vrma_path": "/motions/chair_doze_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_wake_01": {
+    "vrma_path": "/motions/chair_wake_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_in_02": {
+    "vrma_path": "/motions/chair_doze_in_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_02": {
+    "vrma_path": "/motions/chair_doze_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_wake_02": {
+    "vrma_path": "/motions/chair_wake_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_stand_up": {
+    "vrma_path": "/motions/chair_stand_up.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "window_kick": {
+    "vrma_path": "/motions/window_kick.vrma",
+    "fade_ms": 200,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "window_push_in": {
+    "vrma_path": "/motions/window_push_in.vrma",
+    "fade_ms": 200,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "window_push_heave": {
+    "vrma_path": "/motions/window_push_heave.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "window_push_out": {
+    "vrma_path": "/motions/window_push_out.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "replace",
     "broker_publish": false
   }
 }

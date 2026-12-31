@@ -6,7 +6,7 @@ description: "Smoke-test the yui platform plugin from a YUI checkout on a live H
 # yui platform smoke test
 
 Runs the plugin at `integrations/hermes/platform/yui/` from the checkout under test inside a new
-Hermes profile, drives two push clients through [`smoke.py`](smoke.py), and deletes the profile.
+Hermes profile, drives two WebSocket clients through [`smoke.py`](smoke.py), and deletes the profile.
 The profile is bare: it carries the model block and nothing else, so the test reaches no chat
 platform, memory provider, cron job or MCP server of the host's real profiles.
 
@@ -105,9 +105,10 @@ cd $YUI/integrations/hermes/platform/yui
 uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port <port> --key <key>
 ```
 
-Client A publishes `motion_ids: [idle_lively, dance]`, client B `[idle_lively]`, both connect before
-any turn, and the turns run A, B, A. Both publish the same `voice_schema`, a one-field `caption`
-schema, with `voice_spec_id` `smoke-1`; a cue may carry a `voice` of that shape. The script reads the
+Client A publishes `motion_ids: [laugh, dance]`, client B `[laugh]`, both connect before
+any turn, and the turns run A, B, A. Both publish the same `voice_schema` (the Irodori v5
+`tags` / `scope` / `style_caption` shape), with `voice_spec_id` `smoke-1`; a cue may carry a
+`voice` of that shape. The script reads the
 gateway log written during the run and
 fails when a turn ends without a `render`, when a chat's turn does not declare its own
 `address_character` schema again (each client gives it a different enum), when the

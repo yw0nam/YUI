@@ -1,0 +1,178 @@
+/* The settings window's top tabs, title line, scope lines, tab groups and per-tab Advanced fold. */
+
+/* ── The six tabs — a sticker icon over its label; the selected one takes the soft accent fill ── */
+.yui-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  padding: 0.875rem 1.5rem 0;
+}
+
+.yui-tabs__tab {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.4375rem 0.125rem;
+  border: 0;
+  border-radius: var(--yui-radius-group);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-tabs__tab .yui-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.yui-tabs__label {
+  max-width: 100%;
+}
+
+.yui-tabs__tab:hover {
+  background: var(--yui-hover);
+  color: var(--yui-text);
+}
+
+.yui-tabs__tab[aria-selected="true"] {
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+}
+
+.yui-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent);
+}
+
+/* ── Title line — the tab title, its scope, and the search field ── */
+.yui-quick__heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  min-height: 3.25rem;
+  padding: 0.875rem 1.75rem 0.375rem;
+}
+
+.yui-tabpanel__title {
+  flex: none;
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.yui-tabpanel__scope {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: calc(5px * var(--yui-text-scale, 1));
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.4;
+}
+
+/* ── A group inside a tab — its heading and its own scope when that differs from the tab's ── */
+.yui-tabgroup {
+  min-width: 0;
+}
+
+.yui-tabgroup__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin: 1rem 0.25rem 0.4375rem;
+}
+
+.yui-tabgroup:first-child > .yui-tabgroup__head:first-child {
+  margin-top: 0.25rem;
+}
+
+.yui-tabgroup__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.yui-tabgroup__scope {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  white-space: nowrap;
+}
+
+/* ── Advanced — the shared disclosure at the end of a tab ── */
+.yui-tabadvanced {
+  min-width: 0;
+}
+
+.yui-tabadvanced__fold > summary {
+  padding: 0.5rem 0.25rem;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+}
+
+/* ── Per-panel heading over search results ── */
+.yui-tabpanel__search-title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Narrow panel: the tabs and title line hug the edges less, and the search field is shorter. */
+@container (width <= 35rem) {
+  .yui-tabs {
+    gap: 0.125rem;
+    padding: 0.625rem 0.875rem 0;
+  }
+
+  .yui-quick__heading {
+    padding: 0.75rem 1.25rem 0.25rem;
+  }
+}
+
+/* A narrow panel at 125 % text or more: two rows of three, the icon beside its label. */
+@container (width <= 35rem) {
+  .yui-quick[data-text-scale="1.25"] .yui-tabs,
+  .yui-quick[data-text-scale="1.4"] .yui-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .yui-quick[data-text-scale="1.25"] .yui-tabs__tab,
+  .yui-quick[data-text-scale="1.4"] .yui-tabs__tab {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.4375rem;
+    padding: 0.375rem 0.25rem;
+  }
+
+  .yui-quick[data-text-scale="1.25"] .yui-tabs__tab .yui-icon,
+  .yui-quick[data-text-scale="1.4"] .yui-tabs__tab .yui-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-tabs__tab {
+    transition: none;
+  }
+}

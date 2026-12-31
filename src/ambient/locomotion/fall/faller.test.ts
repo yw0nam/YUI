@@ -40,7 +40,7 @@ function windowAt(over: Partial<WindowRect> & { x: number; y: number; width: num
     ownerName: "Notes",
     pid: 11,
     windowNumber: 1,
-    threadsWindow: false,
+    ownLabel: null,
     ...over,
   };
 }
@@ -365,7 +365,11 @@ function makeHarness(
       },
       getCurrentMotion: () =>
         currentMotion
-          ? { ...currentMotion, kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind) }
+          ? {
+              ...currentMotion,
+              kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind),
+              transient: false,
+            }
           : null,
     },
     getWindow: () => ({
@@ -582,7 +586,7 @@ describe("createFaller", () => {
     expect(h.positions).toEqual([{ x: WINDOW_POS.x, y: GROUNDED_Y }]);
     expect(h.motions).toEqual([]);
     expect(h.lands).toHaveBeenCalledWith({ heightPx: 780, surface: FLOOR, fell: true });
-    expect(h.cues).toHaveBeenCalledWith(780, false);
+    expect(h.cues).toHaveBeenCalledWith(780, false, FLOOR);
     expect(h.starts).not.toHaveBeenCalled();
   });
 
@@ -630,7 +634,7 @@ describe("createFaller", () => {
     const h = makeHarness({ reducedMotion: true });
     await h.faller.drop(opts);
     expect(h.lands).toHaveBeenCalledWith({ heightPx: 780, surface: FLOOR, fell: true });
-    expect(h.cues).toHaveBeenCalledWith(780, byUser);
+    expect(h.cues).toHaveBeenCalledWith(780, byUser, FLOOR);
   });
 
   it("keeps descending while the pickup clip holds the body — the drag start ends it", async () => {

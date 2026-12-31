@@ -10,7 +10,7 @@
 import type { ToolPanel, ToolStatus } from "../../contract";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 
-/** `<source>:<id>` — e.g. `stream:12`, `push:turn:1789365854947`. */
+/** `<source>:<id>` — e.g. `stream:12`, `websocket:turn:1789365854947`. */
 export type Owner = string;
 
 /** One running, done or failed of a tool call, as every transport reports it. */
@@ -28,7 +28,7 @@ export interface ToolActivity {
 export interface ToolCallInfo {
   id?: string;
   panel?: ToolPanel;
-  /** The owner of the call's turn when the slot owner is not the turn (a push client tool's own run). */
+  /** The owner of the call's turn when the slot owner is not the turn (a WebSocket client tool's own run). */
   turn?: Owner;
 }
 
@@ -47,6 +47,8 @@ export interface TurnFeed {
   reasoning(owner: Owner, delta: string): void;
   /** The owner's reply landed: closes its cycle. `full` replaces the streamed text when given. */
   replied(owner: Owner, full?: string): void;
+  /** The owner's reasoning has nothing to sit under: interrupts its live cycle, leaving its tool slot alone. */
+  abandonReasoning(owner: Owner): void;
   /** The owner's turn is over however it ended: its running tool goes idle, its live cycle dies. */
   ended(owner: Owner): void;
   /** A source's connection or wiring went away: `ended` for every slot one of its owners holds. */
@@ -113,6 +115,10 @@ export function createTurnFeed(deps: {
       if (cycleOwner !== null && cycleOwner !== owner) return;
       cycleOwner = null;
       deps.reasoning.finish(full);
+    },
+
+    abandonReasoning(owner) {
+      endCycle(owner);
     },
 
     ended(owner) {

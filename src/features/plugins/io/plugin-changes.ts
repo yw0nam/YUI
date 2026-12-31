@@ -11,6 +11,7 @@ import type {
   AgentOutcome,
   AgentSpec,
   McpHost,
+  PluginErrorCode,
 } from "../../../io/mcp-host/mcp-host";
 import { createLogger } from "../../../logger";
 import { nameOf } from "./plugin-args";
@@ -35,8 +36,12 @@ function hostText(error: unknown): string {
     : `error: ${text}`;
 }
 
-/** The answer for an outcome, and the card's failure reason when a server did not start. */
-function outcomeText(outcome: AgentOutcome): { answer: string; failure?: string } {
+/** The answer for an outcome, and the card's failure reason and code when a server did not start. */
+function outcomeText(outcome: AgentOutcome): {
+  answer: string;
+  failure?: string;
+  code?: PluginErrorCode;
+} {
   const failed = outcome.servers.find((s) => s.status === "failed" || s.status === "exited");
   if (failed) {
     const where = `${failed.name} ${failed.phase ?? failed.status}`;
@@ -44,6 +49,7 @@ function outcomeText(outcome: AgentOutcome): { answer: string; failure?: string 
     return {
       answer: [`failed: ${failure}`, "log:", ...(outcome.logTail ?? [])].join("\n"),
       failure,
+      code: failed.code,
     };
   }
   const starting = outcome.servers.filter((s) => s.status === "starting").map((s) => s.name);
@@ -133,8 +139,8 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
     } catch (error) {
       return refused(settle, error);
     }
-    const { answer, failure } = outcomeText(outcome);
-    settle(failure === undefined ? { ok: true } : { ok: false, reason: failure });
+    const { answer, failure, code } = outcomeText(outcome);
+    settle(failure === undefined ? { ok: true } : { ok: false, reason: failure, code });
     await reach(host, outcome.revision);
     return answer;
   };

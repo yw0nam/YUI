@@ -49,7 +49,12 @@ function cycle(at = { x: -48, y: 860 }) {
   const events: string[] = [];
   const travel = createTravelFrame({
     frame: win,
-    renderer: { setViewWindow: () => {} },
+    renderer: {
+      setViewWindow: () => {},
+      resizeWith: async (_framing, resizeWindow) => {
+        await resizeWindow();
+      },
+    },
     setKeepOnScreenPaused: () => {},
   });
   const items = new Map<string, string>();
@@ -87,7 +92,6 @@ function cycle(at = { x: -48, y: 860 }) {
       getCurrentMotionTime: () => null,
       setPeekTarget: () => true,
       getPerchProbe: () => null,
-      getCharacterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
       getFrameFit: (_width, height) => ({ feetShare: FEET / 300, scale: height / frame.height }),
       setStageFraming: () => {},
       vanish: async () => {
@@ -101,11 +105,13 @@ function cycle(at = { x: -48, y: 860 }) {
       },
     },
     hitTest: { setMoving: () => {} },
+    characterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
     dock: { attach: async () => true, detach: async () => {} },
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,
     mood: () => "neutral",
+    onAngryStay: () => {},
     random: () => 0,
   });
   /** Ticks 16 ms frames until `step` settles, however she travels. */

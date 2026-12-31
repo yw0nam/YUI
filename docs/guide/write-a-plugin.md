@@ -1,3 +1,7 @@
+---
+description: "Write a YUI plugin: one folder with a manifest and, optionally, MCP servers and skills."
+---
+
 # Write a plugin
 
 A plugin is one folder holding a manifest plus, optionally, MCP servers and skills. YUI runs each server. The brain reaches its tools with `yui.plugins.call` inside `yui_run`, and its skills with `help("plugin:<name>")`.
@@ -56,7 +60,7 @@ This plugin has one server and one tool, `greet`. Copy the three files into a fo
 **`server.py`**
 
 ```python
-"""A smallest YUI plugin server: newline-delimited JSON-RPC over stdio, stdlib only."""
+"""A minimal YUI plugin server: newline-delimited JSON-RPC over stdio, stdlib only."""
 
 import json
 import sys
@@ -120,7 +124,7 @@ YUI reads three fields of `plugin.json` and ignores the rest:
 |---|---|
 | `name` | The plugin id: the catalog id, the log file name, and the name in every error. Lowercase letters, digits and `-`, starting with a letter or digit. |
 | `version` | The version beside the plugin, and the one compared with the catalog to decide an update. |
-| `description` | The line under the plugin's name on the Plugins page. |
+| `description` | The line under the plugin's name in the **Plugins** group. |
 
 ```json
 {
@@ -163,7 +167,7 @@ The login shell YUI starts to read PATH has `YUI_RESOLVING_ENVIRONMENT=1` set, s
 
 | What YUI expects | What happens |
 |---|---|
-| `initialize` and `tools/list` answer within 30 s together | A miss shows **Unavailable**, naming the step it stopped at. |
+| `initialize` and `tools/list` answer within 30 s together | Otherwise the server shows **Unavailable** and names the step where it stopped. |
 | A server that ends on its own | It shows **Exited** with **Restart**; the next app start runs it again. |
 | A stop | YUI closes the connection, waits up to 1 s, then kills the server and every process it started. |
 | The app killed without quitting | Every process the server started ends: with the app on Windows, at the next app start on macOS. |
@@ -178,7 +182,7 @@ A tool name held by a built-in client tool or by an already enabled plugin is hi
 
 #### Reserved names
 
-These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `yui_look_screen` and `yui_run`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
+These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
 
 | `_meta` key | Where | What it does |
 |---|---|---|
@@ -217,7 +221,7 @@ The path is a file name, or a folder and a file name. Each part uses only letter
 
 In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
-The body is read on each call. The frontmatter is read at turn-on, so a frontmatter edit needs the plugin off and on again.
+The body is read on each call. The frontmatter is read at turn-on, so after a frontmatter edit, turn the plugin off and on again.
 
 ### Run a skill from the text input
 
@@ -238,7 +242,9 @@ A server can hand the character a signal group without a tool call. It sends one
 
 An MCP server shared across hosts checks `capabilities.extensions["io.github.yw0nam.yui/signals"]` on each connection ([Signals ingress](../reference/signals-ingress.md#from-a-plugin)).
 
-The group goes to the main window's character and becomes a turn under the usual delivery rules. The External signals switch does not gate it: turning the plugin on is the consent.
+The group goes to the main window's character and becomes a turn under the usual delivery rules. The **Signals from other programs** switch does not gate it: turning the plugin on is the consent.
+
+When the news goes out of date before she mentions it, send `notifications/io.github.yw0nam.yui/signals/updated` with the same `event_id` and the items that remain, or `[]` to take it back ([Update a sent group](../reference/signals-ingress.md#update-a-sent-group)).
 
 - Send after the client's `notifications/initialized`. A notification sent before the handshake completes is dropped.
 - A notification sent before the main window listens, early in app start, is lost.
@@ -256,13 +262,13 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).
-2. Right-click the character, choose **Settings**, and open **Plugins**.
-3. Choose **Add from folder…**.
+2. Right-click the character, choose **More**, then **Settings**, and open **Connection**. The **Plugins** group shows once a chat connection is set or a plugin is installed.
+3. Open the **Add a plugin** row and choose **Add from folder…**.
 4. Turn the plugin on, then choose **Allow** once.
 
 The approval holds for that folder path while its files change. A different path asks again.
 
-A change to `plugin.json`, `.mcp.json` or a skill's frontmatter needs the plugin off and on.
+After you change `plugin.json`, `.mcp.json` or a skill's frontmatter, turn the plugin off and on.
 
 **Retry** and **Restart** start the server process again from the `.mcp.json` entry read at turn-on, so they pick up rebuilt server code but not a manifest change.
 

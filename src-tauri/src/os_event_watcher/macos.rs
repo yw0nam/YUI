@@ -6,6 +6,8 @@ use super::{
     WindowAtPoint,
 };
 use block2::RcBlock;
+use core_graphics::display::CGDisplay;
+use core_graphics::geometry::{CGPoint, CGRect, CGSize};
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2_foundation::{NSDistributedNotificationCenter, NSNotification, NSString};
@@ -61,12 +63,35 @@ pub(super) fn start_lock_probe(app: &super::AppHandle) {
 
 // ─── Raw Core Foundation + Core Graphics FFI ─────────────────────────────────
 
-type CFTypeRef = *const c_void;
-type CFArrayRef = *const c_void;
-type CFDictionaryRef = *const c_void;
-type CFStringRef = *const c_void;
+pub(crate) type CFTypeRef = *const c_void;
+pub(crate) type CFArrayRef = *const c_void;
+pub(crate) type CFDictionaryRef = *const c_void;
+pub(crate) type CFStringRef = *const c_void;
 type CFNumberRef = *const c_void;
-type CFIndex = isize;
+pub(crate) type CFIndex = isize;
+
+/// `CFDictionaryKeyCallBacks` layout of the linked `kCFTypeDictionaryKeyCallBacks` static.
+#[repr(C)]
+#[allow(dead_code)]
+pub(crate) struct CFDictionaryKeyCallBacks {
+    version: CFIndex,
+    retain: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void>,
+    release: Option<unsafe extern "C" fn(*const c_void, *const c_void)>,
+    copy_description: Option<unsafe extern "C" fn(*const c_void) -> CFStringRef>,
+    equal: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> u8>,
+    hash: Option<unsafe extern "C" fn(*const c_void) -> usize>,
+}
+
+/// `CFDictionaryValueCallBacks` layout of the linked `kCFTypeDictionaryValueCallBacks` static.
+#[repr(C)]
+#[allow(dead_code)]
+pub(crate) struct CFDictionaryValueCallBacks {
+    version: CFIndex,
+    retain: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void>,
+    release: Option<unsafe extern "C" fn(*const c_void, *const c_void)>,
+    copy_description: Option<unsafe extern "C" fn(*const c_void) -> CFStringRef>,
+    equal: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> u8>,
+}
 type CGWindowID = u32;
 type CGWindowListOption = u32;
 
@@ -98,9 +123,29 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
-    fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
-    fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    pub(crate) fn CFGetTypeID(cf: CFTypeRef) -> usize;
+    pub(crate) fn CFBooleanGetTypeID() -> usize;
+    pub(crate) fn CFStringGetTypeID() -> usize;
+    pub(crate) fn CFArrayGetTypeID() -> usize;
+    pub(crate) fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
+    pub(crate) fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    #[cfg(test)]
+    pub(crate) fn CFArrayCreate(
+        allocator: *const c_void,
+        values: *const *const c_void,
+        numValues: CFIndex,
+        callBacks: *const c_void,
+    ) -> CFArrayRef;
     fn CFDictionaryGetValue(theDict: CFDictionaryRef, key: CFStringRef) -> CFTypeRef;
+    pub(crate) fn CFDictionaryCreate(
+        allocator: *const c_void,
+        keys: *const *const c_void,
+        values: *const *const c_void,
+        numValues: CFIndex,
+        keyCallBacks: *const CFDictionaryKeyCallBacks,
+        valueCallBacks: *const CFDictionaryValueCallBacks,
+    ) -> CFDictionaryRef;
+    pub(crate) fn CFBooleanGetValue(boolean: CFTypeRef) -> u8;
     fn CFNumberGetValue(number: CFNumberRef, theType: i32, valuePtr: *mut c_void) -> bool;
     fn CFStringGetLength(theString: CFStringRef) -> CFIndex;
     fn CFStringGetCString(
@@ -109,7 +154,38 @@ extern "C" {
         bufferSize: CFIndex,
         encoding: u32,
     ) -> bool;
-    fn CFRelease(cf: CFTypeRef);
+    pub(crate) fn CFRelease(cf: CFTypeRef);
+    pub(crate) static kCFBooleanTrue: CFTypeRef;
+    pub(crate) static kCFTypeDictionaryKeyCallBacks: CFDictionaryKeyCallBacks;
+    pub(crate) static kCFTypeDictionaryValueCallBacks: CFDictionaryValueCallBacks;
+}
+
+// Accessibility (HIServices) FFI: the permission and the window element calls.
+#[link(name = "ApplicationServices", kind = "framework")]
+extern "C" {
+    pub(crate) fn AXIsProcessTrusted() -> u8;
+    pub(crate) fn AXIsProcessTrustedWithOptions(options: CFDictionaryRef) -> u8;
+    pub(crate) fn AXUIElementCreateApplication(pid: i32) -> CFTypeRef;
+    pub(crate) fn AXUIElementSetMessagingTimeout(element: CFTypeRef, timeoutInSeconds: f32) -> i32;
+    pub(crate) fn AXUIElementCopyAttributeValue(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        value: *mut CFTypeRef,
+    ) -> i32;
+    pub(crate) fn AXUIElementSetAttributeValue(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        value: CFTypeRef,
+    ) -> i32;
+    pub(crate) fn AXUIElementIsAttributeSettable(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        settable: *mut u8,
+    ) -> i32;
+    pub(crate) fn AXValueGetTypeID() -> usize;
+    pub(crate) fn AXValueCreate(valueType: u32, valuePtr: *const c_void) -> CFTypeRef;
+    pub(crate) fn AXValueGetValue(value: CFTypeRef, valueType: u32, valuePtr: *mut c_void) -> u8;
+    pub(crate) static kAXTrustedCheckOptionPrompt: CFStringRef;
 }
 
 // Static CGWindowList property keys (declared in CoreGraphics).
@@ -177,7 +253,7 @@ pub fn os_idle_ms() -> u64 {
 ///
 /// # Safety
 /// `s` must be a valid CFStringRef (non-null).
-unsafe fn cfstring_to_string(s: CFStringRef) -> Option<String> {
+pub(crate) unsafe fn cfstring_to_string(s: CFStringRef) -> Option<String> {
     if s.is_null() {
         return None;
     }
@@ -222,7 +298,7 @@ unsafe fn dict_get_f64(dict: CFDictionaryRef, key: &str) -> Option<f64> {
 }
 
 /// Creates a CFStringRef from a Rust &str (must be CFRelease'd by caller).
-unsafe fn make_cfstring(s: &str) -> CFStringRef {
+pub(crate) unsafe fn make_cfstring(s: &str) -> CFStringRef {
     use std::ffi::CString;
     // Use CoreFoundation CFStringCreateWithCString.
     extern "C" {
@@ -246,7 +322,7 @@ unsafe fn make_cfstring(s: &str) -> CFStringRef {
 const CG_EVENT_SOURCE_STATE_COMBINED: i32 = 0;
 const CG_MOUSE_BUTTON_LEFT: u32 = 0;
 
-pub(super) fn platform_lbutton_is_down() -> bool {
+pub(super) fn platform_primary_button_is_down() -> bool {
     unsafe { CGEventSourceButtonState(CG_EVENT_SOURCE_STATE_COMBINED, CG_MOUSE_BUTTON_LEFT) }
 }
 
@@ -259,10 +335,11 @@ pub struct ScreenRect {
     pub height: f64,
 }
 
-/// One enumerated on-screen window: rect (points), owner pid/name, optional window name.
+/// One enumerated on-screen window: rect (points), layer, owner pid/name, optional window name.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowRect {
     pub rect: ScreenRect,
+    pub layer: i32,
     pub pid: i32,
     pub name: Option<String>,
     pub owner_name: Option<String>,
@@ -298,7 +375,7 @@ pub(super) fn platform_windows() -> Vec<WindowAtPoint> {
 pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     enumerate(K_CG_WINDOW_LIST_OPTION_INCLUDING_WINDOW, window_number)
         .into_iter()
-        .next()
+        .find(|w| w.layer == 0)
         .map(window_rect_to_at_point)
 }
 
@@ -313,21 +390,23 @@ fn window_rect_to_at_point(w: WindowRect) -> WindowAtPoint {
         owner_name: w.owner_name,
         pid: w.pid,
         window_number: w.window_number,
-        threads_window: false,
+        own_label: None,
     }
 }
 
 /// Enumerates on-screen windows into `WindowRect`s in CGWindowBounds space
 /// (points, top-left origin), preserving CGWindowList front-to-back order.
 ///
-/// Filter: skips chrome layers (menu bar / Dock / wallpaper) by dropping any
-/// window whose `kCGWindowLayer` != 0 — normal app windows live at layer 0;
-/// system chrome sits at non-zero layers. Own-pid exclusion is left to callers.
+/// Keeps only layer-0 app windows; system chrome sits at other layers.
 fn enumerate_windows() -> Vec<WindowRect> {
     enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID)
+        .into_iter()
+        .filter(|w| w.layer == 0)
+        .collect()
 }
 
 /// `enumerate_windows` for any `CGWindowListCopyWindowInfo` option and reference window.
+/// Returns every on-screen layer; callers filter layer 0 for app windows or layer 24 for the menu bar.
 fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowRect> {
     let windows = unsafe { CGWindowListCopyWindowInfo(option, relative_to) };
     if windows.is_null() {
@@ -344,7 +423,7 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
             continue;
         }
 
-        // Layer: keep only normal app windows (layer 0); skip Dock/menu/desktop.
+        // Layer: normal app windows are at 0; the menu bar is at 24.
         let layer = unsafe {
             let v = CFDictionaryGetValue(dict, kCGWindowLayer);
             if v.is_null() {
@@ -360,9 +439,6 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
             }
             out
         };
-        if layer != 0 {
-            continue;
-        }
 
         // Owner pid.
         let pid = unsafe {
@@ -431,6 +507,7 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
 
         collected.push(WindowRect {
             rect,
+            layer,
             pid,
             name,
             owner_name,
@@ -447,14 +524,102 @@ pub(super) fn platform_idle_ms() -> Option<u64> {
     Some(os_idle_ms())
 }
 
-/// Owner app and title of the frontmost user window, `(None, None)` when none.
-pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+/// Tolerance in points between a window rect and its display's bounds.
+const FULLSCREEN_TOLERANCE: f64 = 2.0;
+
+/// CoreGraphics window layer of the menu bar.
+const MENU_BAR_WINDOW_LAYER: i32 = 24;
+
+/// Topmost user window in a window-list snapshot, by the picker that names the front app.
+fn frontmost_user_window(windows: &[WindowRect]) -> Option<WindowAtPoint> {
     let own_pid = std::process::id() as i32;
-    let foreign = super::pure_helpers::filter_listed(platform_windows(), own_pid, None);
-    match super::pure_helpers::first_user_window(foreign, process_base_name) {
-        Some(w) => (w.owner_name, w.name),
-        None => (None, None),
+    let listed = super::pure_helpers::filter_listed(
+        windows
+            .iter()
+            .filter(|w| w.layer == 0)
+            .cloned()
+            .map(window_rect_to_at_point)
+            .collect(),
+        own_pid,
+        None,
+        &[],
+    );
+    super::pure_helpers::first_user_window(listed, process_base_name)
+}
+
+/// `(pid, window number)` of the topmost user window, by the same picker that names the front app.
+pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    frontmost_user_window(&windows).map(|w| (w.pid, w.window_number))
+}
+
+/// True when the on-screen layer-0 window `window_number` covers its display.
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    windows
+        .iter()
+        .find(|w| w.layer == 0 && w.window_number == window_number)
+        .is_some_and(|w| window_covers_display(&window_rect_to_at_point(w.clone()), &windows))
+}
+
+/// Frontmost user window and whether it covers its display, from one window-list snapshot.
+pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    let Some(frontmost) = frontmost_user_window(&windows) else {
+        return super::FrontmostSample {
+            app: None,
+            title: None,
+            fullscreen: false,
+        };
+    };
+    let fullscreen = window_covers_display(&frontmost, &windows);
+    super::FrontmostSample {
+        app: frontmost.owner_name,
+        title: frontmost.name,
+        fullscreen,
     }
+}
+
+/// True when the frontmost window covers the display it intersects.
+fn window_covers_display(window: &WindowAtPoint, windows: &[WindowRect]) -> bool {
+    // The display query needs CGDisplay::main() to initialise the window-server connection.
+    let _ = CGDisplay::main();
+    let rect = CGRect::new(
+        &CGPoint::new(window.x, window.y),
+        &CGSize::new(window.width, window.height),
+    );
+    let Ok((displays, count)) = CGDisplay::displays_with_rect(rect, 1) else {
+        return false;
+    };
+    if count == 0 {
+        return false;
+    }
+    let bounds = CGDisplay::new(displays[0]).bounds();
+    let display = (
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.width,
+        bounds.size.height,
+    );
+    super::pure_helpers::is_rect_covering_display(
+        (window.x, window.y, window.width, window.height),
+        display,
+        FULLSCREEN_TOLERANCE,
+        menu_bar_present_on(windows, display),
+    )
+}
+
+/// True when a layer-24 menu-bar window overlaps the display's top strip.
+fn menu_bar_present_on(windows: &[WindowRect], display: (f64, f64, f64, f64)) -> bool {
+    let (disp_x, disp_y, disp_w, _) = display;
+    let strip_bottom = disp_y + super::pure_helpers::FULLSCREEN_TOP_ALLOWANCE;
+    windows.iter().any(|w| {
+        w.layer == MENU_BAR_WINDOW_LAYER
+            && w.rect.x < disp_x + disp_w
+            && w.rect.x + w.rect.width > disp_x
+            && w.rect.y < strip_bottom
+            && w.rect.y + w.rect.height > disp_y
+    })
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

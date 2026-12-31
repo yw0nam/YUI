@@ -1,0 +1,154 @@
+/* Shared floating card window chrome: opaque Cloud-puff plate, tinted head with standing sticker icon, meta line and pager. Tokens in ../../tokens.css. */
+
+/* The layer keeps every rule here below unlayered CSS, so a caller's own class wins whichever sheet loads first. */
+@layer yui-controls {
+  .yui-card-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: 100%;
+    /* The plate's edge, so the head's tint and the body stay inside it. */
+    padding: 1px;
+    color: var(--yui-text);
+    font-family: var(--yui-font);
+    outline: none;
+  }
+
+  /* The card's plate: opaque, and its shadow ends inside the 24px margin, which Float does not. */
+  .yui-card-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--yui-edge);
+    border-radius: var(--yui-radius-group);
+    background: var(--yui-cloud-puff);
+    filter: var(--yui-cloud-shadow);
+  }
+
+  /* Korean breaks between words; Japanese and other locales keep default wrapping for kana, kanji and kinsoku. */
+  .yui-card-window:lang(ko) {
+    word-break: keep-all;
+  }
+
+  /* The head drags the window and carries its surface's tint. */
+  .yui-card-window__head {
+    --yui-card-tint-mix: 36%;
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 12px 12px 17px;
+    border-radius: calc(var(--yui-radius-group) - 1px) calc(var(--yui-radius-group) - 1px) 0 0;
+    background: var(--yui-card-tint);
+    cursor: grab;
+  }
+
+  :root[data-theme="hearth"] .yui-card-window__head {
+    --yui-card-tint-mix: 18%;
+  }
+
+  .yui-card-window__head:active {
+    cursor: grabbing;
+  }
+
+  /* The sticker icon stands 12px over the card's top edge, inside the window's margin. */
+  .yui-card-window__kind {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    margin: -26px 0 0;
+  }
+
+  .yui-card-window__titles {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .yui-card-window__title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .yui-card-window__title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--yui-fs-speech);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  .yui-card-window__title:focus {
+    outline: none;
+  }
+
+  .yui-card-window__title:focus-visible {
+    outline: 2px solid var(--yui-accent);
+    outline-offset: 1px;
+    border-radius: var(--yui-radius-link);
+  }
+
+  /* As tall as the 20px warn icon, so state changes move nothing. */
+  .yui-card-window__meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 20px;
+    color: var(--yui-text-dim);
+    font-size: var(--yui-fs-sub);
+  }
+
+  /* The face mount draws no box of its own. */
+  .yui-card-window__face {
+    display: contents;
+  }
+
+  .yui-card-window__name {
+    overflow: hidden;
+    color: var(--yui-text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .yui-card-window__pager {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  .yui-card-window__pager[hidden] {
+    display: none;
+  }
+
+  .yui-card-window__count {
+    margin-right: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Anchors the status dot over the arrow. */
+  .yui-card-window__arrow {
+    position: relative;
+  }
+
+  .yui-card-window__arrow.is-dot::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--yui-radius-pill);
+    background: var(--yui-card-dot, var(--yui-accent));
+  }
+}

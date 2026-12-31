@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../settings-stores";
+import { createFillerSettings, type FillerSettings } from "../voice/filler-settings";
 import { applyPatch, readDocument, writeRow } from "./document";
 import { ROWS } from "./rows";
 
@@ -20,6 +21,7 @@ const EXPOSED_PATHS = [
   "bubble.display",
   "character.active_hours",
   "character.reasoning_effort",
+  "character.speaking_reasons",
   "limits.addressed_chain_max",
   "limits.proactive_gap_ms",
   "limits.tier2_max",
@@ -27,7 +29,11 @@ const EXPOSED_PATHS = [
   "pace.base",
   "pace.rest",
   "performance.idle_throttle",
+  "privacy.excluded_apps",
   "privacy.external_signals",
+  "privacy.noticing.enabled",
+  "privacy.noticing.paused",
+  "privacy.noticing.send_conversation",
   "privacy.screen_display",
   "privacy.screen_requests",
   "privacy.screen_watch.enabled",
@@ -45,14 +51,21 @@ const EXPOSED_PATHS = [
   "voice.filler.enabled",
   "voice.filler.language",
   "voice.filler.phrases.ask_allow",
+  "voice.filler.phrases.ask_allow_interject",
   "voice.filler.phrases.ask_choose",
+  "voice.filler.phrases.ask_choose_interject",
   "voice.filler.phrases.first",
   "voice.filler.phrases.long_wait",
+  "voice.filler.phrases.quit_confirm",
   "voice.filler.phrases.repeat",
+  "voice.filler.phrases.resume",
+  "voice.filler.phrases.sleep_talk",
   "voice.filler.phrases.threads_open",
   "voice.filler.phrases.threads_raise",
   "voice.filler.phrases.timeout",
   "voice.filler.phrases.unreachable",
+  "voice.filler.phrases.wake_deep",
+  "voice.filler.phrases.wake_light",
   "voice.one_at_a_time",
   "voice.output",
   "voice.readings",
@@ -80,6 +93,10 @@ describe("readDocument", () => {
 });
 
 describe("applyPatch", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("writes a direct setting and answers ok", async () => {
     const stores = createSettingsStores();
 
@@ -239,6 +256,111 @@ describe("applyPatch", () => {
     expect(stores.screenshotSettings.get().enabled).toBe(false);
   });
 
+  it("exposes the noticing switches as allow rows and leaves the decision model connection out", async () => {
+    const stores = createSettingsStores();
+
+    const result = await applyPatch(stores, {
+      privacy: {
+        noticing: {
+          paused: true,
+          send_conversation: true,
+          provider: "alibaba",
+          address: "https://example.maas.aliyuncs.com",
+          key: "key",
+          accepted: true,
+        },
+        excluded_apps: ["Slack"],
+      },
+    });
+
+    expect(result.allow).toEqual([
+      { path: "privacy.noticing.paused", labelKey: "noticing.paused_label", from: false, to: true },
+      {
+        path: "privacy.noticing.send_conversation",
+        labelKey: "noticing.talk_label",
+        from: false,
+        to: true,
+      },
+      { path: "privacy.excluded_apps", labelKey: "excluded_apps.label", from: [], to: ["Slack"] },
+    ]);
+    expect(result.direct).toEqual({
+      "privacy.noticing.provider": "error: unknown privacy.noticing.provider",
+      "privacy.noticing.address": "error: unknown privacy.noticing.address",
+      "privacy.noticing.key": "error: unknown privacy.noticing.key",
+      "privacy.noticing.accepted": "error: unknown privacy.noticing.accepted",
+    });
+  });
+
+  it("refuses to enable noticing until a key is accepted, then asks for Allow", async () => {
+    const stores = createSettingsStores();
+
+    expect(await applyPatch(stores, { privacy: { noticing: { enabled: true } } })).toEqual({
+      direct: { "privacy.noticing.enabled": "error: invalid privacy.noticing.enabled" },
+      allow: [],
+    });
+
+    stores.noticingSettings.setAccepted("google", true);
+    expect(await applyPatch(stores, { privacy: { noticing: { enabled: true } } })).toEqual({
+      direct: {},
+      allow: [
+        { path: "privacy.noticing.enabled", labelKey: "noticing.label", from: false, to: true },
+      ],
+    });
+    await writeRow(ROWS.find((r) => r.path === "privacy.noticing.enabled")!, stores, true);
+    expect(stores.noticingSettings.get().enabled).toBe(true);
+  });
+
+  it("asks to change the excluded apps list and writes a valid one through its row", async () => {
+    const stores = createSettingsStores();
+    const listed: string[] = ["Slack", "Blender"];
+
+    expect(await applyPatch(stores, { privacy: { excluded_apps: listed } })).toEqual({
+      direct: {},
+      allow: [
+        { path: "privacy.excluded_apps", labelKey: "excluded_apps.label", from: [], to: listed },
+      ],
+    });
+    expect(await applyPatch(stores, { privacy: { excluded_apps: [" Slack "] } })).toEqual({
+      direct: { "privacy.excluded_apps": "error: invalid privacy.excluded_apps" },
+      allow: [],
+    });
+    await writeRow(ROWS.find((r) => r.path === "privacy.excluded_apps")!, stores, listed);
+    expect(stores.excludedAppsSettings.get()).toEqual(listed);
+  });
+
+  it("reads voice.output false in a held Focus, and writing true releases the hold", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 26, 21, 10).getTime());
+    const stores = createSettingsStores();
+    stores.restSettings.start("focus_25");
+    stores.restSettings.setVoiceOff(true);
+
+    const held = (readDocument(stores).voice as { output: boolean }).output;
+    const result = await applyPatch(stores, { voice: { output: true } });
+
+    expect([held, result.direct, stores.restSettings.get()?.voiceOff]).toEqual([
+      false,
+      { "voice.output": "ok" },
+      undefined,
+    ]);
+  });
+
+  it("keeps voice.output false after the Focus when the agent turns it off during a held Focus", async () => {
+    const T0 = new Date(2026, 10, 26, 21, 10).getTime();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    const stores = createSettingsStores();
+    stores.restSettings.start("focus_25");
+    stores.restSettings.setVoiceOff(true);
+
+    const result = await applyPatch(stores, { voice: { output: false } });
+    const held = (readDocument(stores).voice as { output: boolean }).output;
+    vi.setSystemTime(T0 + 25 * 60_000);
+    const after = (readDocument(stores).voice as { output: boolean }).output;
+
+    expect([result.direct, held, after]).toEqual([{ "voice.output": "ok" }, false, false]);
+  });
+
   it("answers an empty object at a leaf as invalid", async () => {
     const stores = createSettingsStores();
 
@@ -279,6 +401,32 @@ describe("voice.filler.phrases", () => {
 
     expect(cleared.direct).toEqual({ "voice.filler.phrases.first": "ok" });
     expect(phrasesOf(stores).first).toEqual([]);
+  });
+
+  it("keeps a phrase another store on the same storage just wrote in the same language", async () => {
+    let stored: FillerSettings | null = null;
+    const storage = {
+      get data(): FillerSettings | null {
+        return stored;
+      },
+      load: () => stored,
+      save: (s: FillerSettings) => {
+        stored = s;
+      },
+    };
+    const stores = {
+      ...createSettingsStores(),
+      fillerSettings: createFillerSettings({ storage }),
+    };
+    const other = createFillerSettings({ storage });
+    other.setCustomPool("ja", { repeat: ["Wait."] });
+
+    const result = await applyPatch(stores, {
+      voice: { filler: { phrases: { first: ["Hmm."] } } },
+    });
+
+    expect(result.direct).toEqual({ "voice.filler.phrases.first": "ok" });
+    expect(storage.data?.customPools.ja).toEqual({ first: ["Hmm."], repeat: ["Wait."] });
   });
 
   it("rejects a list outside the limits, and takes 80 characters and 10 items", async () => {

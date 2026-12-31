@@ -19,8 +19,6 @@ export function createTerminalNav(deps: {
   /** Labels New terminal for the locale. */
   labelNew(button: HTMLButtonElement): void;
   item(terminal: Terminal, requests: AccessRequest[]): HTMLElement;
-  /** The class and text of the line shown with no terminal. */
-  empty: { className: string; text(): string };
   onSelect(id: string): void;
   onNew(): void;
 }): TerminalNav {
@@ -54,13 +52,6 @@ export function createTerminalNav(deps: {
       el.setAttribute("aria-label", deps.label());
       deps.labelNew(newEl);
       keepFocus(itemsEl, () => {
-        if (terminals.length === 0) {
-          const empty = document.createElement("p");
-          empty.className = deps.empty.className;
-          empty.textContent = deps.empty.text();
-          itemsEl.replaceChildren(empty);
-          return;
-        }
         reconcileRows(itemsEl, terminals, {
           key: (term) => term.id,
           create: (term) => row(term, requests, selected),

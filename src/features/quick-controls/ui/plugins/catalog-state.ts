@@ -1,9 +1,11 @@
-/** The Plugins page's catalog: its load, the updates it offers, and "Check for updates". */
+/** The plugin catalog: its load, the updates it offers, and "Check for updates". */
 
-import type {
-  CatalogEntry,
-  McpHostManage,
-  PluginHostPlugin,
+import {
+  type CatalogEntry,
+  hostError,
+  type McpHostManage,
+  type PluginErrorCode,
+  type PluginHostPlugin,
 } from "../../../../io/mcp-host/mcp-host";
 import { SOURCES } from "./plugin-sources";
 
@@ -19,6 +21,10 @@ export interface CatalogList {
   entries: CatalogEntry[];
   /** The host's rejection when `state` is `error`. */
   error: string;
+  /** The failure's code when the host gave one. */
+  code?: PluginErrorCode;
+  /** True while a load is in flight, also while the old list stays shown. */
+  loading: boolean;
 }
 
 export interface CatalogState {
@@ -43,6 +49,7 @@ export function createCatalogState(deps: {
   let state: CatalogList["state"] = "loading";
   let entries: CatalogEntry[] = [];
   let error = "";
+  let errorCode: PluginErrorCode | undefined;
   let inFlight: Promise<void> | null = null;
   let checked: CheckState = null;
   let checkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,23 +65,23 @@ export function createCatalogState(deps: {
     if (inFlight) return inFlight;
     // A list already shown stays while it reloads.
     if (state !== "ok") state = "loading";
+    const pending = manage.catalog().then(
+      (loaded) => {
+        entries = loaded;
+        state = "ok";
+      },
+      (err) => {
+        const failure = hostError(err);
+        state = "error";
+        error = failure.message;
+        errorCode = failure.code;
+      },
+    );
+    inFlight = pending.finally(() => {
+      inFlight = null;
+      notify();
+    });
     notify();
-    inFlight = manage
-      .catalog()
-      .then(
-        (loaded) => {
-          entries = loaded;
-          state = "ok";
-        },
-        (err) => {
-          state = "error";
-          error = String(err);
-        },
-      )
-      .finally(() => {
-        inFlight = null;
-        notify();
-      });
     return inFlight;
   }
 
@@ -83,6 +90,8 @@ export function createCatalogState(deps: {
       state,
       entries: entries.filter((c) => !installed.has(c.id)),
       error,
+      code: errorCode,
+      loading: inFlight !== null,
     }),
     load,
     updateTo,

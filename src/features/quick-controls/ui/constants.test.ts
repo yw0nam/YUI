@@ -35,7 +35,7 @@ describe("ENDPOINT_FIELDS", () => {
 });
 
 describe("chatPresetOf", () => {
-  it("tells the two push agents apart by their address's port on any host", () => {
+  it("tells the two WebSocket agents apart by their address's port on any host", () => {
     const ids = [
       "http://127.0.0.1:8646",
       "http://127.0.0.1:18647",
@@ -44,7 +44,7 @@ describe("chatPresetOf", () => {
       "http://127.0.0.1:8647",
       "http://127.0.0.1:9000",
       "not a url",
-    ].map((url) => chatPresetOf("push", url)?.id);
+    ].map((url) => chatPresetOf("websocket", url)?.id);
 
     // 8647 is another Hermes profile's port, so it names no preset.
     expect(ids).toEqual([

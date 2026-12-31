@@ -35,13 +35,6 @@ beforeEach(() => {
     });
     return { dispose: () => {} };
   });
-  // The configs never arrive; the window boots without the bundled context window.
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => {
-      throw new TypeError("no configs");
-    }),
-  );
 });
 
 afterEach(async () => {
@@ -81,16 +74,6 @@ it("reloads when the pet window's preset switch arrives over the settings bridge
   pet.dispose();
 }, 15_000);
 
-it("shows a context window another window saved, once it regains focus", async () => {
-  await bootFresh();
-  act(() => fireEvent.click(screen.getByText("Advanced Settings")));
-
-  localStorage.setItem("yui.endpoints", JSON.stringify({ chat_model_context_window: "32000" }));
-  act(() => window.dispatchEvent(new Event("focus")));
-
-  expect(screen.getByLabelText<HTMLInputElement>("Context window (tokens)").value).toBe("32000");
-});
-
 /** Switches the locale and waits for the translated header. */
 async function toJapanese(setLocale: (l: "ja") => void) {
   await act(async () => setLocale("ja"));
@@ -107,23 +90,23 @@ interface Focused {
 
 it.each<[string, () => Promise<Focused>, unknown]>([
   [
-    "the focused advanced input and its in-progress text, which still saves on blur",
+    "the focused advanced input and its in-progress text",
     async () => {
       act(() => fireEvent.click(screen.getByText("Advanced Settings")));
-      const input = screen.getByLabelText<HTMLInputElement>("Context window (tokens)");
+      const input = screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: "Cue note wording",
+      });
       act(() => input.focus());
-      fireEvent.input(input, { target: { value: "64000" } });
+      fireEvent.change(input, { target: { value: "typed note draft" } });
       return {
         el: input,
         kept: () => {
-          const value = input.value;
-          act(() => input.blur());
-          const stored = JSON.parse(localStorage.getItem("yui.endpoints") ?? "{}");
-          return [value, stored.chat_model_context_window];
+          const stored = JSON.parse(localStorage.getItem("yui.context-wording") ?? "{}");
+          return [input.value, stored.cue_note];
         },
       };
     },
-    ["64000", "64000"],
+    ["typed note draft", "typed note draft"],
   ],
   [
     "focus on the active nav button",

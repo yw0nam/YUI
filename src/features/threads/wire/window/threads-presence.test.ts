@@ -125,6 +125,31 @@ it("an automatic open shows without focus, opens the view on the Thread, then re
   await vi.waitFor(() => expect(emitPresented).toHaveBeenCalledExactlyOnceWith("p1"));
 });
 
+it("passes the body box to show", async () => {
+  const view = {
+    open: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
+    select: vi.fn(),
+    hop: vi.fn(async () => {}),
+  };
+  const show = vi.fn(async () => null);
+  const presence = createThreadsPresence({
+    view,
+    show,
+    focus: vi.fn(async () => {}),
+    raise: vi.fn(async () => {}),
+    hide: async () => {},
+    emitClosed: vi.fn(),
+    emitPresented: vi.fn(),
+  });
+  const pet = { x: 120, y: 50, width: 300, height: 300 };
+
+  presence.open(CHIP, "threads", { pet });
+
+  await vi.waitFor(() => expect(view.open).toHaveBeenCalledOnce());
+  expect(show).toHaveBeenCalledWith(CHIP, { pet });
+});
+
 it("a raise brings the shown window forward keeping its tab and selection, and reports presented even when it fails", async () => {
   const view = {
     open: vi.fn(async () => {}),

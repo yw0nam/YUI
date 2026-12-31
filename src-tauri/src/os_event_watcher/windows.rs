@@ -2,7 +2,7 @@
 //! (GetForegroundWindow), window enumeration (EnumWindows) for `list_windows`.
 //!
 //! Implements:
-//!   - left-button state reads for the shared drop-release probe.
+//!   - primary-button state reads for the drop-release probe and the push.
 //!   - `platform_frontmost`: foreground window title + owning process name.
 //!   - `platform_windows`: enumerates on-screen top-level windows for the
 //!     `list_windows` command.
@@ -19,7 +19,9 @@ use windows::Win32::{
     Foundation::{CloseHandle, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::{
         Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS},
-        Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST},
+        Gdi::{
+            GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        },
     },
     System::{
         LibraryLoader::GetModuleHandleW,
@@ -32,14 +34,17 @@ use windows::Win32::{
     },
     UI::{
         HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
-        Input::KeyboardAndMouse::{GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON},
+        Input::KeyboardAndMouse::{
+            GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON, VK_RBUTTON,
+        },
         Shell::SHQueryUserNotificationState,
         WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetClassNameW,
-            GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect, GetWindowTextW,
-            GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, RegisterClassW,
-            TranslateMessage, GWL_EXSTYLE, HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
-            WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
+            CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetAncestor,
+            GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
+            GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
+            IsWindowVisible, RegisterClassW, TranslateMessage, GA_ROOTOWNER, GWL_EXSTYLE,
+            HWND_MESSAGE, MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE, WM_WTSSESSION_CHANGE,
+            WNDCLASSW, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -52,16 +57,22 @@ const SHELL_CLASS_BLOCKLIST: &[&str] = &[
     "Shell_SecondaryTrayWnd",
 ];
 
-// ─── Drop-release probe ───────────────────────────────────────────────────────
+// ─── Primary mouse button state ──────────────────────────────────────────────
 
-/// Returns true when `GetAsyncKeyState(VK_LBUTTON)` reports the button as down
-/// (high-order bit of the returned i16 is set).
-///
-/// Extracted as a pure-ish helper so the state-machine logic is testable without
-/// calling the Win32 FFI in unit tests.
-pub(super) fn platform_lbutton_is_down() -> bool {
-    // SAFETY: GetAsyncKeyState is always safe to call; it does not mutate state.
-    let state = unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) };
+/// The `GetAsyncKeyState` virtual-key code for the logical primary mouse button when `swapped`.
+fn primary_button_key(swapped: bool) -> i32 {
+    if swapped {
+        VK_RBUTTON.0 as i32
+    } else {
+        VK_LBUTTON.0 as i32
+    }
+}
+
+/// Whether the logical primary mouse button is down (high-order bit of GetAsyncKeyState's i16).
+pub(super) fn platform_primary_button_is_down() -> bool {
+    // SAFETY: both calls are read-only queries that do not mutate state.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let state = unsafe { GetAsyncKeyState(primary_button_key(swapped)) };
     (state as u16 & 0x8000u16) != 0
 }
 
@@ -103,7 +114,11 @@ struct PhysicalWindow {
 /// Converts a physical-pixel window rect into the logical-point
 /// `WindowAtPoint` the frontend expects (Tauri logical =
 /// physical / scale_factor, scale_factor = monitor effective dpi / 96).
-fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
+/// The owner name is passed in so the conversion itself makes no FFI calls.
+fn physical_window_to_at_point(
+    w: &PhysicalWindow,
+    owner_name: Option<String>,
+) -> Option<WindowAtPoint> {
     if w.dpi == 0 {
         return None;
     }
@@ -118,10 +133,10 @@ fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
         width,
         height,
         name: w.name.clone(),
-        owner_name: None, // Enumerated Windows windows do not resolve app-owner names.
+        owner_name,
         pid: w.pid,
         window_number: w.window_number,
-        threads_window: false,
+        own_label: None,
     })
 }
 
@@ -160,19 +175,45 @@ fn window_title(hwnd: HWND) -> Option<String> {
 
 // ─── foreground window ───────────────────────────────────────────────────────
 
-/// Owner app and title of the foreground window, `(None, None)` when there is
-/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
-pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+/// The foreground window and its process, `None` when there is none, when it is shell chrome, or when it is YUI itself.
+fn foreground_window() -> Option<(HWND, u32)> {
     let hwnd = unsafe { GetForegroundWindow() };
     if hwnd.0.is_null() || is_shell_chrome(hwnd) {
-        return (None, None);
+        return None;
     }
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
     if pid == std::process::id() {
-        return (None, None);
+        return None;
     }
+    Some((hwnd, pid))
+}
+
+/// Owner app and title of the foreground window, `(None, None)` when there is
+/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
+pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+    let Some((hwnd, pid)) = foreground_window() else {
+        return (None, None);
+    };
     (process_base_name(pid), window_title(hwnd))
+}
+
+/// True when the OS reports a full-screen app or presentation mode.
+pub fn is_frontmost_fullscreen() -> bool {
+    match unsafe { SHQueryUserNotificationState() } {
+        Ok(state) => super::pure_helpers::is_fullscreen_quns(state.0),
+        Err(_) => false,
+    }
+}
+
+/// Frontmost foreground window and full-screen state for one poll.
+pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
+    let (app, title) = platform_frontmost();
+    super::FrontmostSample {
+        app,
+        title,
+        fullscreen: is_frontmost_fullscreen(),
+    }
 }
 
 /// Executable base name of `pid`, read via `QueryFullProcessImageNameW`.
@@ -212,7 +253,7 @@ fn executable_base_name(path: &str) -> Option<String> {
 pub(super) fn platform_windows() -> Vec<WindowAtPoint> {
     enumerate_windows()
         .iter()
-        .filter_map(physical_window_to_at_point)
+        .filter_map(|w| physical_window_to_at_point(w, process_base_name(w.pid as u32)))
         .collect()
 }
 
@@ -221,9 +262,14 @@ fn hwnd_from_number(window_number: u32) -> isize {
     window_number as i32 as isize
 }
 
+/// The HWND a `window_bounds` window number names.
+pub(crate) fn window_handle(window_number: u32) -> HWND {
+    HWND(hwnd_from_number(window_number) as *mut c_void)
+}
+
 /// One window's current bounds in logical points, `None` when it is gone, hidden or minimised.
 pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
-    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    let hwnd = window_handle(window_number);
     if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()
@@ -232,24 +278,103 @@ pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     }
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    physical_window_to_at_point(&PhysicalWindow {
+    let window = PhysicalWindow {
         rect: extended_frame_bounds(hwnd)?,
         pid: pid as i32,
         name: window_title(hwnd),
         window_number,
         dpi: window_monitor_dpi(hwnd),
-    })
+    };
+    physical_window_to_at_point(&window, process_base_name(pid))
+}
+
+/// `(pid, window number)` of the foreground window, as `GetForegroundWindow` names it.
+pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
+    let (hwnd, pid) = foreground_window()?;
+    if pid == 0 {
+        return None;
+    }
+    Some((pid as i32, hwnd.0 as usize as u32))
+}
+
+/// The root owner of the foreground window, `None` when there is no foreground window.
+pub(crate) fn foreground_root_owner() -> Option<u32> {
+    let (hwnd, _) = foreground_window()?;
+    let owner = unsafe { GetAncestor(hwnd, GA_ROOTOWNER) };
+    if owner.0.is_null() {
+        None
+    } else {
+        Some(owner.0 as usize as u32)
+    }
+}
+
+/// Tolerance in physical pixels between a window's visible frame and its monitor's rect.
+const FULLSCREEN_TOLERANCE: f64 = 2.0;
+
+/// True when the window's visible frame covers its monitor's whole rect.
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    let hwnd = window_handle(window_number);
+    let Some(rect) = extended_frame_bounds(hwnd) else {
+        return false;
+    };
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+        return false;
+    }
+    super::pure_helpers::is_rect_covering_display(
+        (
+            rect.left as f64,
+            rect.top as f64,
+            (rect.right - rect.left) as f64,
+            (rect.bottom - rect.top) as f64,
+        ),
+        (
+            info.rcMonitor.left as f64,
+            info.rcMonitor.top as f64,
+            (info.rcMonitor.right - info.rcMonitor.left) as f64,
+            (info.rcMonitor.bottom - info.rcMonitor.top) as f64,
+        ),
+        FULLSCREEN_TOLERANCE,
+        true,
+    )
+}
+
+/// A window's listed logical x and its monitor's scale factor, `None` when gone, hidden or minimised.
+pub(crate) fn listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
+    let hwnd = window_handle(window_number);
+    if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
+        || !unsafe { IsWindowVisible(hwnd) }.as_bool()
+        || unsafe { IsIconic(hwnd) }.as_bool()
+    {
+        return None;
+    }
+    let rect = extended_frame_bounds(hwnd)?;
+    let dpi = window_monitor_dpi(hwnd);
+    if dpi == 0 {
+        return None;
+    }
+    let scale = dpi as f64 / BASELINE_DPI;
+    Some((rect.left as f64 / scale, scale))
+}
+
+/// `hwnd`'s window class name, `None` when Windows names none.
+pub(crate) fn window_class(hwnd: HWND) -> Option<String> {
+    let mut buf = [0u16; 256];
+    let len = unsafe { GetClassNameW(hwnd, &mut buf) };
+    if len <= 0 {
+        return None;
+    }
+    Some(String::from_utf16_lossy(&buf[..len as usize]))
 }
 
 /// True when `hwnd`'s window class matches the shell-chrome blocklist.
 fn is_shell_chrome(hwnd: HWND) -> bool {
-    let mut buf = [0u16; 256];
-    let len = unsafe { GetClassNameW(hwnd, &mut buf) };
-    if len <= 0 {
-        return false;
-    }
-    let class_name = String::from_utf16_lossy(&buf[..len as usize]);
-    SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str())
+    window_class(hwnd)
+        .is_some_and(|class_name| SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str()))
 }
 
 /// True when DWM reports `hwnd` as cloaked (suspended UWP ghost window).
@@ -590,7 +715,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_96_dpi_identity() {
         let w = phys_window(100, 200, 900, 800, 96);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.x - 100.0).abs() < 1e-9);
         assert!((p.y - 200.0).abs() < 1e-9);
         assert!((p.width - 800.0).abs() < 1e-9);
@@ -600,7 +725,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_144_dpi_is_1_5x_scale() {
         let w = phys_window(0, 0, 1200, 900, 144);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.width - 800.0).abs() < 1e-9);
         assert!((p.height - 600.0).abs() < 1e-9);
     }
@@ -608,7 +733,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_192_dpi_is_2x_scale() {
         let w = phys_window(0, 0, 1600, 1200, 192);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.width - 800.0).abs() < 1e-9);
         assert!((p.height - 600.0).abs() < 1e-9);
     }
@@ -616,14 +741,15 @@ mod tests {
     #[test]
     fn physical_to_at_point_zero_dpi_returns_none() {
         let w = phys_window(0, 0, 100, 100, 0);
-        assert!(physical_window_to_at_point(&w).is_none());
+        assert!(physical_window_to_at_point(&w, None).is_none());
     }
 
     #[test]
-    fn physical_to_at_point_preserves_name_pid_window_number() {
+    fn physical_to_at_point_preserves_name_owner_pid_window_number() {
         let w = phys_window(0, 0, 100, 100, 96);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, Some("notepad".into())).unwrap();
         assert_eq!(p.name, Some("Notepad".into()));
+        assert_eq!(p.owner_name, Some("notepad".into()));
         assert_eq!(p.pid, 1234);
         assert_eq!(p.window_number, 42);
     }

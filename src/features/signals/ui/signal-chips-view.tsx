@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { CROSS_SVG } from "../../../ui/glyph/glyph-markup";
+import { FloatingChipContent } from "../../../ui/chips/floating-chip/floating-chip-content";
+import { FloatingChipCross } from "../../../ui/chips/floating-chip/floating-chip-cross";
 import { t } from "../../../ui/i18n";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
 import type { SignalChipItem } from "./signal-chips-model";
@@ -53,26 +54,27 @@ function PillContents({ pill: { item, expanded, more }, onOpen, onDismiss }: Pil
     <>
       <button
         type="button"
-        className="yui-sigchip__open"
+        className="yui-floating-chip__open yui-sigchip__open"
         aria-expanded={expanded}
         aria-label={more > 0 ? `${name}. ${t("sigchip.more_aria", { n: more })}` : name}
         onClick={() => onOpen(event_id)}
       >
-        <span className="yui-sigchip__dot" aria-hidden="true" />
-        <b className="yui-sigchip__src">{source}</b>
-        <span className="yui-sigchip__text">{text}</span>
-        <span className="yui-sigchip__count" aria-hidden="true">
-          {more > 0 ? String(more + 1) : ""}
-        </span>
+        <FloatingChipContent
+          icon={<span className="yui-sigchip__dot" aria-hidden="true" />}
+          label={
+            <>
+              <b className="yui-sigchip__src">{source}</b>
+              <span className="yui-sigchip__text">{text}</span>
+            </>
+          }
+          count={more > 0 ? more + 1 : undefined}
+        />
       </button>
-      <button
-        type="button"
+      <FloatingChipCross
         className="yui-sigchip__x"
         aria-label={t("sigchip.dismiss")}
         hidden={more > 0}
         onClick={() => onDismiss(event_id)}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-        dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
       />
     </>
   );

@@ -28,10 +28,12 @@ const TARGET: WindowRect = {
   ownerName: "Messages",
   pid: 11,
   windowNumber: 5,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
-async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } = {}) {
+async function wire(
+  opts: { isEnabled?: () => boolean; ready?: Promise<void>; skipInitialPlace?: boolean } = {},
+) {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   createFaller.mockClear();
   fallerDrop.mockClear();
@@ -50,17 +52,26 @@ async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } =
     getGestureCues: () => ({ dropped: { label: "dropped from mid-air" } }) as never,
     setHitTestMoving: () => {},
     onWindowLand,
+    holds: { held: () => false, onReleased: () => () => {} },
     log: noopLog,
+    ...(opts.skipInitialPlace !== undefined ? { skipInitialPlace: opts.skipInitialPlace } : {}),
   });
   if (!opts.ready) {
     await vi.waitFor(() => expect(createFaller).toHaveBeenCalled());
-    await vi.waitFor(() => expect(fallerDrop).toHaveBeenCalledWith({ place: true }));
+    if (!opts.skipInitialPlace)
+      await vi.waitFor(() => expect(fallerDrop).toHaveBeenCalledWith({ place: true }));
   }
   return {
     get deps() {
       return createFaller.mock.calls[0][0] as unknown as {
         onLand(landing: { heightPx: number; surface: unknown; fell: boolean }): void;
-        onCue(heightPx: number, byUser: boolean): void;
+        onCue(
+          heightPx: number,
+          byUser: boolean,
+          surface: { kind: "floor" } | { kind: "window"; target: WindowRect },
+        ): void;
+        onStart(): void;
+        onEnd(): void;
       };
     },
     pushed,
@@ -106,6 +117,49 @@ describe("wireFaller — fall toggle", () => {
     fallerDrop.mockClear();
     await handle.drop();
     expect(fallerDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe("wireFaller — placement", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // The entrance walk owns the floor placement, so the loop must not also drop her at boot.
+  it("skips the boot placement when the caller places her itself", async () => {
+    await wire({ skipInitialPlace: true });
+
+    expect(createFaller).toHaveBeenCalledTimes(1);
+    expect(fallerDrop).not.toHaveBeenCalled();
+  });
+
+  it("places on demand even while the fall switch is off", async () => {
+    const { handle } = await wire({ isEnabled: () => false });
+    fallerDrop.mockClear();
+
+    await handle.drop({ place: true });
+
+    expect(fallerDrop).toHaveBeenCalledWith({ place: true });
+  });
+
+  it("places on demand that arrives before the loop is ready, once it is", async () => {
+    let ready!: () => void;
+    const { handle } = await wire({
+      isEnabled: () => false,
+      skipInitialPlace: true,
+      ready: new Promise<void>((resolve) => (ready = resolve)),
+    });
+
+    let placed = false;
+    const dropping = handle.drop({ place: true }).then(() => {
+      placed = true;
+    });
+    await Promise.resolve();
+    expect(placed).toBe(false);
+
+    ready();
+    await dropping;
+    expect(fallerDrop.mock.calls).toEqual([[{ place: true }]]);
   });
 });
 
@@ -165,22 +219,52 @@ describe("wireFaller — landing", () => {
   });
 });
 
+describe("wireFaller — fall posture", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("pushes avatar.fall_start on start and avatar.fall_end on end", async () => {
+    const { deps, pushed } = await wire();
+
+    deps.onStart();
+    deps.onEnd();
+
+    expect(pushed).toEqual([
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_start" }),
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_end" }),
+    ]);
+  });
+});
+
 describe("wireFaller — the dropped cue", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it.each([
-    false,
-    true,
-  ])("pushes proactive.dropped with by_user %s and no override", async (byUser) => {
+  it.each<[string, boolean, { kind: "floor" } | { kind: "window"; target: WindowRect }]>([
+    ["floor", false, { kind: "floor" }],
+    ["window", true, { kind: "window", target: TARGET }],
+  ])("pushes proactive.dropped with by_user, height and the %s landing, and no override", async (_name, byUser, surface) => {
     const { deps, pushed } = await wire();
 
-    deps.onCue(400, byUser);
+    deps.onCue(400, byUser, surface);
 
     expect(pushed).toHaveLength(1);
-    expect(pushed[0]?.event_name).toBe("proactive.dropped");
-    expect(pushed[0]?.payload?.by_user).toBe(byUser);
+    expect(pushed[0]).toEqual({
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: expect.any(Number),
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 400,
+        by_user: byUser,
+        landed_on: surface.kind,
+        app: surface.kind === "window" ? "Messages" : null,
+        window_title: surface.kind === "window" ? "Chat" : null,
+      },
+    });
     expect(pushed[0]).not.toHaveProperty("dnd_override");
   });
 });

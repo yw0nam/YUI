@@ -109,6 +109,15 @@ describe("perch-follow", () => {
     expect(petWindow.moveTo).toHaveBeenCalledWith(to[0], to[1]);
   });
 
+  it("asks the OS for the host's bounds alone while the host stands still", async () => {
+    const { subject, windowBounds, petWindow, onLost } = follow();
+    subject.start(7, onLost);
+    for (let i = 0; i < 5; i++) await step();
+
+    expect(windowBounds).toHaveBeenCalledTimes(5);
+    expect(petWindow.frame).toHaveBeenCalledTimes(1);
+  });
+
   it("follows only y when the width changes", async () => {
     const { subject, host, petWindow, onLost } = follow();
     subject.start(7, onLost);

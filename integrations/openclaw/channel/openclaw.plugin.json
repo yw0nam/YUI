@@ -1,7 +1,7 @@
 {
   "id": "yui",
   "name": "YUI",
-  "description": "Serves YUI's push transport: a YUI desktop character talks to the agent over a local WebSocket.",
+  "description": "Serves YUI's WebSocket transport: a YUI desktop character talks to the agent over a local WebSocket.",
   "channels": ["yui"],
   "contracts": {
     "tools": [
@@ -10,6 +10,7 @@
       "generate_express",
       "rate_relation",
       "set_mood",
+      "show_artifact",
       "yui_edit_file",
       "yui_exec",
       "yui_look_screen",

@@ -1,11 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TrayLabels } from "../../io/window/tray-labels";
+import { setLocale } from "../../ui/i18n";
 import { wireTrayLabels } from "./wire-tray-labels";
 
 const EN: TrayLabels = {
   step_aside: "Step aside",
   resume: "Resume",
-  dnd: "Do Not Disturb",
+  dnd: "Rest",
   click_through: "Click-through",
   tooltip_stepped_aside: "YUI · Stepped aside (click to Resume)",
   settings: "Settings…",
@@ -16,7 +17,7 @@ const EN: TrayLabels = {
 const KO: TrayLabels = {
   step_aside: "자리 비우기",
   resume: "복귀",
-  dnd: "방해 금지",
+  dnd: "쉬기",
   click_through: "마우스 투과",
   tooltip_stepped_aside: "YUI · 자리 비우기 중 (클릭해서 복귀)",
   settings: "설정…",
@@ -57,6 +58,21 @@ function setup(initial: TrayLabels = EN) {
 }
 
 describe("wireTrayLabels", () => {
+  afterEach(() => setLocale("en"));
+
+  it.each([
+    ["en", "Rest"],
+    ["ko", "쉬기"],
+    ["ja", "休む"],
+  ] as const)("names the tray's Rest check as the Character menu names Rest (%s)", (locale, name) => {
+    setLocale(locale);
+    const setLabels = vi.fn(async (_labels: TrayLabels) => {});
+
+    wireTrayLabels({ subscribeLocale: () => () => {}, setLabels, log: { warn: vi.fn() } });
+
+    expect(setLabels.mock.calls[0]![0].dnd).toBe(name);
+  });
+
   it("sends the tray labels immediately on boot", () => {
     const { setLabels } = setup(EN);
 

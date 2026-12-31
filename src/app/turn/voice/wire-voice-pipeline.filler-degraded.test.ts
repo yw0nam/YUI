@@ -28,16 +28,14 @@ const mocks = vi.hoisted(() => {
     sink,
     fetchImpl,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -54,6 +52,8 @@ const surfaces = {
   pushSpeech: vi.fn(),
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
+  restoreSpeech: vi.fn(),
+  speechPlayback: vi.fn(),
 };
 
 function synthCalls(): number {
@@ -74,13 +74,18 @@ async function drainTimers(cycles: number): Promise<void> {
 
 const wired: VoicePipeline[] = [];
 
-function setup(customPool: FillerPool): VoicePipeline {
+function setup(customPool: FillerPool, emotions?: FillerConfig["emotions"]): VoicePipeline {
   const voice = wireVoicePipeline({
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),
@@ -96,6 +101,7 @@ function setup(customPool: FillerPool): VoicePipeline {
       max_repeats: 1000,
       gap_growth: 1,
       long_wait_ms: 40000,
+      emotions,
       pools: {},
     }),
     getTtsApiKey: vi.fn().mockResolvedValue(undefined),
@@ -104,43 +110,57 @@ function setup(customPool: FillerPool): VoicePipeline {
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: true, language: "ja" as const, customPools: { ja: customPool } }),
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: { ja: customPool },
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   return voice;
 }
 
-// Speaks one whole utterance while the server is up, leaving its audio in the cache.
+// Speaks one whole filler line while the server is up, leaving its audio in the cache.
 async function warm(voice: VoicePipeline, text: string, segments: number): Promise<void> {
   const before = plays();
-  voice.speechPlayback.onSpeech(text, { turn_id: "7", event_name: "user.text_submitted" });
+  void voice.speechPlayback.speakAsideAndWait(text, "repeat");
   await vi.waitFor(() => expect(plays()).toBe(before + segments));
 }
 
 describe("filler scheduling after a synth failure with a warm cache", () => {
   beforeEach(() => {
     mocks.state.serverDown = false;
+    vi.stubGlobal("fetch", mocks.fetchImpl);
   });
 
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.state.serverDown = false;
+    vi.unstubAllGlobals();
   });
 
   it("keeps playing cached filler for the rest of the window with no further synth attempts", async () => {
-    const voice = setup(fillerPool({ first: [UNCACHED], repeat: [CACHED] }));
+    const voice = setup(fillerPool({ first: [UNCACHED], repeat: [CACHED] }), { repeat: "sleepy" });
 
     await warm(voice, CACHED, 1);
     expect(synthCalls()).toBe(1);

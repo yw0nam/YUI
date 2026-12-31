@@ -18,15 +18,12 @@ import {
 import { createThemeSettings, localStorageThemeStorage } from "./appearance/theme-settings";
 import { createCameraSettings, localStorageCameraStorage } from "./avatar/camera-settings";
 import { createDominantHandSettings } from "./avatar/dominant-hand-settings";
-import {
-  createExpressMotionSettings,
-  localStorageExpressMotionStorage,
-} from "./avatar/express-motion-settings";
-import {
-  createIdleMotionSettings,
-  localStorageIdleMotionStorage,
-} from "./avatar/idle-motion-settings";
 import { createLipsyncSettings, localStorageLipsyncStorage } from "./avatar/lipsync-settings";
+import {
+  createMotionSettings,
+  localStorageMotionSettingsStorage,
+} from "./avatar/motions/motion-settings";
+import { createUserMotions, localStorageUserMotionsStorage } from "./avatar/motions/user-motions";
 import {
   createAgentNotifySettings,
   localStorageAgentNotifyStorage,
@@ -65,6 +62,13 @@ import { createProactiveSettings, localStorageProactiveStorage } from "./cues/pr
 import { createScheduleSettings, localStorageScheduleStorage } from "./cues/schedule-settings";
 import { createUserNameSettings, localStorageUserNameStorage } from "./identity/user-name-settings";
 import { createMoodSwitch } from "./mood/mood-switch";
+import { createDecisionHealthSettings } from "./noticing/decision-health-settings";
+import { createDecisionKeySettings } from "./noticing/decision-key-settings";
+import { createNoticingSettings, localStorageNoticingStorage } from "./noticing/noticing-settings";
+import {
+  createSpeakingReasonsSettings,
+  localStorageSpeakingReasonsStorage,
+} from "./noticing/speaking-reasons-settings";
 import {
   createMessageWindowSettings,
   localStorageMessageWindowStorage,
@@ -75,6 +79,10 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "./persisted-store";
+import {
+  createExcludedAppsSettings,
+  localStorageExcludedAppsStorage,
+} from "./playful/excluded-apps-settings";
 import { createLastTogetherSettings } from "./presence/last-together-settings";
 import { createRelationsSwitch } from "./relations/relations-switch";
 import { createRestSettings, localStorageRestStorage } from "./rest/rest-settings";
@@ -88,6 +96,10 @@ import {
 } from "./threads/thread-turns-settings";
 import { createUnifiedChatSwitch } from "./unified/unified-chat-switch";
 import { createFillerSettings, localStorageFillerStorage } from "./voice/filler-settings";
+import {
+  createPushToTalkSettings,
+  localStoragePushToTalkStorage,
+} from "./voice/push-to-talk-settings";
 import { createReadingsSettings, localStorageReadingsStorage } from "./voice/readings-settings";
 import {
   createTtsParamsSettings,
@@ -113,7 +125,7 @@ export const createProactiveGapStore = (
 
 // localStorage-backed settings/state stores. Pure instantiation — no wiring, no renderer,
 // no dispatcher. bootstrap() destructures the bag and owns the wiring (renderer, storage-sync).
-export function createSettingsStores(opts?: { locale?: CueLocale }) {
+export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => number }) {
   const screenshotSettings = createScreenshotSettings({
     storage: localStorageScreenshotStorage(),
   });
@@ -238,6 +250,14 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const toolPanelsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.tool-panels"),
   });
+  // Reaction marks on/off. Default ON. Device-wide: every pet window follows one switch.
+  const reactionMarksSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.reaction-marks"),
+  });
+  // Mouth tape on/off. Default ON. Device-wide: every pet window follows one switch.
+  const mouthTapeSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.mouth-tape"),
+  });
   // Per character: the hand she works tool panels with.
   const dominantHandSettings = createDominantHandSettings({
     storage: localStorageStore("yui.dominant-hand"),
@@ -246,21 +266,27 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const climbSettings = createFlagSettings(true, { storage: localStorageStore("yui.climb") });
   // Falling on/off. Default ON. Off leaves a character released mid-air where she was dropped.
   const fallSettings = createFlagSettings(true, { storage: localStorageStore("yui.fall") });
+  // Launch entrance on/off. Default ON. Off skips climbing up from the bottom edge at launch.
+  const entranceSettings = createFlagSettings(true, { storage: localStorageStore("yui.entrance") });
   // First-run onboarding hint — flag shown only once.
   // enabled === onboarding hint already seen.
   const hintSettings = createFlagSettings(false, { storage: localStorageStore("yui.hint") });
+  // enabled === the start at login question was already asked on this device.
+  const loginQuestionSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.login-question"),
+  });
+  // enabled === the Things to do pointer line was already shown on this device.
+  const thingsPointerSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.things-pointer"),
+  });
   // User-edited guardrail rate-limit caps: localStorage overrides the bundled config (0 = fallback).
   const guardrailsSettings = createGuardrailsSettings({
     storage: localStorageGuardrailsStorage(),
   });
-  // Per-variant on/off overlay over the read-only ambient idle pool in configs/motions.json.
-  const idleMotionSettings = createIdleMotionSettings({
-    storage: localStorageIdleMotionStorage(),
-  });
-  // Per-motion on/off overlay curating the agent-selectable vocabulary declared to the backend.
-  const expressMotionSettings = createExpressMotionSettings({
-    storage: localStorageExpressMotionStorage(),
-  });
+  // Device-wide custom motion clip library shared by every character.
+  const userMotions = createUserMotions({ storage: localStorageUserMotionsStorage() });
+  // Per-character motion overrides and switches over the built-in and custom clips.
+  const motionSettings = createMotionSettings({ storage: localStorageMotionSettingsStorage() });
   // Relations on/off. Default ON. Device-wide: every preset's relations follow one switch.
   const relationsSwitch = createRelationsSwitch();
   // Mood on/off. Default ON. Device-wide: every preset's Mood follows one switch.
@@ -273,6 +299,39 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // Device-wide overrides for editable client_context line wording; Developer Tools writes, pet windows read.
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
+  });
+  // Device-wide Let her act up switch (menu resistance and control reactions). Default ON.
+  const playfulReactionsSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.playful-reactions"),
+  });
+  // Device-wide switch: her idle push may move other apps' windows. Default OFF.
+  const windowPushOtherAppsSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.window-push-other-apps"),
+  });
+  // Device-wide excluded apps: playful reactions pause while any of these is frontmost.
+  const excludedAppsSettings = createExcludedAppsSettings({
+    storage: localStorageExcludedAppsStorage(),
+  });
+  // Device-wide push-to-talk shortcut: null = bundled value applies, "" = off.
+  const pushToTalkSettings = createPushToTalkSettings({
+    storage: localStoragePushToTalkStorage(),
+  });
+  // Device-wide noticing switch, its per-provider decision keys and each character's speaking reasons.
+  const decisionKeySettings = createDecisionKeySettings();
+  const decisionHealthSettings = createDecisionHealthSettings({ now: opts?.now });
+  const noticingSettings = createNoticingSettings({
+    keys: decisionKeySettings,
+    health: decisionHealthSettings,
+    storage: localStorageNoticingStorage(),
+  });
+  const speakingReasonsSettings = createSpeakingReasonsSettings({
+    storage: localStorageSpeakingReasonsStorage(),
+    locale: opts?.locale,
+    now: opts?.now,
+  });
+  // enabled === the one-time noticing question was already asked on this device.
+  const noticingAskedSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.noticing-asked"),
   });
 
   return {
@@ -315,18 +374,32 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
+    mouthTapeSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
+    entranceSettings,
     hintSettings,
+    loginQuestionSettings,
+    thingsPointerSettings,
     guardrailsSettings,
-    idleMotionSettings,
-    expressMotionSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
+    playfulReactionsSettings,
+    windowPushOtherAppsSettings,
+    excludedAppsSettings,
+    pushToTalkSettings,
+    noticingSettings,
+    decisionKeySettings,
+    decisionHealthSettings,
+    speakingReasonsSettings,
+    noticingAskedSettings,
   };
 }
 
@@ -382,18 +455,32 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
   toolPanelsSettings: "broadcast",
+  reactionMarksSettings: "broadcast",
+  mouthTapeSettings: "broadcast",
   dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
+  entranceSettings: "broadcast",
   hintSettings: "local",
+  loginQuestionSettings: "local",
+  thingsPointerSettings: "local",
   guardrailsSettings: "broadcast",
-  idleMotionSettings: "broadcast",
-  expressMotionSettings: "broadcast",
+  userMotions: "broadcast",
+  motionSettings: "broadcast",
   relationsSwitch: "broadcast",
   moodSwitch: "broadcast",
   unifiedChatSwitch: "broadcast",
   lastTogetherSettings: "local",
   contextWordingSettings: "broadcast",
+  playfulReactionsSettings: "broadcast",
+  windowPushOtherAppsSettings: "broadcast",
+  excludedAppsSettings: "broadcast",
+  pushToTalkSettings: "broadcast",
+  noticingSettings: "broadcast",
+  decisionKeySettings: "broadcast",
+  decisionHealthSettings: "broadcast",
+  speakingReasonsSettings: "broadcast",
+  noticingAskedSettings: "local",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

@@ -87,6 +87,16 @@ describe("createSignalChipsModel", () => {
     );
   });
 
+  it("an update that calls a batched group urgent keeps its chip batched", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a"));
+    model.update(group("a", { delivery: "urgent", label: "updated" }));
+
+    expect(model.list().map((i) => [i.group.envelope.label, i.delivery])).toEqual([
+      ["updated", "batched"],
+    ]);
+  });
+
   it("dismiss removes the chip and tells subscribers", () => {
     const model = createSignalChipsModel({ history: fakeHistory() });
     const seen = vi.fn();
@@ -162,5 +172,39 @@ describe("createSignalChipsModel", () => {
     model.add(group("a", { occurred_at: 1, label: "older" }));
 
     expect(model.list().map((i) => i.group.envelope.label)).toEqual(["newer"]);
+  });
+
+  it.each([
+    ["an unheld event id leaves the chips", group("c"), ["b", "a"], undefined, [{ run: "a" }]],
+    [
+      "another plugin's group leaves the chips",
+      { ...group("a"), plugin: "q" },
+      ["b", "a"],
+      undefined,
+      [{ run: "a" }],
+    ],
+    ["no items removes the chip", { ...group("a"), items: [] }, ["b"], undefined, []],
+    [
+      "items replace the group in place keeping received_at",
+      { ...group("a", { label: "updated" }), items: [{ run: "new" }] },
+      ["b", "a"],
+      "updated",
+      [{ run: "new" }],
+    ],
+  ])("update: %s", (_name, next, ids, label, items) => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a"));
+    model.add(group("b"));
+    vi.advanceTimersByTime(5 * MIN);
+    model.update(next);
+
+    const list = model.list();
+    expect(list.map((i) => i.group.envelope.event_id)).toEqual(ids);
+    const a = list.find((i) => i.group.envelope.event_id === "a");
+    if (ids.includes("a")) {
+      expect(a!.group.envelope.label).toBe(label);
+      expect(a!.group.items).toEqual(items);
+      expect(a!.received_at).toBe(1_000_000);
+    }
   });
 });

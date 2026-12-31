@@ -10,14 +10,6 @@
   font-weight: 500;
 }
 
-.yui-threads-source__mark {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  font-size: var(--yui-fs-head);
-}
-
 .yui-threads-source__name {
   min-width: 0;
   overflow: hidden;

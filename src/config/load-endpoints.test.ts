@@ -53,7 +53,7 @@ describe("loadConfig — endpoints TTS", () => {
 describe("loadConfig — endpoints with no URLs", () => {
   it("boots with a URL-less endpoints.json: every service reads as unset", async () => {
     const map = goodFixture();
-    map["endpoints.json"] = { chat_api: "responses" };
+    map["endpoints.json"] = { chat_api: "chat_completions" };
     const cfg = await loadConfig({ read: readerOf(map) });
     expect(cfg.endpoints.chat_base_url).toBe("");
     expect(cfg.endpoints.stt_base_url).toBe("");
@@ -72,13 +72,6 @@ describe("loadConfig — endpoints chat_api", () => {
     };
   }
 
-  it("chat_api: preserves responses as-is", async () => {
-    const map = goodFixture();
-    map["endpoints.json"] = { ...baseEndpoints(), chat_api: "responses" };
-    const cfg = await loadConfig({ read: readerOf(map) });
-    expect(cfg.endpoints.chat_api).toBe("responses");
-  });
-
   it("chat_api: preserves chat_completions as-is", async () => {
     const map = goodFixture();
     map["endpoints.json"] = { ...baseEndpoints(), chat_api: "chat_completions" };
@@ -86,11 +79,11 @@ describe("loadConfig — endpoints chat_api", () => {
     expect(cfg.endpoints.chat_api).toBe("chat_completions");
   });
 
-  it("chat_api: preserves push as-is", async () => {
+  it("chat_api: preserves websocket as-is", async () => {
     const map = goodFixture();
-    map["endpoints.json"] = { ...baseEndpoints(), chat_api: "push" };
+    map["endpoints.json"] = { ...baseEndpoints(), chat_api: "websocket" };
     const cfg = await loadConfig({ read: readerOf(map) });
-    expect(cfg.endpoints.chat_api).toBe("push");
+    expect(cfg.endpoints.chat_api).toBe("websocket");
   });
 
   it("undefined when chat_api is missing (optional; the default belongs to the layer above)", async () => {

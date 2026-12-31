@@ -1,113 +1,78 @@
-import { describe, expect, it } from "vitest";
-import { t } from "../../../../../ui/i18n";
-import { type ModelStatusPhase, modelStatusView } from "./model-status";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { ModelListResult } from "../../../../../io/http/reader";
+import { setLocale } from "../../../../../ui/i18n";
+import { type ModelStatusPhase, modelNote, serverStatusView } from "./model-status";
 
-const HOST = "api.test";
+const answered = (result: ModelListResult): ModelStatusPhase => ({ phase: "done", result });
+const LISTED = answered({ kind: "ok", ids: ["a", "b:variant", "c"] });
 
-// One view input per situation; ok carries three ids.
-function phase(
-  kind: "reading" | "ok" | "unreachable" | "timeout" | "refused" | "http" | "no_list" | "malformed",
-): ModelStatusPhase {
-  switch (kind) {
-    case "reading":
-      return { phase: "reading" };
-    case "ok":
-      return { phase: "done", result: { kind: "ok", ids: ["a", "b:variant", "c"] } };
-    case "unreachable":
-      return { phase: "done", result: { kind: "unreachable" } };
-    case "timeout":
-      return { phase: "done", result: { kind: "timeout" } };
-    case "refused":
-      return { phase: "done", result: { kind: "refused" } };
-    case "http":
-      return { phase: "done", result: { kind: "http", status: 500 } };
-    case "no_list":
-      return { phase: "done", result: { kind: "no_list" } };
-    case "malformed":
-      return { phase: "done", result: { kind: "malformed" } };
-  }
-}
+beforeEach(() => setLocale("en"));
 
-describe("modelStatusView", () => {
-  it.each([
-    ["reading", "reading", { want: t("svc.chat_models_reading") }, ["is-waiting", "is-busy"]],
+describe("serverStatusView", () => {
+  it.each<[string, ModelStatusPhase | null, string, string[], string | undefined]>([
+    ["nothing read", null, "api.test", [], undefined],
+    ["reading", { phase: "reading" }, "Connecting…", ["is-waiting", "is-busy"], undefined],
+    ["a list", LISTED, "Connected · api.test · a", ["is-ready"], undefined],
+    ["no list", answered({ kind: "no_list" }), "Connected · api.test · a", ["is-ready"], undefined],
     [
-      "ok with the typed model listed",
-      "ok",
-      { typedModel: "a", want: t("svc.chat_models_read", { n: 3 }) },
+      "a list it cannot read",
+      answered({ kind: "malformed" }),
+      "Connected · api.test · a",
       ["is-ready"],
+      undefined,
     ],
     [
-      "ok with the typed model matching a listed id's {model}: prefix",
-      "ok",
-      { typedModel: "b", want: t("svc.chat_models_read", { n: 3 }) },
-      ["is-ready"],
-    ],
-    [
-      "ok falling back to the bundled default model",
-      "ok",
-      { typedModel: "", defaultModel: "c", want: t("svc.chat_models_read", { n: 3 }) },
-      ["is-ready"],
-    ],
-    [
-      "ok with nothing typed and no default model",
-      "ok",
-      { typedModel: "", want: t("svc.chat_models_pick", { n: 3 }) },
-      ["is-waiting"],
-    ],
-    [
-      "ok with the typed model absent from the list",
-      "ok",
-      { typedModel: "zz", want: t("svc.chat_models_absent") },
-      [],
-    ],
-    [
-      "unreachable",
-      "unreachable",
-      {
-        want: t("svc.chat_models_unreachable", { host: HOST }),
-        action: t("svc.chat_status_reconnect"),
-      },
+      "no answer",
+      answered({ kind: "unreachable" }),
+      "Could not reach api.test",
       ["is-failed"],
+      "Reconnect",
     ],
     [
-      "timeout",
-      "timeout",
-      {
-        want: t("svc.chat_models_timeout", { host: HOST }),
-        action: t("svc.chat_status_reconnect"),
-      },
+      "no answer in time",
+      answered({ kind: "timeout" }),
+      "api.test did not answer in time",
       ["is-failed"],
+      "Reconnect",
     ],
-    ["refused", "refused", { want: t("svc.chat_models_refused") }, ["is-failed"]],
-    ["http", "http", { want: t("svc.chat_models_http", { status: 500 }) }, ["is-failed"]],
-    ["no_list", "no_list", { want: t("svc.chat_models_no_list") }, []],
-    ["malformed", "malformed", { want: t("svc.chat_models_malformed") }, ["is-failed"]],
-  ])("maps %s", (_name, kind, ctx, dot) => {
-    const { want, action, ...rest } = ctx as {
-      want?: string;
-      action?: string;
-      typedModel?: string;
-      defaultModel?: string;
-    };
-    const view = modelStatusView({
-      phase: phase(kind as "reading"),
-      typedModel: rest.typedModel ?? "",
-      defaultModel: rest.defaultModel,
-      host: HOST,
-    });
-    expect(view.text).toBe(want);
-    expect([...view.dot]).toEqual(dot);
-    expect(view.action).toBe(action);
+    [
+      "a refused key",
+      answered({ kind: "refused" }),
+      "The server refused the key",
+      ["is-failed"],
+      undefined,
+    ],
+    [
+      "an error",
+      answered({ kind: "http", status: 500 }),
+      "The server returned an error (500)",
+      ["is-failed"],
+      undefined,
+    ],
+  ])("maps %s", (_, phase, text, dot, action) => {
+    const view = serverStatusView(phase, { host: "api.test", model: "a" });
+
+    expect([view.text, [...view.dot], view.action]).toEqual([text, dot, action]);
   });
+});
 
-  it("matches the prefix rule case-sensitively", () => {
-    const view = modelStatusView({
-      phase: phase("ok"),
-      typedModel: "A",
-      defaultModel: undefined,
-      host: HOST,
-    });
-    expect(view.text).toBe(t("svc.chat_models_absent"));
+describe("modelNote", () => {
+  it.each<[string, ModelStatusPhase | null, string, string | null]>([
+    ["nothing read", null, "a", null],
+    ["a listed model", LISTED, "a", null],
+    ["a listed model named without its tag", LISTED, "b", null],
+    ["a model in another case", LISTED, "A", "Not in this server's list"],
+    ["a model the server does not list", LISTED, "zz", "Not in this server's list"],
+    ["no model", LISTED, "", "Pick one of the server's 3 models"],
+    ["a server without a list", answered({ kind: "no_list" }), "a", "No model list at this URL"],
+    [
+      "a list it cannot read",
+      answered({ kind: "malformed" }),
+      "a",
+      "The server returned an invalid model list",
+    ],
+    ["a server that is away", answered({ kind: "unreachable" }), "a", null],
+  ])("on %s", (_, phase, model, note) => {
+    expect(modelNote(phase, model)).toBe(note);
   });
 });

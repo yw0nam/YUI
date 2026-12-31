@@ -1,15 +1,19 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, Posture } from "../../../contract";
 import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
 } from "../../../io/chat/vocabulary/express-vocabulary";
+import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
-import type { ExpressMotionSettings } from "../../../settings/avatar/express-motion-settings";
+import {
+  readServerVoiceSchema,
+  type VoiceSchemaStore,
+} from "../../../io/voice/voices/voice-schema-store";
 
 export interface VocabularyWiring {
-  /** The renderable vocabulary from the live config, the motion selection and the adapter's voice spec. */
+  /** The renderable vocabulary from the live config, the motion catalog and the adapter's voice spec. */
   vocabulary: () => ExpressVocabulary;
   /** Called whenever the vocabulary may have moved; the socket diffs before it sends. */
   onConfigChange: () => void;
@@ -17,35 +21,64 @@ export interface VocabularyWiring {
   dispose: () => void;
 }
 
-/** Owns the vocabulary every consumer declares (the tool schema and the push socket); effective endpoints keep device overrides ahead of disk edits. */
+/** Owns the vocabulary every consumer declares (the tool schema and the WebSocket client); effective endpoints keep device overrides ahead of disk edits. */
 export function wireVocabulary(deps: {
   getConfig: () => AppConfig;
   getEndpoints: () => EndpointsConfig;
-  /** The Voice page's provider and model edits land here, not in the disk config. */
+  /** The Voice tab's provider and model edits land here, not in the disk config. */
   endpointsSettings: { subscribe(cb: () => void): () => void };
-  /** Curates the motion vocabulary; a change is announced. */
-  expressMotionSettings: {
-    get(): ExpressMotionSettings;
+  /** Carries the agent motion ids; a change is announced. */
+  motionCatalog: {
+    agentMotionIds(): readonly string[];
     subscribe(cb: () => void): () => void;
   };
+  /** Current posture; sitting or peeking publishes motion_hold. */
+  getPosture: () => Posture;
+  /** Announces each posture change; a change of hold republishes the vocabulary. */
+  onPosture: (listener: (posture: Posture) => void) => () => void;
+  /** Whether the loaded body can show this emotion id right now. */
+  canResolveEmotion: (id: string) => boolean;
+  /** Announces each finished VRM load; the emotion ids follow the loaded body. */
+  onVrmLoaded: (cb: () => void) => () => void;
+  /** This window's server-discovered voice schemas; a schema change republishes the vocabulary. */
+  voiceSchemaStore: Pick<VoiceSchemaStore, "get" | "subscribe">;
 }): VocabularyWiring {
-  const { getConfig, getEndpoints, endpointsSettings, expressMotionSettings } = deps;
+  const {
+    getConfig,
+    getEndpoints,
+    endpointsSettings,
+    motionCatalog,
+    getPosture,
+    onPosture,
+    canResolveEmotion,
+    onVrmLoaded,
+    voiceSchemaStore,
+  } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
     for (const cb of [...listeners]) cb();
   };
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
+    const adapter = ttsAdapterOf(endpoints);
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
-      ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
-      { expressMotions: expressMotionSettings.get() },
+      adapter.voiceSpec({
+        model: endpoints.tts_model,
+        serverVoiceSchema: readServerVoiceSchema(voiceSchemaStore, endpoints, adapter),
+      }),
+      motionCatalog.agentMotionIds(),
+      motionHoldOf(getPosture()),
+      canResolveEmotion,
     );
   };
 
-  // The selection is broadcast-synced, so this fires for the settings window's edit too.
-  const unsubscribeExpressMotions = expressMotionSettings.subscribe(announce);
+  // The projection is broadcast-synced, so this fires for the settings window's edit too.
+  const unsubscribeMotionCatalog = motionCatalog.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
+  const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
+  const unsubscribeVrmLoaded = onVrmLoaded(announce);
+  const unsubscribeVoiceSchema = voiceSchemaStore.subscribe(announce);
 
   return {
     vocabulary,
@@ -55,8 +88,11 @@ export function wireVocabulary(deps: {
       return () => listeners.delete(cb);
     },
     dispose: () => {
-      unsubscribeExpressMotions();
+      unsubscribeMotionCatalog();
       unsubscribeEndpoints();
+      unsubscribePosture();
+      unsubscribeVrmLoaded();
+      unsubscribeVoiceSchema();
     },
   };
 }

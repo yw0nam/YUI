@@ -20,10 +20,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
+import { createArmchair } from "./armchair/armchair";
+import { createCanvasSize } from "./camera/canvas-size";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
 import { createEmotionCrossfade, type EmotionCrossfade } from "./expression/emotion-crossfade";
+import { createFaceBlink } from "./expression/face-blink";
 import { createFaceLeases } from "./expression/face-leases";
 import { type CursorGaze, createCursorGaze } from "./expression/gaze/cursor-gaze";
 import {
@@ -36,14 +39,25 @@ import { type AlphaHitTest, createAlphaHitTest } from "./geometry/hit/alpha-hit-
 import { clientToStage } from "./geometry/hit/stage-coords";
 import { SEAT_DROP_DEFAULT } from "./geometry/probe/perch-geometry";
 import { createScreenProbes } from "./geometry/probe/screen-probes";
+import { createHeldNotepad } from "./held-notepad/held-notepad";
+import { createHeldPill } from "./held-pill/held-pill";
 import { createLanding } from "./landing";
 import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
+import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
+import { DEFAULT_FADE_MS } from "./motion/playback/motion-controller";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
+import { pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
+import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
-import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { renderPortrait } from "./portrait/portrait";
+import { cutPose } from "./pose-cut";
+import { createReactionMarks } from "./reaction-marks/reaction-marks";
+import { sceneLights } from "./scene-lights";
+import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
@@ -57,15 +71,25 @@ const log = createLogger("renderer");
  */
 const SEAT_DROP = SEAT_DROP_DEFAULT;
 
+export type {
+  ArmchairEvent,
+  ArmchairPresentation,
+  ArmchairRest,
+} from "./armchair/presentation";
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
+export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
+export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
+export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
-export type { MotionClaim } from "./motion/playback/motion-playback";
+export type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
   FaceLease,
+  HeldPillEvent,
+  HeldPillPresentation,
   Renderer,
   RendererOptions,
   TickContext,
@@ -78,11 +102,6 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(clampPixelRatio(window.devicePixelRatio));
-  // setPixelRatio resizes the drawing buffer itself.
-  const stopPixelRatio = watchPixelRatio((ratio) => {
-    const next = clampPixelRatio(ratio);
-    if (next !== renderer.getPixelRatio()) renderer.setPixelRatio(next);
-  });
   renderer.setClearColor(0x000000, 0); // transparent background — character only in pet window.
   mount.appendChild(renderer.domElement);
 
@@ -122,10 +141,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched: () => pins.isPerched(),
   });
 
-  const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
-  dir.position.set(1, 1, 1).normalize();
-  scene.add(dir);
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.3));
+  for (const light of sceneLights()) scene.add(light);
 
   // GLTFLoader loads both VRM/VRMA (three-vrm-animation official example).
   const loader = new GLTFLoader();
@@ -137,10 +153,11 @@ export function createRenderer(options: RendererOptions): Renderer {
   // Live motion registry — the clip library reads it through getRegistry.
   let motionRegistry: MotionRegistry | undefined = options.motionRegistry;
   const clips = createClipLibrary({ loader, getRegistry: () => motionRegistry, log });
+  const heldPosture = () => pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture();
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => (pins.isPerched() ? "sitting" : pins.isPeeking() ? "peeking" : null),
+    heldPosture,
     log,
   });
 
@@ -167,31 +184,51 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
+  const gazeShiftHooks = new Set<() => void>();
+  const attentionNodHooks = new Set<() => void>();
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
     gaze: options.gaze ?? null,
+    attention: null,
     addRotation: boneOffsets.add,
     log,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
+    onGazeShift: () => {
+      for (const fn of gazeShiftHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("gaze_shift_hook_error", { error: String(err) });
+        }
+      }
+    },
+    onAttentionNod: () => {
+      for (const fn of attentionNodHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("attention_nod_hook_error", { error: String(err) });
+        }
+      }
+    },
   });
 
-  // Cached mount rect (viewport-relative) for client→stage-local conversion
-  // (hitTest/setGazeCursor). Refreshed alongside size in resize() — mount is
-  // inset:0, so its rect only moves with the same layout changes that resize it.
-  let mountRect = mount.getBoundingClientRect();
-
-  function resize(): void {
-    const w = mount.clientWidth || 1;
-    const h = mount.clientHeight || 1;
-    renderer.setSize(w, h, false);
-    rig.resize(w, h);
-    mountRect = mount.getBoundingClientRect();
-  }
-  resize();
-  const ro = new ResizeObserver(resize);
-  ro.observe(mount);
+  const canvasSize = createCanvasSize({
+    mount,
+    setSize: (w, h) => renderer.setSize(w, h, false),
+    resizeRig: rig.resize,
+    draw: () => renderer.render(scene, camera),
+  });
+  // setPixelRatio resizes the drawing buffer itself.
+  const stopPixelRatio = watchPixelRatio((ratio) => {
+    const next = clampPixelRatio(ratio);
+    if (next !== renderer.getPixelRatio()) {
+      renderer.setPixelRatio(next);
+      canvasSize.redraw();
+    }
+  });
 
   const tickHooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
@@ -209,6 +246,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   });
   // Owns which face is held, the rest beneath it, and the face hold; the crossfade blends.
   const faces = createFaceLeases({ crossfade: emotion });
+  // Sole writer of the lid expressions: blends the face's lids with Tier 1's ambient pulse.
+  const faceBlink = createFaceBlink({
+    getVrm: () => currentVrm,
+    getElapsedMs: () => frameLoop.elapsedMs(),
+    sampleFace: (now) => emotion.sampleAt(now),
+  });
 
   // ── VrmParticipant unification ──────────────────────────────────────────
   // pins/grounding/gaze/emotion/mouth share the same per-frame lifecycle (adopt on load,
@@ -223,6 +266,13 @@ export function createRenderer(options: RendererOptions): Renderer {
     perchOffsetY: () => pins.perchOffsetY(),
     log,
   });
+  const theme = createDocumentThemeSource();
+  const reactionMarks = createReactionMarks({
+    scene,
+    theme,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+  });
   const toolPanels = createToolPanelsParticipant({
     scene,
     camera,
@@ -230,13 +280,49 @@ export function createRenderer(options: RendererOptions): Renderer {
     addRotation: boneOffsets.add,
     setGazeWorldTarget: gaze.setWorldTarget,
     expression: { showIfResting: faces.showIfResting },
+    marks: reactionMarks.forToolPanels(),
+    isSeated: () => heldPosture()?.posture === "sitting",
+    theme,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
+  });
+  const heldPill = createHeldPill({
+    scene,
+    camera,
+    motion,
+    clips,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+    log,
+  });
+  const heldNotepad = createHeldNotepad({ scene, motion, clips });
+  const armchair = createArmchair({
+    scene,
+    loader,
+    motion,
+    clips,
+    marks: reactionMarks,
+    addRotation: boneOffsets.add,
+    expression: { showIfResting: faces.showIfResting },
+    log,
+  });
+  const mouthTape = createMouthTape();
+  const bottomEdgeIk = createBottomEdgeIk({
+    camera,
+    addRotation: boneOffsets.add,
+    getMotionId: () => motion.current()?.id ?? null,
+    getMotionTime: motion.currentTime,
   });
   const participants = buildVrmParticipants({
     pins,
     grounding,
     toolPanels,
+    reactionMarks: reactionMarks.participant(camera),
+    heldPill,
+    heldNotepad,
+    armchair,
+    mouthTape,
+    bottomEdgeIk,
     gaze,
     emotion,
     faces,
@@ -246,6 +332,7 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   const frameLoop: FrameLoop = createFrameLoop({
     participants,
+    faceBlink,
     motion,
     rig,
     rootYaw,
@@ -266,6 +353,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   function disposeCurrent(): void {
     motion.onVrmDisposed();
     clips.onVrmDisposed();
+    faceBlink.reset();
     // Drop each participant's VRM-bound state (reset in-flight fade/bone refs/damped
     // state) so nothing carries to the next VRM or writes to the disposed one.
     notifyVrmDisposed(participants);
@@ -278,9 +366,12 @@ export function createRenderer(options: RendererOptions): Renderer {
     alphaHitTest.clearGrab(); // stale silhouette can't outlive its VRM.
   }
 
-  async function loadVRM(url: string): Promise<VrmLoadResult> {
+  async function loadVRM(url: string, opts?: { portrait?: boolean }): Promise<VrmLoadResult> {
     const gltf = await loader.loadAsync(url);
     const vrm = prepareVrm(gltf);
+    const portrait = opts?.portrait
+      ? renderPortrait({ renderer, vrm, lights: sceneLights, log })
+      : undefined;
 
     disposeCurrent(); // Hotswap: prepare new model fully, then release prior.
     rootYaw.onVrmLoaded(vrm);
@@ -312,12 +403,23 @@ export function createRenderer(options: RendererOptions): Renderer {
 
     motion.onVrmLoaded(vrm); // New mixer for this VRM; if a registry exists, auto-play idle ambient.
 
-    return { metaName: readVrmMetaName(vrm) };
+    const metaName = readVrmMetaName(vrm);
+    return portrait === undefined ? { metaName } : { metaName, portrait };
   }
 
   function setViewWindow(next: ViewWindow | null): void {
     rig.setViewWindow(next);
-    resize();
+    canvasSize.resize();
+  }
+
+  function resizeWith(
+    framing: { viewWindow: ViewWindow | null; stageFraming?: number },
+    resizeWindow: () => Promise<void>,
+  ): Promise<void> {
+    return canvasSize.resizeWith(() => {
+      rig.setViewWindow(framing.viewWindow);
+      if (framing.stageFraming !== undefined) rig.setStageFraming(framing.stageFraming);
+    }, resizeWindow);
   }
 
   return {
@@ -328,6 +430,18 @@ export function createRenderer(options: RendererOptions): Renderer {
         tickHooks.delete(fn);
       };
     },
+    onGazeShift(fn) {
+      gazeShiftHooks.add(fn);
+      return () => {
+        gazeShiftHooks.delete(fn);
+      };
+    },
+    onAttentionNod(fn) {
+      attentionNodHooks.add(fn);
+      return () => {
+        attentionNodHooks.delete(fn);
+      };
+    },
     onBoneOffsets(fn) {
       offsetHooks.add(fn);
       return () => {
@@ -335,9 +449,15 @@ export function createRenderer(options: RendererOptions): Renderer {
       };
     },
     applyDirective(env) {
-      return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
+      return routeDirective(env, {
+        showFace: faces.show,
+        playMotion: motion.playMotion,
+        showReactionMark: reactionMarks.showCue,
+      });
     },
     showFace: faces.show,
+    showFaceIfResting: faces.showIfResting,
+    showFaceBeneath: faces.showBeneath,
     setRestingEmotion: faces.setRest,
     setFaceHoldMs: faces.setHoldMs,
     setMouthOpen(value) {
@@ -346,11 +466,16 @@ export function createRenderer(options: RendererOptions): Renderer {
     stopMouth() {
       mouth.stop();
     },
+    setAmbientBlink: faceBlink.setAmbient,
     playMotion: motion.playMotion,
     releaseKeptMotion: motion.releaseKept,
+    endStateMotion: motion.endStateMotion,
+    onMotionChange: motion.onMotionChange,
     getCurrentMotion() {
       const cur = motion.current();
-      return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;
+      return cur
+        ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind, transient: cur.transient }
+        : null;
     },
     setMotionRegistry(registry) {
       motionRegistry = registry;
@@ -358,26 +483,35 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,
+    canResolveEmotion: emotion.canResolveEmotion,
     setFraming: rig.setFraming,
     setViewWindow,
+    resizeWith,
+    setFloorClipY(y) {
+      renderer.clippingPlanes =
+        y === null || !Number.isFinite(y) ? [] : [new THREE.Plane(new THREE.Vector3(0, 1, 0), -y)];
+    },
     setZoom: rig.setZoom,
     setOrbit: rig.setOrbit,
     getCharacterAnchor: probes.getCharacterAnchor,
     getFrameFit: probes.getFrameFit,
+    getFloorSeamShare: probes.getFloorSeamShare,
+    setBottomEdgeGrip: bottomEdgeIk.setEnabled,
     setStageFraming: rig.setStageFraming,
     getCharacterWidthPx: probes.getCharacterWidthPx,
     hitTest(x, y) {
-      const stage = clientToStage(x, y, mountRect);
+      const stage = clientToStage(x, y, canvasSize.rect());
       return alphaHitTest.hitTest(stage.x, stage.y);
     },
     getSilhouetteBounds() {
       const box = alphaHitTest.bounds();
       if (!box) return null;
+      const rect = canvasSize.rect();
       return {
-        left: box.left + mountRect.left,
-        right: box.right + mountRect.left,
-        top: box.top + mountRect.top,
-        bottom: box.bottom + mountRect.top,
+        left: box.left + rect.left,
+        right: box.right + rect.left,
+        top: box.top + rect.top,
+        bottom: box.bottom + rect.top,
       };
     },
     setHitTestThreshold(threshold) {
@@ -388,7 +522,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     getTapPoints: probes.getTapPoints,
     getHandAnchors: probes.getHandAnchors,
     setPerchTarget(target) {
-      const changed = pins.setPerchTarget(target);
+      const changed = pins.setPerchTarget(target, { easeMs: DEFAULT_FADE_MS });
       if (!changed) return;
       if (target === null) {
         rig.startEase(); // ease the polar back to the stored free angle.
@@ -400,11 +534,17 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched() {
       return pins.isPerched();
     },
+    isSeated() {
+      return heldPosture()?.posture === "sitting";
+    },
     setPeekTarget(target, release) {
       const wasPeeking = pins.isPeeking();
       const accepted = pins.setPeekTarget(target, release);
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
+    },
+    cutPose() {
+      return cutPose({ pins, armchair, rig, rootYaw, motion, frameLoop });
     },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);
@@ -427,21 +567,57 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGaze(next) {
       gaze.setConfig(next);
     },
+    setGazeAversion(turn) {
+      gaze.setAversion(turn);
+    },
+    setAttentionPhase(phase, held) {
+      gaze.setAttentionPhase(phase, held);
+    },
+    setAttention(knobs) {
+      gaze.setAttentionConfig(knobs);
+    },
+    setReducedMotion(reduced) {
+      gaze.setReducedMotion(reduced);
+      reactionMarks.setReducedMotion(reduced);
+    },
+    isAttentionActive() {
+      return gaze.isAttentionActive();
+    },
     setGazeEnabled(enabled) {
       gaze.setEnabled(enabled);
     },
+    setGazeSaccades(enabled) {
+      gaze.setSaccadesEnabled(enabled);
+    },
     setGazeCursor(pos) {
-      gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
+      gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, canvasSize.rect()));
     },
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
+    showReactionMark: reactionMarks.showCue,
+    setReactionMarksEnabled: reactionMarks.setEnabled,
+    setReactionMarksHand: reactionMarks.setHand,
+    setHeldPill: heldPill.set,
+    onHeldPill: heldPill.on,
+    setMouthTape: mouthTape.set,
+    isMouthTaped: mouthTape.isOn,
+    setArmchair: armchair.set,
+    cutArmchair: armchair.cut,
+    onArmchair: armchair.on,
+    setNotepad: heldNotepad.set,
+    isNotepadHeld: heldNotepad.isHeld,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
-      ro.disconnect();
+      canvasSize.dispose();
       faces.dispose();
       disposeCurrent();
       toolPanels.dispose();
+      reactionMarks.dispose();
+      heldPill.dispose();
+      heldNotepad.dispose();
+      armchair.dispose();
+      mouthTape.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();

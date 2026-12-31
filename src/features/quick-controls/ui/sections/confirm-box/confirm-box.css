@@ -1,0 +1,28 @@
+/* One more question before a delete: the question, what it cannot undo, then Cancel and the delete. */
+.yui-confirm-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.yui-confirm-box > p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-confirm-box b,
+.yui-confirm-box span {
+  display: block;
+}
+
+.yui-confirm-box b {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+}
+
+.yui-confirm-box span {
+  color: var(--yui-text-dim);
+}

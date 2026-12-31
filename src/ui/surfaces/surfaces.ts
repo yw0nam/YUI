@@ -13,15 +13,15 @@
  */
 
 import "./surfaces.css";
-import type { PlaybackOutcome, UtteranceIdentity } from "../../contract";
+import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
   UserQuote,
 } from "../../io/bridge/message/message-bridge";
-import type { SpeechAction } from "../../io/bridge/message/message-remote";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import type { ToolStatus } from "../chips/status-label";
@@ -29,17 +29,18 @@ import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
-import { createTextInput, type TextInput } from "../input/text-input";
+import { createTextInput, type TextInput, type TextInputOptions } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
 import { createQuoteSlot } from "../message/quote-slot";
 import { createReasoningDisclosure, type ReasoningSource } from "../message/reasoning-disclosure";
 import { createSignalSourceLines } from "../message/signal-source-lines";
-import { createSpeechBubble } from "../message/speech-bubble";
+import { type BubbleLook, createSpeechBubble, type SpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
+import type { PopoverHost } from "./popover-host";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
@@ -62,10 +63,16 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   /**
    * Reveal the bubble (empty) + caret ON. Called before streaming starts.
    * An aside is a client phrase spoken in the character's voice (filler, a failure apology), routed like the character's lines.
+   * A written line is not spoken, so it shows even in Voice only.
    */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
-  /** Append a streaming delta. */
-  pushSpeech(delta: string, identity?: UtteranceIdentity): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
+  ): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
+  /** Append one closed sentence: its raw markdown text, and the number the voice gave it. */
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   /**
    * Caret OFF. By default, auto-fades after dwell (also used when the full text arrives at once).
    * When defer=true, the fade is held — the bubble stays until TTS playback ends and finishSpeech() is called.
@@ -73,12 +80,14 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   /** Release a deferred bubble (endSpeech defer) into dwell→recede. No-op if not deferred/hidden. */
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** One sentence of the line started playing, ended, or was skipped unheard. */
+  speechPlayback(event: SentencePlayback): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
   leanTail(side: "left" | "right"): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   /** A turn the user started was admitted: the bubble opens with the message quoted on its first line and holds through the turn. */
   quoteUser(quote: UserQuote): void;
   /** A turn ran with signal groups and its first utterance opened: the groups show as source lines on the bubble's first lines. */
@@ -94,8 +103,6 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   showTool(toolId: string): void;
   finishTool(failed?: boolean): void;
   hideTool(): void;
-  /** Draws no tool segment while true, keeping its tool state for when it is shown again. */
-  setToolHidden(hidden: boolean): void;
 
   dispose(): void;
 }
@@ -108,12 +115,16 @@ interface SurfacesOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   bubbleDisplay?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeBubbleDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
   voiceAvailable?: () => boolean;
   /** Called when a pop-out button — on the bubble or on the input row — is pressed; without it both are hidden. */
   onPop?: () => void;
+  /** The input's first button, which opens the window's list beside the input. */
+  leadingButton?: TextInputOptions["leadingButton"];
   /** Called whenever the input's open state settles. */
   onInputOpenChange?: (open: boolean) => void;
   /** The backend's reasoning, folded at the top of the bubble under the quoted line. */
@@ -132,24 +143,35 @@ interface SurfacesOptions {
   quoteLead?: (quote: UserQuote) => string;
   /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
   compact?: boolean;
+  /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
+  downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
-/** The surfaces' input half plus the draft they can hand over. */
-export type DraftSurfaces = Surfaces & Pick<TextInput, "takeDraft">;
+/** The surfaces' input half plus the draft they can hand over and the bubble's line and shown state. */
+export type DraftSurfaces = Surfaces &
+  Pick<TextInput, "takeDraft"> &
+  Pick<SpeechBubble, "onLineChange" | "onShown" | "isOnScreen">;
+
+/** The popover host beside the leading button; null without the leading-button option. */
+export interface SurfacesPopover {
+  readonly popover: PopoverHost | null;
+}
 
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
   options: SurfacesOptions & { namePlate: true },
-): DraftSurfaces & { readonly plate: MessagePlate };
-export function createSurfaces(options: SurfacesOptions): DraftSurfaces;
+): DraftSurfaces & SurfacesPopover & { readonly plate: MessagePlate };
+export function createSurfaces(options: SurfacesOptions): DraftSurfaces & SurfacesPopover;
 export function createSurfaces({
   mount,
   tool,
   dwellMs,
   bubbleDisplay,
+  look,
   subscribeBubbleDisplay,
   voiceAvailable,
   onPop,
+  leadingButton,
   onInputOpenChange,
   reasoning,
   namePlate,
@@ -159,6 +181,7 @@ export function createSurfaces({
   onShown,
   quoteLead,
   compact = false,
+  downscaleToJpeg,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -183,6 +206,7 @@ export function createSurfaces({
     {
       dwellMs,
       display: bubbleDisplay,
+      look,
       subscribeDisplay: subscribeBubbleDisplay,
       voiceAvailable,
       onAllShown,
@@ -213,15 +237,35 @@ export function createSurfaces({
   const quote = createUserQuote({ slot: quoteSlot, bubble, lead: quoteLead });
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
+  const inputCloseHandlers: Array<() => void> = [];
+  const notifyInputClose = (): void => {
+    for (const cb of [...inputCloseHandlers]) cb();
+  };
   const input = createTextInput(
-    { mount: el, images: true, pop: true },
+    {
+      mount: el,
+      images: true,
+      pop: true,
+      leadingButton,
+      downscaleToJpeg,
+      onDismiss: notifyInputClose,
+    },
     clearance,
     onInputOpenChange,
   );
 
-  const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
+  const listOpenHandlers: Array<() => void> = [];
+  const commandInput = createSurfaceCommands({
+    field: input.field,
+    form: input.form,
+    input,
+    onOpen: () => {
+      for (const cb of [...listOpenHandlers]) cb();
+    },
+  });
   input.interceptSubmit(commandInput.interceptSubmit);
-  const detachCommandAside = attachCommandAside(el, bubbleEl, clearance.cancel);
+  let popoverOpen = false;
+  const aside = attachCommandAside(el, bubbleEl, clearance.cancel, () => popoverOpen);
 
   const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
@@ -240,7 +284,9 @@ export function createSurfaces({
     cloud.dispose();
     quote.dispose();
     quoteSlot.dispose();
-    detachCommandAside();
+    aside.dispose();
+    listOpenHandlers.length = 0;
+    inputCloseHandlers.length = 0;
     clearance.dispose();
     bubble.dispose();
     commandInput.dispose();
@@ -256,12 +302,17 @@ export function createSurfaces({
     // The name plate follows the cards waiting (withPlateState); they show in her Ask window.
     setAsks() {},
     beginSpeech: bubble.beginSpeech,
+    restoreSpeech: bubble.restoreSpeech,
     pushSpeech: bubble.pushSpeech,
     endSpeech: bubble.endSpeech,
     finishSpeech: bubble.finishSpeech,
+    speechPlayback: bubble.speechPlayback,
     hideSpeech: bubble.hideSpeech,
     leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
+    onLineChange: bubble.onLineChange,
+    onShown: bubble.onShown,
+    isOnScreen: bubble.isOnScreen,
     quoteUser: quote.show,
     quoteSignals: sources.show,
     quoteTrigger: trigger.show,
@@ -270,7 +321,6 @@ export function createSurfaces({
     showTool: tool.showTool,
     finishTool: tool.finishTool,
     hideTool: tool.hideTool,
-    setToolHidden: (hidden) => tool.setToolHidden?.(hidden),
     summonInput: input.summonInput,
     dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,
@@ -282,6 +332,7 @@ export function createSurfaces({
     onCommandReplyClose: commandReply.onClose,
     showCommandReply: commandReply.show,
     onStop: input.onStop,
+    onComposingChange: input.onComposingChange,
     setBusy: commandInput.setBusy,
     showInputError: input.showInputError,
     setAttachmentLimits: input.setAttachmentLimits,
@@ -293,25 +344,58 @@ export function createSurfaces({
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
-  return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;
+  const leading = input.leading;
+  const popover: PopoverHost | null =
+    leading === null
+      ? null
+      : {
+          form: input.form,
+          button: leading,
+          focusField: () => input.field.focus(),
+          isBusy: commandInput.isBusy,
+          onBusyChange: commandInput.onBusyChange,
+          onCommandListOpen(cb) {
+            listOpenHandlers.push(cb);
+            return () => {
+              const index = listOpenHandlers.indexOf(cb);
+              if (index >= 0) listOpenHandlers.splice(index, 1);
+            };
+          },
+          closeCommandList: commandInput.closeList,
+          onInputClose(cb) {
+            inputCloseHandlers.push(cb);
+            return () => {
+              const index = inputCloseHandlers.indexOf(cb);
+              if (index >= 0) inputCloseHandlers.splice(index, 1);
+            };
+          },
+          setOpen(open: boolean) {
+            popoverOpen = open;
+            aside.update();
+          },
+        };
+  const withPopover = { ...surfaces, popover };
+  return plate ? withPlateState(plate, { ...withPopover, plate }) : withPopover;
 }
 
 /**
- * Derives the bubble's step-aside state from the command list and the Command reply card:
- * one explicit surface-local attribute, so the stylesheet and the hit-test read a boolean
- * instead of a :has() over two deep descendants. The bubble alone goes inert; the composer
- * keeps focus.
+ * Derives the bubble's step-aside state from the command list, the Command reply card
+ * and the Things to do popover: one explicit surface-local attribute, so the stylesheet
+ * and the hit-test read a boolean instead of a :has() over deep descendants. The bubble
+ * alone goes inert; the composer keeps focus.
  */
 function attachCommandAside(
   root: HTMLElement,
   bubbleEl: HTMLElement,
   onAside: () => void,
-): () => void {
+  isPopoverOpen: () => boolean,
+): { update(): void; dispose(): void } {
   const list = root.querySelector<HTMLElement>(".yui-cmd-list");
   const reply = root.querySelector<HTMLElement>(".yui-cmd-reply");
 
   function update(): void {
-    const aside = (list !== null && !list.hidden) || (reply !== null && !reply.hidden);
+    const aside =
+      (list !== null && !list.hidden) || (reply !== null && !reply.hidden) || isPopoverOpen();
     const wasAside = bubbleEl.hasAttribute("data-cmd-aside");
     bubbleEl.toggleAttribute("data-cmd-aside", aside);
     bubbleEl.toggleAttribute("inert", aside);
@@ -323,5 +407,5 @@ function attachCommandAside(
     if (el) observer.observe(el, { attributes: true, attributeFilter: ["hidden"] });
   }
   update();
-  return () => observer.disconnect();
+  return { update, dispose: () => observer.disconnect() };
 }

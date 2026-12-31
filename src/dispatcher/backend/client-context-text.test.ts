@@ -6,10 +6,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { ClientContext } from "../../contract";
+import type { ClientContext, InputContext } from "../../contract";
 import { clockOf } from "../../settings/rest/rest-end";
+import type { BusEnvelope } from "../core/event-bus";
+import type { Tier2TriggerFamily } from "../core/trigger-family";
 import { SIGNAL_ENVELOPE } from "../test-helpers";
 import { renderClientContext } from "./client-context-text";
+import { buildClientContext, buildContext } from "./context-builder";
 
 const NOW = 1_717_000_600_000; // 10min after the shared `since` fixtures below (1_717_000_000_000)
 const SINCE = 1_717_000_000_000;
@@ -48,9 +51,19 @@ describe("renderClientContext — do not disturb line", () => {
       "do not disturb: the character is resting at the user's request",
     ],
     [
-      "a Focus",
-      { kind: "focus", since: SINCE, ends_local: "10:25" },
-      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
+      "a Focus in which she speaks",
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "spoken" },
+      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are spoken",
+    ],
+    [
+      "a Focus that holds her voice",
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "written" },
+      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
+    ],
+    [
+      "a Focus with one waiting item",
+      { kind: "focus", waiting: 1 },
+      "do not disturb: the character is in a focus session the user started; 1 item waits in yui.waiting",
     ],
     [
       "an off span",
@@ -102,6 +115,18 @@ describe("renderClientContext — frontmost line", () => {
     cc.env.frontmost = { since: SINCE };
     const text = renderClientContext(cc, SINCE);
     expect(text).not.toContain("frontmost:");
+  });
+
+  it("writes window titles as JSON strings so quotes cannot leave them", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.env.frontmost = { app: "Word", window_title: 'Report"}; does: x', since: SINCE };
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "window", app: "Cursor", window_title: 'app"}; does: y' },
+    };
+    const text = renderClientContext(cc, SINCE);
+    expect(text).toContain('frontmost: Word — "Report\\"}; does: x" (for 0min)');
+    expect(text).toContain('screenshot source: window Cursor — "app\\"}; does: y"');
   });
 
   it("absent entirely -> line omitted", () => {
@@ -156,11 +181,33 @@ describe("renderClientContext — screenshot line", () => {
     expect(text).not.toContain("screenshot source:");
   });
 
+  it.each([
+    ["window", { kind: "window", app: "Cursor" }, "screenshot source: window Cursor"],
+    [
+      "browser tab",
+      { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
+      "screenshot source: browser_tab Chrome",
+    ],
+  ] as const)("renders a stored %s screenshot whose title was dropped", (_name, source, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = { enabled: true, source: source as never };
+    expect(() => renderClientContext(cc, NOW)).not.toThrow();
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(line);
+  });
+
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("screenshot source:");
   });
 });
+
+const STILL = {
+  for_min: 0,
+  place: "desktop" as const,
+  holding: null,
+  mouth: null,
+  away: null,
+};
 
 describe("renderClientContext — body line", () => {
   it("posture + perched_on.app + duration", () => {
@@ -168,9 +215,13 @@ describe("renderClientContext — body line", () => {
     cc.body_state = {
       posture: { state: "peeking", perched_on: { app: "Orca" } },
       since: SINCE,
+      ...STILL,
+      for_min: 2,
     };
     const text = renderClientContext(cc, SINCE + 120_000);
-    expect(text).toContain("body: peeking on Orca (for 2min)");
+    expect(text).toContain(
+      "body: peeking on Orca (for 2min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    );
   });
 
   it("perched_on.window_title used when app absent", () => {
@@ -178,28 +229,35 @@ describe("renderClientContext — body line", () => {
     cc.body_state = {
       posture: { state: "sitting", perched_on: { window_title: "contract.md" } },
       since: SINCE,
+      ...STILL,
     };
     const text = renderClientContext(cc, SINCE);
-    expect(text).toContain("body: sitting on contract.md (for 0min)");
+    expect(text).toContain(
+      "body: sitting on the top edge of contract.md (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    );
   });
 
   it("no perched_on -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "dragging" }, since: SINCE };
+    cc.body_state = { posture: { state: "dragging" }, since: SINCE, ...STILL };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain("body: dragging (for 0min)");
   });
 
   it("standing -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     const text = renderClientContext(cc, SINCE + 720_000);
     expect(text).toContain("body: standing (for 12min)");
+
+    const falling = baseContext({ kind: "user" });
+    falling.body_state = { posture: { state: "falling" }, since: SINCE, ...STILL };
+    expect(renderClientContext(falling, SINCE)).toContain("body: falling (for 0min)");
   });
 
   it("walking -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "walking" }, since: SINCE };
+    cc.body_state = { posture: { state: "walking" }, since: SINCE, ...STILL };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain("body: walking (for 0min)");
   });
@@ -207,6 +265,227 @@ describe("renderClientContext — body line", () => {
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("body:");
+  });
+
+  it.each([
+    [
+      "a top-edge sit with the pose-hold clause",
+      {
+        posture: {
+          state: "sitting" as const,
+          perched_on: { app: "Notes", window_title: "Groceries", edge: "top" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: sitting on the top edge of Notes (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "bare sitting with no perched_on",
+      { posture: { state: "sitting" as const }, since: SINCE, ...STILL },
+      "body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "sitting in an armchair",
+      { posture: { state: "sitting" as const, seat: "armchair" as const }, since: SINCE, ...STILL },
+      "body: sitting in an armchair (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "awake again after a doze in the armchair",
+      {
+        posture: { state: "sitting" as const, seat: "armchair" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 15,
+        doze: { for_min: 4, woke_min_ago: 9 },
+      },
+      "body: sitting in an armchair (for 15min), woke 9min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "found dozing by the turn, which wakes her",
+      {
+        posture: { state: "sitting" as const, seat: "armchair" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 6,
+        doze: { for_min: 4, woke_min_ago: null },
+      },
+      "body: sitting in an armchair (for 6min), woke 0min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "a left-edge peek",
+      {
+        posture: {
+          state: "peeking" as const,
+          perched_on: { app: "Orca", edge: "left" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: peeking from the left edge of Orca (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "a right-edge peek",
+      {
+        posture: {
+          state: "peeking" as const,
+          perched_on: { app: "Orca", edge: "right" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: peeking from the right edge of Orca (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "standing on the Settings stage",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        place: "settings_stage" as const,
+      },
+      "body: standing on the Settings stage (for 0min)",
+    ],
+    [
+      "standing while holding the Quit pill",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        holding: "quit_pill" as const,
+      },
+      "body: standing, holding the Quit pill (for 0min)",
+    ],
+    [
+      "mouth taped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+      },
+      "body: standing (for 4min), mouth taped",
+    ],
+    [
+      "mouth taped while holding the Quit pill",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+        holding: "quit_pill" as const,
+      },
+      "body: standing, holding the Quit pill (for 4min), mouth taped",
+    ],
+    [
+      "holding a notepad with mouth taped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+        holding: "notepad" as const,
+      },
+      "body: standing, holding a notepad (for 4min), mouth taped",
+    ],
+    [
+      "holding a notepad with mouth untaped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: null,
+        holding: "notepad" as const,
+      },
+      "body: standing, holding a notepad (for 4min)",
+    ],
+    [
+      "stepped aside",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "stepped_aside" as const,
+      },
+      "body: standing, stepped aside (for 0min)",
+    ],
+    [
+      "in a presentation",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "presenting" as const,
+      },
+      "body: standing, in a presentation (for 0min)",
+    ],
+    [
+      "screen locked",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "screen_locked" as const,
+      },
+      "body: standing, screen locked (for 0min)",
+    ],
+  ])("body line: %s", (_name, body, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.body_state = body;
+
+    const lines = renderClientContext(cc, SINCE).split("\n");
+
+    expect(lines.find((l) => l.startsWith("body:"))).toBe(line);
+  });
+});
+
+describe("renderClientContext — output line", () => {
+  it.each([
+    ["voice off", { voice: "off" as const, bubble: "always" as const }, "output: voice off"],
+    [
+      "voice unreachable",
+      { voice: "unreachable" as const, bubble: "always" as const },
+      "output: voice unreachable",
+    ],
+    [
+      "bubble voice only",
+      { voice: "on" as const, bubble: "voice_only" as const },
+      "output: bubble voice only",
+    ],
+    [
+      "voice off and bubble voice only",
+      { voice: "off" as const, bubble: "voice_only" as const },
+      "output: voice off, bubble voice only",
+    ],
+  ])("output line: %s", (_name, output, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.output = output;
+
+    const lines = renderClientContext(cc, NOW).split("\n");
+
+    expect(lines.find((l) => l.startsWith("output:"))).toBe(line);
+  });
+
+  it("sits after the body line and before the relation lines", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.body_state = { posture: { state: "standing" }, since: NOW, ...STILL };
+    cc.output = { voice: "off", bubble: "always" };
+    cc.relations = [{ target: "user", attitude: "warm", delta: 1, why: "", at: NOW }];
+    const lines = renderClientContext(cc, NOW).split("\n");
+
+    expect(lines.slice(1, 4)).toEqual([
+      "body: standing (for 0min)",
+      "output: voice off",
+      "relation: toward user warm",
+    ]);
+
+    const always = baseContext({ kind: "user" });
+    always.output = { voice: "on", bubble: "always" };
+    expect(renderClientContext(always, NOW)).not.toContain("output:");
   });
 });
 
@@ -223,7 +502,7 @@ describe("renderClientContext — tool switches line", () => {
 
   it("sits between the body line and the previous line", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL };
     cc.tool_switches = [{ id: "relations", on: false }];
     cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
     const lines = renderClientContext(cc, SINCE).split("\n");
@@ -231,7 +510,7 @@ describe("renderClientContext — tool switches line", () => {
     expect(lines[toolsIndex]).toBe("tool switches: relations=off");
     expect(lines[toolsIndex - 1]).toBe("body: standing (for 0min)");
     expect(lines[toolsIndex + 1]).toBe(
-      "previous turn: the reply to user.text_submitted failed before speaking (0min ago)",
+      "previous turn: the reply to user message failed before speaking (0min ago)",
     );
   });
 
@@ -311,7 +590,7 @@ describe("renderClientContext — relation line", () => {
 
   it("sits after the body line and before the open characters and tool switches lines", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: NOW };
+    cc.body_state = { posture: { state: "standing" }, since: NOW, ...STILL };
     cc.relations = [entry({ why: "" }), entry({ target: "alice", attitude: "cold", why: "" })];
     cc.open_characters = ["bob"];
     cc.tool_switches = [{ id: "relations", on: false }];
@@ -335,7 +614,7 @@ describe("renderClientContext — mood and together lines", () => {
   ): NonNullable<ClientContext["mood"]> {
     return {
       emotion_id: "happy",
-      band: "medium",
+      intensity: "medium",
       reason: "Finished the release checklist ahead of lunch",
       updated_at: NOW - 12 * MIN,
       ...over,
@@ -394,6 +673,89 @@ describe("renderClientContext — mood and together lines", () => {
     expect(lines[moodAt + 1]).toBe("mood direction: Keep her mood subtle in tone.");
     expect(directionLines(baseContext({ kind: "user" }), wording)).toEqual([]);
     expect(directionLines(mooded, {})).toEqual([]);
+  });
+});
+
+describe("renderClientContext — letter lines", () => {
+  const DAY = 86_400_000;
+  const ENV: BusEnvelope = {
+    source: "user_input_source",
+    event_name: "user.text_submitted",
+    ts: NOW,
+    payload: { text: "hi" },
+  };
+
+  async function letterLines(letters: ClientContext["letters"]): Promise<string[]> {
+    const built = await buildContext(ENV, letters ? { getLetters: () => letters } : {});
+    return renderClientContext(built.clientContext, NOW)
+      .split("\n")
+      .filter((line) => line.startsWith("letter:"));
+  }
+
+  it("renders one line per open letter with its written and read age, and cuts a long text at 40 characters", async () => {
+    const long = `${"a".repeat(39)}😀tail`;
+    expect(
+      await letterLines([
+        { text: "Come sit with me by the window", written_at: NOW - 2 * DAY, read_at: null },
+        { text: "I kept your seat warm", written_at: NOW - 3 * DAY, read_at: NOW - 3_600_000 },
+        { text: long, written_at: NOW - DAY, read_at: null },
+      ]),
+    ).toEqual([
+      'letter: "Come sit with me by the window" (written 2d ago, unread)',
+      'letter: "I kept your seat warm" (written 3d ago, read 1h ago)',
+      `letter: "${"a".repeat(39)}😀…" (written 1d ago, unread)`,
+    ]);
+    expect(await letterLines([])).toEqual([]);
+    expect(await letterLines(undefined)).toEqual([]);
+  });
+});
+
+describe("renderClientContext — letter thrown away", () => {
+  const DAY = 86_400_000;
+  const CTX: InputContext = {
+    env: { timestamp: new Date(NOW).toISOString(), timezone: "Asia/Seoul" },
+  };
+
+  it.each([
+    [
+      "never read",
+      {
+        text: "Come sit with me by the window",
+        written_at: NOW - 2 * DAY,
+        read_at: null,
+        past: false,
+      },
+      'trigger: letter; the user threw away the character\'s letter "Come sit with me by the window" (written 2d ago, never read)',
+    ],
+    [
+      "read",
+      {
+        text: "I kept your seat warm",
+        written_at: NOW - 3 * DAY,
+        read_at: NOW - 3_600_000,
+        past: false,
+      },
+      'trigger: letter; the user threw away the character\'s letter "I kept your seat warm" (written 3d ago, read)',
+    ],
+    [
+      "past",
+      {
+        text: "The long walk home",
+        written_at: NOW - 5 * DAY,
+        read_at: NOW - 2 * DAY,
+        past: true,
+      },
+      'trigger: letter; the user threw away the character\'s past letter "The long walk home" (written 5d ago, read)',
+    ],
+  ])("renders the %s phrase", (_name, payload, headline) => {
+    const env: BusEnvelope = {
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: NOW,
+      payload,
+    };
+    const lines = renderClientContext(buildClientContext(CTX, env), NOW).split("\n");
+    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
   });
 });
 
@@ -528,7 +890,7 @@ describe("renderClientContext — files attached", () => {
 describe("renderClientContext — previous line", () => {
   it("renders between the body line and the trigger line, with minutes since ts", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     cc.previous = {
       event_name: "time_milestone.first_activity",
       ended: "interrupted",
@@ -537,19 +899,21 @@ describe("renderClientContext — previous line", () => {
     const lines = renderClientContext(cc, SINCE + 720_000).split("\n");
     const previousIndex = lines.findIndex((line) => line.startsWith("previous turn:"));
     expect(lines[previousIndex]).toBe(
-      "previous turn: the reply to time_milestone.first_activity was cut off mid-speech (12min ago)",
+      "previous turn: the reply to milestone first_activity was cut off mid-speech (12min ago)",
     );
     expect(lines[previousIndex - 1]).toBe("body: standing (for 12min)");
     expect(lines[previousIndex + 1]).toBe("trigger: user message");
   });
 
-  it("renders a failed outcome", () => {
+  it.each([
+    ["user.text_submitted", "user message"],
+    ["backend.time_sensitive", "backend"],
+    ["proactive.letter_thrown_away", "letter"],
+  ])("renders a failed outcome of %s", (event_name, head) => {
     const cc = baseContext({ kind: "user" });
-    cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
+    cc.previous = { event_name, ended: "failed", ts: SINCE };
     const text = renderClientContext(cc, SINCE + 180_000);
-    expect(text).toContain(
-      "previous turn: the reply to user.text_submitted failed before speaking (3min ago)",
-    );
+    expect(text).toContain(`previous turn: the reply to ${head} failed before speaking (3min ago)`);
   });
 
   it("collapses a newline inside event_name", () => {
@@ -577,7 +941,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), already spoken: "ログは三つ残ってるよ。", never spoken: "そのうち二つは昨日の"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), already spoken: "ログは三つ残ってるよ。", never spoken: "そのうち二つは昨日の"',
     );
   });
 
@@ -591,7 +955,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), never spoken: "まだ何も話せてない"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), never spoken: "まだ何も話せてない"',
     );
   });
 
@@ -600,7 +964,7 @@ describe("renderClientContext — previous line", () => {
     cc.previous = { event_name: "user.text_submitted", ended: "interrupted", ts: SINCE };
     const lines = renderClientContext(cc, SINCE).split("\n");
     expect(lines).toContain(
-      "previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago)",
+      "previous turn: the reply to user message was cut off mid-speech (0min ago)",
     );
   });
 
@@ -615,7 +979,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), already spoken: "heard this", never spoken: "owed this"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), already spoken: "heard this", never spoken: "owed this"',
     );
     expect(text.split("\n").filter((line) => line.startsWith("previous turn:"))).toHaveLength(1);
   });
@@ -679,9 +1043,7 @@ describe("renderClientContext — trigger: schedule / proactive cue", () => {
     });
     const text = renderClientContext(cc, NOW);
     const lines = text.split("\n");
-    expect(lines).toContain(
-      "cue note (the user's own intent for this cue): Say good morning at 9 AM",
-    );
+    expect(lines).toContain("cue note (written by the user): Say good morning at 9 AM");
   });
 
   it("cue.context absent -> no 'cue note' line", () => {
@@ -730,26 +1092,30 @@ describe("renderClientContext — line safety for injected free text", () => {
 });
 
 describe("renderClientContext — trigger: screen", () => {
-  it("app_switched with from_app -> 'left ... after Xmin' clause", () => {
+  it("app_switched with from_app -> names the app and the 'left ... after Xmin' clause", () => {
     const cc = baseContext({
       kind: "proactive",
-      screen: { transition: "app_switched", from_app: "Cursor", from_dwell_min: 1, dwell_min: 0 },
+      screen: {
+        transition: "app_switched",
+        app: "Slack",
+        from_app: "Cursor",
+        from_dwell_min: 1,
+        dwell_min: 0,
+      },
     });
     const text = renderClientContext(cc, NOW);
     expect(text).toContain(
-      "trigger: screen app_switched; the user left Cursor after 1min and has been in the frontmost app for 0min",
+      "trigger: screen app_switched; the user left Cursor after 1min and has been in Slack for 0min",
     );
   });
 
-  it("long_session (no from_app) -> 'left' clause omitted", () => {
+  it("long_session (no from_app) -> names the app and omits the 'left' clause", () => {
     const cc = baseContext({
       kind: "proactive",
-      screen: { transition: "long_session", dwell_min: 45 },
+      screen: { transition: "long_session", app: "Xcode", dwell_min: 45 },
     });
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain(
-      "trigger: screen long_session; the user has been in the frontmost app for 45min",
-    );
+    expect(text).toContain("trigger: screen long_session; the user has been in Xcode for 45min");
     expect(text).not.toContain("left");
   });
 
@@ -764,6 +1130,94 @@ describe("renderClientContext — trigger: screen", () => {
     );
     expect(text).not.toContain("left");
     expect(text).not.toContain("0min");
+  });
+});
+
+describe("renderClientContext — trigger: touch, moved and fell", () => {
+  it("names a touch cue, its hold duration and the realized reaction in order", () => {
+    const cc = baseContext({
+      kind: "touch",
+      cue: { label: "head patted", context: "React in character." },
+      duration_s: 2,
+      reacted: { face: "relaxed", motion: "head_pat" },
+    });
+    expect(renderClientContext(cc, NOW).split("\n")).toEqual([
+      "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
+      'trigger: touch cue "head patted" (held for 2s)',
+      'reacted: face "relaxed", motion "head_pat"',
+      "cue note (written by the user): React in character.",
+    ]);
+  });
+
+  it("renders fell headlines for user drops, self-falls and floors", () => {
+    const CASES: Array<[string, ClientContext["trigger"], string]> = [
+      [
+        "a user drop onto a window",
+        {
+          kind: "fell",
+          height_px: 640,
+          landing: { surface: "window", app: "Messages", window_title: "Chat" },
+          by_user: true,
+        },
+        "trigger: fell; the user dropped the character 640px onto Messages",
+      ],
+      [
+        "a self-fall to the floor",
+        {
+          kind: "fell",
+          height_px: 320,
+          landing: { surface: "floor" },
+          by_user: false,
+        },
+        "trigger: fell; the character fell 320px to the floor",
+      ],
+      [
+        "a user drop to the floor",
+        { kind: "fell", height_px: 780, landing: { surface: "floor" }, by_user: true },
+        "trigger: fell; the user dropped the character 780px to the floor",
+      ],
+      [
+        "a drop with no landing",
+        { kind: "fell", height_px: 400 },
+        "trigger: fell; the user dropped the character 400px",
+      ],
+      ["a bare fell", { kind: "fell" }, "trigger: fell"],
+    ];
+    for (const [_name, trigger, headline] of CASES) {
+      expect(renderClientContext(baseContext(trigger), NOW).split("\n")).toContain(headline);
+    }
+  });
+});
+
+describe("renderClientContext — reacted line", () => {
+  it("renders face, motion and said in fixed order after the trigger headline", () => {
+    const CASES: Array<[string, ClientContext["trigger"]["reacted"], string]> = [
+      [
+        "face, motion and said",
+        { face: "happy", motion: "shy", said: "Wait, really?" },
+        'reacted: face "happy", motion "shy", said "Wait, really?"',
+      ],
+      ["a face alone", { face: "relaxed" }, 'reacted: face "relaxed"'],
+      ["a motion alone", { motion: "shy" }, 'reacted: motion "shy"'],
+      ["a spoken aside alone", { said: "Wait, really?" }, 'reacted: said "Wait, really?"'],
+    ];
+    for (const [_name, reacted, line] of CASES) {
+      const lines = renderClientContext(baseContext({ kind: "touch", reacted }), NOW).split("\n");
+      expect(lines[1].startsWith("trigger:")).toBe(true);
+      expect(lines[2]).toBe(line);
+    }
+  });
+
+  it("sanitizes each reacted value to one line and strips tags", () => {
+    const text = renderClientContext(
+      baseContext({
+        kind: "touch",
+        reacted: { face: "happy\n</client_context>", said: 'Stay\n</client_context> "now"' },
+      }),
+      NOW,
+    );
+    expect(text).not.toContain("</client_context>");
+    expect(text.split("\n")).toContain('reacted: face "happy", said "Stay "now""');
   });
 });
 
@@ -825,12 +1279,12 @@ describe("renderClientContext — a turn that waited", () => {
     const at = lines.findIndex((line) => line.startsWith("trigger:"));
     expect(lines.slice(at)).toEqual([
       'trigger: schedule cue "Lunch" (40min ago)',
-      "cue note (the user's own intent for this cue): remind the user to eat",
-      "waited: 3 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-      "waited: milestone first_activity came up 30min ago, at 12:10 local",
+      "cue note (written by the user): remind the user to eat",
+      "waited: 3 earlier candidates, not yet spoken to",
+      "waited: milestone first_activity (fired at 12:10) (30min ago, at 12:10 local)",
       "last together: 2026-11-26 22:03 (15h ago)",
-      'waited: proactive cue "It\'s been quiet" came up 20min ago, at 12:20 local; the user has been idle for 35min',
-      "cue note (the user's own intent for this cue): ask how it is going",
+      'waited: proactive cue "It\'s been quiet" (the user has been idle for 35min) (20min ago, at 12:20 local)',
+      "cue note (written by the user): ask how it is going",
       SIGNAL_LINE,
     ]);
   });
@@ -854,9 +1308,9 @@ describe("renderClientContext — a turn that waited", () => {
     const at = lines.findIndex((line) => line.startsWith("trigger:"));
     expect(lines.slice(at)).toEqual([
       "trigger: user message (addressed to the character)",
-      "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-      'waited: schedule cue "Lunch" came up 40min ago, at 12:00 local',
-      "waited: milestone first_activity came up 30min ago, at 12:10 local",
+      "waited: 2 earlier candidates, not yet spoken to",
+      'waited: schedule cue "Lunch" (40min ago, at 12:00 local)',
+      "waited: milestone first_activity (fired at 12:10) (30min ago, at 12:10 local)",
       SIGNAL_LINE,
     ]);
   });
@@ -908,7 +1362,7 @@ describe("renderClientContext — a turn that waited", () => {
       'trigger: proactive cue "check in" (the user has been idle for 32min) (20min ago)',
     );
     expect(lines).toContain(
-      'waited: proactive cue "It\'s been quiet" came up 20min ago, at 12:20 local; the user has been idle for 35min',
+      'waited: proactive cue "It\'s been quiet" (the user has been idle for 35min) (20min ago, at 12:20 local)',
     );
   });
 
@@ -953,9 +1407,11 @@ describe("renderClientContext — a turn that waited", () => {
       ],
     });
     const riderText = renderClientContext(rider, NOW_WAITED);
-    expect(riderText).toContain("waited: the user switched to Slack 15min ago, at 12:25 local");
     expect(riderText).toContain(
-      "waited: the user's long session in Slack came up 15min ago, at 12:25 local",
+      "waited: screen app_switched; the user switched to Slack (15min ago, at 12:25 local)",
+    );
+    expect(riderText).toContain(
+      "waited: screen long_session; the user's long session in Slack (15min ago, at 12:25 local)",
     );
     expect(riderText).not.toContain("has been in the frontmost app");
     expect(riderText).not.toContain("for 45min");
@@ -975,11 +1431,113 @@ describe("renderClientContext — a turn that waited", () => {
       ],
     });
     expect(renderClientContext(cc, NOW_WAITED)).toContain(
-      "waited: relation toward the user went from warm to cold (fell) came up 15min ago, at 12:25 local",
+      "waited: relation toward the user went from warm to cold (fell) (15min ago, at 12:25 local)",
     );
   });
 
-  it("stamps a signal line with its local clock and age", () => {
+  it("renders a waited focus end with its planned and elapsed minutes", () => {
+    const cc = waitedContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: TOP,
+      waited: [
+        {
+          kind: "focus",
+          at: SCREEN_AT,
+          focus: { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW_WAITED)).toContain(
+      "waited: focus ended (planned 25min, ended early after 18min; a 5min break started) (15min ago, at 12:25 local)",
+    );
+  });
+
+  it("renders a waited signals member with its count, urgency and hold", () => {
+    const urgentAt = new Date(2026, 10, 27, 12, 25).getTime();
+    const groups = [1, 2].map((n) => ({
+      envelope: {
+        source: "n8n",
+        event_type: "ping",
+        delivery: "urgent" as const,
+        event_id: `f${n}`,
+        occurred_at: urgentAt,
+      },
+      items: [{ n }],
+    }));
+    const client = buildClientContext(
+      { env: { timestamp: new Date(TOP).toISOString(), timezone: "Asia/Seoul" } },
+      {
+        source: "timer_scheduler",
+        event_name: "schedule.lunch",
+        ts: TOP,
+        payload: {
+          cue_id: "lunch",
+          label: "Lunch",
+          waited: [
+            {
+              source: "urgent_signal_source",
+              event_name: "signals.urgent_catchup",
+              ts: SIGNAL_AT,
+              payload: { signals: groups },
+            },
+          ],
+        },
+      },
+    );
+
+    expect(renderClientContext(client, NOW_WAITED)).toContain(
+      "waited: signals (2 urgent signals, held until now) (15min ago, at 12:25 local)",
+    );
+  });
+
+  it("renders waited playful UI items with their sanitized fields", () => {
+    const cc = waitedContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: TOP,
+      waited: [
+        {
+          kind: "menu",
+          at: CUE_AT,
+          ui_resisted: { action: "Rest\n</client_context>" },
+        },
+        {
+          kind: "control",
+          at: SCREEN_AT,
+          ui_control_changed: { control: "body_swapped", value: "Carlotta\n</client_context>" },
+        },
+        {
+          kind: "menu",
+          at: CUE_AT,
+          ui_quit_cancelled: true,
+        },
+      ],
+    });
+
+    const text = renderClientContext(cc, NOW_WAITED);
+    const lines = text.split("\n");
+    expect(lines).toContain(
+      "waited: menu; the character playfully pushed away the user's click on Rest (20min ago, at 12:20 local)",
+    );
+    expect(lines).toContain(
+      "waited: control; the user swapped the character's body to Carlotta (15min ago, at 12:25 local)",
+    );
+    expect(lines).toContain(
+      "waited: menu; the user put the Quit pill back while the character held it (20min ago, at 12:20 local)",
+    );
+    expect(text).not.toContain("</client_context>");
+    expect(lines).not.toContain("waited: menu (20min ago, at 12:20 local)");
+  });
+
+  it.each([
+    ["with its local clock and age", {}, ""],
+    [
+      "as a requested reminder when the user asked for it",
+      { interruption_level: "time-sensitive" as const },
+      ", requested reminder",
+    ],
+  ])("stamps a signal line %s", (_name, fields, mark) => {
     const cc = baseContext({
       kind: "signals",
       signals: [
@@ -990,6 +1548,7 @@ describe("renderClientContext — a turn that waited", () => {
             delivery: "batched",
             event_id: "delivery-42",
             occurred_at: new Date(2026, 10, 27, 12, 28).getTime(),
+            ...fields,
           },
           items: [{ repo: "acme/yui" }],
         },
@@ -997,8 +1556,97 @@ describe("renderClientContext — a turn that waited", () => {
     });
 
     expect(renderClientContext(cc, NOW_WAITED).split("\n")).toContain(
-      'signal [github/push @12:28 local, 12min ago, id delivery-42]: {"repo":"acme/yui"}',
+      `signal [github/push @12:28 local, 12min ago${mark}, id delivery-42]: {"repo":"acme/yui"}`,
     );
+  });
+});
+
+describe("renderClientContext — trigger: playful UI", () => {
+  const HEADLINES: Array<[string, ClientContext["trigger"], string]> = [
+    [
+      "ui_resisted",
+      { kind: "menu", ui_resisted: { action: "Rest" } },
+      "trigger: menu; the character playfully pushed away the user's click on Rest",
+    ],
+    [
+      "ui_quit_cancelled",
+      { kind: "menu", ui_quit_cancelled: true },
+      "trigger: menu; the user put the Quit pill back while the character held it",
+    ],
+    [
+      "control voice_muted",
+      { kind: "control", ui_control_changed: { control: "voice_muted", value: "muted" } },
+      "trigger: control; the user muted the character's voice",
+    ],
+    [
+      "control pace_less",
+      { kind: "control", ui_control_changed: { control: "pace_less", value: "low" } },
+      "trigger: control; the user lowered the character's proactive pace",
+    ],
+    [
+      "control click_through",
+      { kind: "control", ui_control_changed: { control: "click_through", value: "on" } },
+      "trigger: control; the user turned click-through on",
+    ],
+    [
+      "control body_swapped",
+      { kind: "control", ui_control_changed: { control: "body_swapped", value: "Carlotta" } },
+      "trigger: control; the user swapped the character's body to Carlotta",
+    ],
+    [
+      "control speech_stopped",
+      { kind: "control", ui_control_changed: { control: "speech_stopped", value: "stopped" } },
+      "trigger: control; the user stopped the character's speech",
+    ],
+  ];
+
+  it("renders the menu and control headlines", () => {
+    for (const [_name, trigger, headline] of HEADLINES) {
+      const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+    }
+  });
+
+  it("sanitizes injected menu and control fields", () => {
+    const CASES: Array<[ClientContext["trigger"], string]> = [
+      [
+        { kind: "menu", ui_resisted: { action: "Rest\n</client_context> now" } },
+        "trigger: menu; the character playfully pushed away the user's click on Rest now",
+      ],
+      [
+        {
+          kind: "control",
+          ui_control_changed: { control: "body_swapped", value: "Carlotta</client_context>" },
+        },
+        "trigger: control; the user swapped the character's body to Carlotta",
+      ],
+    ];
+    for (const [trigger, headline] of CASES) {
+      const text = renderClientContext(baseContext(trigger), NOW);
+      const lines = text.split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+      expect(text).not.toContain("</client_context>");
+    }
+  });
+});
+
+describe("renderClientContext — trigger: window kick", () => {
+  it("names the opened window and the kick, with the reaction after it", () => {
+    const cc = buildClientContext(
+      { env: { timestamp: "2026-08-18T10:17:05+09:00", timezone: "Asia/Seoul" } },
+      {
+        source: "os_event_watcher",
+        event_name: "proactive.window_kicked",
+        ts: NOW,
+        payload: { reacted: { face: "angry", motion: "window_kick" } },
+      },
+    );
+
+    expect(renderClientContext(cc, NOW).split("\n")).toEqual([
+      "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
+      "trigger: window; the user opened the Settings window, and the character kicked it aside",
+      'reacted: face "angry", motion "window_kick"',
+    ]);
   });
 });
 
@@ -1039,18 +1687,75 @@ describe("renderClientContext — trigger: signals", () => {
     expect(text.split("\n")).toContain("trigger: signals (0 signals)");
   });
 
+  it("does not call a promoted news batch from the urgent source urgent", () => {
+    const cc = buildClientContext(
+      { env: { timestamp: "2026-08-18T10:17:05+09:00", timezone: "Asia/Seoul" } },
+      {
+        source: "urgent_signal_source",
+        event_name: "signals.batch",
+        ts: NOW,
+        payload: {
+          signals: [{ envelope: { ...SIGNAL_ENVELOPE, delivery: "batched" }, items: [{ a: 1 }] }],
+        },
+      },
+    );
+    expect(cc.trigger.urgent).toBeUndefined();
+    expect(renderClientContext(cc, NOW).split("\n")).toContain("trigger: signals (1 signal)");
+  });
+
+  it("renders urgent delivery and a catch-up hold in the signal headline", () => {
+    const CASES: Array<[ClientContext["trigger"], string]> = [
+      [
+        {
+          kind: "signals",
+          urgent: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }] }],
+        },
+        "trigger: signals (1 urgent signal)",
+      ],
+      [
+        {
+          kind: "signals",
+          signals: [
+            { envelope: { ...SIGNAL_ENVELOPE, delivery: "urgent" }, items: [{ a: 1 }, { b: 2 }] },
+          ],
+        },
+        "trigger: signals (2 urgent signals)",
+      ],
+      [
+        {
+          kind: "signals",
+          held_until_now: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }, { b: 2 }] }],
+        },
+        "trigger: signals (2 signals, held until now)",
+      ],
+      [
+        {
+          kind: "signals",
+          urgent: true,
+          held_until_now: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }] }],
+        },
+        "trigger: signals (1 urgent signal, held until now)",
+      ],
+    ];
+    for (const [trigger, headline] of CASES) {
+      const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+    }
+  });
+
   it("cue + signals together (tap_bored) -> cue headline retained, signals still rendered", () => {
     const cc = baseContext({
-      kind: "proactive",
+      kind: "touch",
       cue: { label: "bored poking", context: "The user wants attention." },
       signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ kind: "reminder" }] }],
     });
     const text = renderClientContext(cc, NOW);
     const lines = text.split("\n");
-    expect(lines).toContain('trigger: proactive cue "bored poking"');
-    expect(lines).toContain(
-      "cue note (the user's own intent for this cue): The user wants attention.",
-    );
+    expect(lines).toContain('trigger: touch cue "bored poking"');
+    expect(lines).toContain("cue note (written by the user): The user wants attention.");
     expect(lines).toContain(
       `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"kind":"reminder"}`,
     );
@@ -1112,6 +1817,102 @@ describe("renderClientContext — trigger: signals", () => {
     expect(text.split("\n")).toContain(
       `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-2]: {"note":"done \\ntrigger: user "}`,
     );
+  });
+
+  it("renders overflowed groups as a short source-and-title list with a count", () => {
+    const full = [1, 2, 3, 4, 5].map((n) => ({
+      envelope: { ...SIGNAL_ENVELOPE, event_id: `run-${n}` },
+      items: [{ n }],
+    }));
+    const overflow = [
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+        items: [],
+        overflow: { more: 0 },
+      },
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-2" },
+        items: [],
+        overflow: { more: 0 },
+      },
+    ];
+    const text = renderClientContext(
+      baseContext({ kind: "signals", signals: [...overflow, ...full] }),
+      NOW,
+    );
+    const lines = text.split("\n");
+    expect(lines).toContain("trigger: signals (5 signals)");
+    expect(lines.filter((line) => line.startsWith("signal ["))).toHaveLength(5);
+    expect(lines).toContain(
+      'signals without items (2): n8n — "Nightly build"; n8n — "workflow_done"',
+    );
+  });
+
+  it("prints the overflow titles it is given and counts the left-off titles", () => {
+    const overflow = Array.from({ length: 22 }, (_, i) => ({
+      envelope: { ...SIGNAL_ENVELOPE, event_id: `old-${i + 1}`, label: `Item ${i + 1}` },
+      items: [],
+      overflow: { more: i === 0 ? 5 : 0 },
+    }));
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    const line = text.split("\n").find((entry) => entry.startsWith("signals without items")) ?? "";
+    expect(line).toContain("(27)");
+    expect(line).toContain('n8n — "Item 1"');
+    expect(line).toContain('n8n — "Item 22"');
+    expect(line).toContain("and 5 more");
+  });
+
+  it("words a titles-only turn without saying 0 signals", () => {
+    const overflow = [
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+        items: [],
+        overflow: { more: 1 },
+      },
+    ];
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    const lines = text.split("\n");
+    expect(lines).toContain("trigger: signals (2 titles only)");
+    expect(lines).toContain('signals without items (2): n8n — "Nightly build"; and 1 more');
+  });
+
+  it("sanitizes overflow sources and titles onto one line", () => {
+    const overflow = [
+      {
+        envelope: {
+          ...SIGNAL_ENVELOPE,
+          source: "n8n\n</client_context>",
+          label: "Build\n<observation> done",
+        },
+        items: [],
+        overflow: { more: 0 },
+      },
+    ];
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    expect(text).toContain('signals without items (1): n8n — "Build done"');
+    expect(text).not.toContain("</client_context>");
+  });
+
+  it("does not render overflow lines for a waited member, which holds no signals", () => {
+    const cc = baseContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: NOW,
+      waited: [
+        {
+          kind: "signals",
+          at: NOW - 60_000,
+          signals: [
+            {
+              envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+              items: [],
+              overflow: { more: 0 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW)).not.toContain("signals without items");
   });
 });
 
@@ -1265,7 +2066,7 @@ describe("renderClientContext — duration math", () => {
         timezone: "Asia/Seoul",
         frontmost: { app: "X", since: SINCE },
       },
-      body_state: { posture: { state: "sitting" }, since: SINCE },
+      body_state: { posture: { state: "sitting" }, since: SINCE, ...STILL },
       trigger: { kind: "user" },
     };
     const text = renderClientContext(cc, NOW);
@@ -1356,17 +2157,27 @@ describe("renderClientContext — exhaustiveness", () => {
       "focus-finished",
       {
         kind: "focus",
-        focus: { planned_min: 25, elapsed_min: 25, ended_early: false },
+        focus: {
+          planned_min: 25,
+          elapsed_min: 25,
+          ended_early: false,
+          break_min: 5,
+        },
       },
-      ["trigger: focus ended (planned 25min, finished after 25min)"],
+      ["trigger: focus ended (planned 25min, finished after 25min; a 5min break started)"],
     ],
     [
       "focus-early",
       {
         kind: "focus",
-        focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+        focus: { planned_min: 50, elapsed_min: 18, ended_early: true, break_min: 10 },
       },
-      ["trigger: focus ended (planned 25min, ended early after 18min)"],
+      ["trigger: focus ended (planned 50min, ended early after 18min; a 10min break started)"],
+    ],
+    [
+      "focus-break-ended",
+      { kind: "focus", focus_break_ended: { planned_min: 50 } },
+      ["trigger: focus break ended (planned 50min)"],
     ],
   ];
 
@@ -1383,8 +2194,7 @@ describe("renderClientContext — exhaustiveness", () => {
     const text = renderClientContext(baseContext(addressed), NOW);
     expect(text).toContain(
       'trigger: addressed by perlica: "natsume, you took my chair" (0min ago)\n' +
-        "exchange: the character has answered other characters 3 times since the user last spoke, at most 10; " +
-        "a reply without address_character ends the exchange",
+        "exchange: the character has answered other characters 3 times since the user last spoke, at most 10",
     );
 
     const without = renderClientContext(
@@ -1407,7 +2217,7 @@ describe("renderClientContext — exhaustiveness", () => {
         frontmost: { app: "App", since: SINCE },
       },
       screenshot: { enabled: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "peeking" }, since: SINCE },
+      body_state: { posture: { state: "peeking" }, since: SINCE, ...STILL, for_min: 10 },
       trigger,
     };
     const text = renderClientContext(cc, NOW);
@@ -1430,7 +2240,7 @@ describe("renderClientContext — guide block", () => {
     const text = renderClientContext(baseContext({ kind: "user", guide }), NOW);
 
     expect(text).toContain(
-      `trigger: user message\nguide:\nThe user pressed the in-app help button for the ${guide} guide. Read it with yui_run (return await yui.guide.read("${guide}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.`,
+      `trigger: user message\nguide:\nThe user pressed the in-app help button for the ${guide} guide. Read it with yui_run (return await yui.guide.read("${guide}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.`,
     );
     expect(text).not.toContain("# Controls");
     expect(text).not.toContain("# What she can do");
@@ -1460,7 +2270,7 @@ describe("renderClientContext — overheard block", () => {
     const lines = renderClientContext(cc, NOW).split("\n");
     const at = lines.findIndex((l) => l.startsWith("overheard:"));
     expect(lines.slice(at - 1, at + 4)).toEqual([
-      "previous turn: the reply to user.text_submitted failed before speaking (0min ago)",
+      "previous turn: the reply to user message failed before speaking (0min ago)",
       "overheard: perlica ↔ user, 2 lines (2min ago)",
       '  user: "hello there"',
       '  perlica: "hi you"',
@@ -1532,7 +2342,7 @@ describe("renderClientContext — wording overrides", () => {
       },
       do_not_disturb: { kind: "focus", since: SINCE, ends_local: "10:25" },
       screenshot: { enabled: true, blocked: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "standing" }, since: SINCE },
+      body_state: { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 10 },
       trigger: {
         kind: "schedule",
         cue: { label: "Lunch", context: "Remind to eat" },
@@ -1554,10 +2364,10 @@ describe("renderClientContext — wording overrides", () => {
         "screenshot source: monitor 0 (not attached: the macOS Screen Recording permission is off)",
         "body: standing (for 10min)",
         'trigger: schedule cue "Lunch" (10min ago)',
-        "cue note (the user's own intent for this cue): Remind to eat",
-        "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-        `waited: proactive cue "Stretch" came up 10min ago, at ${clockOf(SINCE)} local`,
-        "cue note (the user's own intent for this cue): Stand up",
+        "cue note (written by the user): Remind to eat",
+        "waited: 2 earlier candidates, not yet spoken to",
+        `waited: proactive cue "Stretch" (10min ago, at ${clockOf(SINCE)} local)`,
+        "cue note (written by the user): Stand up",
       ].join("\n"),
     );
   });
@@ -1595,7 +2405,7 @@ describe("renderClientContext — wording overrides", () => {
         screen_app_switched:
           "[{{left_clause}}|{{from_app}}|{{from_dwell_min}}|{{app}}|{{dwell_min}}]",
       },
-      "trigger: screen app_switched; [||||5]",
+      "trigger: screen app_switched; [|||the frontmost app|5]",
     ],
     [
       "screen_long_session",
@@ -1677,6 +2487,15 @@ describe("renderClientContext — wording overrides", () => {
       },
       { dnd_focus: "focusing[{{age}}|{{ends}}|{{ends_local}}]" },
       "do not disturb: focusing[||]",
+    ],
+    [
+      "dnd_focus with waiting",
+      {
+        do_not_disturb: { kind: "focus", waiting: 3 },
+        trigger: { kind: "user" },
+      },
+      { dnd_focus: "focusing[{{waiting}}]" },
+      "do not disturb: focusing[; 3 items wait in yui.waiting]",
     ],
     [
       "dnd_off_span",
@@ -1765,10 +2584,10 @@ describe("renderClientContext — wording overrides", () => {
       ],
     });
     expect(renderClientContext(one, NOW, {}).split("\n")).toContain(
-      "waited: 1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+      "waited: 1 earlier candidate, not yet spoken to",
     );
     expect(renderClientContext(two, NOW, {}).split("\n")).toContain(
-      "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+      "waited: 2 earlier candidates, not yet spoken to",
     );
   });
 
@@ -1789,7 +2608,7 @@ describe("renderClientContext — wording overrides", () => {
     expect(renderClientContext(two, NOW, wording).split("\n")).toContain("waited: 2 things wait");
   });
 
-  it("leaves waited screen/milestone/addressed/relation lines untouched when fresh overrides are set", () => {
+  it("applies milestone and relation overrides to waited items, and leaves past-event screen and addressed prose fixed", () => {
     const cc = baseContext({
       kind: "proactive",
       at: SINCE,
@@ -1817,16 +2636,17 @@ describe("renderClientContext — wording overrides", () => {
         },
       ],
     });
-    const text = renderClientContext(cc, NOW, {
+    const lines = renderClientContext(cc, NOW, {
       screen_app_switched: "CUSTOM_SCREEN",
       milestone: "CUSTOM_MILESTONE",
       addressed: "CUSTOM_ADDRESSED",
       relation: "CUSTOM_RELATION",
-    });
-    expect(text).not.toContain("CUSTOM_SCREEN");
-    expect(text).not.toContain("CUSTOM_MILESTONE");
-    expect(text).not.toContain("CUSTOM_ADDRESSED");
-    expect(text).not.toContain("CUSTOM_RELATION");
+    }).split("\n");
+    const clock = clockOf(SINCE);
+    expect(lines.some((line) => line.includes("CUSTOM_SCREEN"))).toBe(false);
+    expect(lines.some((line) => line.includes("CUSTOM_ADDRESSED"))).toBe(false);
+    expect(lines).toContain(`waited: milestone CUSTOM_MILESTONE (10min ago, at ${clock} local)`);
+    expect(lines).toContain(`waited: relation CUSTOM_RELATION (10min ago, at ${clock} local)`);
   });
 
   it("keeps trigger: user message fixed, leaves unknown/spaced {{...}} verbatim, never re-interpolates runtime values, and sanitizes override templates", () => {
@@ -1850,5 +2670,256 @@ describe("renderClientContext — wording overrides", () => {
     expect(userText.split("\n")).toContain(
       "trigger: user message (addressed to everyone) (the user has been idle for 5min)",
     );
+  });
+});
+
+describe("renderClientContext — trigger and waited phrase fixtures", () => {
+  const FIXTURE_AT = NOW - 10 * 60_000;
+  const CTX: InputContext = {
+    env: { timestamp: new Date(FIXTURE_AT).toISOString(), timezone: "Asia/Seoul" },
+  };
+  const SIGNAL_GROUP = {
+    envelope: {
+      source: "n8n",
+      event_type: "ping",
+      delivery: "batched" as const,
+      event_id: "f1",
+      occurred_at: FIXTURE_AT,
+    },
+    items: [{ ok: true }],
+  };
+  const URGENT_GROUP = {
+    envelope: { ...SIGNAL_GROUP.envelope, delivery: "urgent" as const },
+    items: [{ ok: true }],
+  };
+
+  const TRIGGER_FIXTURES = {
+    user_turn: {
+      source: "user_input_source",
+      event_name: "user.text_submitted",
+      ts: FIXTURE_AT,
+      payload: { text: "hello" },
+    },
+    idle_cue: {
+      source: "timer_scheduler",
+      event_name: "proactive.checkin",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "checkin", label: "check in", gap_ms: 900_000 },
+    },
+    schedule_cue: {
+      source: "timer_scheduler",
+      event_name: "schedule.lunch",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "lunch", label: "Lunch", time: "12:00" },
+    },
+    screen_app_switched: {
+      source: "screen_watcher",
+      event_name: "proactive.screen_app_switched",
+      ts: FIXTURE_AT,
+      payload: {
+        transition: "app_switched",
+        app: "Slack",
+        from_app: "Cursor",
+        from_dwell_min: 12,
+        dwell_min: 3,
+      },
+    },
+    screen_long_session: {
+      source: "screen_watcher",
+      event_name: "proactive.screen_long_session",
+      ts: FIXTURE_AT,
+      payload: { transition: "long_session", app: "Xcode", dwell_min: 45 },
+    },
+    touch: {
+      source: "os_event_watcher",
+      event_name: "proactive.touch_chest",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "touch_chest", label: "chest poked" },
+    },
+    moved: {
+      source: "os_event_watcher",
+      event_name: "proactive.window_sit",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "window_sit", label: "sat on a window edge" },
+    },
+    fell: {
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: FIXTURE_AT,
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 640,
+        by_user: true,
+        landed_on: "window",
+        app: "Messages",
+        window_title: "Chat",
+      },
+    },
+    self_fall_dropped: {
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: FIXTURE_AT,
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 320,
+        by_user: false,
+        landed_on: "floor",
+      },
+    },
+    first_activity: {
+      source: "os_event_watcher",
+      event_name: "time_milestone.first_activity",
+      ts: FIXTURE_AT,
+      payload: { name: "first_activity", local_time: "08:12" },
+    },
+    signals_timer_batch: {
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: FIXTURE_AT,
+      payload: { signals: [SIGNAL_GROUP] },
+    },
+    signals_thread_reaction: {
+      source: "os_event_watcher",
+      event_name: "signals.batch",
+      ts: FIXTURE_AT,
+      payload: { signals: [SIGNAL_GROUP] },
+    },
+    signals_urgent: {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent",
+      ts: FIXTURE_AT,
+      payload: { signals: [URGENT_GROUP] },
+    },
+    addressed: {
+      source: "addressed_source",
+      event_name: "addressed.character",
+      ts: FIXTURE_AT,
+      payload: { name: "Alice", line: "hello" },
+    },
+    relation_shift: {
+      source: "relation_source",
+      event_name: "relation.shift",
+      ts: FIXTURE_AT,
+      payload: { from: "neutral", to: "warm", direction: "rose" },
+    },
+    focus_ended: {
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: FIXTURE_AT,
+      payload: { planned_min: 25, elapsed_min: 25, ended_early: false, break_min: 5 },
+    },
+    focus_break_ended: {
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      ts: FIXTURE_AT,
+      payload: { planned_min: 25 },
+    },
+    ui_resisted: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: FIXTURE_AT,
+      payload: { action: "Rest" },
+    },
+    ui_quit_cancelled: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: FIXTURE_AT,
+      payload: {},
+    },
+    ui_control_changed: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: FIXTURE_AT,
+      payload: { control: "voice_muted", value: "muted" },
+    },
+    letter_thrown_away: {
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: FIXTURE_AT,
+      payload: {
+        text: "Come sit with me by the window",
+        written_at: FIXTURE_AT - 2 * 86_400_000,
+        read_at: null,
+        past: false,
+      },
+    },
+    window_kicked: {
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: FIXTURE_AT,
+      payload: {},
+    },
+    noticed: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        does: "",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+      },
+    },
+    noticed_urgent: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "danger",
+        label: "Danger",
+        applies: "Something irreversible is about to happen.",
+        does: "Stop and check.",
+        moment: "settle",
+        urgent: true,
+        window: { app: "Safari", title: "Error 500" },
+      },
+    },
+  } satisfies Record<Tier2TriggerFamily, BusEnvelope>;
+
+  const WAITED_SUFFIX = /^waited: (.+) \((\d+(?:min|h|d) ago), at (\d{2}:\d{2}) local\)$/;
+  const ALLOWED_TOKENS = new Set(["first_activity", "app_switched", "long_session"]);
+
+  function renderOf(env: BusEnvelope): string {
+    return renderClientContext(buildClientContext(CTX, env), NOW);
+  }
+
+  function pairedPhrases(env: BusEnvelope): { trigger: string; waited: string } {
+    const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+    const lines = renderOf(bundle).split("\n");
+    const trigger = lines.find((line) => line.startsWith("trigger:"))!;
+    const waited = lines.filter((line) => WAITED_SUFFIX.test(line));
+    expect(waited).toHaveLength(1);
+    return {
+      trigger: trigger.slice("trigger: ".length).replace(/ \(\d+(?:min|h|d) ago\)$/, ""),
+      waited: WAITED_SUFFIX.exec(waited[0]!)![1]!,
+    };
+  }
+
+  it("gives every family a trigger and waited line that share the full phrase, use the waited suffix grammar, and leak no raw tokens", () => {
+    for (const [family, env] of Object.entries(TRIGGER_FIXTURES) as Array<
+      [Tier2TriggerFamily, BusEnvelope]
+    >) {
+      const { trigger, waited } = pairedPhrases(env);
+      expect(trigger, family).toBe(waited);
+
+      const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+      const rendered = `${renderOf(env)}\n${renderOf(bundle)}`;
+      expect(rendered, family).not.toContain("came up");
+
+      const snake = [...rendered.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)].map(
+        (match) => match[0],
+      );
+      expect(
+        snake.every((token) => ALLOWED_TOKENS.has(token)),
+        family,
+      ).toBe(true);
+      expect(rendered, family).not.toMatch(
+        /\b(?:user|proactive|schedule|signals|time_milestone|addressed|relation|focus|avatar)\.[a-z]/,
+      );
+    }
   });
 });

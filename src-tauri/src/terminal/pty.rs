@@ -2,12 +2,13 @@
 use super::input::Input;
 use super::screen;
 use super::store::{lock, Terminal, TerminalOwner, TerminalStore};
+use crate::home_path::expand_home;
 #[cfg(not(unix))]
 use portable_pty::ChildKiller;
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
 use std::io::{ErrorKind, Read};
 use std::num::NonZeroU16;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::ipc::{Channel, InvokeResponseBody};
 
@@ -41,6 +42,13 @@ fn failed(error: impl std::fmt::Display) -> String {
     format!("error: {error}")
 }
 
+/// The folder a terminal starts in: `cwd`, or the home folder when `cwd` is absent or no folder.
+fn start_folder(cwd: Option<&str>, home: &Path) -> PathBuf {
+    cwd.map(expand_home)
+        .filter(|dir| dir.is_dir())
+        .unwrap_or_else(|| home.to_owned())
+}
+
 /// Starts the user's login shell in `cwd`, or in the home folder when `cwd` is absent or no folder.
 pub fn open(
     store: &Arc<Store>,
@@ -49,10 +57,7 @@ pub fn open(
     now: u64,
 ) -> Result<Terminal, String> {
     let home = std::env::home_dir().unwrap_or_default();
-    let dir = cwd
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_dir())
-        .unwrap_or_else(|| home.clone());
+    let dir = start_folder(cwd, &home);
     let title = match dir.strip_prefix(&home) {
         Ok(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
         Ok(rest) => format!("~/{}", rest.display()),
@@ -288,6 +293,20 @@ mod tests {
         let text = std::fs::read_to_string(marker).unwrap();
         std::fs::remove_file(marker).unwrap();
         text
+    }
+
+    #[test]
+    fn a_terminal_starts_in_the_folder_named_under_the_home_folder() {
+        let home = std::env::home_dir().unwrap();
+        let folder = std::fs::read_dir(&home)
+            .unwrap()
+            .flatten()
+            .find(|entry| entry.path().is_dir())
+            .expect("the home folder holds a folder");
+        let named = format!("~/{}", folder.file_name().to_string_lossy());
+        assert_eq!(start_folder(Some(&named), &home), folder.path());
+        assert_eq!(start_folder(Some("~/yui-test-absent"), &home), home);
+        assert_eq!(start_folder(None, &home), home);
     }
 
     #[test]

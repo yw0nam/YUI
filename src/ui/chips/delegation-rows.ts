@@ -6,7 +6,7 @@
  * re-renders once a minute to keep them current.
  */
 
-import type { DelegationItem } from "../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import { t } from "../i18n";
 
 /** How often a visible delegation list recomputes its elapsed and ago text. */

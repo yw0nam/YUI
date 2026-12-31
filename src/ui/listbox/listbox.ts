@@ -1,4 +1,7 @@
 /** The shared combobox and listbox behaviour of a field: roles, one open owner, and the arrow and enter keys. */
+
+import { isImeComposing } from "../ime/is-ime-composing";
+
 interface Option {
   id: string;
   el: HTMLElement;
@@ -50,13 +53,7 @@ export function createListbox(deps: {
     deps.onActivate?.(active);
   }
   function onKey(e: KeyboardEvent): void {
-    if (
-      state.open !== owner ||
-      e.isComposing ||
-      e.keyCode === 229 ||
-      (e.key === "Enter" && e.shiftKey)
-    )
-      return;
+    if (state.open !== owner || isImeComposing(e) || (e.key === "Enter" && e.shiftKey)) return;
     if (e.key === "Enter" && deps.passEnter?.()) return;
     const tab = e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
     if (!["Escape", "ArrowDown", "ArrowUp", "Enter"].includes(e.key) && !tab) return;

@@ -1,11 +1,11 @@
 /**
- * delegations-store — the background work the backend reports on the push socket.
+ * delegations-store — the background work the backend reports on the WebSocket client.
  *
  * Each `delegations` frame replaces the list. A finished item stays visible for a while so the
  * user can still see what just completed, then leaves on its own; a running item never expires.
  */
 
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 
 /** How long a `done` item stays in the list after `ended_at`. */
 export const DELEGATION_DONE_TTL_MS = 30 * 60 * 1000;

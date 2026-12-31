@@ -4,7 +4,6 @@ import { Tabs } from "@base-ui/react/tabs";
 import { type Ref, useSyncExternalStore } from "react";
 import type { createContextHistory } from "../../../io/chat/conversation/context-history";
 import type { ContextWordingSettingsStore } from "../../../settings/backend/context-wording-settings";
-import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../ui/controls/tabs";
 import { getLocale, subscribe as subscribeLocale, t } from "../../../ui/i18n";
 import { AdvancedSettings } from "./advanced-settings";
@@ -18,16 +17,12 @@ export type DevtoolsSection = (typeof SECTIONS)[number];
 export function DevtoolsWindow({
   tabs: handle,
   history,
-  endpoints,
   contextWordingSettings,
-  defaultContextWindow,
   motion,
 }: {
   tabs: Ref<TabsHandle>;
   history: ReturnType<typeof createContextHistory>;
-  endpoints: ReturnType<typeof createEndpointsSettings>;
   contextWordingSettings: ContextWordingSettingsStore;
-  defaultContextWindow?: number;
   motion: MotionLoad;
 }) {
   useSyncExternalStore(subscribeLocale, getLocale);
@@ -62,11 +57,7 @@ export function DevtoolsWindow({
             <ContextInspector history={history} />
           </TabPanel>
           <TabPanel value="advanced" className="devtools-panel devtools-advanced">
-            <AdvancedSettings
-              endpoints={endpoints}
-              contextWordingSettings={contextWordingSettings}
-              defaultContextWindow={defaultContextWindow}
-            />
+            <AdvancedSettings contextWordingSettings={contextWordingSettings} />
           </TabPanel>
           <TabPanel value="motion" className="devtools-panel">
             <MotionPanel motion={motion} />

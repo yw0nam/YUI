@@ -10,8 +10,14 @@
  * filler.json or a settings change takes effect on the next turn.
  */
 
-import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
-import { type FillerSettings, LIST_TIERS } from "../../../settings/voice/filler-settings";
+import {
+  type FillerConfig,
+  type FillerPool,
+  type FillerTier,
+  LIST_TIERS,
+} from "../../../config/validators/filler";
+import { FILLER_TIERS } from "../../../settings/voice/filler-emotions";
+import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { createSentenceSegmenter } from "../tts/sentence-segmenter";
 import { createEmojiStripper } from "../tts/strip-emoji";
 
@@ -19,6 +25,9 @@ import { createEmojiStripper } from "../tts/strip-emoji";
 export function emptyFillerPool(): FillerPool {
   return {
     first: [],
+    sleep_talk: [],
+    wake_light: [],
+    wake_deep: [],
     repeat: [],
     long_wait: [],
     tool: {},
@@ -28,6 +37,10 @@ export function emptyFillerPool(): FillerPool {
     threads_raise: [],
     ask_allow: [],
     ask_choose: [],
+    ask_allow_interject: [],
+    ask_choose_interject: [],
+    resume: [],
+    quit_confirm: [],
   };
 }
 
@@ -60,23 +73,26 @@ export function phraseSentences(phrase: string): string[] {
   return rest ? [...sentences, rest] : sentences;
 }
 
-/** Every sentence the current pools can submit — the cacheable text of this turn. */
-export function fillerSubmissions(pool: FillerPool): Set<string> {
+/** One filler line's cache key: its sentence with the voice that kind speaks it in. */
+export function fillerLineKey(
+  sentence: string,
+  voice: Record<string, unknown> | undefined,
+): string {
+  return JSON.stringify([sentence, voice ?? null]);
+}
+
+/** The keys of every sentence the current pools can submit, each with its kind's voice. */
+export function fillerSubmissions(
+  pool: FillerPool,
+  voiceOf: (tier: FillerTier) => Record<string, unknown> | undefined,
+): Set<string> {
   const submissions = new Set<string>();
-  const phrases = [
-    ...pool.first,
-    ...pool.repeat,
-    ...pool.long_wait,
-    ...pool.timeout,
-    ...pool.unreachable,
-    ...pool.threads_open,
-    ...pool.threads_raise,
-    ...pool.ask_allow,
-    ...pool.ask_choose,
-    ...Object.values(pool.tool).flat(),
-  ];
-  for (const phrase of phrases) {
-    for (const sentence of phraseSentences(phrase)) submissions.add(sentence);
+  for (const tier of FILLER_TIERS) {
+    const voice = voiceOf(tier);
+    const phrases = tier === "tool" ? Object.values(pool.tool).flat() : pool[tier];
+    for (const sentence of phrases.flatMap(phraseSentences)) {
+      submissions.add(fillerLineKey(sentence, voice));
+    }
   }
   return submissions;
 }

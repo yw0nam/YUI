@@ -231,6 +231,36 @@ describe("yui.plugins.add", () => {
     expect(settled).toEqual([{ ok: false, reason: "files spawn: npx: not found" }]);
   });
 
+  it("settles a start timeout with its code while the answer keeps its text", async () => {
+    const { host } = fakeHost();
+    host.agentPut.mockResolvedValue({
+      revision: 1,
+      servers: [
+        {
+          name: "files",
+          status: "failed",
+          phase: "initialize",
+          reason: "server did not start within 30 s",
+          code: "start_timeout",
+        },
+      ],
+      tools: [],
+      logTail: ["[files] starting"],
+    });
+    const { request, settled } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({
+      result: "failed: files initialize: server did not start within 30 s\nlog:\n[files] starting",
+    });
+    expect(settled).toEqual([
+      {
+        ok: false,
+        reason: "files initialize: server did not start within 30 s",
+        code: "start_timeout",
+      },
+    ]);
+  });
+
   it("answers an exited server that gave no reason by its name and status", async () => {
     const { host } = fakeHost();
     host.agentPut.mockResolvedValue({

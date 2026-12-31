@@ -50,7 +50,7 @@ jobs:
       - run: pnpm logger:check # createLogger namespace equals the file name
       - run: pnpm commands:check # no Tauri command takes a file path from the webview
       - run: pnpm timers:check # timers are called detached, never as a method (WebKit throws)
-      - run: pnpm style-attrs:check # no inline <style> in a root page, no inline style attribute in src/ markup
+      - run: pnpm style-attrs:check # no inline <style> in a window page, no inline style attribute in src/ markup
       - run: pnpm docs:check # every site page meets the readability rule
       - run: pnpm docs:build # vitepress build + dead-link check
 
@@ -89,6 +89,8 @@ jobs:
             python:
               - 'skills/yui-daily-briefing/**'
               - 'tests/yui-daily-briefing-producers.test.ts'
+              - 'skills/yui-routine/scripts/**'
+              - 'tests/yui-routine-meeting-reminder.test.ts'
               - 'tests/python-command*.ts'
               - 'tests/command-paths.ts'
               - '.github/workflows/ci.yml'
@@ -110,7 +112,7 @@ jobs:
         if: github.event_name != 'pull_request' || steps.chg.outputs.python == 'true'
         run: |
           Remove-Item Env:YUI_PYTHON -ErrorAction SilentlyContinue
-          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts
+          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts tests/yui-routine-meeting-reminder.test.ts
       - name: Run producer tests with an explicit Python override
         shell: pwsh
         if: github.event_name != 'pull_request' || steps.chg.outputs.python == 'true'
@@ -118,7 +120,7 @@ jobs:
           $python = (& python -c "import sys; print(sys.executable)").Trim()
           if (-not $python) { throw "Python executable path was empty" }
           $env:YUI_PYTHON = $python
-          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts
+          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts tests/yui-routine-meeting-reminder.test.ts
 
   lint:
     name: lint (biome)
@@ -212,6 +214,8 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'fixtures/**'
+              - 'src/contract/builtin-client-tools.json'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
@@ -256,9 +260,12 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'fixtures/**'
+              - 'src/contract/builtin-client-tools.json'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
+              - 'plugins/catalog.json'
               - '.github/workflows/ci.yml'
       - uses: dtolnay/rust-toolchain@stable
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
@@ -324,7 +331,7 @@ jobs:
           filters: |
             channel:
               - 'integrations/openclaw/channel/**'
-              - 'src/contract/push-frames.json'
+              - 'src/contract/websocket-frames.json'
               - '.github/workflows/ci.yml'
       - uses: actions/setup-node@v4
         if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'

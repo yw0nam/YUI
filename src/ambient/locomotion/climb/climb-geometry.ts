@@ -2,14 +2,15 @@
  * climb-geometry — pure planning and target selection for the wall climb.
  *
  * Every function here takes the window list, the monitor bounds and the config it needs
- * and returns a plain value; the timers, the window reads and the per-frame translation
- * all live with createClimber in climber.ts. Coordinates are screen points unless a
- * field says otherwise.
+ * and returns a plain value; the timers and per-frame translation live in climber.ts, a
+ * climb's lifecycle in climb-run.ts, the window reads in climb-survey.ts, and the
+ * sequences in climb-sequences.ts. Coordinates are screen points unless a field says
+ * otherwise.
  */
 
 import type { ClimbConfig } from "../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../contract";
-import { MOVE_TH } from "../../../io/window/geometry/perch";
+import { hasMoved } from "../../../io/window/geometry/perch";
 import {
   type DescentEdge,
   FLOOR_LINE_TOLERANCE_PX,
@@ -397,7 +398,7 @@ export function climbTargetLost(args: {
   const index = windows.findIndex((w) => w.windowNumber === target.windowNumber);
   if (index < 0) return true;
   const win = windows[index];
-  if (Math.abs(win.x - target.rect.x) > MOVE_TH || Math.abs(win.y - target.rect.y) > MOVE_TH) {
+  if (hasMoved(win, target.rect)) {
     return true;
   }
   const front = windows.slice(0, index);

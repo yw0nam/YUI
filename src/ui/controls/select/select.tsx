@@ -1,13 +1,23 @@
 /** A select on Base UI's Select: the caller labels it and owns the value; the popup lists the items. */
 
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Tip } from "../tooltip";
 import "./select.css";
 
-interface SelectItem<V extends string> {
+export interface SelectItem<V extends string> {
   value: V;
   label: string;
+  /** Short note shown under the label in the popup only, and read as the option's description. */
+  description?: string;
   disabled?: boolean;
 }
 
@@ -26,6 +36,8 @@ export interface SelectProps<V extends string> {
   container?: ComponentProps<typeof BaseSelect.Portal>["container"];
   /** A tip on the trigger itself. */
   tip?: string;
+  /** Ref to the trigger button. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Select<V extends string>({
@@ -39,9 +51,17 @@ export function Select<V extends string>({
   valueLabel,
   container,
   tip,
+  ref,
 }: SelectProps<V>) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const baseId = useId();
+
+  const setTriggerRef = (node: HTMLButtonElement | null): void => {
+    trigger.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
 
   // The popup sits outside the trigger's view, so a render that hides that view closes it.
   useLayoutEffect(() => {
@@ -61,7 +81,7 @@ export function Select<V extends string>({
       disabled={disabled}
     >
       <BaseSelect.Trigger
-        ref={trigger}
+        ref={setTriggerRef}
         id={id}
         className={className ? `yui-select ${className}` : "yui-select"}
         aria-label={ariaLabel}
@@ -87,16 +107,28 @@ export function Select<V extends string>({
         <BaseSelect.Positioner className="yui-select-pos">
           <BaseSelect.Popup className="yui-select-pop">
             <BaseSelect.List className="yui-select-list">
-              {items.map((item) => (
-                <BaseSelect.Item
-                  key={item.value}
-                  value={item.value}
-                  disabled={item.disabled}
-                  className="yui-select-item"
-                >
-                  <BaseSelect.ItemText>{item.label}</BaseSelect.ItemText>
-                </BaseSelect.Item>
-              ))}
+              {items.map((item, index) => {
+                const labelId = item.description ? `${baseId}-l-${index}` : undefined;
+                const descId = item.description ? `${baseId}-d-${index}` : undefined;
+                return (
+                  <BaseSelect.Item
+                    key={item.value}
+                    value={item.value}
+                    label={item.label}
+                    disabled={item.disabled}
+                    className="yui-select-item"
+                    aria-labelledby={labelId}
+                    aria-describedby={descId}
+                  >
+                    <BaseSelect.ItemText id={labelId}>{item.label}</BaseSelect.ItemText>
+                    {item.description ? (
+                      <span id={descId} className="yui-select-item__desc">
+                        {item.description}
+                      </span>
+                    ) : null}
+                  </BaseSelect.Item>
+                );
+              })}
             </BaseSelect.List>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>

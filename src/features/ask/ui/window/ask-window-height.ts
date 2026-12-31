@@ -3,7 +3,8 @@
 import { type RefCallback, useLayoutEffect, useRef, useState } from "react";
 
 export interface AskHeight {
-  readonly element: HTMLElement | null;
+  /** The box `scroller` was given. */
+  readonly scrollBox: HTMLElement | null;
   /** The page's box. */
   el: RefCallback<HTMLElement>;
   /** The box that scrolls when the window caps the page. */
@@ -27,6 +28,8 @@ export function useAskHeight(deps: {
   mount: HTMLElement;
   shown: boolean;
   report(px: number): void;
+  /** The page, a card or the window changed size around the box that scrolls. */
+  onLayout(scroller: HTMLElement): void;
 }): AskHeight {
   const live = useRef({
     ...deps,
@@ -39,11 +42,13 @@ export function useAskHeight(deps: {
   });
   const [refs] = useState((): AskHeight => {
     function measure(): void {
-      const { mount, el, scroller, shown, report } = live.current;
+      const { mount, el, scroller, shown, report, onLayout } = live.current;
       if (!shown || !el || !scroller) return;
+      onLayout(scroller);
       const cut = scroller.scrollHeight - scroller.clientHeight;
       const px = paddedHeight(mount, el.offsetHeight + cut);
-      if (px === live.current.reported) return;
+      // A fractional height rounds up in a window of its size and down in one a pixel taller.
+      if (Math.abs(px - live.current.reported) <= 1) return;
       live.current.reported = px;
       report(px);
     }
@@ -55,8 +60,8 @@ export function useAskHeight(deps: {
       return () => observer?.unobserve(node);
     };
     return {
-      get element() {
-        return live.current.el;
+      get scrollBox() {
+        return live.current.scroller;
       },
       el: (node) => {
         live.current.el = node;

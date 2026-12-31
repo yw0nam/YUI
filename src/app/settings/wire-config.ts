@@ -1,18 +1,19 @@
 /** The pet window's config store — bundled configs, runtime key overrides, and the live merges. */
 
+import type { Tier1Engine } from "../../ambient/liveliness/tier1";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
 import type { ConfigStore } from "../../config/store";
 import { createConfigStore } from "../../config/store";
 import type { GuardrailsConfig } from "../../config/validators/guardrails";
-import type { Closeness, EndpointsConfig } from "../../contract";
+import type { EndpointsConfig } from "../../contract";
 import { createSettingsSecretProvider } from "../../io/chat/secret-provider";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
-import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
 import { mergeSttServer } from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
+import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
 import { devKeyFallback } from "./dev-key-fallback";
@@ -25,14 +26,17 @@ export function createPetConfig(deps: {
   chatKeySettings: Pick<SettingsStores["chatKeySettings"], "get">;
   sttKeySettings: Pick<SettingsStores["sttKeySettings"], "get">;
   ttsKeySettings: Pick<SettingsStores["ttsKeySettings"], "get">;
+  pushToTalkSettings: Pick<SettingsStores["pushToTalkSettings"], "get">;
   log: Pick<Logger, "warn">;
+  createStore?: typeof createConfigStore;
 }): {
   config: ReturnType<typeof createConfigStore>;
   getEndpoints(): EndpointsConfig;
   getGuardrails(): GuardrailsConfig;
+  getPushToTalk(): string;
 } {
   const devKeys = devKeyFallback();
-  const config = createConfigStore({
+  const config = (deps.createStore ?? createConfigStore)({
     secrets: createSettingsSecretProvider({
       stores: {
         [CHAT_API_KEY_SECRET]: deps.chatKeySettings,
@@ -62,12 +66,15 @@ export function createPetConfig(deps: {
       ),
     // Effective guardrails with the edited caps layered on config.guardrails. Evaluated at call time.
     getGuardrails: () => mergeGuardrails(config.get().guardrails, deps.guardrailsSettings.get()),
+    // Effective push-to-talk shortcut: a stored value overrides the bundled hotkeys.push_to_talk.
+    getPushToTalk: () =>
+      mergePushToTalk(config.get().hotkeys.push_to_talk, deps.pushToTalkSettings.get()),
   };
 }
 
 /**
- * Config hot-reload → live surfaces: per-section re-apply of emotions, motions, guardrails,
- * hotkeys, the express vocabulary, and the avatar. Returns the subscription's own disposer for the
+ * Config hot-reload → live surfaces: per-section re-apply of emotions, guardrails, hotkeys,
+ * the express vocabulary, and the avatar. Returns the subscription's own disposer for the
  * composer to register.
  */
 export function wireConfigReload(deps: {
@@ -76,19 +83,19 @@ export function wireConfigReload(deps: {
     Renderer,
     | "setEmotionRegistry"
     | "setFaceHoldMs"
-    | "setIdleVariants"
-    | "setMotionRegistry"
     | "setFraming"
     | "setGaze"
+    | "setAttention"
     | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
-  idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get">;
-  getCloseness: () => Closeness;
+  ambient: Pick<Tier1Engine, "setConfig">;
   getGuardrails: () => GuardrailsConfig;
+  getPushToTalk: () => string;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
     summonHotkey: Pick<ConfiguredBootstrapHandles["summonHotkey"], "apply">;
+    pushToTalk: Pick<ConfiguredBootstrapHandles["pushToTalk"], "apply">;
     vocabulary: Pick<ConfiguredBootstrapHandles["vocabulary"], "onConfigChange">;
   };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "loadVrmSerialized">;
@@ -96,27 +103,21 @@ export function wireConfigReload(deps: {
 }): () => void {
   return deps.config.subscribe((cfg, changed) => {
     if (changed.has("emotionRegistry")) deps.renderer.setEmotionRegistry(cfg.emotionRegistry);
-    if (changed.has("motions")) {
-      // The enabled pool is catalog ∩ overlay, so a new catalog needs the intersection redone.
-      // Applied before the registry — as at boot — so the baseline it replays already honors it.
-      const idlePool = cfg.motions.idle;
-      if (idlePool) {
-        deps.renderer.setIdleVariants(
-          enabledIdleVariants(idlePool, deps.idleMotionSettings.get(), deps.getCloseness()),
-        );
-      }
-      deps.renderer.setMotionRegistry(cfg.motions);
-    }
     if (changed.has("guardrails")) {
       deps.configured.guardrails.setConfig(deps.getGuardrails());
       deps.surfaces.setAttachmentLimits(cfg.guardrails.attachments);
     }
-    if (changed.has("hotkeys")) void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+    if (changed.has("hotkeys")) {
+      void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+      void deps.configured.pushToTalk.apply(deps.getPushToTalk());
+    }
     deps.configured.vocabulary.onConfigChange();
     if (!changed.has("avatar")) return;
     deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);
+    deps.renderer.setAttention(cfg.avatar.attention);
+    deps.ambient.setConfig(cfg.avatar.liveliness);
     deps.renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
     deps.vrm.vrmSelection.setManifest({
       available: cfg.avatar.available,

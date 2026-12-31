@@ -110,7 +110,7 @@ describe("milestone_source — first present tick of the day", () => {
     const t = at(2026, 5, 15, 8, 12);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals,
@@ -147,7 +147,7 @@ describe("milestone_source — corrupt fired-day load", () => {
     const { storage, save } = fakeFiredStorage({ corrupt: 123 as unknown as string });
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],
@@ -172,7 +172,7 @@ describe("milestone_source — once-per-day mark", () => {
     let t = at(2026, 5, 15, 8, 12);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals,
@@ -197,7 +197,7 @@ describe("milestone_source — once-per-day mark", () => {
     const drainSignals = vi.fn(() => []);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals,
@@ -220,7 +220,7 @@ describe("milestone_source — once-per-day mark", () => {
     let t = at(2026, 5, 15, 23, 50);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],
@@ -250,7 +250,7 @@ describe("milestone_source — bus rejection", () => {
     let t = at(2026, 5, 15, 8, 12);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],
@@ -281,7 +281,7 @@ describe("milestone_source — drained groups", () => {
     const { listen, emit } = fakeListen();
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],
@@ -308,7 +308,7 @@ describe("milestone_source — drained groups", () => {
     });
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals,
@@ -336,7 +336,7 @@ describe("milestone_source — last together", () => {
     const storedAt = at(2026, 5, 14, 22, 3);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       drainSignals: () => [],
       lastTogether: fakeLastTogether({ at: storedAt }).store,
@@ -360,7 +360,7 @@ describe("milestone_source — last together", () => {
     const { listen, emit } = fakeListen();
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       drainSignals: () => [],
       lastTogether: fakeLastTogether().store,
@@ -386,7 +386,7 @@ describe("milestone_source — last together", () => {
     let t = at(2026, 5, 15, 8, 12);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       drainSignals: () => [],
       lastTogether: store,
@@ -420,7 +420,7 @@ describe("milestone_source — last together", () => {
     let t = at(2026, 5, 15, 8, 12);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       drainSignals: () => [],
       lastTogether: store,
@@ -447,7 +447,7 @@ describe("milestone_source — last together", () => {
     let t = at(2026, 5, 15, 8, 0);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => enabled,
       drainSignals: () => [],
       lastTogether: store,
@@ -481,7 +481,7 @@ describe("milestone_source — presence gate", () => {
     const drainSignals = vi.fn(() => []);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals,
@@ -506,7 +506,7 @@ describe("milestone_source — enable gate", () => {
     const drainSignals = vi.fn(() => []);
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => false,
       drainSignals,
@@ -529,7 +529,7 @@ describe("milestone_source — lifecycle", () => {
     const { bus, pushed } = fakeBus();
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],
@@ -547,7 +547,7 @@ describe("milestone_source — lifecycle", () => {
     const { listen, unlisten } = fakeListen();
     const src = createMilestoneSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       lastTogether: fakeLastTogether().store,
       isEnabled: () => true,
       drainSignals: () => [],

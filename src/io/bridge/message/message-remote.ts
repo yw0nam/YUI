@@ -9,16 +9,17 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type {
-  AttachedThread,
-  DroppedItem,
-  PlaybackOutcome,
-  SkillCall,
-  UtteranceIdentity,
+import {
+  type AttachedThread,
+  type DroppedItem,
+  isSameUtterance,
+  type PlaybackOutcome,
+  type SentencePlayback,
+  type SkillCall,
+  type UtteranceIdentity,
 } from "../../../contract";
 import { createLogger } from "../../../logger";
-import type { BackendCommand } from "../../chat/push/push-frames";
-import { createCoalescingBridge } from "./coalesce-pushes";
+import type { BackendCommand } from "../../chat/websocket/websocket-frames";
 import type {
   CommandReplyState,
   InputDraft,
@@ -27,6 +28,7 @@ import type {
   UserQuote,
 } from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
+import type { ThingsAvailability, ThingsPick } from "./things";
 
 /** In-place fix offered next to an inline error (e.g. "Open Advanced" on an unconfigured backend). */
 export interface InputErrorAction {
@@ -45,6 +47,16 @@ export interface SpeechAction {
   onClick(): void;
 }
 
+/** Which line speech actions belong to, and how long they stay. */
+export interface SpeechActionOptions {
+  /** Shows them only while the bubble holds this utterance's line; an empty list then removes only that line's. */
+  for?: UtteranceIdentity;
+  /** The same for a side whose lines carry no identity: they belong to the line it shows, or to the one an aside covers. */
+  tied?: boolean;
+  /** Drops them after this long, and the bubble takes its dwell. */
+  expiresMs?: number;
+}
+
 /** What the user sent from the message window: the text, images and Threads, and the Skill command it ran. */
 type SubmitCallback = (
   text: string,
@@ -61,10 +73,18 @@ export interface RemoteSurfaces {
   showCommandReply(reply: CommandReplyState): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
   onCommandReplyClose(cb: () => void): void;
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
-  pushSpeech(delta: string): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
+  ): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
+  /** One closed sentence, with the number the voice gave it; the identity stays on her side. */
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   endSpeech(opts?: { defer?: boolean }): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** One sentence of the line started playing, ended, or was skipped unheard. */
+  speechPlayback(event: SentencePlayback): void;
   hideSpeech(): void;
   /** Opens the message window's bubble with the user's message quoted on its first line. */
   quoteUser(quote: UserQuote): void;
@@ -88,11 +108,17 @@ export interface RemoteSurfaces {
   /** The last open state the message window reported. */
   isInputOpen(): boolean;
   setBusy(busy: boolean): void;
+  /** The character window's Things to do availability, for the message window's list. */
+  setThingsAvailability(value: ThingsAvailability): void;
+  /** Opens the Things to do list beside the message window's input once that input is open. */
+  openThings(): void;
+  /** A Things to do pick the message window sent. */
+  onThingsPick(cb: (pick: ThingsPick) => void): void;
   /** The character's name the message window's plate and backlog show. */
   setName(name: string): void;
   showInputError(message: string, action?: InputErrorOffer): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   setAttachmentLimits(limits: AttachmentLimits): void;
   /** Puts a sent message back into the message window's composer when it is open and empty. */
   restoreInput(text: string, images: string[]): void;
@@ -104,6 +130,8 @@ export interface RemoteSurfaces {
   onFileRemove(cb: (token: string) => void): void;
   onSubmit(cb: SubmitCallback): void;
   onStop(cb: () => void): void;
+  /** The message window's composer composing state; returns an unsubscribe function. */
+  onComposingChange(cb: (composing: boolean) => void): () => void;
   /** The dock button on the message window's plate. */
   onDock(cb: () => void): void;
   /** A surface in the message window asking for the settings panel. */
@@ -112,24 +140,30 @@ export interface RemoteSurfaces {
 }
 
 export function createRemoteSurfaces(
-  rawBridge: MessageBridge,
+  bridge: MessageBridge,
   opts?: { holdSummon?: boolean },
 ): RemoteSurfaces {
-  const bridge = createCoalescingBridge(rawBridge);
   const log = createLogger("message-remote");
   const submitHandlers: SubmitCallback[] = [];
   const stopHandlers: Array<() => void> = [];
+  const composingHandlers: Array<(composing: boolean) => void> = [];
   const dockHandlers: Array<() => void> = [];
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
   const fileRemoveHandlers: Array<(token: string) => void> = [];
+  const thingsPickHandlers: Array<(pick: ThingsPick) => void> = [];
   const inputDraftHandlers: Array<(reply: { id: number; draft: InputDraft | null }) => void> = [];
   let inputOpen = false;
   // The last summon until the window reports its input open, or a dismiss, hand-over or clear drops it.
   let heldSummon: { draft: InputDraft | null } | null = null;
   let pendingErrorAction: (() => void) | null = null;
   let speechActionClicks: Array<() => void> = [];
+  // The utterance of the line the message window shows, and of the one an aside line stands over.
+  let shownLine: UtteranceIdentity | undefined;
+  let parkedLine: UtteranceIdentity | undefined;
+  // The line with buttons of its own there; an aside covers it and it comes back with them.
+  let tiedLine: UtteranceIdentity | undefined;
   // The message window may report its input late, so its remote holds the last summon.
   const holdSummon = opts?.holdSummon ?? true;
 
@@ -153,6 +187,9 @@ export function createRemoteSurfaces(
       case "file-remove":
         if (typeof op.token === "string") for (const cb of fileRemoveHandlers) cb(op.token);
         break;
+      case "composing":
+        if (typeof op.composing === "boolean") for (const cb of composingHandlers) cb(op.composing);
+        break;
       case "input-open":
         inputOpen = op.open;
         if (op.open) heldSummon = null;
@@ -165,6 +202,9 @@ export function createRemoteSurfaces(
         break;
       case "speech-action":
         speechActionClicks[op.index]?.();
+        break;
+      case "things":
+        for (const cb of thingsPickHandlers) cb(op.pick);
         break;
       case "open-settings":
         for (const cb of openSettingsHandlers) cb();
@@ -219,13 +259,30 @@ export function createRemoteSurfaces(
     onCommand(cb) {
       commandHandlers.push(cb);
     },
-    beginSpeech() {
-      speechActionClicks = [];
-      sender.methods.beginSpeech();
+    beginSpeech(identity, opts) {
+      if (opts?.aside !== true) tiedLine = undefined;
+      if (tiedLine === undefined) speechActionClicks = [];
+      if (opts?.parks !== "keep") parkedLine = opts?.parks === "new" ? shownLine : undefined;
+      shownLine = identity;
+      sender.methods.beginSpeech(identity, opts);
+    },
+    restoreSpeech() {
+      shownLine = parkedLine;
+      parkedLine = undefined;
+      sender.methods.restoreSpeech();
     },
     hideSpeech() {
       speechActionClicks = [];
+      shownLine = undefined;
+      parkedLine = undefined;
+      tiedLine = undefined;
       sender.methods.hideSpeech();
+    },
+    quoteUser(quote) {
+      // The user's message clears her line there.
+      shownLine = undefined;
+      tiedLine = undefined;
+      sender.methods.quoteUser(quote);
     },
     isInputOpen() {
       return inputOpen;
@@ -238,9 +295,13 @@ export function createRemoteSurfaces(
       pendingErrorAction = typeof action === "object" ? action.onClick : null;
       sender.methods.showInputError(message, action);
     },
-    showSpeechActions(actions) {
+    showSpeechActions(actions, opts) {
+      // The message window's lines carry no identity, so the line is checked on this side.
+      const line = opts?.for;
+      if (line && !isSameUtterance(shownLine, line) && !isSameUtterance(tiedLine, line)) return;
+      tiedLine = actions.length > 0 ? line : undefined;
       speechActionClicks = actions.map((a) => a.onClick);
-      sender.methods.showSpeechActions(actions);
+      sender.methods.showSpeechActions(actions, opts);
     },
     onSubmit(cb) {
       submitHandlers.push(cb);
@@ -248,25 +309,36 @@ export function createRemoteSurfaces(
     onStop(cb) {
       stopHandlers.push(cb);
     },
+    onComposingChange(cb) {
+      composingHandlers.push(cb);
+      return () => {
+        const index = composingHandlers.indexOf(cb);
+        if (index >= 0) composingHandlers.splice(index, 1);
+      };
+    },
     onDock(cb) {
       dockHandlers.push(cb);
+    },
+    onThingsPick(cb) {
+      thingsPickHandlers.push(cb);
     },
     onOpenSettings(cb) {
       openSettingsHandlers.push(cb);
     },
     dispose() {
-      bridge.flush();
       unlisten();
       submitHandlers.length = 0;
       commandHandlers.length = 0;
       commandReplyCloseHandlers.length = 0;
       stopHandlers.length = 0;
+      composingHandlers.length = 0;
       dockHandlers.length = 0;
       openSettingsHandlers.length = 0;
       pendingErrorAction = null;
       speechActionClicks = [];
       inputDraftHandlers.length = 0;
       fileRemoveHandlers.length = 0;
+      thingsPickHandlers.length = 0;
       heldSummon = null;
     },
   };

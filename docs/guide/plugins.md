@@ -1,25 +1,29 @@
+---
+description: "Add tools and skills to your YUI characters with plugins: install, approve, update and remove them."
+---
+
 # Plugins
 
-Plugins add MCP servers and skills to the backend of every character. The page is desktop-app only, in a build that runs the plugin host.
+Plugins add MCP servers and skills to the backend of every character. The **Plugins** group under **Connection** is desktop-app only, in a build that runs the MCP host.
 
-![Settings window, Plugins page with Installed and Available sections](/shots/settings-plugins.png)
+![Settings window, Connection tab with the Plugins group](/shots/settings-plugins.webp)
 
 ## Install
 
-**Available plugins** lists the catalog entries for your platform that are not installed, each with a source badge and version.
+The **Add a plugin** row lists the catalog entries for your platform that are not installed, each with a source badge and version.
 
 **Official** plugins are reviewed and built in the YUI repository. **Community** plugins come as their authors published them, checked against the author's `checksums.txt`.
 
-**Install** unpacks the release into the app's data folder, and a failure shows its reason with **Retry**. An installed plugin starts off.
+**Install** unpacks the release into the app's data folder, and a failure shows its reason with **Retry**. A newly installed plugin starts turned off.
 
 ## Turn on with consent
 
-The first time you turn a plugin on, the switch asks in two steps.
+The first time you turn a plugin on, the switch takes you through two steps.
 
 1. The first step shows **Source**, **Version**, and **Launch command**. **Allow** records your approval and starts the servers with your permissions, for every character.
 2. The second step lists the tools and skills the backend sees. It calls tools with `yui.plugins.call` in `yui_run`, and reads skills with `help("plugin:<name>")`.
 
-That first step is the only gate. A local plugin is approved once for its folder.
+That first step is the only approval. A local plugin is approved once for its folder.
 
 ## Added by an agent
 
@@ -45,7 +49,7 @@ A Community update clears the approval. The row shows **Allow again…** with a 
 
 ## Add from a folder
 
-**Add from folder…** opens a folder picker. The folder needs `.claude-plugin/plugin.json`. A `.mcp.json` declares its servers, and `skills/*/SKILL.md` declares its skills. The plugin runs in place, and its contents are not checked.
+**Add from folder…**, in the **Add a plugin** row, opens a folder picker. The folder needs `.claude-plugin/plugin.json`. A `.mcp.json` declares its servers, and `skills/*/SKILL.md` declares its skills. The plugin runs in place, and its contents are not checked.
 
 ## Status lines
 
@@ -59,9 +63,9 @@ A Community update clears the approval. The row shows **Allow again…** with a 
 
 ## Hidden names
 
-A tool or skill name has one holder. The earlier holder wins: a built-in tool first, then each plugin in turn-on order.
+A tool or skill name has only one holder. A built-in wins, then the plugin you turned on first.
 
-A later plugin with a taken name keeps running and hides that name. The page names every hidden name and its holder.
+A later plugin with a taken name keeps running and hides that name. The **Plugins** group names every hidden name and its holder.
 
 ## Log
 

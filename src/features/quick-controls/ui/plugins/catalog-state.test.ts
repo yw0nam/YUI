@@ -32,4 +32,27 @@ describe("createCatalogState", () => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it.each([
+    [
+      { code: "network_error", message: "plugin catalog unavailable: error sending request" },
+      "network_error",
+    ],
+    ["plugin catalog unavailable: error sending request", undefined],
+  ] as const)("keeps the code only when a rejected load carries one: %j", async (rejection, code) => {
+    const catalog = vi.fn(async (): Promise<CatalogEntry[]> => {
+      throw rejection;
+    });
+    const state = createCatalogState({ manage: { catalog }, plugins: () => [], notify: () => {} });
+
+    await state.load();
+
+    expect(state.list(new Set())).toEqual({
+      state: "error",
+      entries: [],
+      error: "plugin catalog unavailable: error sending request",
+      loading: false,
+      code,
+    });
+  });
 });

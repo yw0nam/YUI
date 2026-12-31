@@ -74,6 +74,26 @@ describe("triggerLineOf", () => {
     ).toBe("Switched to Slack");
   });
 
+  it("names a noticed turn by its label", () => {
+    expect(
+      triggerLineOf(
+        envOf({
+          source: "noticing",
+          event_name: "proactive.noticed",
+          payload: {
+            reason: "stuck",
+            label: "Stuck",
+            applies: "The same error comes back.",
+            moment: "settle",
+            window: { app: "Safari", title: "Error 500" },
+            earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+          },
+        }),
+        t,
+      ),
+    ).toBe("Stuck");
+  });
+
   it("names the character that spoke to her", () => {
     expect(
       triggerLineOf(
@@ -219,6 +239,27 @@ describe("triggerLineOf", () => {
     ).toBe("12:00 Lunch +1");
   });
 
+  it.each<[string, string, Record<string, unknown>]>([
+    ["a resisted control", "proactive.ui_resisted", { action: "quit", label: "quit" }],
+    ["a quit cancel", "proactive.ui_quit_cancelled", { label: "quit" }],
+    [
+      "a changed control",
+      "proactive.ui_control_changed",
+      { control: "voice_muted", value: "muted", label: "Voice: None" },
+    ],
+  ])("shows no trigger line for playful UI %s even when its payload carries a label", (_name, eventName, payload) => {
+    expect(
+      triggerLineOf(
+        envOf({
+          source: "os_event_watcher",
+          event_name: eventName,
+          payload,
+        }),
+        t,
+      ),
+    ).toBeNull();
+  });
+
   it.each<[string, BusEnvelope]>([
     [
       "a long session",
@@ -250,14 +291,23 @@ describe("triggerLineOf", () => {
   });
 
   it.each([
-    ["finished", { planned_min: 25, elapsed_min: 25, ended_early: false }, "Focus · 25 min"],
-    ["ended early", { planned_min: 25, elapsed_min: 18, ended_early: true }, "Focus · 18 / 25 min"],
+    [
+      "finished",
+      { planned_min: 25, elapsed_min: 25, ended_early: false, break_min: 5 },
+      "Focus · 25 min",
+    ],
+    [
+      "ended early",
+      { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
+      "Focus · 18 / 25 min",
+    ],
     [
       "bundled with signals",
       {
         planned_min: 50,
         elapsed_min: 50,
         ended_early: false,
+        break_min: 10,
         waited: [],
         signals: [
           { envelope: {}, items: [] },
@@ -277,5 +327,14 @@ describe("triggerLineOf", () => {
         t,
       ),
     ).toBe(expected);
+  });
+
+  it("names a turn at the end of a break", () => {
+    const env = envOf({
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      payload: { planned_min: 25 },
+    });
+    expect(triggerLineOf(env, t)).toBe("Break over");
   });
 });

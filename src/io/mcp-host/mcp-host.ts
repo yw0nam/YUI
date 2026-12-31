@@ -14,6 +14,30 @@ export interface PluginHostTool {
   meta: Record<string, unknown> | null;
 }
 
+/** Why a plugin failure happened, set where the host makes the error. */
+export type PluginErrorCode =
+  | "network_error"
+  | "incompatible_platform"
+  | "checksum_mismatch"
+  | "start_timeout";
+
+/** A `plugin_host_catalog` or `plugin_host_install` rejection: the cause's code when known, and the host's English text. */
+export interface HostError {
+  code?: PluginErrorCode;
+  message: string;
+}
+
+/** Reads a rejection as a `HostError`: an object with a string message as it is, anything else by String. */
+export function hostError(err: unknown): HostError {
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    typeof (err as { message?: unknown }).message === "string"
+  )
+    return err as HostError;
+  return { message: String(err) };
+}
+
 export interface PluginHostServer {
   /** `<pluginId>/<serverName>`. */
   id: string;
@@ -22,6 +46,7 @@ export interface PluginHostServer {
   /** The start step a `failed` server stopped at. */
   phase: "spawn" | "initialize" | "list" | null;
   reason: string | null;
+  code?: PluginErrorCode;
   /** The launch command and its arguments after placeholder expansion. */
   command: string;
 }
@@ -77,6 +102,7 @@ export interface CatalogEntry {
   version: string | null;
   summary: string | null;
   error: string | null;
+  code?: PluginErrorCode;
 }
 
 /** An MCP `tools/call` result, content blocks unchanged. */
@@ -119,6 +145,7 @@ export interface AgentOutcome {
     status: PluginHostServer["status"];
     phase?: NonNullable<PluginHostServer["phase"]>;
     reason?: string;
+    code?: PluginErrorCode;
   }[];
   tools: string[];
   /** The plugin log's tail, only when a server is not running. */
@@ -150,7 +177,7 @@ export interface McpHost {
   agentRemove(approval: AgentApproval, deadlineMs: number): Promise<void>;
 }
 
-/** The settings window's managing commands; each rejects with the host's string. */
+/** The settings window's managing commands; `catalog` and `install` reject with a `HostError`, the rest with the host's string. */
 export interface McpHostManage {
   catalog(): Promise<CatalogEntry[]>;
   install(pluginId: string): Promise<void>;

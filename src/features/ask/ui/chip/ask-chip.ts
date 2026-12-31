@@ -2,7 +2,10 @@
 
 import "./ask-chip.css";
 import { createElement } from "react";
-import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  takesAnswer,
+} from "../../../../io/chat/tools/run/settings-request-frame";
 import { formatMmss, secondsLeft, untilNextSecond } from "../../../../ui/countdown/time-format";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore } from "../../../../ui/react-root/draw-store";
@@ -23,11 +26,7 @@ export interface AskChip {
 function nearestDeadline(frames: AskWindowFrame[]): number | undefined {
   let at: number | undefined;
   for (const frame of frames) {
-    if (
-      (frame.type === "plugin_request" || frame.type === "local_access_request") &&
-      frame.phase !== undefined
-    )
-      continue;
+    if (!takesAnswer(frame)) continue;
     if (frame.expires_at === undefined) continue;
     if (at === undefined || frame.expires_at < at) at = frame.expires_at;
   }
@@ -47,9 +46,14 @@ export function createAskChip({
 }): AskChip {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "yui-askchip";
+  el.className = "yui-floating-chip yui-askchip";
   el.hidden = true;
-  const draw = createDrawStore<AskChipDraw>({ label: "", arrow: "", time: "" });
+  const draw = createDrawStore<AskChipDraw>({
+    label: "",
+    arrow: "",
+    time: "",
+    failed: false,
+  });
   const view = mountReactRoot(el, createElement(AskChipView, { store: draw }), {
     name: "ask-chip",
   });
@@ -105,7 +109,7 @@ export function createAskChip({
         arrow = knownSide === "left" ? "←" : "→";
       }
     }
-    draw.set({ label, arrow, time });
+    draw.set({ label, arrow, time, failed });
     el.setAttribute("aria-label", label);
     if (knownSide === undefined) delete el.dataset.side;
     else el.dataset.side = knownSide;

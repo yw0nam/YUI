@@ -18,12 +18,16 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 /**
  * Summon `surfaces`'s input on the summon key while the window has focus (Esc/Enter are
- * handled inside the input). Returns the detach.
+ * handled inside the input). A blocked check leaves the key alone. Returns the detach.
  */
-export function attachSummonKey(surfaces: Pick<Surfaces, "summonInput">): () => void {
+export function attachSummonKey(
+  surfaces: Pick<Surfaces, "summonInput">,
+  opts?: { isBlocked?: () => boolean },
+): () => void {
   function onKeydown(e: KeyboardEvent): void {
     if (e.key !== SUMMON_KEY || e.metaKey || e.ctrlKey || e.altKey) return;
     if (isTypingTarget(e.target)) return;
+    if (opts?.isBlocked?.()) return;
     e.preventDefault();
     surfaces.summonInput();
   }

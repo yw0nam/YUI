@@ -1,12 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { guardrailsFixture } from "../../../config/load-test-helpers";
 import type { MessageBridge, MessageControlOp } from "./message-bridge";
 import { createRemoteSurfaces } from "./message-remote";
+import type { ThingsPick } from "./things";
 
 /** The caps configs/guardrails.json delivers through setAttachmentLimits. */
 const LIMITS = guardrailsFixture().attachments;
 
-it("replays only the waiting flag, commands, the command reply, the limits, the name and busy on ready, in that order", () => {
+it("replays only the waiting flag, commands, the command reply, the limits, the name, busy and the Things to do availability on ready, in that order", () => {
   let control!: (op: MessageControlOp) => void;
   const bridge = {
     emitSurface: vi.fn(),
@@ -29,6 +30,7 @@ it("replays only the waiting flag, commands, the command reply, the limits, the 
   remote.setAttachmentLimits(LIMITS);
   remote.setName("Yui");
   remote.setBusy(true);
+  remote.setThingsAvailability("agent");
   vi.mocked(bridge.emitSurface).mockClear();
   control({ op: "ready" });
 
@@ -39,6 +41,7 @@ it("replays only the waiting flag, commands, the command reply, the limits, the 
     [{ op: "attachment-limits", limits: LIMITS }],
     [{ op: "name", name: "Yui" }],
     [{ op: "busy", busy: true }],
+    [{ op: "things-availability", value: "agent" }],
   ]);
 });
 
@@ -69,15 +72,7 @@ it.each([
   remote.dispose();
 });
 
-describe("the streamed deltas", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
+describe("the streamed sentences", () => {
   function setup() {
     let control!: (op: MessageControlOp) => void;
     const bridge = {
@@ -91,19 +86,19 @@ describe("the streamed deltas", () => {
     return { bridge, remote, ready: () => control({ op: "ready" }) };
   }
 
-  it("sends the held delta on dispose and leaves no timer", () => {
+  it("sends each sentence as its own push, with the number the voice gave it", () => {
     const { bridge, remote } = setup();
-    remote.pushSpeech("a");
-    expect(bridge.emitSurface).not.toHaveBeenCalled();
+    remote.pushSpeech("One.", undefined, 0);
+    remote.pushSpeech(" Two.", undefined, 1);
 
+    expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([
+      [{ op: "push", text: "One.", sentence: 0 }],
+      [{ op: "push", text: " Two.", sentence: 1 }],
+    ]);
     remote.dispose();
-
-    expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([[{ op: "push", delta: "a" }]]);
-    vi.advanceTimersByTime(80);
-    expect(bridge.emitSurface).toHaveBeenCalledTimes(1);
   });
 
-  it("sends the held delta before the replay the ready brings", () => {
+  it("sends the push before the replay the ready brings", () => {
     const { bridge, remote, ready } = setup();
     remote.setName("Yui");
     remote.setBusy(true);
@@ -113,10 +108,57 @@ describe("the streamed deltas", () => {
     ready();
 
     expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([
-      [{ op: "push", delta: "a" }],
+      [{ op: "push", text: "a" }],
       [{ op: "name", name: "Yui" }],
       [{ op: "busy", busy: true }],
     ]);
     remote.dispose();
   });
+});
+
+describe("composing control", () => {
+  function setup() {
+    let control!: (op: MessageControlOp) => void;
+    const bridge = {
+      emitSurface: vi.fn(),
+      onControl: (cb: (op: MessageControlOp) => void) => {
+        control = cb;
+        return () => {};
+      },
+    } as unknown as MessageBridge;
+    const remote = createRemoteSurfaces(bridge);
+    return { remote, control: (op: MessageControlOp) => control(op) };
+  }
+
+  it("forwards a boolean composing op exactly and drops a non-boolean one", () => {
+    const { remote, control } = setup();
+    const seen: boolean[] = [];
+    expect(typeof remote.onComposingChange).toBe("function");
+    remote.onComposingChange((on) => seen.push(on));
+    control({ op: "composing", composing: true });
+    control({ op: "composing", composing: false });
+    control({ op: "composing", composing: "yes" } as never);
+    control({ op: "composing" } as never);
+    expect(seen).toEqual([true, false]);
+    remote.dispose();
+  });
+});
+
+it("forwards a Things to do pick from the message window to its listener", () => {
+  let control!: (op: MessageControlOp) => void;
+  const bridge = {
+    emitSurface: vi.fn(),
+    onControl: (cb: (op: MessageControlOp) => void) => {
+      control = cb;
+      return () => {};
+    },
+  } as unknown as MessageBridge;
+  const remote = createRemoteSurfaces(bridge);
+  const picks: ThingsPick[] = [];
+  remote.onThingsPick((pick) => picks.push(pick));
+
+  control({ op: "things", pick: { kind: "focus", choice: "focus_25" } });
+
+  expect(picks).toEqual([{ kind: "focus", choice: "focus_25" }]);
+  remote.dispose();
 });

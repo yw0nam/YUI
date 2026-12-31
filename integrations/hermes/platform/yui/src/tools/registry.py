@@ -2,8 +2,8 @@
 
 Hermes keeps one schema per tool name, so a tool whose schema differs per client is registered
 again with the chat's own schema when that chat's turn starts, the way ``generate_express`` is.
-Every call registers the tools again; the fingerprint only gates the log, so a Hermes plugin reload
-that dropped them is repaired at the next turn start.
+Every call registers the tools again; the fingerprint only gates the log. The adapter calls it at
+every turn start, and for each running turn after a Hermes plugin reload dropped them.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 _ctx: Any = None
 _declared: dict[str, str] = {}
+_handles: dict[str, Any] = {}
 
 
 def set_context(ctx: Any) -> None:
@@ -27,7 +28,8 @@ def set_context(ctx: Any) -> None:
 
 
 def declare(tools: object, chat_id: str = "") -> None:
-    """Register every function tool on every call; the fingerprint only gates the log."""
+    """Register every function tool on every call, each after its earlier registration is gone, as
+    ``generate_express`` does; the fingerprint only gates the log."""
     if _ctx is None or not isinstance(tools, list):
         return
     for entry in tools:
@@ -44,11 +46,15 @@ def declare(tools: object, chat_id: str = "") -> None:
             "parameters": function["parameters"] if isinstance(function.get("parameters"), dict) else {},
         }
         fingerprint = json.dumps({"name": name, **schema}, sort_keys=True, ensure_ascii=False)
-        _ctx.register_tool(
+        call = handler.handle(name)
+        earlier = _handles.pop(name, None)
+        if earlier is not None:
+            earlier.dispose()
+        _handles[name] = _ctx.register_tool(
             name=name,
             toolset=TOOLSET,
             schema=schema,
-            handler=handler.handle(name),
+            handler=call,
             default_platforms=(PLATFORM,),
         )
         if _declared.get(name) != fingerprint:

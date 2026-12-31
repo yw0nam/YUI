@@ -1,0 +1,308 @@
+{
+  "client": {
+    "hello": {
+      "type": "hello",
+      "version": "0.8.2",
+      "key": "<chat API key>",
+      "chat_id": "yui-3f9a2c1d",
+      "accepts": ["error"],
+      "vocabulary": {
+        "emotion_ids": ["neutral", "happy", "sad"],
+        "motion_ids": ["idle", "happy"],
+        "motion_hold": null,
+        "voice_schema": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "array",
+              "description": "Voice tags spoken ahead of the sentence, in order: 😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+              "items": { "type": "string", "enum": ["😆", "👂"] },
+              "maxItems": 4
+            },
+            "caption": {
+              "type": "string",
+              "description": "One short sentence on how the voice should sound, never the words to say.",
+              "maxLength": 200
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "voice_spec_id": "3fa9c1"
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "body_action",
+            "description": "Move the character's body. sit_on_window: sit on the top edge of that app's window … The result is ok, or one word: not_found, blocked, interrupted, busy, unsupported, or timeout …",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": ["sit_on_window", "peek", "move_to", "stand"]
+                },
+                "app": { "type": "string" },
+                "side": { "type": "string", "enum": ["left", "right"] },
+                "spot": {
+                  "type": "string",
+                  "enum": ["center", "top-left", "top-right", "bottom-left", "bottom-right"]
+                },
+                "monitor": { "type": "integer" }
+              },
+              "required": ["action"],
+              "additionalProperties": false
+            }
+          }
+        }
+      ]
+    },
+    "vocabulary": {
+      "type": "vocabulary",
+      "vocabulary": {
+        "emotion_ids": ["neutral"],
+        "motion_ids": [],
+        "motion_hold": null,
+        "voice_schema": null,
+        "voice_spec_id": null
+      }
+    },
+    "tools": {
+      "type": "tools",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "yui_run",
+            "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value.",
+            "parameters": {
+              "type": "object",
+              "properties": { "code": { "type": "string" } },
+              "additionalProperties": false,
+              "required": ["code"]
+            }
+          }
+        }
+      ]
+    },
+    "turn": {
+      "type": "turn",
+      "turn_id": "1789365854947",
+      "client_context": "<observation>\ntime: 2026-09-14T15:04:14+09:00 (Asia/Seoul)\ntrigger: user message\n</observation>",
+      "text": "How did the tests go?"
+    },
+    "stop": { "type": "stop", "turn_ids": ["1789365854947", "1789365854950"] },
+    "reset": { "type": "reset" },
+    "tool_result": {
+      "type": "tool_result",
+      "id": "c-1a2b3c",
+      "turn_id": "1789365854947",
+      "result": "ok"
+    },
+    "answer": {
+      "type": "answer",
+      "ask_id": "a1",
+      "answers": {
+        "q1": { "choice": "once" },
+        "q2": { "choices": ["dev", "prod"], "text": "Deploy both" }
+      }
+    }
+  },
+  "backend": {
+    "ready": { "type": "ready", "chat_id": "yui-3f9a2c1d", "version": "0.8.2" },
+    "render": {
+      "type": "render",
+      "turn_id": "1789365854947",
+      "source": "hermes",
+      "segments": [
+        { "cues": [{ "emotion_id": "happy" }], "speech": "All green." },
+        {
+          "cues": [
+            { "emotion_id": "curious", "voice": { "tags": ["👂"] }, "voice_spec_id": "3fa9c1" }
+          ],
+          "speech": "Want the slow ones listed?"
+        }
+      ]
+    },
+    "speech": {
+      "type": "speech",
+      "turn_id": "1789365854947",
+      "segments": [
+        {
+          "cues": [
+            { "emotion_id": "happy", "voice": { "tags": ["😆", "😆"] }, "voice_spec_id": "3fa9c1" }
+          ],
+          "speech": "All green."
+        }
+      ]
+    },
+    "turn_end": {
+      "type": "turn_end",
+      "turn_id": "1789365854947",
+      "usage": { "input_tokens": 1200, "output_tokens": 80, "total_tokens": 1280 }
+    },
+    "error": {
+      "type": "error",
+      "turn_id": "1789365854947",
+      "message": "Provider returned 429: rate limit reached"
+    },
+    "tool_call": {
+      "type": "tool_call",
+      "id": "c-1a2b3c",
+      "turn_id": "1789365854947",
+      "name": "body_action",
+      "arguments": { "action": "sit_on_window", "app": "Notes" }
+    },
+    "tool_status": {
+      "type": "tool_status",
+      "turn_id": "1789365854947",
+      "state": "running",
+      "tool_id": "read_file",
+      "call_id": "c-1a2b3c",
+      "kind": "files"
+    },
+    "delegations": {
+      "type": "delegations",
+      "items": [
+        {
+          "id": "d-7f21",
+          "title": "Sort the regression test list",
+          "started_at": 1789365854947,
+          "state": "running"
+        },
+        {
+          "id": "d-5a03",
+          "title": "Check log file sizes",
+          "started_at": 1789365123000,
+          "state": "done",
+          "ended_at": 1789365701000,
+          "status": "ok",
+          "summary": "All three logs are under 10 MB."
+        }
+      ]
+    },
+    "ask": {
+      "type": "ask",
+      "ask": {
+        "ask_id": "a1",
+        "title": "Deploy options",
+        "questions": [
+          {
+            "id": "q1",
+            "prompt": "Run `uptime` on **aemeath**?",
+            "choices": [
+              { "id": "once", "label": "Allow Once", "tone": "primary" },
+              { "id": "deny", "label": "Deny", "tone": "danger" }
+            ],
+            "text": false
+          },
+          {
+            "id": "q2",
+            "prompt": "Which targets?",
+            "multiple": true,
+            "choices": [
+              { "id": "dev", "label": "Development" },
+              { "id": "prod", "label": "Production", "tone": "danger" }
+            ],
+            "text": true,
+            "placeholder": "Optional note"
+          }
+        ]
+      },
+      "expires_at": 1793690000000
+    },
+    "ask_end": {
+      "type": "ask_end",
+      "ask_id": "a1"
+    }
+  },
+  "optional": ["usage", "expires_at", "version", "call_id", "kind"],
+  "voice_examples": [
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "description": "Voice tags spoken ahead of the sentence, in order: 😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+            "items": { "type": "string", "enum": ["😆", "👂"] },
+            "maxItems": 4
+          },
+          "caption": {
+            "type": "string",
+            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "accept": [
+        {},
+        { "tags": [] },
+        { "tags": ["😆"] },
+        { "tags": ["😆", "😆", "👂"] },
+        { "caption": "softly, close to the microphone" },
+        { "tags": ["👂"], "caption": "slowly" },
+        {
+          "caption": "🎵aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reject": [
+        null,
+        "😆",
+        ["😆"],
+        { "tone": "warm" },
+        { "constructor": "x" },
+        { "__proto__": "x" },
+        { "tags": "😆" },
+        { "tags": ["🙂"] },
+        { "tags": ["😆", 1] },
+        { "tags": ["😆", "😆", "😆", "😆", "😆"] },
+        { "caption": 5 },
+        {
+          "caption": "🎵aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "How to speak the sentence, never the words to say.",
+            "maxLength": 200
+          }
+        },
+        "required": ["instructions"],
+        "additionalProperties": false
+      },
+      "accept": [{ "instructions": "Speak in a warm, unhurried tone." }, { "instructions": "" }],
+      "reject": [
+        {},
+        { "instructions": null },
+        { "instructions": ["warm"] },
+        { "instructions": "warm", "speed": 1 },
+        { "caption": "warm" }
+      ]
+    },
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "description": "The speaking style.",
+            "enum": ["cheerful", "sad"]
+          }
+        },
+        "required": ["style"],
+        "additionalProperties": false
+      },
+      "accept": [{ "style": "sad" }],
+      "reject": [{ "style": "angry" }, { "style": "" }, {}]
+    }
+  ]
+}

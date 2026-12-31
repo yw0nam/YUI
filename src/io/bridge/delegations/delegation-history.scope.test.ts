@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import { createDelegationHistory } from "./delegation-history";
 
 const NOW = 1_789_365_900_000;

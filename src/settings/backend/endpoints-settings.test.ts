@@ -15,6 +15,7 @@ import {
   createEndpointsSettings,
   ENDPOINT_FIELD_SPECS,
   ENDPOINT_VALUE_MAX_LEN,
+  effectiveChatApi,
   endpointDefaultsFromConfig,
   isValidEndpointUrl,
   localStorageEndpointsStorage,
@@ -392,32 +393,25 @@ describe("mergeEndpoints", () => {
     expect(out.chat_api).toBe("chat_completions");
   });
 
-  it("applies chat_api = 'responses'", () => {
+  it("applies chat_api = 'websocket'", () => {
     const base = baseConfig();
     base.chat_api = "chat_completions";
-    const out = mergeEndpoints(base, { ...EMPTY, chat_api: "responses" });
-    expect(out.chat_api).toBe("responses");
-  });
-
-  it("applies chat_api = 'push'", () => {
-    const base = baseConfig();
-    base.chat_api = "chat_completions";
-    const out = mergeEndpoints(base, { ...EMPTY, chat_api: "push" });
-    expect(out.chat_api).toBe("push");
+    const out = mergeEndpoints(base, { ...EMPTY, chat_api: "websocket" });
+    expect(out.chat_api).toBe("websocket");
   });
 
   it("ignores an empty chat_api override (keeps base default)", () => {
     const base = baseConfig();
-    base.chat_api = "responses";
+    base.chat_api = "websocket";
     const out = mergeEndpoints(base, { ...EMPTY, chat_api: "" });
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("websocket");
   });
 
   it("ignores an unknown chat_api override (keeps base default)", () => {
     const base = baseConfig();
-    base.chat_api = "responses";
+    base.chat_api = "websocket";
     const out = mergeEndpoints(base, { ...EMPTY, chat_api: "graphql" });
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("websocket");
   });
 
   // ── tts_provider / tts_model override ──
@@ -485,6 +479,36 @@ describe("createEndpointsSettings — chat_api override", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// effectiveChatApi — the transport in effect
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("effectiveChatApi — the transport in effect", () => {
+  it("no override and no bundled default → chat_completions", () => {
+    expect(effectiveChatApi("", undefined)).toBe("chat_completions");
+  });
+
+  it("a stored 'responses' override is no override, and the bundled value applies", () => {
+    const storage: EndpointsStorage = {
+      load: () => ({ ...EMPTY, chat_api: "responses" }),
+      save: vi.fn(),
+    };
+    const stored = createEndpointsSettings({ storage }).get().chat_api;
+    expect(stored).toBe("");
+    expect(effectiveChatApi(stored, "websocket")).toBe("websocket");
+  });
+
+  it("a stored 'push' override is no override, and the bundled value applies", () => {
+    const storage: EndpointsStorage = {
+      load: () => ({ ...EMPTY, chat_api: "push" }),
+      save: vi.fn(),
+    };
+    const stored = createEndpointsSettings({ storage }).get().chat_api;
+    expect(stored).toBe("");
+    expect(effectiveChatApi(stored, "chat_completions")).toBe("chat_completions");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // localStorageEndpointsStorage
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -548,13 +572,13 @@ describe("ENDPOINT_FIELD_SPECS", () => {
   it("assigns kind 'enum' to chat_api with its valid-value list", () => {
     const chatApi = ENDPOINT_FIELD_SPECS.find((s) => s.key === "chat_api")!;
     expect(chatApi.kind).toBe("enum");
-    expect(chatApi.enum).toEqual(["responses", "chat_completions", "push"]);
+    expect(chatApi.enum).toEqual(["chat_completions", "websocket"]);
   });
 
   it("assigns kind 'enum' to tts_provider with every provider", () => {
     const provider = ENDPOINT_FIELD_SPECS.find((s) => s.key === "tts_provider")!;
     expect(provider.kind).toBe("enum");
-    expect(provider.enum).toEqual(["irodori", "openai", "fish", "qwen3-tts"]);
+    expect(provider.enum).toEqual(["irodori", "openai", "fish", "qwen3-tts", "style-bert-vits2"]);
   });
 });
 
@@ -568,17 +592,17 @@ describe("ENDPOINT_FIELD_SPECS — resetGroup (endpoint-form.ts per-service rese
       .map((s) => s.key)
       .sort();
 
-  it("chat reset group is chat_base_url + chat_model + chat_api", () => {
-    expect(bySvc("chat")).toEqual(["chat_api", "chat_base_url", "chat_model"].sort());
+  it("chat reset group is chat_base_url + chat_model + chat_model_context_window + chat_api", () => {
+    expect(bySvc("chat")).toEqual([
+      "chat_api",
+      "chat_base_url",
+      "chat_model",
+      "chat_model_context_window",
+    ]);
   });
 
   it("tts reset group is tts_base_url + tts_model + tts_provider", () => {
     expect(bySvc("tts")).toEqual(["tts_base_url", "tts_model", "tts_provider"].sort());
-  });
-
-  it("chat_model_context_window carries no resetGroup (no reset button clears it today)", () => {
-    const spec = ENDPOINT_FIELD_SPECS.find((s) => s.key === "chat_model_context_window")!;
-    expect(spec.resetGroup).toBeUndefined();
   });
 });
 

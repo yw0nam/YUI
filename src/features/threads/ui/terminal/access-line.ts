@@ -5,6 +5,7 @@
  */
 
 import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
+import "../../../../ui/controls/button/button.css";
 import "./access-line.css";
 import type { Terminal } from "../../../../contract";
 import { createLogger } from "../../../../logger";
@@ -33,17 +34,17 @@ function holderRow(
 
   const cmd = document.createElement("span");
   cmd.className = "yui-terminal-access__cmd";
-  const label = document.createElement("span");
-  label.className = "yui-terminal-access__label";
-  label.textContent = t("terminal.last_command");
-  const value = document.createElement(terminal.lastCommand ? "code" : "span");
-  value.textContent = terminal.lastCommand ?? t("terminal.no_command");
-  if (terminal.lastCommand) value.title = `${t("terminal.last_command")}: ${terminal.lastCommand}`;
-  cmd.append(label, value);
+  if (terminal.lastCommand) {
+    const value = document.createElement("code");
+    value.textContent = terminal.lastCommand;
+    value.title = `${t("terminal.last_command")}: ${terminal.lastCommand}`;
+    cmd.append(value);
+  }
 
   const takeBack = document.createElement("button");
   takeBack.type = "button";
-  takeBack.className = "yui-threads-button";
+  takeBack.className = "yui-btn";
+  takeBack.dataset.size = "sm";
   takeBack.textContent = t("terminal.take_back");
   takeBack.addEventListener("click", onTakeBack);
   return [who, cmd, takeBack];

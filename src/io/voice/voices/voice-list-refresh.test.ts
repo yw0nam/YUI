@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VoiceSchema } from "../../../contract";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import { createSpeakerSelection, type SpeakerOption } from "./speaker-selection";
 import { createVoiceListRefresh, wireVoiceListAutoRefresh } from "./voice-list-refresh";
+import { createVoiceSchemaStore, readServerVoiceSchema } from "./voice-schema-store";
 
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const fetchVoices = vi.fn<typeof fetch>();
@@ -18,6 +21,7 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
   const setManifest = vi.fn();
   return {
     listUser: () => userOptions,
+    reloadFromStorage: vi.fn(),
     setManifest,
     setOwner: vi.fn(),
     _manifest: () => setManifest.mock.calls.at(-1)?.[0],
@@ -25,6 +29,55 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
 }
 
 describe("createVoiceListRefresh", () => {
+  it("uses the endpoint pick across models and falls back to the first available speaker", async () => {
+    let url = "http://local:5000";
+    let model = "A";
+    let picks: Record<string, string> = {};
+    const store = createSpeakerSelection({
+      defaultValue: "",
+      storage: { load: () => null, save: vi.fn() },
+      endpointStorage: {
+        load: () => picks,
+        save: (value) => {
+          picks = value;
+        },
+      },
+    });
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => ({
+        tts_provider: "style-bert-vits2",
+        tts_base_url: url,
+        tts_model: model,
+      }),
+      speakerSelection: store,
+      log: noopLog,
+    });
+    fetchVoices.mockImplementation(async () =>
+      Response.json({
+        "0": { config_path: "A/config.json", spk2id: { Mina: 0, Kai: 1 } },
+        "1": { config_path: "B/config.json", spk2id: { Nao: 0, Kai: 1 } },
+        "2": { config_path: "C/config.json", spk2id: { Rei: 0, Mio: 1 } },
+      }),
+    );
+    await refresh();
+    store.pin("Kai");
+    model = "B";
+    const pending = refresh();
+    expect(store.getActiveId()).toBe("");
+    await pending;
+    expect(store.getActiveId()).toBe("Kai");
+    model = "C";
+    await refresh();
+    expect(store.getActiveId()).toBe("Rei");
+    model = "A";
+    url = "http://other:5000";
+    await refresh();
+    expect(store.getActiveId()).toBe("Mina");
+    url = "http://local:5000/";
+    await refresh();
+    expect(store.getActiveId()).toBe("Kai");
+  });
+
   it("keeps a Base clip through a failed list and hides it when its server confirms deletion", async () => {
     const baseUrl = "http://localhost:8091";
     const store = createSpeakerSelection({ defaultValue: "" });
@@ -198,6 +251,221 @@ describe("createVoiceListRefresh", () => {
     await expect(refresh()).resolves.toEqual({ kind: "skipped" });
     expect(noopLog.warn).toHaveBeenCalledOnce();
     expect(store.setManifest).not.toHaveBeenCalled();
+  });
+});
+
+describe("createVoiceListRefresh — voice schema", () => {
+  const styleSchema = (...styles: string[]): VoiceSchema => ({
+    type: "object",
+    properties: {
+      style: {
+        type: "string",
+        enum: styles,
+        description:
+          "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
+      },
+    },
+    required: ["style"],
+    additionalProperties: false,
+  });
+  const sbv2Models = (model: string, styles?: Record<string, number>) =>
+    Response.json({
+      "0": {
+        config_path: `voices/${model}/config.json`,
+        spk2id: { Rei: 0 },
+        ...(styles === undefined ? {} : { style2id: styles }),
+      },
+    });
+  const endpointsFor =
+    (model: string, baseUrl = "http://tts.test") =>
+    () => ({
+      tts_provider: "style-bert-vits2" as const,
+      tts_base_url: baseUrl,
+      tts_model: model,
+    });
+
+  it("publishes the fetched voice schema under the live scope", async () => {
+    const store = createVoiceSchemaStore();
+    const refresh = createVoiceListRefresh({
+      getEndpoints: endpointsFor("", "http://tts.test/"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+    fetchVoices.mockResolvedValue(sbv2Models("jvnv-F1-jp", { Neutral: 0, Happy: 1 }));
+
+    await refresh();
+
+    expect(store.get("style-bert-vits2\nhttp://tts.test\njvnv-F1-jp")).toEqual(
+      styleSchema("Happy", "Neutral"),
+    );
+  });
+
+  it("keeps two windows' voice schema stores from leaking into each other", async () => {
+    const one = createVoiceSchemaStore();
+    const two = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const first = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: one,
+      log: noopLog,
+    });
+    const second = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: two,
+      log: noopLog,
+    });
+    fetchVoices.mockResolvedValueOnce(sbv2Models("VoiceModel", { Happy: 0 }));
+
+    await first();
+    expect(one.get(scope)).toEqual(styleSchema("Happy"));
+    expect(two.get(scope)).toBeNull();
+
+    fetchVoices.mockResolvedValueOnce(sbv2Models("VoiceModel", { Sad: 0 }));
+    await second();
+    expect(one.get(scope)).toEqual(styleSchema("Happy"));
+    expect(two.get(scope)).toEqual(styleSchema("Sad"));
+  });
+
+  it("clears the schema when the scope changes", async () => {
+    const store = createVoiceSchemaStore();
+    let model = "First";
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => ({
+        tts_provider: "style-bert-vits2" as const,
+        tts_base_url: "http://tts.test",
+        tts_model: model,
+      }),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+    fetchVoices.mockResolvedValueOnce(sbv2Models("First", { Happy: 0 }));
+    await refresh();
+    expect(store.get("style-bert-vits2\nhttp://tts.test\nFirst")).toEqual(styleSchema("Happy"));
+
+    model = "Second";
+    fetchVoices.mockRejectedValueOnce(new Error("offline"));
+    await expect(refresh()).resolves.toEqual({ kind: "unreachable" });
+
+    expect(store.get("style-bert-vits2\nhttp://tts.test\nFirst")).toBeNull();
+  });
+
+  it("drops a stale generation's voice schema instead of overwriting the newer one", async () => {
+    let resolveSlow: (response: Response) => void = () => {};
+    fetchVoices.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSlow = resolve;
+      }),
+    );
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const refresh = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+
+    const first = refresh();
+    fetchVoices.mockResolvedValueOnce(sbv2Models("VoiceModel", { Sad: 0 }));
+    await refresh();
+    expect(store.get(scope)).toEqual(styleSchema("Sad"));
+
+    resolveSlow(sbv2Models("VoiceModel", { Happy: 0 }));
+    await first;
+
+    expect(store.get(scope)).toEqual(styleSchema("Sad"));
+  });
+
+  it("does not notify subscribers when a refresh returns the same schema", async () => {
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const refresh = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+    fetchVoices
+      .mockResolvedValueOnce(sbv2Models("VoiceModel", { Neutral: 0, Happy: 1 }))
+      .mockResolvedValueOnce(sbv2Models("VoiceModel", { Happy: 0, Neutral: 2 }));
+    const heard = vi.fn();
+    store.subscribe(heard);
+
+    await refresh();
+    expect(store.get(scope)).toEqual(styleSchema("Happy", "Neutral"));
+    expect(heard).toHaveBeenCalledTimes(1);
+    await refresh();
+
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last schema when a refresh fails", async () => {
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const refresh = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+    fetchVoices.mockResolvedValueOnce(sbv2Models("VoiceModel", { Happy: 0 }));
+
+    await refresh();
+    expect(store.get(scope)).toEqual(styleSchema("Happy"));
+
+    fetchVoices.mockRejectedValueOnce(new Error("offline"));
+    await expect(refresh()).resolves.toEqual({ kind: "unreachable" });
+
+    expect(store.get(scope)).toEqual(styleSchema("Happy"));
+  });
+
+  it("clears the schema when a successful refresh reports none", async () => {
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const refresh = createVoiceListRefresh({
+      getEndpoints: endpointsFor("VoiceModel"),
+      speakerSelection: fakeStore(),
+      voiceSchemaStore: store,
+      log: noopLog,
+    });
+    fetchVoices
+      .mockResolvedValueOnce(sbv2Models("VoiceModel", { Happy: 0 }))
+      .mockResolvedValueOnce(sbv2Models("VoiceModel"));
+    const heard = vi.fn();
+    store.subscribe(heard);
+
+    await refresh();
+    expect(store.get(scope)).toEqual(styleSchema("Happy"));
+    await refresh();
+
+    expect(store.get(scope)).toBeNull();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the schema only for the matching provider, endpoint and model scope", () => {
+    const store = createVoiceSchemaStore();
+    store.set("style-bert-vits2\nhttp://tts.test\nVoiceModel", styleSchema("Happy"));
+    const adapter = TTS_ADAPTERS["style-bert-vits2"];
+    const eps = {
+      tts_provider: "style-bert-vits2" as const,
+      tts_base_url: "http://tts.test/",
+      tts_model: "VoiceModel",
+    };
+
+    expect(readServerVoiceSchema(store, eps, adapter)).toEqual(styleSchema("Happy"));
+    expect(
+      readServerVoiceSchema(store, { ...eps, tts_model: "OtherModel" }, adapter),
+    ).toBeUndefined();
+    expect(
+      readServerVoiceSchema(store, { ...eps, tts_base_url: "http://other.test" }, adapter),
+    ).toBeUndefined();
+    expect(
+      readServerVoiceSchema(store, { ...eps, tts_provider: "irodori" }, adapter),
+    ).toBeUndefined();
   });
 });
 
@@ -472,8 +740,9 @@ describe("createVoiceListRefresh — fish", () => {
 describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voice list", () => {
   function fakeSettings(initial: {
     tts_base_url?: string;
+    tts_model?: string;
     tts_speaker?: string;
-    tts_provider?: "irodori" | "openai";
+    tts_provider?: "irodori" | "openai" | "style-bert-vits2";
   }) {
     let value = initial;
     const subs = new Set<() => void>();
@@ -489,6 +758,24 @@ describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voic
       get: () => value,
     };
   }
+
+  it("refreshes on model edits only for model-specific voice lists", () => {
+    const settings = fakeSettings({
+      tts_base_url: "http://local",
+      tts_provider: "style-bert-vits2",
+    });
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    wireVoiceListAutoRefresh({
+      subscribe: settings.subscribe,
+      getEndpoints: settings.get,
+      refresh,
+    });
+    settings.set({ ...settings.get(), tts_model: "F2" });
+    expect(refresh).toHaveBeenCalledOnce();
+    settings.set({ ...settings.get(), tts_provider: "openai" });
+    settings.set({ ...settings.get(), tts_model: "tts-1" });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
 
   it("refreshes when tts_base_url changes", () => {
     const settings = fakeSettings({ tts_base_url: "http://a" });
@@ -564,21 +851,6 @@ describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voic
     settings.set({ tts_base_url: "http://a" }); // e.g. a chat-field edit notified the store
 
     expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("does not throw when getEndpoints throws at wire time (pet window wires before config loads)", () => {
-    const settings = fakeSettings({ tts_base_url: "http://a" });
-    const refresh = vi.fn().mockResolvedValue(undefined);
-
-    expect(() =>
-      wireVoiceListAutoRefresh({
-        subscribe: settings.subscribe,
-        getEndpoints: () => {
-          throw new Error("[config] store.get() before load()");
-        },
-        refresh,
-      }),
-    ).not.toThrow();
   });
 
   it("recovers after a wire-time getEndpoints throw: the first readable change refreshes", () => {

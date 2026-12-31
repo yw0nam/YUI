@@ -9,6 +9,7 @@ import { setLocale } from "../../../ui/i18n";
 import { createMenuWindowSession } from "./menu-window-session";
 
 const STATE = {
+  things: "ready",
   talk: false,
   rest: null,
   clickThrough: false,
@@ -20,11 +21,12 @@ const STATE = {
   voice: "",
   pace: "normal",
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
 };
 
-// Her 100x200 window: the columns, unmeasured in jsdom, reach 104px each side of her centre and,
-// nine rows tall (the Rest list while she rests), need the window grown 204px above hers.
+// Her 100x200 window: the columns, unmeasured in jsdom, reach 88px each side of her centre with 36px
+// for the bow and the shadow, and her name block needs the window grown 78px above hers.
 const open = (n: number) => ({
   type: "open",
   id: `main#${n}`,
@@ -43,7 +45,7 @@ const open = (n: number) => ({
     alpha_threshold: 0.1,
   },
 });
-const RECT = { x: 616, y: 96, width: 208, height: 404 };
+const RECT = { x: 596, y: 222, width: 248, height: 278 };
 
 let app: HTMLElement;
 const sessions: ReturnType<typeof createMenuWindowSession>[] = [];
@@ -62,6 +64,7 @@ afterEach(() => {
 function wired() {
   const calls: unknown[] = [];
   let blur: () => void = () => {};
+  let over: (x: number, y: number, margin: number) => boolean = () => false;
   let lastFrame: ScreenRect = { x: 0, y: 0, width: 0, height: 0 };
   const win = {
     setFrame: vi.fn(async (rect: ScreenRect) => {
@@ -76,10 +79,13 @@ function wired() {
       calls.push("hide");
       blur();
     }),
-    clickThrough: () => ({
-      start: () => void calls.push("start"),
-      stop: () => void calls.push("stop"),
-    }),
+    clickThrough: (opts: { isOverInteractive(x: number, y: number, margin: number): boolean }) => {
+      over = opts.isOverInteractive;
+      return {
+        start: () => void calls.push("start"),
+        stop: () => void calls.push("stop"),
+      };
+    },
   };
   const session = createMenuWindowSession({
     mount: app,
@@ -96,6 +102,7 @@ function wired() {
     calls,
     win,
     emits,
+    isOver: (x: number, y: number, margin = 0) => over(x, y, margin),
     deliver: (message: unknown) => session.receive(message as CharacterMenu),
     blur: () => blur(),
     shown: (n: number) =>
@@ -121,8 +128,8 @@ it("places its window beside her while hidden, then shows it, takes focus, start
     ["emit", { type: "shown", id: "main#1" }],
   ]);
   expect([app.style.left, app.style.top, app.style.width, app.style.height]).toEqual([
-    "54px",
-    "204px",
+    "74px",
+    "78px",
     "100px",
     "200px",
   ]);
@@ -188,19 +195,35 @@ it("flips a toggle at once on each press, before the pet sends its state", async
   ]);
 });
 
+it("sends a Letters pick to the pet after it closes the menu", async () => {
+  const { emits, deliver, shown } = wired();
+  deliver(open(1));
+  await shown(1);
+
+  pill("more")?.click();
+  pill("letters")?.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(emits()).toEqual([
+    { type: "shown", id: "main#1" },
+    { type: "closed", id: "main#1", refocus: true },
+    { type: "action", id: "main#1", action: "letters" },
+  ]);
+});
+
 it("sends a closing pick to the first pet after another open took the window", async () => {
   const { emits, deliver, shown } = wired();
   deliver(open(1));
   await shown(1);
 
-  pill("settings")?.click();
+  pill("things")?.click();
   deliver(open(2));
 
   await shown(2);
   expect(emits()).toEqual([
     { type: "shown", id: "main#1" },
     { type: "closed", id: "main#1", refocus: true },
-    { type: "action", id: "main#1", action: "settings" },
+    { type: "action", id: "main#1", action: "things" },
     { type: "shown", id: "main#2" },
   ]);
 });
@@ -233,4 +256,68 @@ it("reports closed without refocus when its window cannot show", async () => {
   expect(emits()).toEqual([{ type: "closed", id: "main#1", refocus: false }]);
   expect(calls).toContain("hide");
   expect(pill("talk")).toBeNull();
+});
+
+it("emits take when Quit is clicked, treats the held Quit? button as interactive and emits quit after closed", async () => {
+  const { emits, deliver, shown, isOver } = wired();
+  deliver(open(1));
+  await shown(1);
+
+  pill("more")?.click();
+  pill("quit")?.click();
+  expect(emits()).toContainEqual({ type: "action", id: "main#1", action: "take", value: "right" });
+
+  deliver({
+    type: "state",
+    id: "main#1",
+    state: { ...STATE, hold: { phase: "held", rect: { x: 160, y: 220, width: 80, height: 36 } } },
+  });
+  const held = app.querySelector<HTMLButtonElement>(".yui-cmenu__held");
+  expect(held).not.toBeNull();
+  held!.getBoundingClientRect = () =>
+    ({
+      left: 160,
+      top: 220,
+      right: 240,
+      bottom: 256,
+      width: 80,
+      height: 36,
+      x: 160,
+      y: 220,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  expect([isOver(200, 238, 0), isOver(10, 10, 0)]).toEqual([true, false]);
+
+  held!.click();
+  await vi.waitFor(() =>
+    expect(emits().slice(-2)).toEqual([
+      { type: "closed", id: "main#1", refocus: true },
+      { type: "action", id: "main#1", action: "quit" },
+    ]),
+  );
+});
+
+it("carries a menu of rows in the same window, and hands it over to her Character menu", async () => {
+  const { emits, deliver, shown } = wired();
+  const rows = {
+    label: "Remembering menu",
+    status: "Paused",
+    rows: [{ id: "pause", icon: "play", label: "Resume" }],
+    announcement: "",
+  };
+  deliver({ ...open(1), state: rows });
+  await shown(1);
+  const first = [...app.querySelectorAll("button")].map((b) => b.textContent);
+
+  pill("pause")?.click();
+  deliver(open(2));
+  await shown(2);
+
+  expect([first, pill("pause"), pill("talk")?.textContent]).toEqual([["Resume"], null, "Talk"]);
+  expect(emits()).toEqual([
+    { type: "shown", id: "main#1" },
+    { type: "action", id: "main#1", action: "row", value: "pause" },
+    { type: "closed", id: "main#1", refocus: false },
+    { type: "shown", id: "main#2" },
+  ]);
 });

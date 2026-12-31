@@ -1,6 +1,6 @@
 /** Turns taps on the character into bus envelopes. */
 import type { TapConfig } from "../../../config/validators/avatar/types";
-import type { Closeness, SignalGroup } from "../../../contract";
+import type { Closeness, ReactionMarkId, SignalGroup } from "../../../contract";
 import { createLogger } from "../../../logger";
 import {
   type CssPoint,
@@ -37,6 +37,8 @@ interface TapSourceDeps {
   /** The user's closeness to the character, read on each pat start and region tap. */
   getCloseness: () => Closeness;
   drainSignals?: () => SignalGroup[];
+  /** The press in hand woke her from the deep doze, so she shows how she wakes and nothing for the press. */
+  pressWokeFromDeep?: () => boolean;
   now?: () => number;
 }
 
@@ -63,12 +65,55 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
   const now = deps.now ?? Date.now;
   const clicks: number[] = [];
   let lastTouchCueTs = Number.NEGATIVE_INFINITY;
+  let lastTouchMarkTs = Number.NEGATIVE_INFINITY;
   let patStartTs: number | null = null;
 
   function motionFor(id: string): string {
     const closeness = deps.getCloseness();
     if (closeness === "neutral") return id;
     return deps.config.closeness_motions?.[id]?.[closeness] ?? id;
+  }
+
+  function emotionForRegion(region: TapRegion): string | undefined {
+    const closeness = deps.getCloseness();
+    if (closeness !== "neutral") {
+      const override = deps.config.closeness_emotions?.[region]?.[closeness];
+      if (override !== undefined) return override;
+    }
+    return deps.config.region_emotions?.[region];
+  }
+
+  function markForRegion(region: TapRegion): ReactionMarkId | undefined {
+    const closeness = deps.getCloseness();
+    if (closeness !== "neutral") {
+      const override = deps.config.closeness_marks?.[region]?.[closeness];
+      if (override !== undefined) return override;
+    }
+    return deps.config.region_marks?.[region];
+  }
+
+  function takeTouchMark(
+    ts: number,
+    region: TapRegion | null,
+    opts?: { force?: boolean; mark?: ReactionMarkId },
+  ): ReactionMarkId | undefined {
+    const force = opts?.force === true;
+    if (!force && ts - lastTouchMarkTs < deps.config.touch_emotion_hold_ms) return undefined;
+    const mark = opts?.mark ?? (region ? markForRegion(region) : undefined);
+    if (mark === undefined) return undefined;
+    lastTouchMarkTs = ts;
+    return mark;
+  }
+
+  function pushTapSpam(ts: number, mark: ReactionMarkId): void {
+    const spamMark = takeTouchMark(ts, null, { force: true, mark });
+    if (spamMark === undefined) return;
+    deps.bus.push({
+      source: "os_event_watcher",
+      event_name: "user.tap_spam",
+      ts,
+      payload: { mark: spamMark },
+    });
   }
 
   function regionAt(pos: CssPoint): TapRegion | null {
@@ -107,7 +152,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
       }
       lastTouchCueTs = ts;
       // A pat is at least pat_hold_ms long — never report the hold as no time at all.
-      const held = `held for ${Math.max(1, Math.round(heldMs / 1000))}s`;
+      const durationS = Math.max(1, Math.round(heldMs / 1000));
       deps.bus.push({
         source: "os_event_watcher",
         event_name: "proactive.head_pat",
@@ -115,7 +160,8 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         payload: {
           cue_id: "head_pat",
           label: cue.label,
-          context: cue.context !== undefined ? `${cue.context}; ${held}` : held,
+          ...(cue.context !== undefined ? { context: cue.context } : {}),
+          duration_s: durationS,
         },
       });
     } catch (error) {
@@ -137,9 +183,12 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         log.debug("tap", { x: pos.x, y: pos.y, region: classified });
         const region = classified === "head" ? null : classified;
 
-        if (clicks.length >= deps.config.spam_count) {
+        const isSpam = clicks.length >= deps.config.spam_count;
+        const spamMark = isSpam && !deps.pressWokeFromDeep?.() ? deps.config.spam_mark : undefined;
+        if (isSpam) {
           clicks.length = 0;
           if (!region) {
+            if (spamMark !== undefined) pushTapSpam(ts, spamMark);
             let signals: SignalGroup[] = [];
             try {
               signals = deps.drainSignals?.() ?? [];
@@ -184,6 +233,11 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
           });
         }
 
+        if (deps.pressWokeFromDeep?.()) {
+          pushPlainTap(ts);
+          return;
+        }
+
         const motionId = motionFor(deps.config.region_motions[region]);
         let currentMotion: { id: string; vrma_path: string } | null = null;
         try {
@@ -191,14 +245,25 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         } catch (error) {
           log.warn("current_motion_read_failed", error);
         }
-        if (currentMotion?.id === motionId) return;
+        if (currentMotion?.id === motionId) {
+          if (isSpam && spamMark !== undefined) pushTapSpam(ts, spamMark);
+          return;
+        }
 
-        const emotionId = deps.config.region_emotions?.[region];
+        const emotionId = emotionForRegion(region);
+        const mark =
+          isSpam && spamMark !== undefined
+            ? takeTouchMark(ts, region, { force: true, mark: spamMark })
+            : takeTouchMark(ts, region);
         deps.bus.push({
           source: "os_event_watcher",
           event_name: "user.tap_region",
           ts,
-          payload: { motion_id: motionId, ...(emotionId ? { emotion_id: emotionId } : {}) },
+          payload: {
+            motion_id: motionId,
+            ...(emotionId ? { emotion_id: emotionId } : {}),
+            ...(mark !== undefined ? { mark } : {}),
+          },
         });
       } catch (error) {
         log.warn("tap_handling_failed", error);
@@ -216,15 +281,22 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
 
     handlePatStart() {
       try {
-        patStartTs = now();
-        const emotionId = deps.config.region_emotions?.head;
+        const ts = now();
+        patStartTs = ts;
+        if (deps.pressWokeFromDeep?.()) {
+          pushPlainTap(ts);
+          return;
+        }
+        const emotionId = emotionForRegion("head");
+        const mark = takeTouchMark(ts, "head");
         deps.bus.push({
           source: "os_event_watcher",
           event_name: "user.pat_start",
-          ts: patStartTs,
+          ts,
           payload: {
             motion_id: motionFor(deps.config.region_motions.head),
             ...(emotionId ? { emotion_id: emotionId } : {}),
+            ...(mark !== undefined ? { mark } : {}),
           },
         });
       } catch (error) {

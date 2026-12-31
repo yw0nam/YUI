@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Logger } from "../../logger";
 import { setLocale } from "../i18n";
@@ -48,13 +48,7 @@ it("a render error shows the titled fallback, keeps the outside DOM, and logs", 
 
   expect(
     Array.from(el.querySelectorAll("span, p, button")).map((node) => node.textContent),
-  ).toEqual([
-    "head",
-    "Could not load settings",
-    "Reload the window. If this comes back, copy the error to report it.",
-    "Reload window",
-    "Copy error",
-  ]);
+  ).toEqual(["head", "Could not load settings", "Reload window", "Copy error"]);
   expect(document.querySelector("#outside")?.textContent).toBe("kept");
   expect(log.error).toHaveBeenCalledTimes(1);
   expect(log.error).toHaveBeenCalledWith("render_failed", {
@@ -81,7 +75,9 @@ it("Copy error copies the error and reads Copied", async () => {
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   const el = scene();
   roots.push(mountReactRoot(el, <Boom />, { name: "z", title: "root_fallback.settings_title" }));
-  const copy = el.querySelector<HTMLButtonElement>(".yui-root-fallback__copy")!;
+  const copy = within(el).getByRole<HTMLButtonElement>("button", { name: "Copy error" });
+  const reload = within(el).getByRole<HTMLButtonElement>("button", { name: "Reload window" });
+  expect([reload.dataset.variant, copy.dataset.variant]).toEqual(["soft", "link"]);
 
   await act(async () => {
     fireEvent.click(copy);

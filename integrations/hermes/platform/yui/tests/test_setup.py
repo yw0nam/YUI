@@ -13,7 +13,7 @@ from yui import register
 from yui.src.express import tools
 
 AFTER_SETUP = (
-    "Print the key for YUI's Connection page: hermes yui key",
+    "Print the key for YUI's Connection tab: hermes yui key",
     "Restart the gateway for changes to take effect: hermes gateway restart",
 )
 

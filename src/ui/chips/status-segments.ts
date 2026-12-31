@@ -1,10 +1,12 @@
 /** Pure segment builder for the status label: maps tell states to icon draws and failure metadata. */
 
 import { isMicErrorCode } from "../../io/voice/mic-error";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { t } from "../i18n";
+import type { NoticingTell } from "./noticing-tell";
 import type { StatusSegmentKey } from "./status-disclosure";
 import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
 import type { TurnNotice } from "./turn-notice";
@@ -13,7 +15,8 @@ import type { VoiceInputStatusSnapshot } from "./voice-input-status";
 export interface ActiveFailure {
   token: string | TurnNotice;
   message: string;
-  action?: { label: string; onClick: () => void; glyph?: boolean };
+  closed?: boolean;
+  action?: { label: string; onClick: () => void };
 }
 
 export interface FailureInputs {
@@ -27,19 +30,27 @@ export interface FailureInputs {
 }
 
 export interface StatusSegmentsInput {
+  /** The noticing feature's notebook; null while it is off. */
+  noticing: NoticingTell | null;
+  onNoticingPress: (button: HTMLElement) => void;
   allCommandsOn: boolean;
   turnOffAllCommands: () => void;
   screenOn: boolean;
   captureOn: boolean;
   voice: VoiceInputStatusSnapshot;
   tool: { state: ToolMark; label: string } | null;
+  /** Her voice is off while a Focus runs. */
+  voiceOff: boolean;
+  onTurnVoiceOn: () => void;
   restState: RestState | null;
+  /** The break after a Focus, drawn in place of a quiet span. */
+  focusBreak: Pick<FocusBreak, "endsAt"> | null;
   passthroughOn: boolean;
   activeFailure: ActiveFailure | null;
   /** The neutral notice; the caller passes null while a failure shows. */
   activeInfo: ActiveFailure | null;
   expanded: StatusSegmentKey | null;
-  onOpenSettings?: (page?: SettingsPage) => void;
+  onOpenSettings?: (page?: SettingsTab, focus?: SettingsFocus) => void;
   onToggleVoice?: () => void;
   onEndRest?: () => void;
 }
@@ -96,6 +107,7 @@ export function resolveFailure({
     return {
       token: turnNotice,
       message: turnNotice.message,
+      closed: turnNotice.closed,
       action: turnNotice.action
         ? {
             label: turnNotice.action.label,
@@ -116,7 +128,6 @@ export function resolveFailure({
         ? {
             label: t("voice.action_mic_settings"),
             onClick: onOpenMicSettings,
-            glyph: true,
           }
         : undefined,
     };
@@ -144,22 +155,26 @@ export function resolveInfo(notice: TurnNotice | null, clear: () => void): Activ
 
 /** Returns the set of active segment keys for disclosure pruning. */
 export function activeSegmentKeys(state: {
+  noticingOn: boolean;
   allCommandsOn: boolean;
   screenOn: boolean;
   captureOn: boolean;
   voiceVisible: boolean;
   hasTool: boolean;
+  voiceOff: boolean;
   dndOn: boolean;
   passthroughOn: boolean;
   hasFailure: boolean;
   hasInfo: boolean;
 }): Set<StatusSegmentKey> {
   const keys = new Set<StatusSegmentKey>();
+  if (state.noticingOn) keys.add("noticing");
   if (state.allCommandsOn) keys.add("allCommands");
   if (state.screenOn) keys.add("screen");
   if (state.captureOn) keys.add("capture");
   if (state.voiceVisible) keys.add("voice");
   if (state.hasTool) keys.add("tool");
+  if (state.voiceOff) keys.add("voiceOff");
   if (state.dndOn) keys.add("rest");
   if (state.passthroughOn) keys.add("passthrough");
   if (state.hasFailure) keys.add("failure");
@@ -169,13 +184,18 @@ export function activeSegmentKeys(state: {
 
 /** Maps active status tells and the expanded segment key to view draw payloads. */
 export function buildStatusSegments({
+  noticing,
+  onNoticingPress,
   allCommandsOn,
   turnOffAllCommands,
   screenOn,
   captureOn,
   voice,
   tool,
+  voiceOff,
+  onTurnVoiceOn,
   restState,
+  focusBreak,
   passthroughOn,
   activeFailure,
   activeInfo,
@@ -210,7 +230,24 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "screen",
       tabIndex: 0,
-      onIconClick: () => onOpenSettings?.("react"),
+      action: onOpenSettings && {
+        label: t("screen.action_open_page"),
+        onClick: () => onOpenSettings("talk"),
+      },
+    });
+  }
+  if (noticing !== null) {
+    segments.push({
+      key: "noticing",
+      // A trouble's words are its detail, so the live region does not read them twice.
+      ariaLabel: noticing.look === "trouble" ? t("noticing.sign_trouble") : noticing.text,
+      detail: noticing.text,
+      expanded: expanded === "noticing" && !noticing.menuOpen,
+      tabIndex: 0,
+      look: noticing.look,
+      menuOpen: noticing.menuOpen,
+      onIconClick: onNoticingPress,
+      action: noticing.action,
     });
   }
   if (captureOn) {
@@ -221,7 +258,10 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "capture",
       tabIndex: 0,
-      onIconClick: () => onOpenSettings?.(),
+      action: onOpenSettings && {
+        label: t("capture.action_open_page"),
+        onClick: () => onOpenSettings("connection", "permissions"),
+      },
     });
   }
   if (voice.visible) {
@@ -246,16 +286,30 @@ export function buildStatusSegments({
       toolState: tool.state,
     });
   }
-  if (restState !== null) {
-    const text = restTextOf(restState);
+  if (voiceOff) {
+    const label = t("status.voice_off");
+    segments.push({
+      key: "voiceOff",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "voiceOff",
+      tabIndex: 0,
+      action: { label: t("status.voice_turn_on"), onClick: onTurnVoiceOn },
+    });
+  }
+  const restText = focusBreak
+    ? t("status.break_left", { n: minutesLeft(focusBreak.endsAt, Date.now()) })
+    : restState && restTextOf(restState);
+  if (restText !== null) {
     segments.push({
       key: "rest",
-      ariaLabel: text,
-      detail: text,
+      ariaLabel: restText,
+      detail: restText,
+      onBreak: focusBreak !== null,
       expanded: expanded === "rest",
       tabIndex: 0,
       action:
-        isRunning(restState) && onEndRest
+        (focusBreak !== null || isRunning(restState)) && onEndRest
           ? { label: t("character_menu.rest_end"), onClick: onEndRest }
           : undefined,
     });
@@ -293,6 +347,7 @@ export function buildStatusSegments({
   }
 
   const wrapFailure =
+    (expanded === "noticing" && noticing?.look === "trouble" && !noticing.menuOpen) ||
     (expanded === "failure" && activeFailure !== null) ||
     (expanded === "info" && activeInfo !== null);
   const messaged =

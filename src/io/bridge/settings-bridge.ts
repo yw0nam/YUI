@@ -6,16 +6,24 @@
  */
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
-import { type Attitude, isAttitude, type RelationPreview } from "../../contract/types";
+import { EMOTION_IDS } from "../../config/validators/emotion-registry";
+import type { AttachedThread, EmotionId, GuideKey, ScreenRect, SkillCall } from "../../contract";
+import {
+  type Attitude,
+  isAttitude,
+  isResistibleAction,
+  type RelationPreview,
+  type ResistibleAction,
+} from "../../contract/types";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
-import { isSettingsFocus, isSettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
+import { isSettingsFocus, isSettingsTab } from "../../settings/panels/settings-tabs";
 import { isRestChoice, type RestChoice, type RestState } from "../../settings/rest/rest-choices";
-import type { DelegationItem } from "../chat/push/push-frames";
-import type { PushSocketState } from "../chat/push/push-socket";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
+import type { WebSocketClientState } from "../chat/websocket/websocket-client";
+import type { DelegationItem } from "../chat/websocket/websocket-frames";
 import { isGuideKey } from "../guide/guide-docs";
 import type { VoiceInputState } from "../voice/stt-vad";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "./core/bridge-core";
@@ -33,6 +41,38 @@ interface VoiceStateSnapshot {
   state: VoiceInputState;
 }
 
+/** A settings Play press: the entry and the exact clip to preview on this preset's pet. */
+export interface MotionPreview {
+  id: string;
+  clip: string;
+}
+
+/** A Try press: one filler line to say on this preset's pet with its voice, face and switch state. */
+export interface FillerPreview {
+  id: string;
+  text: string;
+  emotion: EmotionId | null;
+  voiceOn: boolean;
+  reconnect?: true;
+}
+
+/** A Stop press: the line asked for by `id` ends. */
+export interface FillerPreviewStop {
+  id: string;
+}
+
+/** What became of one Try press. `noVoiceDirection` marks a line said with no direction for its emotion. */
+export interface FillerPreviewEnded {
+  id: string;
+  result: "spoken" | "off" | "unreachable" | "failed" | "busy" | "away" | "cut";
+  noVoiceDirection?: true;
+}
+
+/** The pet window's receipt for one Try request, sent before anything else. */
+export interface FillerPreviewReceived {
+  id: string;
+}
+
 /** A Help-section press: the guide asked for and the request text in the pressing window's language. */
 export interface HelpGuideRequest {
   guide: GuideKey;
@@ -46,7 +86,7 @@ export interface PresetChange {
 /** A pet window asking the open settings window of `preset` (null: the main one) to show `page` and focus `focus`. */
 export interface SettingsPageRequest {
   preset: string | null;
-  page?: SettingsPage;
+  page?: SettingsTab;
   focus?: SettingsFocus;
 }
 
@@ -112,6 +152,8 @@ export type ThreadsTab = "threads" | "terminal";
 /** Main asking the Threads window to open on `tab`, grown out of the chip at `chip` (screen points) when there is one. */
 export interface ThreadsOpen {
   chip?: ScreenRect;
+  /** Her body box in screen points (with outer-frame y and height); the window opens beside it when given. */
+  pet?: ScreenRect;
   tab?: ThreadsTab;
   /** A Thread id to select on an automatic open. */
   thread?: string;
@@ -140,11 +182,24 @@ export interface ThreadsPresented {
 /** Which pet window a Character menu serves: main's, or a bound character's. */
 export type MenuKind = "main" | "bound";
 
+/** The held pill's rectangle in her window's px. */
+export type MenuHoldRect = { x: number; y: number; width: number; height: number };
+
+/** Where the Quit take is: confirm in place, or the phase of the take with the held pill's rectangle in her window's px. */
+export type MenuHold =
+  | { phase: "in_place" }
+  | { phase: "reach" }
+  | { phase: "carry" | "held" | "return"; rect: MenuHoldRect };
+
 /** What the Character menu shows of her pet window's stores. */
 export interface MenuState {
   talk: boolean;
+  /** Things to do beside her input: busy while a turn runs, null while the Unified chat window shows, whose composer has no list. */
+  things: "ready" | "busy" | null;
   /** What holds her own turns now; null while nothing does. */
   rest: RestState | null;
+  /** The break after a Focus; absent while none runs. */
+  focusBreak?: Pick<FocusBreak, "endsAt">;
   clickThrough: boolean;
   listen: boolean;
   unified: boolean;
@@ -155,8 +210,50 @@ export interface MenuState {
   pace: BasePace;
   /** The waiting Threads. */
   waiting: number;
+  /** The open letters not read yet. */
+  lettersUnread: number;
   /** Her attitude toward the user; null while Relations are off. */
   attitude: Attitude | "none" | null;
+  /** The picks this open may resist; absent when none. */
+  resistibleActions?: readonly ResistibleAction[];
+  /** The Quit take's progress; absent when no take is running. */
+  hold?: MenuHold;
+}
+
+/** One pick a row turns into in place, which asks once more before it runs. */
+export interface MenuRowChoice {
+  id: string;
+  label: string;
+  question: string;
+  note: string;
+  /** The button that runs it, named by its verb. */
+  confirm: string;
+}
+
+/** One pill of a menu whose rows the feature that opened it writes. */
+export interface MenuRow {
+  id: string;
+  /** Its sticker icon's name. */
+  icon: string;
+  label: string;
+  /** The small second line. */
+  value?: string;
+  /** `trouble` draws what is wrong with its fix as the value; `failed` draws the value as a failure. */
+  tone?: "trouble" | "failed";
+  /** The menu closes before the pick runs. */
+  closes?: true;
+  choices?: readonly MenuRowChoice[];
+}
+
+/** A one-column menu in the Character menu window whose content its pet window writes. */
+export interface MenuRows {
+  /** The menu's accessible name. */
+  label: string;
+  /** The line above the pills; absent while a `trouble` row tells the state. */
+  status?: string;
+  rows: readonly MenuRow[];
+  /** What a screen reader hears once when it changes; empty while there is nothing to tell. */
+  announcement: string;
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -165,9 +262,13 @@ export type CharacterMenuAction =
   | { action: "rest"; value: RestChoice | "end" }
   | { action: "body" | "voice"; value: string }
   | { action: "pace"; value: BasePace }
-  | { action: "settings"; value?: "body" | "voice" }
+  | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff"; value?: undefined };
+  | { action: "things" | "stepAside" | "letters" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "take"; value: "left" | "right" }
+  | { action: "putBack"; value?: undefined }
+  | { action: "hover"; value: "slot" | "held" | null }
+  | { action: "row"; value: string };
 
 /** One exchange between a pet window and the Character menu window; `id` (`<pet label>#<n>`) names the open. */
 export type CharacterMenu =
@@ -176,7 +277,7 @@ export type CharacterMenu =
       id: string;
       kind: MenuKind;
       name: string;
-      state: MenuState;
+      state: MenuState | MenuRows;
       /** Her window, in screen points. */
       frame: ScreenRect;
       /** The work area of her monitor, in screen points. */
@@ -189,16 +290,20 @@ export type CharacterMenu =
       chest: { x: number; y: number };
       hitTest: HitTestKnobs;
     }
-  | { type: "state"; id: string; state: MenuState }
+  | { type: "state"; id: string; state: MenuState | MenuRows }
   | { type: "close"; id: string }
   | { type: "shown"; id: string }
   | ({ type: "action"; id: string } & CharacterMenuAction)
+  | { type: "resisted"; id: string; action: ResistibleAction }
   | { type: "closed"; id: string; refocus: boolean };
 
 /** The unified chat window's error action, Backend command or Command reply close for one preset. */
 export interface SpeechStreamControl {
   preset: string;
-  op: Extract<MessageControlOp, { op: "input-error-action" | "command" | "command-reply-close" }>;
+  op: Extract<
+    MessageControlOp,
+    { op: "input-error-action" | "command" | "command-reply-close" | "composing" }
+  >;
 }
 
 const isString = (v: unknown): v is string => typeof v === "string";
@@ -206,8 +311,18 @@ const isOptional = (v: unknown, test: (v: unknown) => boolean): boolean =>
   v === undefined || test(v);
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isNonEmptyString = (v: unknown): v is string => isString(v) && v !== "";
+const isFillerPreviewResult = (v: unknown): v is FillerPreviewEnded["result"] =>
+  v === "spoken" ||
+  v === "off" ||
+  v === "unreachable" ||
+  v === "failed" ||
+  v === "busy" ||
+  v === "away" ||
+  v === "cut";
 const isThreadsTab = (v: unknown): v is ThreadsTab => v === "threads" || v === "terminal";
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNonNegative = (v: unknown): v is number => isFiniteNumber(v) && v >= 0;
+const isSentenceIndex = (v: unknown): v is number => isNonNegative(v) && Number.isInteger(v);
 const isBasePace = (v: unknown): v is BasePace =>
   v !== "off" && (PACES as readonly unknown[]).includes(v);
 
@@ -227,6 +342,15 @@ function menuOptions(v: unknown): { id: string; label: string }[] | undefined {
   return options.every((o) => o !== undefined) ? options : undefined;
 }
 
+/** The Quit take's hold rebuilt from its fields; undefined when malformed. */
+function menuHold(v: unknown): MenuHold | undefined {
+  const { phase, rect } = (v ?? {}) as Record<string, unknown>;
+  if (phase === "in_place" || phase === "reach") return { phase };
+  if (phase !== "carry" && phase !== "held" && phase !== "return") return undefined;
+  const r = screenRect(rect);
+  return r ? { phase, rect: r } : undefined;
+}
+
 /** The Rest state rebuilt from its fields; null while nothing holds her, undefined when malformed. */
 function restState(v: unknown): RestState | null | undefined {
   if (v === null) return null;
@@ -243,18 +367,38 @@ function restState(v: unknown): RestState | null | undefined {
   };
 }
 
+/** The break rebuilt from its fields; undefined when malformed. */
+function menuBreak(v: unknown): MenuState["focusBreak"] {
+  const { endsAt } = (v ?? {}) as Record<string, unknown>;
+  if (!isFiniteNumber(endsAt)) return undefined;
+  return { endsAt };
+}
+
 function menuState(v: unknown): MenuState | undefined {
   const s = (v ?? {}) as Record<string, unknown>;
   const bodies = menuOptions(s.bodies);
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
-  const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  const { talk, things, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  const { lettersUnread, resistibleActions, hold, focusBreak } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
+  if (things !== null && things !== "ready" && things !== "busy") return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
-  if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
+  if (!isBasePace(pace) || !isFiniteNumber(waiting) || !isNonNegative(lettersUnread))
+    return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
+  if (
+    resistibleActions !== undefined &&
+    !(Array.isArray(resistibleActions) && resistibleActions.every(isResistibleAction))
+  )
+    return undefined;
+  const parsedHold = hold === undefined ? undefined : menuHold(hold);
+  if (hold !== undefined && parsedHold === undefined) return undefined;
+  const parsedBreak = focusBreak === undefined ? undefined : menuBreak(focusBreak);
+  if (focusBreak !== undefined && parsedBreak === undefined) return undefined;
   return {
     talk,
+    things,
     rest,
     clickThrough,
     listen,
@@ -265,9 +409,44 @@ function menuState(v: unknown): MenuState | undefined {
     voice,
     pace,
     waiting,
+    lettersUnread,
     attitude,
+    ...(resistibleActions === undefined
+      ? {}
+      : { resistibleActions: resistibleActions as ResistibleAction[] }),
+    ...(parsedHold === undefined ? {} : { hold: parsedHold }),
+    ...(parsedBreak === undefined ? {} : { focusBreak: parsedBreak }),
   } as MenuState;
 }
+
+const isMenuRowChoice = (v: unknown): boolean => {
+  const { id, label, question, note, confirm } = (v ?? {}) as Record<string, unknown>;
+  return isNonEmptyString(id) && [label, question, note, confirm].every(isString);
+};
+
+const isMenuRow = (v: unknown): boolean => {
+  const { id, icon, label, value, tone, closes, choices } = (v ?? {}) as Record<string, unknown>;
+  return (
+    isNonEmptyString(id) &&
+    [icon, label].every(isString) &&
+    isOptional(value, isString) &&
+    isOptional(tone, (t) => t === "trouble" || t === "failed") &&
+    isOptional(closes, (c) => c === true) &&
+    isOptional(choices, (c) => Array.isArray(c) && c.every(isMenuRowChoice))
+  );
+};
+
+function menuRows(v: unknown): MenuRows | undefined {
+  const { label, status, rows, announcement } = (v ?? {}) as Record<string, unknown>;
+  if (!isString(label) || !isString(announcement) || !isOptional(status, isString))
+    return undefined;
+  if (!Array.isArray(rows) || !rows.every(isMenuRow)) return undefined;
+  return { label, ...(status === undefined ? {} : { status }), rows, announcement } as MenuRows;
+}
+
+/** A menu's content: her Character menu's state, or a menu of rows. */
+const menuContent = (v: unknown): MenuState | MenuRows | undefined =>
+  Array.isArray((v as { rows?: unknown } | null)?.rows) ? menuRows(v) : menuState(v);
 
 function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
   const k = (v ?? {}) as Record<string, unknown>;
@@ -288,6 +467,7 @@ function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
 const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => boolean> = {
   talk: isBool,
   rest: (v) => v === "end" || isRestChoice(v),
+  things: (v) => v === undefined,
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,
@@ -295,10 +475,16 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   body: isString,
   voice: isString,
   pace: isBasePace,
-  settings: (v) => v === undefined || v === "body" || v === "voice",
+  settings: (v) => v === undefined || v === "character" || v === "voice",
   threads: isThreadsTab,
+  letters: (v) => v === undefined,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
+  quit: (v) => v === undefined,
+  take: (v) => v === "left" || v === "right",
+  putBack: (v) => v === undefined,
+  hover: (v) => v === "slot" || v === "held" || v === null,
+  row: isNonEmptyString,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */
@@ -309,7 +495,7 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
   switch (m.type) {
     case "open": {
       const { kind, name, head, nameTop } = m;
-      const state = menuState(m.state);
+      const state = menuContent(m.state);
       const frame = screenRect(m.frame);
       const workArea = screenRect(m.workArea);
       const hitTest = hitTestKnobs(m.hitTest);
@@ -332,7 +518,7 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
       };
     }
     case "state": {
-      const state = menuState(m.state);
+      const state = menuContent(m.state);
       return state ? { type: "state", id, state } : undefined;
     }
     case "close":
@@ -351,6 +537,8 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
         ...(value === undefined ? {} : { value }),
       } as CharacterMenu;
     }
+    case "resisted":
+      return isResistibleAction(m.action) ? { type: "resisted", id, action: m.action } : undefined;
     case "closed":
       return isBool(m.refocus) ? { type: "closed", id, refocus: m.refocus } : undefined;
     default:
@@ -427,13 +615,21 @@ function isStreamOp(v: unknown): v is MessageSurfaceOp {
       );
     }
     case "begin":
-      return true;
+      return isOptional(o.aside, isBool) && isOptional(o.parks, (v) => v === "new" || v === "keep");
     case "push":
-      return isString(o.delta);
+      return isString(o.text) && isOptional(o.sentence, isSentenceIndex);
+    case "playback": {
+      if (o.event === null || typeof o.event !== "object") return false;
+      const event = o.event as Record<string, unknown>;
+      if (!isSentenceIndex(event.sentence)) return false;
+      if (event.type === "start") return isNonNegative(event.durationMs);
+      return event.type === "end" || event.type === "skip";
+    }
     case "end":
       return isOptional(o.defer, isBool);
     case "finish":
     case "hide":
+    case "restore":
     case "settle-quote":
     case "clear-quote":
     case "summon-input":
@@ -495,6 +691,8 @@ export const channels = {
         deliver({ preset, op: { op: op.op } });
       else if (op.op === "command" && isString(op.name) && isString(op.args))
         deliver({ preset, op: { op: "command", name: op.name, args: op.args } });
+      else if (op.op === "composing" && isBool(op.composing))
+        deliver({ preset, op: { op: "composing", composing: op.composing } });
     },
   },
   /** A pet window asking an open settings window to show its character and page; delivered to every window, receivers filter on `preset`. */
@@ -509,7 +707,7 @@ export const channels = {
       if (preset !== null && !isString(preset)) return;
       if (focus !== undefined && !isSettingsFocus(focus)) return;
       if (page === undefined) deliver({ preset });
-      else if (isSettingsPage(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
+      else if (isSettingsTab(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
     },
   },
   /** A settings window's stage spot; delivered to every window, pet windows filter on `preset`. */
@@ -547,16 +745,19 @@ export const channels = {
     name: "yui://threads-open",
     scope: "shared",
     read(request, deliver: (request: ThreadsOpen) => void) {
-      const { chip, tab, thread, focus, present } = (request ?? {}) as Record<string, unknown>;
+      const { chip, pet, tab, thread, focus, present } = (request ?? {}) as Record<string, unknown>;
       const { x, y, width, height } = (chip ?? {}) as Record<string, unknown>;
       const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
       if (chip !== undefined && ![x, y, width, height].every(finite)) return;
+      const petRect = pet === undefined ? undefined : screenRect(pet);
+      if (pet !== undefined && (!petRect || petRect.width <= 0 || petRect.height <= 0)) return;
       if (tab !== undefined && !isThreadsTab(tab)) return;
       if (thread !== undefined && !isNonEmptyString(thread)) return;
       if (focus !== undefined && focus !== false) return;
       if (present !== undefined && !isNonEmptyString(present)) return;
       deliver({
         ...(chip === undefined ? {} : { chip: { x, y, width, height } as ScreenRect }),
+        ...(petRect ? { pet: petRect } : {}),
         ...(tab === undefined ? {} : { tab }),
         ...(thread === undefined ? {} : { thread }),
         ...(focus === undefined ? {} : { focus }),
@@ -618,6 +819,69 @@ export const channels = {
     scope: "preset",
     read: (v: number | null, deliver: (mouthOpen: number | null) => void) => deliver(v ?? null),
   },
+  MotionPreview: {
+    name: "yui://motion-preview",
+    scope: "preset",
+    read: (v: unknown, deliver: (preview: MotionPreview) => void) => {
+      const { id, clip } = (v ?? {}) as { id?: unknown; clip?: unknown };
+      if (isNonEmptyString(id) && isNonEmptyString(clip)) deliver({ id, clip });
+    },
+  },
+  /** The settings window's Try press: a line to say on this preset's pet, filtered by preset id. */
+  FillerPreview: {
+    name: "yui://filler-preview",
+    scope: "preset",
+    read(v: unknown, deliver: (preview: FillerPreview) => void) {
+      const { id, text, emotion, voiceOn, reconnect } = (v ?? {}) as Record<string, unknown>;
+      if (!isNonEmptyString(id) || !isString(text) || !isBool(voiceOn)) return;
+      if (
+        emotion !== null &&
+        (typeof emotion !== "string" || !EMOTION_IDS.has(emotion as EmotionId))
+      )
+        return;
+      if (reconnect !== undefined && reconnect !== true) return;
+      deliver({
+        id,
+        text,
+        emotion: emotion as EmotionId | null,
+        voiceOn,
+        ...(reconnect === true ? { reconnect: true as const } : {}),
+      });
+    },
+  },
+  /** The settings window's Stop press for one Try id, filtered by preset id. */
+  FillerPreviewStop: {
+    name: "yui://filler-preview-stop",
+    scope: "preset",
+    read(v: unknown, deliver: (stop: FillerPreviewStop) => void) {
+      const { id } = (v ?? {}) as { id?: unknown };
+      if (isNonEmptyString(id)) deliver({ id });
+    },
+  },
+  /** The pet window's one answer to a Try press, filtered by preset id. */
+  FillerPreviewEnded: {
+    name: "yui://filler-preview-ended",
+    scope: "preset",
+    read(v: unknown, deliver: (ended: FillerPreviewEnded) => void) {
+      const { id, result, noVoiceDirection } = (v ?? {}) as Record<string, unknown>;
+      if (!isNonEmptyString(id) || !isFillerPreviewResult(result)) return;
+      if (noVoiceDirection !== undefined && noVoiceDirection !== true) return;
+      deliver({
+        id,
+        result,
+        ...(noVoiceDirection === true ? { noVoiceDirection: true as const } : {}),
+      });
+    },
+  },
+  /** The pet window's receipt for a Try press, filtered by preset id. */
+  FillerPreviewReceived: {
+    name: "yui://filler-preview-received",
+    scope: "preset",
+    read(v: unknown, deliver: (received: FillerPreviewReceived) => void) {
+      const { id } = (v ?? {}) as { id?: unknown };
+      if (isNonEmptyString(id)) deliver({ id });
+    },
+  },
   /** The user relation slider sends both ends of each crossing, including its final value on release. */
   RelationPreview: {
     name: "yui://relation-preview",
@@ -639,17 +903,20 @@ export const channels = {
     scope: "shared",
     read: (s: VoiceStateSnapshot, deliver: (snapshot: VoiceStateSnapshot) => void) => deliver(s),
   },
-  /** Where the push socket stands. Only the window that owns the socket emits it. */
-  PushState: {
-    name: "yui://push-state",
+  /** Where the WebSocket client stands. Only the window that owns the socket emits it. */
+  WebSocketState: {
+    name: "yui://websocket-state",
     scope: "preset",
-    read: (s: PushSocketState, deliver: (state: PushSocketState) => void) => deliver(s),
-    mirror: { ask: "PushStateAsk" as const, initial: { kind: "disconnected" } as PushSocketState },
+    read: (s: WebSocketClientState, deliver: (state: WebSocketClientState) => void) => deliver(s),
+    mirror: {
+      ask: "WebSocketStateAsk" as const,
+      initial: { kind: "disconnected" } as WebSocketClientState,
+    },
   },
   /** A window with no socket of its own asking the owner to state where it stands. */
-  PushStateAsk: { name: "yui://push-state-ask", scope: "preset" },
+  WebSocketStateAsk: { name: "yui://websocket-state-ask", scope: "preset" },
   /** A window with no socket of its own asking the owner to start a new conversation. */
-  PushReset: { name: "yui://push-reset", scope: "preset" },
+  WebSocketReset: { name: "yui://websocket-reset", scope: "preset" },
   /** A window closed the preset's running conversation; that preset's pet window greets. */
   SessionReset: {
     name: "yui://session-reset",
@@ -658,13 +925,13 @@ export const channels = {
       if (typeof presetId === "string") deliver(presetId);
     },
   },
-  /** The Connection page connected; this preset's pet window greets. */
+  /** The Connection tab connected; this preset's pet window greets. */
   FirstConversationConnected: { name: "yui://first-conversation-connected", scope: "preset" },
   /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },
   /** A window with no socket of its own asking the owner to open the socket now. */
-  PushReconnect: { name: "yui://push-reconnect", scope: "preset" },
-  /** The delegations list the push socket last fed. Only the window that owns the socket emits it. */
+  WebSocketReconnect: { name: "yui://websocket-reconnect", scope: "preset" },
+  /** The delegations list the WebSocket client last fed. Only the window that owns the socket emits it. */
   Delegations: {
     name: "yui://delegations",
     scope: "preset",
@@ -674,7 +941,7 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current list. */
   DelegationsAsk: { name: "yui://delegations-ask", scope: "preset" },
-  /** The reasoning state the push socket last fed. Only the window that owns the socket emits it. */
+  /** The reasoning state the WebSocket client last fed. Only the window that owns the socket emits it. */
   Reasoning: {
     name: "yui://reasoning",
     scope: "preset",
@@ -688,6 +955,17 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current reasoning state. */
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset" },
+  /** The push-to-talk accelerator the OS refused; main publishes it and the settings window mirrors it. */
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    read(value, deliver: (value: string | null) => void) {
+      if (value === null || isString(value)) deliver(value);
+    },
+    mirror: { ask: "PushToTalkRefusedAsk" as const, initial: null as string | null },
+  },
+  /** A settings window asking main for the refused push-to-talk accelerator. */
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared" },
   /** A window with no input source of its own asking the pet window to submit a guide request. */
   HelpGuide: {
     name: "yui://help-guide",

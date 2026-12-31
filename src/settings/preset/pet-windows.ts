@@ -8,7 +8,7 @@ export const PET_WINDOWS_KEY = "yui.windows";
 export const LIVE_KEY_PREFIX = "yui.live-window.";
 /** Most presets open at once, main's included. */
 export const OPEN_PRESET_CAP = 4;
-export type PresetWindowKind = "pet" | "settings" | "message" | "ask";
+export type PresetWindowKind = "pet" | "settings" | "message" | "ask" | "artifact" | "letters";
 export const windowLabel = (kind: PresetWindowKind, id: string): string => `${kind}-${id}`;
 export const liveKey = (label: string): string => `${LIVE_KEY_PREFIX}${label}`;
 export function isWindowLive(label: string): boolean {
@@ -22,6 +22,25 @@ export function isPresetWindowLive(id: string): boolean {
 /** A preset is open while a pet window is wanted for it or any of its windows is live. */
 export function isPresetOpen(openPetWindowIds: readonly string[], id: string): boolean {
   return openPetWindowIds.includes(id) || isPresetWindowLive(id);
+}
+/** A character's window state: main's active preset, another preset with an open window, or off. */
+export type CharacterWindowState = "main" | "open" | "off";
+/** `id`'s window state against main's active preset and the open-pet-window list. */
+export function characterWindowState(
+  id: string,
+  activePresetId: string,
+  openPetWindowIds: readonly string[],
+): CharacterWindowState {
+  if (id === activePresetId) return "main";
+  return isPresetOpen(openPetWindowIds, id) ? "open" : "off";
+}
+/** Whether `id` currently has an open pet window (main's active preset or an open bound pet window). */
+export function isCharacterWindowOpen(
+  id: string,
+  activePresetId: string,
+  openPetWindowIds: readonly string[],
+): boolean {
+  return characterWindowState(id, activePresetId, openPetWindowIds) !== "off";
 }
 export function setWindowLive(label: string): void {
   globalThis.localStorage?.setItem(liveKey(label), "1");

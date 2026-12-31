@@ -1,15 +1,18 @@
-import type { VRM } from "@pixiv/three-vrm";
+import { type VRM, VRMExpression, VRMExpressionManager } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
 import type { ClipLibrary } from "../clip/clip-library";
 import { createMotionPlayback, type MotionChangeEvent, type MotionClaim } from "./motion-playback";
+import type { HeldPosture } from "./perch-hold";
 
 const IDLE_PATH = "/motions/idle.vrma";
 const WAVE_PATH = "/motions/wave.vrma";
 const BOW_PATH = "/motions/bow.vrma";
 const NOD_PATH = "/motions/nod.vrma";
 const SIT_PATH = "/motions/sit.vrma";
+const SITTING: HeldPosture = { posture: "sitting", admitted: new Set() };
+const PEEKING: HeldPosture = { posture: "peeking", admitted: new Set() };
 
 const registry: MotionRegistry = {
   idle: {
@@ -64,8 +67,10 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 function makePlayback(
   loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
   motions: MotionRegistry = registry,
-  heldPosture: () => "sitting" | "peeking" | null = () => null,
+  heldPosture: () => HeldPosture | null = () => null,
 ) {
+  /** Paths whose load failed; the real library never refetches one. */
+  const dead = new Set<string>();
   const clips = {
     load: vi.fn(
       async (
@@ -73,14 +78,18 @@ function makePlayback(
         _rootLockY?: boolean,
         _rootKeepXz?: boolean,
         _mirror?: boolean,
-      ): Promise<THREE.AnimationClip | null> => new THREE.AnimationClip(path, 1, []),
+      ): Promise<THREE.AnimationClip | null> => {
+        const clip = loadImpl ? await loadImpl(path) : new THREE.AnimationClip(path, 1, []);
+        if (!clip) dead.add(path);
+        return clip;
+      },
     ),
+    isDead: (path: string) => dead.has(path),
   };
-  if (loadImpl) clips.load.mockImplementation(loadImpl);
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const vrm = { scene: new THREE.Object3D() } as unknown as VRM;
   const motion = createMotionPlayback({
-    clips: clips as Pick<ClipLibrary, "load">,
+    clips: clips as Pick<ClipLibrary, "load" | "isDead">,
     registry: motions,
     heldPosture,
     log,
@@ -160,6 +169,102 @@ describe("createMotionPlayback", () => {
   });
 });
 
+describe("createMotionPlayback — cut to baseline", () => {
+  it("hard-cuts a return to the baseline already fading", async () => {
+    const { motion, vrm } = makePlayback(undefined, {
+      ...registry,
+      idle: { ...registry.idle, fade_ms: 500 },
+    });
+    const started: Array<[string, number]> = [];
+    motion.onMotionChange((event) => {
+      if (event.type === "started") started.push([event.motion.id, event.motion.fade_ms]);
+    });
+    motion.onVrmLoaded(vrm);
+    await flush();
+    started.length = 0;
+
+    motion.playMotion({ id: "wave", fade_ms: 500 });
+    await flush();
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    expect(started.at(-1)).toEqual(["idle", 500]);
+
+    motion.cutToBaseline();
+    expect(started.at(-1)).toEqual(["idle", 0]);
+    expect(motion.current()?.id).toBe("idle");
+  });
+
+  it("leaves a motion that took her body playing when cut to the baseline", async () => {
+    const { motion, vrm } = makePlayback();
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "nod" });
+    await flush();
+    expect(motion.current()?.id).toBe("nod");
+
+    await motion.cutToBaseline();
+
+    expect(motion.current()?.id).toBe("nod");
+  });
+
+  it("resolves only once the baseline clip is loaded and poses the bones at a zero step", async () => {
+    const IDLE_DEG = 10;
+    const WAVE_DEG = -20;
+    const rotationOf = (deg: number): THREE.Quaternion =>
+      new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        THREE.MathUtils.degToRad(deg),
+      );
+    const clipOf = (path: string, deg: number): THREE.AnimationClip => {
+      const q = rotationOf(deg).toArray();
+      return new THREE.AnimationClip(path, 1, [
+        new THREE.QuaternionKeyframeTrack("head.quaternion", [0, 1], [...q, ...q]),
+      ]);
+    };
+    let idleGate: Promise<void> = Promise.resolve();
+    let releaseIdle: () => void = () => {};
+    const { motion, vrm } = makePlayback(async (path) => {
+      if (path === IDLE_PATH) await idleGate;
+      return path === IDLE_PATH ? clipOf(IDLE_PATH, IDLE_DEG) : clipOf(path, WAVE_DEG);
+    });
+    const head = new THREE.Object3D();
+    head.name = "head";
+    vrm.scene.add(head);
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "wave" });
+    await flush();
+    motion.step({ dt: 0 });
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(WAVE_DEG)))).toBeLessThan(
+      0.5,
+    );
+
+    idleGate = new Promise<void>((resolve) => {
+      releaseIdle = resolve;
+    });
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+
+    const cut = motion.cutToBaseline();
+    let settled = false;
+    void cut.then(() => {
+      settled = true;
+    });
+    await flush();
+    expect(settled).toBe(false);
+
+    releaseIdle();
+    await cut;
+    motion.step({ dt: 0 });
+    expect(motion.current()?.id).toBe("idle");
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
+});
+
 describe("createMotionPlayback — per-play mirror", () => {
   it("loads and plays the mirrored clip when the play signal asks for it", async () => {
     const { motion, clips, vrm } = makePlayback();
@@ -169,7 +274,48 @@ describe("createMotionPlayback — per-play mirror", () => {
     motion.playMotion({ id: "wave", mirror: true });
     await flush();
 
-    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true);
+    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true, undefined);
+  });
+});
+
+describe("createMotionPlayback — a hold's root point", () => {
+  const TAP_PATH = "/motions/tool_tap.vrma";
+  const heldRegistry: MotionRegistry = {
+    ...registry,
+    tool_tap: {
+      vrma_path: TAP_PATH,
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 80,
+    },
+  };
+  const held: HeldPosture = {
+    posture: "sitting",
+    admitted: new Set(["tool_tap"]),
+    rootAt: { y: 0.6, z: -0.4 },
+  };
+
+  it("loads a clip under a hold with a point at that point, and at none without the hold", async () => {
+    const seated = makePlayback(undefined, heldRegistry, () => held);
+    seated.motion.onVrmLoaded(seated.vrm);
+    await flush();
+    seated.motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const withHold = seated.clips.load.mock.calls.at(-1);
+
+    const free = makePlayback(undefined, heldRegistry);
+    free.motion.onVrmLoaded(free.vrm);
+    await flush();
+    free.motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const withoutHold = free.clips.load.mock.calls.at(-1);
+
+    expect([withHold, withoutHold]).toEqual([
+      [TAP_PATH, false, false, false, { y: 0.6, z: -0.4 }],
+      [TAP_PATH, false, false, false, undefined],
+    ]);
   });
 });
 
@@ -348,6 +494,64 @@ describe("createMotionPlayback — a motion started mid-crossfade", () => {
   });
 });
 
+describe("createMotionPlayback — a hard-cut clip's expression track", () => {
+  const HAPPY_PATH = "/motions/happy.vrma";
+
+  const hardCutRegistry: MotionRegistry = {
+    idle: {
+      vrma_path: IDLE_PATH,
+      kind: "ambient",
+      loop: true,
+      priority: 0,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+      grounded: true,
+    },
+    happy: {
+      vrma_path: HAPPY_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  /** A VRM whose scene holds the node the mixer binds `VRMExpression_happy.weight` to. */
+  async function loaded() {
+    const expression = new VRMExpression("happy");
+    const expressionManager = new VRMExpressionManager();
+    expressionManager.registerExpression(expression);
+    const clip = new THREE.AnimationClip(HAPPY_PATH, 1, [
+      new THREE.NumberKeyframeTrack("VRMExpression_happy.weight", [0, 1], [0.8, 0.8]),
+    ]);
+    const made = makePlayback(
+      async (path) => (path === HAPPY_PATH ? clip : new THREE.AnimationClip(path, 1, [])),
+      hardCutRegistry,
+    );
+    made.vrm.scene.add(expression);
+    (made.vrm as { expressionManager?: VRMExpressionManager }).expressionManager =
+      expressionManager;
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return { ...made, expression, expressionManager };
+  }
+
+  it("restores a hard-cut expression to zero, not the weight it held before the clip", async () => {
+    const { motion, expression, expressionManager } = await loaded();
+    expressionManager.setValue("happy", 0.35); // a face the mixer did not author
+
+    motion.playMotion({ id: "happy" });
+    await flush();
+    motion.step({ dt: 1 / 60 });
+    expect(expression.weight).toBeCloseTo(0.8, 5);
+
+    motion.playMotion(null); // hard cut back to the idle baseline
+    await flush();
+    expect(expression.weight).toBe(0);
+  });
+});
+
 describe("groundedWeight", () => {
   // idle is grounded (no fade), sit is not (200 ms fade), nod is grounded (200 ms fade), wave is not (no fade).
   it.each([
@@ -364,6 +568,8 @@ describe("groundedWeight", () => {
       [0.75, 0.8125],
     ],
     ["a zero-fade switch to an ungrounded motion", [0.1, "wave", 0.1], [1, 0]],
+    // sit never drew a frame: only idle and nod, both grounded, make the pose.
+    ["a motion replaced before its first frame", [0.1, "sit", "nod", 0.01], [1, 1]],
   ] as const)("follows the crossfade: %s", async (_title, steps, expected) => {
     const { motion, vrm } = makePlayback();
     motion.onVrmLoaded(vrm);
@@ -437,6 +643,22 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
       { type: "ended", id: "wave", reason: "finished" },
       { type: "started", id: "idle" },
     ]);
+  });
+
+  it("the listener hears the clip a replaced registry cuts end, then the baseline start", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const events: string[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started") events.push(`started:${ev.motion.id}`);
+      else events.push(`ended:${ev.id}:${ev.reason}`);
+    });
+
+    motion.setRegistry({ ...toolRegistry });
+
+    expect(events).toEqual(["ended:tool_tap:replaced", "started:idle"]);
   });
 
   it("ending tool_tap by id returns to thinking rather than baseline, while ending a non-current motion changes nothing", async () => {
@@ -528,6 +750,132 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
   });
 });
 
+describe("createMotionPlayback — endStateMotion", () => {
+  const THINKING_PATH = "/motions/thinking.vrma";
+  const THINKING_FREE_PATH = "/motions/thinking_free.vrma";
+  const TAP_PATH = "/motions/tool_tap.vrma";
+
+  const stateRegistry: MotionRegistry = {
+    ...registry,
+    thinking: {
+      vrma_path: THINKING_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      fallback: "thinking_free",
+    },
+    thinking_free: {
+      vrma_path: THINKING_FREE_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+    tool_tap: {
+      vrma_path: TAP_PATH,
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+  };
+
+  async function loaded(
+    loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
+    heldPosture?: () => HeldPosture | null,
+  ) {
+    const made = makePlayback(loadImpl, stateRegistry, heldPosture);
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return made;
+  }
+
+  /** What she does where `thinking`'s own clip cannot load: its fallback plays. */
+  const failingThinking = async (path: string): Promise<THREE.AnimationClip | null> =>
+    path === THINKING_PATH ? null : new THREE.AnimationClip(path, 1, []);
+
+  it.each([
+    {
+      label: "while it plays",
+      cover: "none" as const,
+      playing: "idle",
+      before: ["ended:thinking:replaced", "started:idle"],
+      after: ["ended:thinking:replaced", "started:idle"],
+    },
+    {
+      label: "under a covering clip",
+      cover: "tool_tap" as const,
+      playing: "tool_tap",
+      before: [],
+      after: ["ended:tool_tap:finished", "started:idle"],
+    },
+    {
+      label: "under a kept clip",
+      cover: "kept" as const,
+      playing: "wave",
+      before: [],
+      after: ["ended:wave:finished", "started:idle"],
+    },
+    {
+      label: "when its fallback played instead",
+      cover: "fallback" as const,
+      playing: "idle",
+      before: ["ended:thinking_free:replaced", "started:idle"],
+      after: ["ended:thinking_free:replaced", "started:idle"],
+    },
+  ])("ends thinking and the next motion is the baseline: $label", async (row) => {
+    const load = row.cover === "fallback" ? failingThinking : undefined;
+    const { motion } = await loaded(load);
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    if (row.cover === "tool_tap") {
+      motion.playMotion({ id: "tool_tap" });
+      await flush();
+    }
+    if (row.cover === "kept") {
+      motion.playMotion({ id: "wave", keep: true });
+      await flush();
+    }
+    const events: string[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started") events.push(`started:${ev.motion.id}`);
+      else events.push(`ended:${ev.id}:${ev.reason}`);
+    });
+
+    motion.endStateMotion("thinking");
+    await flush();
+    expect([motion.current()?.id, events]).toEqual([row.playing, row.before]);
+
+    if (row.cover === "tool_tap") motion.finishMotion("tool_tap");
+    if (row.cover === "kept") {
+      motion.releaseKept();
+      motion.step({ dt: 1.5 });
+    }
+    await flush();
+    expect([motion.current()?.id, events]).toEqual(["idle", row.after]);
+  });
+
+  it("leaves the state playing under a held posture, while a free one returns to baseline", async () => {
+    const held = await loaded(undefined, () => SITTING);
+    held.motion.playMotion({ id: "thinking" });
+    await flush();
+    held.motion.endStateMotion("thinking");
+    await flush();
+    expect(held.motion.current()?.id).toBe("thinking");
+
+    const free = await loaded();
+    free.motion.playMotion({ id: "thinking" });
+    await flush();
+    free.motion.endStateMotion("thinking");
+    await flush();
+    expect(free.motion.current()?.id).toBe("idle");
+  });
+});
+
 describe("createMotionPlayback — the claim playMotion returns", () => {
   const claimRegistry: MotionRegistry = {
     ...registry,
@@ -569,7 +917,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
 
   async function loaded(
     loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
-    heldPosture?: () => "sitting" | "peeking" | null,
+    heldPosture?: () => HeldPosture | null,
   ) {
     const made = makePlayback(loadImpl, claimRegistry, heldPosture);
     made.motion.onVrmLoaded(made.vrm);
@@ -597,7 +945,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     ],
     [
       "a request while a held posture suppresses it",
-      async () => (await loaded(undefined, () => "sitting")).motion.playMotion({ id: "wave" }),
+      async () => (await loaded(undefined, () => SITTING)).motion.playMotion({ id: "wave" }),
     ],
     [
       "a return to baseline",
@@ -615,7 +963,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
       "a request with no registry",
       async () => {
         const motion = createMotionPlayback({
-          clips: { load: vi.fn() },
+          clips: { load: vi.fn(), isDead: vi.fn(() => false) },
           registry: undefined,
           heldPosture: () => null,
           log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -776,7 +1124,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
   });
 
   it("keeps mirroring a held-posture state clip when setRegistry restores baseline", async () => {
-    const { motion, clips } = await loaded(undefined, () => "peeking");
+    const { motion, clips } = await loaded(undefined, () => PEEKING);
     motion.playMotion({ id: "thinking", mirror: true });
     await flush();
     clips.load.mockClear();
@@ -823,5 +1171,106 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     const idleLoads = clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
     expect(idleLoads.length).toBeGreaterThanOrEqual(1);
     expect(idleLoads.at(-1)?.[3]).toBe(false);
+  });
+});
+
+describe("createMotionPlayback — a clip override", () => {
+  const PREVIEW_PATH = "/motions/custom/twirl.vrma";
+  const HAPPY_PATH = "/motions/happy.vrma";
+  const DELETED_PATH = "/motions/custom/deleted.vrma";
+  const DANCE_DEAD_PATH = "/motions/dance_dead.vrma";
+  const DANCE_A_PATH = "/motions/dance_a.vrma";
+  const DANCE_B_PATH = "/motions/dance_b.vrma";
+
+  const overrideRegistry: MotionRegistry = {
+    ...registry,
+    // What the catalog projects for a one-clip place changed to a custom clip whose file is gone.
+    happy: {
+      vrma_path: DELETED_PATH,
+      default_vrma_path: HAPPY_PATH,
+      kind: "oneshot",
+      loop: false,
+      priority: 70,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+    dance: {
+      vrma_path: DANCE_A_PATH,
+      variants: [DANCE_DEAD_PATH, DANCE_A_PATH, DANCE_B_PATH],
+      variant_policy: "sequential",
+      kind: "state",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  it("plays the exact clip a signal names, once", async () => {
+    const { motion, vrm } = makePlayback(undefined, overrideRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "wave", clip: PREVIEW_PATH });
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(PREVIEW_PATH);
+
+    motion.step({ dt: 1.5 });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+  });
+
+  it("returns to the motion that played before the clip once it ends", async () => {
+    const { motion, vrm } = makePlayback(undefined, overrideRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(IDLE_PATH);
+
+    const claim = motion.playMotion({ id: "idle", clip: PREVIEW_PATH });
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(PREVIEW_PATH);
+
+    motion.step({ dt: 1.5 });
+    await flush();
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["idle", IDLE_PATH]);
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("plays the entry's authored clip when the named clip fails to load", async () => {
+    const { motion, clips, vrm } = makePlayback(
+      async (path) => (path === DELETED_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      overrideRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "happy", clip: DELETED_PATH });
+    await flush();
+
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["happy", HAPPY_PATH]);
+    expect(clips.load.mock.calls.some(([path]) => path === HAPPY_PATH)).toBe(true);
+  });
+
+  it("skips a variant member whose clip failed, so the rotation keeps playing the others", async () => {
+    const { motion, clips, vrm } = makePlayback(
+      async (path) => (path === DANCE_DEAD_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      overrideRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "dance" }); // the rotation's first variant is the dead clip
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+
+    motion.playMotion({ id: "dance" });
+    await flush();
+    motion.step({ dt: 1.5 }); // cycle finishes rotate through the remaining members
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["dance", DANCE_B_PATH]);
+    expect(clips.load.mock.calls.filter(([path]) => path === DANCE_DEAD_PATH)).toHaveLength(1);
   });
 });

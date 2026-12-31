@@ -22,7 +22,7 @@ export const fixtures: {
   backend: Record<string, Frame>;
   optional: string[];
   voice_examples: { schema: Record<string, unknown>; accept: Record<string, unknown>[]; reject: unknown[] }[];
-} = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
+} = JSON.parse(readFileSync(new URL("../../../../../src/contract/websocket-frames.json", import.meta.url), "utf8"));
 
 /** The channel's own release; a fixture hello is a same-release hello, so no case gains a warning. */
 export const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
@@ -30,10 +30,14 @@ fixtures.client.hello.version = VERSION;
 fixtures.backend.ready.version = VERSION;
 
 export const CHAT = "yui-3f9a2c1d";
+/** The key every test YUI account serves with unless it passes its own. */
+export const KEY = "test-key";
 // The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
-export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+export const HELLO = { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] };
 export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304, version: VERSION };
+/** The list a chat with no sub-agent gets after `ready`. */
+export const NO_DELEGATIONS: Frame = { type: "delegations", items: [] };
 /** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
 export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
 
@@ -104,14 +108,16 @@ export function toolNamed(name: string): Tool | undefined {
 
 export type Client = {
   send: (frame: Frame) => Promise<void>;
+  /** Sends the next part of one message that never ends, as a long upload does. */
+  sendPart: (part: string) => Promise<void>;
   /** The next `count` frames, or fewer when they do not arrive within the wait. */
   take: (count: number, waitMs?: number) => Promise<Frame[]>;
   closed: Promise<number>;
   close: () => void;
 };
 
-function connect(port: number, hello: Frame | null): Client {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+function connect(port: number, hello: Frame | null, options: { autoPong?: boolean } = {}): Client {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, options);
   const frames: Frame[] = [];
   let ended = false;
   ws.on("error", () => {});
@@ -133,6 +139,10 @@ function connect(port: number, hello: Frame | null): Client {
     send: async (frame) => {
       await opened;
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+    },
+    sendPart: async (part) => {
+      await opened;
+      if (ws.readyState === WebSocket.OPEN) ws.send(part, { fin: false });
     },
     take: async (count, waitMs = 1500) => {
       await until(() => frames.length >= count || ended, waitMs);
@@ -183,7 +193,7 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
   const port = await freePort();
   // The loopback gateway the plugin's question client reads from the handed config.
   const cfg: OpenClawConfig = {
-    channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } },
+    channels: { yui: { port, key: options.key ?? KEY } },
     gateway: { port: 18799, auth: { mode: "token", token: "test-token" } },
   };
   const plugin = entry.channelPlugin as any;
@@ -286,10 +296,10 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     connect: (hello: Frame | null = HELLO) => connect(port, hello),
     handshake: (headers?: Record<string, string | string[]>, hello: Frame = HELLO) =>
       handshake(port, headers, hello),
-    /** A connected client whose `ready` has been read. */
-    ready: async (hello: Frame = HELLO) => {
-      const client = connect(port, hello);
-      await client.take(1);
+    /** A connected client whose `ready` and delegation list have been read. */
+    ready: async (hello: Frame = HELLO, options?: { autoPong?: boolean }) => {
+      const client = connect(port, hello, options);
+      await client.take(2);
       return client;
     },
     sendText: (text: string, sessionKey?: string) =>

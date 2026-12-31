@@ -16,7 +16,15 @@ export function createUnifiedVoice(deps: {
 }): {
   segment(text: string): void;
   speechActive(): void;
+  /** Ungated barge-in: tells the unified window the user interrupted, regardless of the VAD setting. */
+  bargeIn(): void;
 } {
+  function bargeIn(): void {
+    if (!deps.shown.get()) return;
+    deps.emitSpeechOnset();
+    log.info("barge_in_all");
+  }
+
   return {
     segment(text) {
       if (deps.shown.get()) {
@@ -27,9 +35,9 @@ export function createUnifiedVoice(deps: {
       }
     },
     speechActive() {
-      if (!deps.shown.get() || !deps.bargeIn()) return;
-      deps.emitSpeechOnset();
-      log.info("barge_in_all");
+      if (!deps.bargeIn()) return;
+      bargeIn();
     },
+    bargeIn,
   };
 }

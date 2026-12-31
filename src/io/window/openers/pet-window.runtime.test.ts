@@ -54,6 +54,8 @@ it("creates the bound URL and pet options only when missing", async () => {
     options: expect.objectContaining({
       label: "pet-a&b",
       url: "index.html?preset=a%26b",
+      width: 600,
+      height: 600,
       backgroundThrottling: "disabled",
       transparent: true,
       decorations: false,

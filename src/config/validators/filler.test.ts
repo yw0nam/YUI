@@ -7,6 +7,9 @@ const FILE = "filler.json";
 function basePool(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     first: ["うーん…"],
+    sleep_talk: ["むにゃ…"],
+    wake_light: ["はっ…!"],
+    wake_deep: ["んん…"],
     repeat: ["ええと…"],
     long_wait: ["ちょっと時間かかってるね…"],
     tool: { _default: ["調べてみるね…"] },
@@ -16,6 +19,10 @@ function basePool(overrides: Record<string, unknown> = {}): Record<string, unkno
     threads_raise: ["前に出すね。"],
     ask_allow: ["これでいい?"],
     ask_choose: ["どれにする?"],
+    ask_allow_interject: ["あ、これ許可してくれる?"],
+    ask_choose_interject: ["あ、どれにする?"],
+    resume: ["えっと、続きね。"],
+    quit_confirm: ["もう行っちゃうの?"],
     ...overrides,
   };
 }
@@ -68,6 +75,16 @@ describe("validateFiller — happy path", () => {
     ]);
   });
 
+  it("returns the quit_confirm lines from a valid pool", () => {
+    const raw = baseRaw({
+      pools: {
+        ja: basePool({ quit_confirm: ["もう行っちゃうの?", "待って、本当に行くの?"] }),
+      },
+    });
+    const out = validateFiller(FILE, raw);
+    expect(out.pools.ja?.quit_confirm).toEqual(["もう行っちゃうの?", "待って、本当に行くの?"]);
+  });
+
   it("accepts all three languages", () => {
     const raw = baseRaw({
       pools: {
@@ -85,6 +102,9 @@ describe("validateFiller — happy path", () => {
       pools: {
         ja: basePool({
           first: [],
+          sleep_talk: [],
+          wake_light: [],
+          wake_deep: [],
           repeat: [],
           long_wait: [],
           tool: {},
@@ -94,12 +114,19 @@ describe("validateFiller — happy path", () => {
           threads_raise: [],
           ask_allow: [],
           ask_choose: [],
+          ask_allow_interject: [],
+          ask_choose_interject: [],
+          resume: [],
+          quit_confirm: [],
         }),
       },
     });
     const out = validateFiller(FILE, raw);
     expect(out.pools.ja).toEqual({
       first: [],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: [],
       long_wait: [],
       tool: {},
@@ -109,6 +136,10 @@ describe("validateFiller — happy path", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
+      quit_confirm: [],
     });
   });
 });
@@ -231,6 +262,25 @@ describe("validateFiller — pools", () => {
     expectIssue(baseRaw({ pools: { ja: pool } }), "pools.ja.tool must be an object");
   });
 
+  it.each([
+    "sleep_talk",
+    "wake_light",
+    "wake_deep",
+    "ask_allow_interject",
+    "ask_choose_interject",
+    "resume",
+  ] as const)("rejects a missing %s tier — config is ours, tiers must be present", (tier) => {
+    const pool = basePool();
+    delete pool[tier];
+    expectIssue(baseRaw({ pools: { ja: pool } }), `pools.ja.${tier} must be an array`);
+  });
+
+  it("rejects a missing quit_confirm tier — config is ours, tiers must be present", () => {
+    const pool = basePool();
+    delete pool.quit_confirm;
+    expectIssue(baseRaw({ pools: { ja: pool } }), "pools.ja.quit_confirm must be an array");
+  });
+
   it("rejects a tool tier that isn't an object", () => {
     expectIssue(
       baseRaw({ pools: { ja: basePool({ tool: ["nope"] }) } }),
@@ -255,5 +305,23 @@ describe("validateFiller — pools", () => {
       }),
     );
     expect(out.pools.ja?.tool).toEqual({ _default: ["a"], terminal: ["b"], web_search: ["c"] });
+  });
+});
+
+describe("validateFiller — emotions", () => {
+  it("returns the emotion of each kind of line, the tool kind included", () => {
+    const out = validateFiller(
+      FILE,
+      baseRaw({ emotions: { wake_deep: "sleepy", tool: "curious" } }),
+    );
+    expect(out.emotions).toEqual({ wake_deep: "sleepy", tool: "curious" });
+  });
+
+  it.each([
+    ["a value that is no object", ["sleepy"], "emotions must be an object"],
+    ["an unknown kind of line", { wake: "sleepy" }, "emotions.wake is an unknown key"],
+    ["an unknown emotion", { wake_deep: "drowsy" }, "emotions.wake_deep must be an emotion id"],
+  ])("rejects %s", (_case, emotions, issue) => {
+    expectIssue(baseRaw({ emotions }), issue);
   });
 });

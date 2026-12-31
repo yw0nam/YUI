@@ -2,57 +2,60 @@
 import type {
   AttachedFile,
   AttachedThread,
-  BodyState,
+  CharacterEntry,
   ClientContext,
   FrontmostState,
   GuideKey,
   InputContext,
   PreviousTurn,
   SkillTurn,
+  StateBody,
+  StateCore,
+  StateReader,
   TriggerMeta,
 } from "../../contract";
-import { isAttitude } from "../../contract/types";
+import { isAttitude, isControlReactionKind, isTimeSensitive } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
-import type { RestState } from "../../settings/rest/rest-choices";
-import { clockOf } from "../../settings/rest/rest-end";
-import { ADDRESSED_EVENT, focusPayloadOf, mentionOf } from "../core/classify";
+import { targetLabel } from "../../settings/relations/relation-targets";
+import { ADDRESSED_EVENT, focusBreakPayloadOf, focusPayloadOf, mentionOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
+import { localIso, resolveTimezone } from "./state-snapshot";
+
+/** The hold as this turn meets it: a requested reminder is spoken in a Focus that holds her voice. */
+function doNotDisturbOn(env: BusEnvelope, core: StateCore): StateCore["do_not_disturb"] {
+  const held = core.do_not_disturb;
+  if (held?.replies !== "written" || core.output.voice !== "on" || !isTimeSensitive(env)) {
+    return held;
+  }
+  return { ...held, replies: "spoken" };
+}
 
 export interface ContextProviders {
+  /** The one StateSnapshot reader; absent only for a caller with no window state wired. */
+  reader?: StateReader;
   /** The screenshot block; undefined when the switch is off or the capture failed. */
   getScreenshot?: () => Promise<InputContext["screenshot"] | undefined>;
   onScreenshotError?: (error: unknown) => void;
-  /** The held posture; absent only for a caller with no dispatcher wired. */
-  getBodyState?: () => BodyState | undefined;
-  getFrontmost?: () => FrontmostState | undefined;
   getPrevious?: () => PreviousTurn | undefined;
   /** The switchable tools the window declares, with the switch state read at this turn. */
   getToolSwitches?: () => ClientContext["tool_switches"];
   /** The other presets' unheard lines, read once per turn. */
   getOverheard?: () => OverheardBlock[];
-  /** This character's relation toward each rated target, read once per turn. */
-  getRelations?: () => ClientContext["relations"];
-  /** This character's Mood in force, read once per turn. */
-  getMood?: () => ClientContext["mood"];
-  /** This character's first meeting and day count, read once per turn. */
-  getTogether?: () => ClientContext["together"];
-  /** The other open presets' names, read once per turn. */
-  getOpenCharacters?: () => string[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
-  /** What holds the character's own turns, read once per turn. */
-  getRest?: () => RestState | null;
+  /** The open letters, newest first, read once per turn. */
+  getLetters?: () => ClientContext["letters"];
+  /** Whether this app's window names are left out of the context now. */
+  hiddenApp?: (app?: string) => boolean;
 }
 
-/** The context's own projection of what holds her turns. */
-function doNotDisturbOf(rest: RestState): NonNullable<ClientContext["do_not_disturb"]> {
-  return {
-    kind: rest.kind === "quiet" ? "off_span" : rest.kind,
-    ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
-    ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
-  };
+/** The other open characters' names as the prompt shows them: open presets except this window's own. */
+function openCharactersOf(characters: CharacterEntry[]): string[] {
+  return characters
+    .filter((character) => character.open && !character.me)
+    .map((character) => targetLabel(character.name));
 }
 
 interface BuiltContext {
@@ -109,7 +112,19 @@ interface Projection {
   /** When the envelope's `signals` payload reaches the trigger. */
   readonly signals: "always" | "tap_bored" | "waited_only";
   /** The one trigger field this family's payload fills, besides the cue. */
-  readonly field?: "milestone" | "screen" | "addressed" | "relation" | "focus";
+  readonly field?:
+    | "milestone"
+    | "screen"
+    | "addressed"
+    | "relation"
+    | "focus"
+    | "focus_break_ended"
+    | "ui_resisted"
+    | "ui_quit_cancelled"
+    | "ui_control_changed"
+    | "letter_thrown_away"
+    | "window_kicked"
+    | "noticed";
 }
 
 const TRIGGER_PROJECTION = {
@@ -118,8 +133,10 @@ const TRIGGER_PROJECTION = {
   schedule_cue: { kind: "schedule", signals: "waited_only" },
   screen_app_switched: { kind: "proactive", signals: "waited_only", field: "screen" },
   screen_long_session: { kind: "proactive", signals: "waited_only", field: "screen" },
-  gesture_reaction: { kind: "proactive", signals: "tap_bored" },
-  self_fall_dropped: { kind: "proactive", signals: "waited_only" },
+  touch: { kind: "touch", signals: "tap_bored" },
+  moved: { kind: "moved", signals: "waited_only" },
+  fell: { kind: "fell", signals: "waited_only" },
+  self_fall_dropped: { kind: "fell", signals: "waited_only" },
   first_activity: { kind: "milestone", signals: "always", field: "milestone" },
   signals_timer_batch: { kind: "signals", signals: "always" },
   signals_thread_reaction: { kind: "signals", signals: "always" },
@@ -127,6 +144,14 @@ const TRIGGER_PROJECTION = {
   addressed: { kind: "addressed", signals: "waited_only", field: "addressed" },
   relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
   focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
+  focus_break_ended: { kind: "focus", signals: "waited_only", field: "focus_break_ended" },
+  ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
+  ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
+  ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
+  letter_thrown_away: { kind: "letter", signals: "waited_only", field: "letter_thrown_away" },
+  window_kicked: { kind: "window", signals: "waited_only", field: "window_kicked" },
+  noticed: { kind: "noticed", signals: "waited_only", field: "noticed" },
+  noticed_urgent: { kind: "noticed", signals: "waited_only", field: "noticed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
 function projectionOf(env: BusEnvelope): Projection | undefined {
@@ -229,38 +254,150 @@ function screenOf(env: BusEnvelope): TriggerMeta["screen"] | undefined {
   };
 }
 
-function resolveTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
+/** A prompt text field: strings pass through, other scalars stringify, and absent or blank values give none. */
+function promptText(value: unknown): string | undefined {
+  if (typeof value === "string") return value.trim() === "" ? undefined : value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return undefined;
 }
 
-function localIso(ts: number, timeZone: string): string {
-  const date = new Date(ts);
-  try {
-    const local = new Intl.DateTimeFormat("sv-SE", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    })
-      .format(date)
-      .replace(" ", "T");
-    const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
-      .formatToParts(date)
-      .find((part) => part.type === "timeZoneName")?.value;
-    const offset =
-      name && name !== "GMT" && name !== "UTC" ? name.replace(/^(?:GMT|UTC)/, "") : "+00:00";
-    return `${local}${offset}`;
-  } catch {
-    return date.toISOString();
+const NOTICED_MOMENTS = ["settle", "came_back"] as const;
+
+function noticedWindowOf(value: unknown): { app: string; title: string } | undefined {
+  if (value === null || typeof value !== "object") return undefined;
+  const { app, title } = value as { app?: unknown; title?: unknown };
+  return typeof app === "string" && typeof title === "string" ? { app, title } : undefined;
+}
+
+function noticedOf(env: BusEnvelope): TriggerMeta["noticed"] | undefined {
+  if (fieldOf(env) !== "noticed") return undefined;
+  const payload = env.payload;
+  if (payload === undefined) return undefined;
+  const { reason, label, applies, does, moment, window, earlier } = payload;
+  const seen = NOTICED_MOMENTS.find((m) => m === moment);
+  if (
+    typeof reason !== "string" ||
+    typeof label !== "string" ||
+    typeof applies !== "string" ||
+    !seen
+  ) {
+    return undefined;
   }
+  const text = typeof does === "string" ? does : "";
+  const now = noticedWindowOf(window);
+  if (!now) return undefined;
+  if (earlier === undefined) {
+    return { reason, label, applies, does: text, moment: seen, window: now };
+  }
+  const past = noticedWindowOf(earlier);
+  const day = (earlier as { day?: unknown }).day;
+  if (!past || typeof day !== "string") return undefined;
+  return {
+    reason,
+    label,
+    applies,
+    does: text,
+    moment: seen,
+    window: now,
+    earlier: { ...past, day },
+  };
+}
+
+function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined {
+  if (fieldOf(env) !== "ui_resisted") return undefined;
+  const action = promptText(env.payload?.action);
+  return action === undefined ? undefined : { action };
+}
+
+function uiQuitCancelledOf(env: BusEnvelope): TriggerMeta["ui_quit_cancelled"] | undefined {
+  return fieldOf(env) === "ui_quit_cancelled" ? true : undefined;
+}
+
+function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"] | undefined {
+  if (fieldOf(env) !== "ui_control_changed") return undefined;
+  const control = env.payload?.control;
+  const value = promptText(env.payload?.value);
+  return !isControlReactionKind(control) || value === undefined ? undefined : { control, value };
+}
+
+function letterThrownAwayOf(env: BusEnvelope): TriggerMeta["letter_thrown_away"] | undefined {
+  if (fieldOf(env) !== "letter_thrown_away") return undefined;
+  const { text, written_at, read_at, past } = env.payload ?? {};
+  if (
+    typeof text !== "string" ||
+    typeof written_at !== "number" ||
+    !Number.isFinite(written_at) ||
+    !(read_at === null || (typeof read_at === "number" && Number.isFinite(read_at))) ||
+    typeof past !== "boolean"
+  ) {
+    return undefined;
+  }
+  return { text, written_at, read_at, past };
+}
+
+function windowKickedOf(env: BusEnvelope): TriggerMeta["window_kicked"] | undefined {
+  return fieldOf(env) === "window_kicked" ? true : undefined;
+}
+
+function durationOf(env: BusEnvelope): number | undefined {
+  const duration = env.payload?.duration_s;
+  return typeof duration === "number" && Number.isFinite(duration) && duration > 0
+    ? duration
+    : undefined;
+}
+
+function heightOf(env: BusEnvelope): number | undefined {
+  const height = env.payload?.height_px;
+  return typeof height === "number" && Number.isFinite(height) ? height : undefined;
+}
+
+function landingOf(env: BusEnvelope): TriggerMeta["landing"] | undefined {
+  const landedOn = env.payload?.landed_on;
+  if (landedOn === "floor") return { surface: "floor" };
+  if (landedOn !== "window") return undefined;
+  const app = promptText(env.payload?.app);
+  const windowTitle = promptText(env.payload?.window_title);
+  return {
+    surface: "window",
+    ...(app !== undefined ? { app } : {}),
+    ...(windowTitle !== undefined ? { window_title: windowTitle } : {}),
+  };
+}
+
+function byUserOf(env: BusEnvelope): boolean | undefined {
+  const byUser = env.payload?.by_user;
+  return typeof byUser === "boolean" ? byUser : undefined;
+}
+
+function reactedOf(env: BusEnvelope): TriggerMeta["reacted"] | undefined {
+  const raw = env.payload?.reacted;
+  if (raw === null || typeof raw !== "object") return undefined;
+  const { face, motion, said } = raw as { face?: unknown; motion?: unknown; said?: unknown };
+  const reacted = {
+    ...(typeof face === "string" && face !== "" ? { face } : {}),
+    ...(typeof motion === "string" && motion !== "" ? { motion } : {}),
+    ...(typeof said === "string" && said !== "" ? { said } : {}),
+  };
+  return Object.keys(reacted).length > 0 ? reacted : undefined;
+}
+
+function signalsUrgentOf(env: BusEnvelope, family: Tier2TriggerFamily): boolean {
+  if (family === "signals_urgent" && env.event_name !== "signals.batch") return true;
+  if (env.event_name.startsWith("signals.urgent")) return true;
+  const groups = env.payload?.signals;
+  return (
+    Array.isArray(groups) &&
+    groups.some(
+      (group) =>
+        group !== null &&
+        typeof group === "object" &&
+        (group as { envelope?: { delivery?: unknown } }).envelope?.delivery === "urgent",
+    )
+  );
+}
+
+function signalsHeldOf(env: BusEnvelope): boolean {
+  return env.event_name === "signals.urgent_catchup";
 }
 
 function triggerKind(env: BusEnvelope): TriggerMeta["kind"] {
@@ -291,6 +428,7 @@ export function labelOf(item: WaitedItem): string | undefined {
   if (item.screen) return item.screen.app ?? item.screen.transition;
   if (item.milestone) return item.milestone.name;
   if (item.addressed) return item.addressed.from;
+  if (item.noticed) return item.noticed.label;
   return item.cue?.label;
 }
 
@@ -299,18 +437,51 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const cue = cueOf(env);
   const milestone = milestoneOf(env);
   const screen = screenOf(env);
+  const noticed = noticedOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
+  const focus = focusPayloadOf(env);
+  const focusBreakEnded = focusBreakPayloadOf(env);
+  const uiResisted = uiResistedOf(env);
+  const uiQuitCancelled = uiQuitCancelledOf(env);
+  const uiControlChanged = uiControlChangedOf(env);
+  const letterThrownAway = letterThrownAwayOf(env);
+  const windowKicked = windowKickedOf(env);
   const idleElapsedMin = idleElapsedOf(env);
+  const duration = durationOf(env);
+  const height = heightOf(env);
+  const landing = landingOf(env);
+  const byUser = byUserOf(env);
+  const reacted = reactedOf(env);
+  const signals = signalsOf(env);
+  const family = resolveTriggerFamily(env);
+  const urgent = family !== null && signalsUrgentOf(env, family);
+  const heldUntilNow = signalsHeldOf(env);
   return {
     kind: triggerKind(env),
     at: env.ts,
     ...(cue ? { cue } : {}),
     ...(milestone ? { milestone } : {}),
     ...(screen ? { screen } : {}),
+    ...(noticed ? { noticed } : {}),
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
+    ...(focus ? { focus } : {}),
+    ...(focusBreakEnded ? { focus_break_ended: focusBreakEnded } : {}),
+    ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+    ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
+    ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+    ...(letterThrownAway ? { letter_thrown_away: letterThrownAway } : {}),
+    ...(windowKicked ? { window_kicked: windowKicked } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
+    ...(duration !== undefined ? { duration_s: duration } : {}),
+    ...(height !== undefined ? { height_px: height } : {}),
+    ...(landing ? { landing } : {}),
+    ...(byUser !== undefined ? { by_user: byUser } : {}),
+    ...(reacted ? { reacted } : {}),
+    ...(signals ? { signals } : {}),
+    ...(urgent ? { urgent: true } : {}),
+    ...(heldUntilNow ? { held_until_now: true } : {}),
   };
 }
 
@@ -326,21 +497,99 @@ function waitedOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"]> | undefi
   });
 }
 
+function hideScreen(
+  screen: NonNullable<ClientContext["trigger"]["screen"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["screen"]> {
+  const next = { ...screen };
+  if (next.app !== undefined && hidden(next.app)) delete next.app;
+  if (next.from_app !== undefined && hidden(next.from_app)) delete next.from_app;
+  return next;
+}
+
+function hideNoticed(
+  noticed: NonNullable<ClientContext["trigger"]["noticed"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["noticed"]> {
+  const { window, earlier, ...kept } = noticed;
+  return {
+    ...kept,
+    ...(window && !hidden(window.app) ? { window } : {}),
+    ...(earlier && !hidden(earlier.app) ? { earlier } : {}),
+  };
+}
+
+function hideTriggerWindows<T extends ClientContext["trigger"] | WaitedItem>(
+  trigger: T,
+  hidden: (app?: string) => boolean,
+): T {
+  const out: Record<string, unknown> = { ...trigger };
+  if (out.landing && hidden((out.landing as { app?: string }).app)) delete out.landing;
+  if (out.screen) {
+    out.screen = hideScreen(out.screen as NonNullable<ClientContext["trigger"]["screen"]>, hidden);
+  }
+  if (out.noticed) {
+    out.noticed = hideNoticed(
+      out.noticed as NonNullable<ClientContext["trigger"]["noticed"]>,
+      hidden,
+    );
+  }
+  if (Array.isArray(out.waited)) {
+    out.waited = out.waited.map((item) => hideTriggerWindows(item as WaitedItem, hidden));
+  }
+  return out as T;
+}
+
+function hideExcludedWindows(
+  context: ClientContext,
+  hidden: (app?: string) => boolean,
+): ClientContext {
+  const out = { ...context };
+  const frontmost = out.env.frontmost;
+  if (frontmost && hidden(frontmost.app)) {
+    const { frontmost: _frontmost, ...env } = out.env;
+    out.env = env;
+  }
+  const posture = out.body_state?.posture;
+  if (posture?.perched_on && hidden(posture.perched_on.app)) {
+    const { perched_on: _perched, ...keptPosture } = posture;
+    out.body_state = { ...out.body_state!, posture: keptPosture };
+  }
+  if (out.screenshot?.source.kind === "window" && hidden(out.screenshot.source.app)) {
+    delete out.screenshot;
+  }
+  out.trigger = hideTriggerWindows(out.trigger, hidden);
+  return out;
+}
+
 export function buildClientContext(
   ctx: InputContext,
   env: BusEnvelope,
-  bodyState?: BodyState,
-  frontmost?: FrontmostState,
-  previous?: PreviousTurn,
+  state: { body?: StateBody; frontmost?: FrontmostState; previous?: PreviousTurn } = {},
 ): ClientContext {
+  const family = resolveTriggerFamily(env);
   const cue = cueOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   const milestone = milestoneOf(env);
   const signals = signalsOf(env);
   const screen = screenOf(env);
+  const noticed = noticedOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
-  const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
+  const focus = focusPayloadOf(env);
+  const focusBreakEnded = focusBreakPayloadOf(env);
+  const uiResisted = uiResistedOf(env);
+  const uiQuitCancelled = uiQuitCancelledOf(env);
+  const uiControlChanged = uiControlChangedOf(env);
+  const letterThrownAway = letterThrownAwayOf(env);
+  const windowKicked = windowKickedOf(env);
+  const duration = durationOf(env);
+  const height = heightOf(env);
+  const landing = landingOf(env);
+  const byUser = byUserOf(env);
+  const reacted = reactedOf(env);
+  const urgent = family !== null && signalsUrgentOf(env, family);
+  const heldUntilNow = signalsHeldOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -354,14 +603,14 @@ export function buildClientContext(
 
   // A turn that spoke to the end leaves nothing worth telling the backend.
   const badEnding =
-    previous && (previous.ended === "interrupted" || previous.ended === "failed")
-      ? previous
+    state.previous && (state.previous.ended === "interrupted" || state.previous.ended === "failed")
+      ? state.previous
       : undefined;
 
   return {
-    env: { ...ctx.env, ...(frontmost ? { frontmost } : {}) },
+    env: { ...ctx.env, ...(state.frontmost ? { frontmost: state.frontmost } : {}) },
     ...(screenshot ? { screenshot } : {}),
-    ...(bodyState ? { body_state: bodyState } : {}),
+    ...(state.body ? { body_state: state.body } : {}),
     ...(badEnding ? { previous: badEnding } : {}),
     trigger: {
       kind: triggerKind(env),
@@ -372,9 +621,23 @@ export function buildClientContext(
       ...(milestone ? { milestone } : {}),
       ...(signals ? { signals } : {}),
       ...(screen ? { screen } : {}),
+      ...(noticed ? { noticed } : {}),
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
       ...(focus ? { focus } : {}),
+      ...(focusBreakEnded ? { focus_break_ended: focusBreakEnded } : {}),
+      ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+      ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
+      ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+      ...(letterThrownAway ? { letter_thrown_away: letterThrownAway } : {}),
+      ...(windowKicked ? { window_kicked: windowKicked } : {}),
+      ...(duration !== undefined ? { duration_s: duration } : {}),
+      ...(height !== undefined ? { height_px: height } : {}),
+      ...(landing ? { landing } : {}),
+      ...(byUser !== undefined ? { by_user: byUser } : {}),
+      ...(reacted ? { reacted } : {}),
+      ...(urgent ? { urgent: true } : {}),
+      ...(heldUntilNow ? { held_until_now: true } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };
@@ -384,14 +647,15 @@ export async function buildContext(
   env: BusEnvelope,
   providers: ContextProviders,
 ): Promise<BuiltContext> {
-  const timezone = resolveTimezone();
+  const core = providers.reader?.core(env.ts);
+  const timezone = core?.timezone ?? resolveTimezone();
   const userText = userTextOf(env);
   const userImages = userImagesOf(env);
   const ctx: InputContext = {
     ...(userText !== undefined ? { user_text: userText } : {}),
     ...(userImages?.length ? { user_images: userImages } : {}),
     env: {
-      timestamp: localIso(env.ts, timezone),
+      timestamp: core?.time ?? localIso(env.ts, timezone),
       timezone,
     },
   };
@@ -407,45 +671,36 @@ export async function buildContext(
 
   const switches = providers.getToolSwitches?.();
   const overheard = providers.getOverheard?.() ?? [];
-  const relations = providers.getRelations?.();
-  const mood = providers.getMood?.();
-  const together = providers.getTogether?.();
-  const openCharacters = providers.getOpenCharacters?.();
   const threadsWaiting = providers.getThreadsWaiting?.();
-  const rest = providers.getRest?.();
+  const letters = providers.getLetters?.();
+  const openCharacters = core ? openCharactersOf(core.characters) : [];
   const userTurn = triggerKind(env) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
+  const hidden = providers.hiddenApp;
+  if (hidden && ctx.screenshot?.source.kind === "window" && hidden(ctx.screenshot.source.app)) {
+    ctx.screenshot = undefined;
+  }
+  const built = buildClientContext(ctx, env, {
+    body: core?.body,
+    frontmost: core?.frontmost,
+    previous: providers.getPrevious?.(),
+  });
   const clientContext = {
-    ...buildClientContext(
-      ctx,
-      env,
-      providers.getBodyState?.(),
-      providers.getFrontmost?.(),
-      providers.getPrevious?.(),
-    ),
-    ...(rest ? { do_not_disturb: doNotDisturbOf(rest) } : {}),
+    ...(hidden ? hideExcludedWindows(built, hidden) : built),
+    ...(core?.do_not_disturb ? { do_not_disturb: doNotDisturbOn(env, core) } : {}),
+    ...(core?.output ? { output: core.output } : {}),
     ...(switches?.length ? { tool_switches: switches } : {}),
     ...(overheard.length
       ? { overheard: overheard.map(({ preset, name, entries }) => ({ preset, name, entries })) }
       : {}),
-    ...(relations?.length ? { relations } : {}),
-    ...(mood
-      ? {
-          mood: {
-            emotion_id: mood.emotion_id,
-            band: mood.band,
-            reason: mood.reason,
-            updated_at: mood.updated_at,
-          },
-        }
-      : {}),
-    ...(together ? { together } : {}),
-    ...(openCharacters?.length ? { open_characters: openCharacters } : {}),
-    ...(userTurn && threadsWaiting && threadsWaiting.total > 0
-      ? { threads_waiting: threadsWaiting }
-      : {}),
+    ...(core?.relations.length ? { relations: core.relations } : {}),
+    ...(core?.mood ? { mood: core.mood } : {}),
+    ...(letters?.length ? { letters } : {}),
+    ...(core?.together ? { together: core.together } : {}),
+    ...(openCharacters.length ? { open_characters: openCharacters } : {}),
+    ...(threadsWaiting && threadsWaiting.total > 0 ? { threads_waiting: threadsWaiting } : {}),
     ...(attached ? { threads_attached: attached } : {}),
     ...(filesAttached ? { files_attached: filesAttached } : {}),
     ...(skill ? { skill } : {}),

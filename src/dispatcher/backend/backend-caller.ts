@@ -22,33 +22,29 @@
  * Silent drop classification: parse_error(WARN) / network_drop(WARN) / network_stall(WARN, idle timeout).
  */
 
-import type { EndpointsConfig } from "../../contract";
+import { type EndpointsConfig, isWebSocketApi } from "../../contract";
 import {
   type ChatHistoryEntry,
   selectSendSuffix,
 } from "../../io/chat/conversation/chat-history-store";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
-import {
-  type ChatRequest,
-  streamChat,
-  type ToolOutputItem,
-} from "../../io/chat/stream/chat-client";
+import { type ChatRequest, streamChat } from "../../io/chat/stream/chat-client";
 import { buildCCMessages } from "../../io/chat/stream/chat-completions";
 import type { ClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
-import { isInstantReplyTurn, sendIdOf } from "../core/classify";
+import { isFocusTurn, isInstantReplyTurn, isSignalsEvent, sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
 import { renderClientContext } from "./client-context-text";
 import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
-import { createPushCall, type PushCallDeps } from "./push-call";
-import { buildTurnInput, composeResponsesInput, encodeInput } from "./request-input";
+import { buildTurnInput, encodeInput } from "./request-input";
 import { createReplySettler, type SettleDeps } from "./settle-reply";
 import { refuseOversizedSkill, requestTurnSize } from "./skill-size";
 import { type AttemptResult, createStreamAttempt, type StreamAttemptDeps } from "./stream-attempt";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn } from "./turn-recording";
+import { createWebSocketCall, type WebSocketCallDeps } from "./websocket-call";
 
 const baseLog = createLogger("backend-caller");
 
@@ -62,10 +58,10 @@ export function isChatConfigured(cfg: Pick<EndpointsConfig, "chat_base_url">): b
 
 export type { TurnErrorDetail, TurnFailure, TurnOutcome } from "./turn-outcome";
 
-/** Adds the streaming path's own deps to the sets the push path and the reply settle declare, so each field is declared once. */
-interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps {
-  /** CC mode replays the current session from the transcript. */
-  transcript?: NonNullable<PushCallDeps["transcript"]> & {
+/** Adds the streaming path's own deps to the sets the WebSocket path and the reply settle declare, so each field is declared once. */
+interface BackendCallerDeps extends WebSocketCallDeps, SettleDeps, StreamAttemptDeps {
+  /** The current session's transcript replays onto every request. */
+  transcript?: NonNullable<WebSocketCallDeps["transcript"]> & {
     entriesAfterLastBoundary(): ChatHistoryEntry[];
   };
   /** Chat backend auth key resolution (SecretProvider). Unauthenticated placeholder if absent. */
@@ -76,16 +72,6 @@ interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps 
   contextProviders?: Omit<ContextProviders, "onScreenshotError">;
   /** Marks a turn's overheard lines heard — called only when that turn ends ok. */
   commitOverheard?: (blocks: OverheardBlock[]) => void;
-  /** Previous response id lookup — when present, included in request to continue conversation. Called per turn (reflects reset/rotation). */
-  getPreviousResponseId?: () => string | undefined;
-  /** Outputs of the stored response's unanswered tool calls — sent with the id, dropped wherever the id is. */
-  getPendingToolOutputs?: () => ToolOutputItem[];
-  /** New response id persist, with the outputs its unanswered calls need — called only after a completely successful turn (conversation state progress). */
-  onResponseId?: (id: string, toolOutputs: ToolOutputItem[]) => void;
-  /** Stored previous_response_id invalidation sink — called once when a 404 chain-break is detected, before the retry. */
-  onResponseIdInvalid?: () => void;
-  /** Chain-break UI notice sink — called once alongside onResponseIdInvalid so the user sees the context reset. */
-  onChainReset?: () => void;
   /** Current agent setting snapshot; its reasoning effort is reflected in the request when present. */
   getAgentSettings?: () => import("../../settings/backend/agent-settings").AgentSettings;
   /** The assembled card for this turn; null sends config.chat_instructions alone. */
@@ -94,8 +80,8 @@ interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps 
   getContextWording?: () => ContextWordingOverrides;
   /** Client-declared tool registry, resolved per turn so vocabulary edits land on the next call. */
   clientTools: () => ClientToolRegistry;
-  /** The user typed or spoke, so the push turns still outstanding are stopped with the speech. */
-  onPushTurnCut?: () => void;
+  /** The user typed or spoke, so the WebSocket turns still outstanding are stopped with the speech. */
+  onWebSocketTurnCut?: () => void;
   /** Structured logging (defaults to backend_caller namespace logger if absent). */
   logger?: Logger;
   /** Chat stream transport. Defaults to the real streamChat; injected in tests to script a turn. */
@@ -107,7 +93,7 @@ export interface BackendCaller {
    * Execute B1–B5 for one admitted turn. In-flight aborted if externalSignal aborts.
    * Never throws — failures expressed as a TurnOutcome failure value (dispatcher branches).
    * A stream error carrying an HTTP status invokes onErrorDetail with {status, bare server
-   * message}, and a push turn's error frame with {message}, before the failure outcome resolves.
+   * message}, and a WebSocket turn's error frame with {message}, before the failure outcome resolves.
    */
   call(
     turn: Turn,
@@ -120,7 +106,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
   const log = deps.logger ?? baseLog;
   const stream = deps.stream ?? streamChat;
   const streamAttempt = createStreamAttempt(deps, log, stream);
-  const pushCall = createPushCall(deps, log);
+  const webSocketCall = createWebSocketCall(deps, log);
   const replySettler = createReplySettler(deps, log);
 
   async function call(
@@ -129,29 +115,36 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
     onErrorDetail?: (detail: TurnErrorDetail) => void,
   ): Promise<TurnOutcome> {
     const env = turn.trigger;
-    // Push mode sends the turn on the socket and holds the call open until its first render.
-    const isPush = deps.config.chat_api === "push";
+    // WebSocket mode sends the turn on the socket and holds the call open until its first render.
+    const isWebSocket = isWebSocketApi(deps.config.chat_api);
     if (externalSignal?.aborted) {
       return "superseded_by_user";
     }
 
     // Clean up remaining audio/speech bubble from the previous (superseded) turn — once before first delta.
-    // In push mode nothing the backend pushes stops speech, so only a turn the user typed or spoke
+    // On WebSocket nothing the backend pushes stops speech, so only a turn the user typed or spoke
     // does: it cuts the reply being spoken and the renders still to come for it. This runs before
     // buildContext, which reads the previous-turn record the cut is about to write.
     const userSpoke = userTextOf(env) !== undefined;
-    if (!isPush || userSpoke) deps.turnOutput?.interrupt();
-    if (isPush && userSpoke) deps.onPushTurnCut?.();
+    if (!isWebSocket || userSpoke) deps.turnOutput?.interrupt();
+    if (isWebSocket && userSpoke) deps.onWebSocketTurnCut?.();
 
-    // TTFT thinking — when filler is active, start immediately on call() entry (not judgment, first line no delay).
-    // End once on actual response speech start (first speech_delta) — usage/express/tool_status before don't
-    // break thinking. Silence/error/abort turns guaranteed end by finally.
+    // The reply wait — waiting attention and the resting thinking face — runs from call entry
+    // until the first response output (first speech_delta, express cue or render) or any turn exit.
+    // The filler bridge (filler lines and thinking body motion) starts immediately only when a
+    // filler pool is active and the turn is no instant reaction, Focus end, or signals turn.
     // call() may overlap turns, so keep state per-invocation local (never closure/module scope).
+    let waitingStarted = false;
     let thinkingStarted = false;
     let thinkingDone = false;
     // Everything this call feeds the shared turn feed carries this owner, so a superseded
     // call's late frames cannot touch a newer turn's chip or cycle.
     const owner = `stream:${turn.id}`;
+    const startWaiting = () => {
+      if (waitingStarted || thinkingDone) return;
+      waitingStarted = true;
+      deps.turnOutput?.waitingStart(turn.id);
+    };
     const startThinking = () => {
       if (thinkingStarted || thinkingDone) return;
       thinkingStarted = true;
@@ -161,6 +154,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       if (thinkingDone) return;
       thinkingDone = true;
       if (thinkingStarted) deps.turnOutput?.thinkingEnd(turn.id);
+      if (waitingStarted) deps.turnOutput?.waitingEnd(turn.id);
     };
 
     // Session this turn belongs to — compared again before the transcript append (R2): a reset
@@ -177,9 +171,17 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         log.warn("not_configured", { event_name: env.event_name, missing: "chat_base_url" });
         return "not_configured";
       }
-      // If filler is active, show first line immediately (synchronous start). Don't start if disabled/pool empty,
-      // or on an instant reply — a "thinking" bridge before an immediate reaction reads as dissonant.
-      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env)) {
+      // The reply wait starts synchronously at call entry for every real call. The filler bridge
+      // runs only when a filler pool is active and the reply is not an instant reaction — a
+      // "thinking" bridge before an immediate reaction reads as dissonant — nor a Focus end or a
+      // signals turn.
+      startWaiting();
+      if (
+        deps.turnOutput?.hasFiller() &&
+        !isInstantReplyTurn(env) &&
+        !isFocusTurn(env) &&
+        !isSignalsEvent(env)
+      ) {
         startThinking();
       }
       // B1
@@ -188,23 +190,23 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         onScreenshotError: (error) => log.warn("screenshot.failed", { error: String(error) }),
       });
       // Single "now" snapshot reused for every duration computed into this turn's rendered
-      // client_context (Responses input and CC system message alike) so both stay consistent.
+      // client_context, so the lines stay consistent with one another.
       const nowMs = Date.now();
       const clientContextText = renderClientContext(
         clientContext,
         nowMs,
         deps.getContextWording?.(),
       );
-      const turnInput = buildTurnInput(ctx, env, clientContext, clientContextText);
+      const turnInput = buildTurnInput(ctx, clientContextText);
       // The overheard lines are heard only once the turn that carried them ended ok.
       const done = (outcome: TurnOutcome): TurnOutcome => {
         if (outcome === "ok") deps.commitOverheard?.(overheard);
         return outcome;
       };
 
-      if (isPush) {
+      if (isWebSocket) {
         return done(
-          await pushCall.send({
+          await webSocketCall.send({
             onErrorDetail,
             turn,
             env,
@@ -217,14 +219,14 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         );
       }
 
-      const isCC = deps.config.chat_api === "chat_completions";
       const cardText = deps.getCardText?.() ?? null;
-      const postHistory = isCC ? "" : cardText?.postHistory;
-      const input = encodeInput(turnInput, postHistory);
       if (clientContext.skill) {
-        // Measured without its images, as push measures its frame before they are added.
-        const items = encodeInput({ ...turnInput, images: [] }, postHistory);
-        const refused = refuseOversizedSkill(requestTurnSize(items), log, onErrorDetail);
+        // Measured without its images, as the WebSocket client measures its frame before they are added.
+        const refused = refuseOversizedSkill(
+          requestTurnSize(encodeInput(turnInput)),
+          log,
+          onErrorDetail,
+        );
         if (refused) return refused;
       }
       log.debug("backend_call", { event_name: env.event_name, seq_id: env.seq_id });
@@ -250,107 +252,55 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         if (externalSignal.aborted) ac.abort();
         else externalSignal.addEventListener("abort", () => ac.abort(), { once: true });
       }
-      const request: ChatRequest = { input, signal: ac.signal, turnId: String(turn.id) };
+      const request: ChatRequest = { signal: ac.signal, turnId: String(turn.id) };
 
       // Apply agent settings: Default sends no effort, so the model's own default applies.
       const agent = deps.getAgentSettings?.();
       if (agent && agent.reasoning_effort !== "default")
         request.reasoning_effort = agent.reasoning_effort;
 
-      // Snapshot previous response id into request — preserve start value to detect reset on completion (R2).
-      // CC mode has no server-side conversation state (stitched by transcript) — skip snapshot/persist.
-      let startPreviousResponseId: string | undefined;
-      // One builder for the first attempt and the chain-break retry, so both carry the same items.
-      const responsesInput = (freshChain: boolean): ChatRequest["input"] =>
-        composeResponsesInput({
-          userItems: input,
-          pendingOutputs: freshChain ? [] : (deps.getPendingToolOutputs?.() ?? []),
-          greetingReplay: (deps.transcript?.entriesAfterLastBoundary() ?? [])
-            .filter((e) => e.greeting)
-            .map((e) => e.text),
-          freshChain,
-        });
-      if (isCC) {
-        const effectiveInstructions = cardText?.system ?? deps.config.chat_instructions;
-        const ccTranscript = selectSendSuffix(
-          deps.transcript?.entriesAfterLastBoundary() ?? [],
-          deps.config.chat_model_context_window,
-        );
-        request.messages = buildCCMessages({
-          ...(effectiveInstructions ? { instructions: effectiveInstructions } : {}),
-          framedClientContext: turnInput.framedClientContext,
-          transcript: ccTranscript,
-          postHistoryInstructions: cardText?.postHistory,
-          userText: turnInput.requestText,
-          ...(turnInput.images.length ? { imageDataUrls: turnInput.images } : {}),
-        });
-      } else {
-        startPreviousResponseId = deps.getPreviousResponseId?.();
-        if (startPreviousResponseId) request.previous_response_id = startPreviousResponseId;
-        request.input = responsesInput(!startPreviousResponseId);
-        if (cardText) request.instructions = cardText.system;
-      }
+      const effectiveInstructions = cardText?.system ?? deps.config.chat_instructions;
+      const sentTranscript = selectSendSuffix(
+        deps.transcript?.entriesAfterLastBoundary() ?? [],
+        deps.config.chat_model_context_window,
+      );
+      request.messages = buildCCMessages({
+        ...(effectiveInstructions ? { instructions: effectiveInstructions } : {}),
+        framedClientContext: turnInput.framedClientContext,
+        transcript: sentTranscript,
+        postHistoryInstructions: cardText?.postHistory,
+        userText: turnInput.userText,
+        ...(turnInput.images.length ? { imageDataUrls: turnInput.images } : {}),
+      });
 
-      // Tools declared for this turn on both request transports.
-      const clientTools = deps.clientTools();
-
-      // Chain-break 404 recovery: retry at most once, so this flips true before the retry attempt.
-      let chainBreakRetried = false;
-      let attempted: AttemptResult;
-      // Attempt loop: body runs once, `continue`s exactly once on a 404 chain-break, then always exits via break/return.
-      while (true) {
-        attempted = await streamAttempt.run({
-          turn,
-          owner,
-          externalSignal,
-          abort: () => ac.abort(),
-          request,
-          // Built per attempt: a stream may keep or mutate its options object.
-          streamOpts: {
-            apiKey,
-            fetch: fetchImpl,
-            tools: clientTools,
-          },
-          endThinking,
+      const attempted: AttemptResult = await streamAttempt.run({
+        turn,
+        owner,
+        externalSignal,
+        abort: () => ac.abort(),
+        request,
+        // Built per attempt: a stream may keep or mutate its options object.
+        streamOpts: {
+          apiKey,
+          fetch: fetchImpl,
+          tools: deps.clientTools(),
+        },
+        endThinking,
+      });
+      if (attempted.kind === "drop") return attempted.outcome;
+      if (attempted.kind === "stream_error") {
+        log.warn("network_drop", {
+          stage: "stream_error",
+          message: attempted.message,
+          status: attempted.status,
         });
-        if (attempted.kind === "drop") return attempted.outcome;
-        if (attempted.kind === "stream_error") {
-          // Chain break: previous_response_id points at a response the backend no longer holds
-          // (server-side conversation state lost/expired). Retry once without it, but only if
-          // nothing streamed yet this attempt — a partial reply already rendered can't be resent.
-          if (
-            !chainBreakRetried &&
-            attempted.status === 404 &&
-            startPreviousResponseId &&
-            !attempted.streamedAny
-          ) {
-            chainBreakRetried = true;
-            log.warn("chain_break_404", {
-              status: attempted.status,
-              message: attempted.message,
-              previous_response_id: startPreviousResponseId,
-            });
-            deps.onResponseIdInvalid?.();
-            deps.onChainReset?.();
-            delete request.previous_response_id;
-            request.input = responsesInput(true);
-            startPreviousResponseId = undefined;
-            continue;
-          }
-          log.warn("network_drop", {
-            stage: "stream_error",
-            message: attempted.message,
-            status: attempted.status,
-          });
-          // Server answered with an HTTP error — carry its status + message to the UI surface.
-          if (attempted.status !== undefined) {
-            onErrorDetail?.({ status: attempted.status, message: attempted.message });
-          }
-          return "network_drop";
+        // Server answered with an HTTP error — carry its status + message to the UI surface.
+        if (attempted.status !== undefined) {
+          onErrorDetail?.({ status: attempted.status, message: attempted.message });
         }
-        break;
+        return "network_drop";
       }
-      const { envelope, newResponseId, toolOutputs, streamedAny, cueStreamed } = attempted;
+      const { envelope, streamedAny, cueStreamed } = attempted;
 
       const spokeText = replySettler.settle({
         turnId: turn.id,
@@ -360,15 +310,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         getEventName: () => env.event_name,
       });
 
-      // Conversation state progress (Responses only): persist only at this point after passing all
-      // post-stream guards (abort / streamError / !envelope). Only when start-time id unchanged —
-      // if reset/rotation (R2) occurred in-flight, don't revive that new state from dead response. CC mode
-      // skips snapshot/persist entirely.
-      if (!isCC && newResponseId && deps.getPreviousResponseId?.() === startPreviousResponseId) {
-        deps.onResponseId?.(newResponseId, toolOutputs ?? []);
-      }
-
-      // Recorded in both modes only (successful turn passing all post-stream guards).
+      // Recorded only on a successful turn passing all post-stream guards.
       recordSentTurn(deps, log, {
         eventName: env.event_name,
         userText: turnInput.userText,

@@ -71,7 +71,7 @@ This runs after step 8, with the spool holding briefings and the producers sched
    later than the render job by more than the render job takes.
 
 Done when: a manual run of the render job ends with `page-check` exiting 0; a manual run of
-the `publish` line prints nothing and exits 0; `printenv YUI_BRIEFING_LINK` in a new shell
+the `publish` line prints nothing and exits 0; `echo "$YUI_BRIEFING_LINK"` in a new shell
 of yours prints the URL; and the user opens `$YUI_BRIEFING_LINK/<day folder>/` for today
 and sees today's page, and `$YUI_BRIEFING_LINK/` shows the list of days.
 

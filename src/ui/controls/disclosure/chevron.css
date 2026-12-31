@@ -1,0 +1,17 @@
+/* ── Chevron — turns with the <details> whose summary holds it ── */
+.yui-chevron {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  transition: transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+[open] > summary > .yui-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-chevron {
+    transition: none;
+  }
+}

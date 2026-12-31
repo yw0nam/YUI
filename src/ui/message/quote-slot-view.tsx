@@ -1,4 +1,4 @@
-/** The bubble's quote slot as drawn: a user quote, signal source lines, or a trigger line. */
+/** The bubble's quote slot as drawn: a user quote, a signal source line, or a trigger line. */
 import { useSyncExternalStore } from "react";
 import type {
   SourceLine as SourceLineData,
@@ -13,7 +13,7 @@ import { SourceLine } from "../signals/source-line-view";
 export type QuoteSlotDraw =
   | { kind: "empty" }
   | { kind: "user"; quote: UserQuote; lead: string; text: string }
-  | { kind: "sources"; lines: readonly SourceLineData[]; more: number }
+  | { kind: "sources"; line: SourceLineData; more: number }
   | { kind: "trigger"; text: string };
 
 const MIC_PATHS =
@@ -51,19 +51,7 @@ export function QuoteSlotView({ store }: QuoteSlotViewProps) {
         </>
       );
     case "sources":
-      return (
-        <>
-          {draw.lines.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a line has no id on the wire
-            <SourceLine key={`${i}:${line.source}:${line.text}`} {...line} />
-          ))}
-          {draw.more > 0 && (
-            <span className="yui-bubble__sources-more">
-              {t("bubble.sources_more", { n: draw.more })}
-            </span>
-          )}
-        </>
-      );
+      return <SourceLine {...draw.line} more={draw.more} />;
     case "trigger":
       return (
         <span className="yui-signal-line">

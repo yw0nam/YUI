@@ -29,10 +29,6 @@ def test_the_manifest_declares_the_registered_hooks_under_provides_hooks():
     assert _list_under("provides_hooks") == _registered_hooks()
 
 
-def test_the_manifest_has_no_hooks_key_the_gateway_ignores():
-    assert not re.search(r"^hooks:", MANIFEST.read_text(encoding="utf-8"), re.MULTILINE)
-
-
 def test_the_plugin_carries_the_app_version():
     app = re.search(
         r'^  "version": "(.+)",$', (REPO / "package.json").read_text(encoding="utf-8"), re.MULTILINE

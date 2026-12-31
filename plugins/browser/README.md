@@ -148,7 +148,7 @@ YUI never closes a task space. It stays across the plugin being disabled, the wi
 
 ## Warning
 
-While the plugin is enabled, the backend runs arbitrary JavaScript on this computer through ego lite with the user's rights. A script can read the user's files and run programs, and it reaches every site signed in on ego lite's YUI profile. There is no sandbox.
+While the plugin is enabled, the backend runs arbitrary JavaScript on this computer through ego lite with the user's permissions. A script can read the user's files and run programs, and it reaches every site signed in on ego lite's YUI profile. There is no sandbox.
 
 ## Result strings
 

@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
-import type { Closeness } from "../../contract";
-
-const { createConfigStore } = vi.hoisted(() => ({ createConfigStore: vi.fn() }));
-vi.mock("../../config/store", () => ({ createConfigStore }));
-
+import type { ConfigStore } from "../../config/store";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "./wire-config";
 
 const CFG = {
@@ -34,6 +30,13 @@ function emptyStores() {
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
     ttsKeySettings: fakeKeyStore(),
+    pushToTalkSettings: { get: () => null },
+    createStore: (opts?: { secrets?: unknown }) =>
+      ({
+        get: () => CFG,
+        load: async () => CFG,
+        secrets: opts?.secrets,
+      }) as unknown as ConfigStore,
   };
 }
 
@@ -57,11 +60,6 @@ beforeEach(() => {
   vi.stubEnv("VITE_YUI_CHAT_KEY", "");
   vi.stubEnv("VITE_YUI_STT_KEY", "");
   vi.stubEnv("VITE_YUI_TTS_KEY", "");
-  createConfigStore.mockImplementation((opts: { secrets?: unknown }) => ({
-    get: () => CFG,
-    load: async () => CFG,
-    secrets: opts.secrets,
-  }));
 });
 
 afterEach(() => {
@@ -153,14 +151,16 @@ describe("createPetConfig", () => {
 const RELOAD_CFG = {
   endpoints: { chat_api: "sse", chat_instructions: "hi" },
   guardrails: { attachments: { max_count: 2, max_mb: 8 } },
-  hotkeys: { summon_global: "Alt+Space" },
+  hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
   avatar: {
     framing: { zoom: 1 },
     gaze: { on: true },
+    attention: { composing_roll_deg: 5 },
     hit_test: { alpha_threshold: 0.4 },
     available: [],
     vrm_url: "/vrms/x.vrm",
     tap: { touch_emotion_hold_ms: 4000 },
+    liveliness: { blink_median_s: 2.7 },
   },
   motions: {
     idle: {
@@ -175,7 +175,7 @@ const RELOAD_CFG = {
 } as unknown as AppConfig;
 
 describe("wireConfigReload", () => {
-  function reloadDeps(closeness: Closeness = "neutral") {
+  function reloadDeps() {
     const calls: string[] = [];
     const unsubscribe = vi.fn();
     const listeners: Array<(cfg: AppConfig, changed: ReadonlySet<string>) => void> = [];
@@ -188,20 +188,20 @@ describe("wireConfigReload", () => {
       },
       renderer: {
         setEmotionRegistry: vi.fn(() => void calls.push("setEmotionRegistry")),
-        setIdleVariants: vi.fn(() => void calls.push("setIdleVariants")),
-        setMotionRegistry: vi.fn(() => void calls.push("setMotionRegistry")),
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
+        setAttention: vi.fn(() => void calls.push("setAttention")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
-      idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
-      getCloseness: () => closeness,
+      ambient: { setConfig: vi.fn((_knobs: unknown) => void calls.push("ambient.setConfig")) },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
+      getPushToTalk: (): string => "Alt+Shift+Space",
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
         summonHotkey: { apply: vi.fn(() => void calls.push("summonHotkey.apply")) },
+        pushToTalk: { apply: vi.fn(() => void calls.push("pushToTalk.apply")) },
         vocabulary: { onConfigChange: vi.fn(() => void calls.push("vocabulary.onConfigChange")) },
       },
       vrm: {
@@ -229,8 +229,9 @@ describe("wireConfigReload", () => {
   it("each changed section triggers only its own calls", () => {
     const cases: Array<[string, string[]]> = [
       ["emotionRegistry", ["setEmotionRegistry", "vocabulary.onConfigChange"]],
+      ["motions", ["vocabulary.onConfigChange"]],
       ["guardrails", ["guardrails.setConfig", "setAttachmentLimits", "vocabulary.onConfigChange"]],
-      ["hotkeys", ["summonHotkey.apply", "vocabulary.onConfigChange"]],
+      ["hotkeys", ["summonHotkey.apply", "pushToTalk.apply", "vocabulary.onConfigChange"]],
       ["endpoints", ["vocabulary.onConfigChange"]],
       [
         "avatar",
@@ -239,6 +240,8 @@ describe("wireConfigReload", () => {
           "setFaceHoldMs",
           "setFraming",
           "setGaze",
+          "setAttention",
+          "ambient.setConfig",
           "setHitTestThreshold",
           "setManifest",
           "loadVrmSerialized",
@@ -246,36 +249,47 @@ describe("wireConfigReload", () => {
       ],
     ];
     for (const [section, expected] of cases) {
-      const { calls, listeners } = reloadDeps();
+      const { deps, calls, listeners } = reloadDeps();
       listeners[0]!(RELOAD_CFG, new Set([section]));
       expect(calls).toEqual(expected);
+      if (section === "avatar") {
+        expect(deps.ambient.setConfig).toHaveBeenCalledOnce();
+        expect(deps.ambient.setConfig.mock.calls[0]?.[0]).toBe(RELOAD_CFG.avatar.liveliness);
+        expect(deps.renderer.setAttention).toHaveBeenCalledExactlyOnceWith(
+          RELOAD_CFG.avatar.attention,
+        );
+      }
     }
+  });
+
+  it("a hotkeys reload applies the stored push-to-talk shortcut over the bundled one", () => {
+    const cfg = {
+      ...CFG,
+      hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
+    } as unknown as AppConfig;
+    const pet = createPetConfig({
+      ...emptyStores(),
+      createStore: (opts?: { secrets?: unknown }) =>
+        ({
+          get: () => cfg,
+          load: async () => cfg,
+          secrets: opts?.secrets,
+        }) as unknown as ConfigStore,
+      pushToTalkSettings: { get: () => "Ctrl+Shift+K" },
+      log: { warn: vi.fn() },
+    });
+    const { deps, listeners } = reloadDeps();
+    deps.getPushToTalk = pet.getPushToTalk;
+
+    listeners[0]!(RELOAD_CFG, new Set(["hotkeys"]));
+
+    expect(deps.configured.pushToTalk.apply).toHaveBeenCalledExactlyOnceWith("Ctrl+Shift+K");
   });
 
   it("sections with no reload wiring reach only the vocabulary", () => {
     const { calls, listeners } = reloadDeps();
     listeners[0]!(RELOAD_CFG, new Set(["screen"]));
     expect(calls).toEqual(["vocabulary.onConfigChange"]);
-  });
-
-  it("applies the enabled idle variants before the motion registry", () => {
-    const { deps, calls, listeners } = reloadDeps();
-
-    listeners[0]!(RELOAD_CFG, new Set(["motions"]));
-
-    expect(calls).toEqual(["setIdleVariants", "setMotionRegistry", "vocabulary.onConfigChange"]);
-    expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith(["/motions/a.vrma"]);
-  });
-
-  it("applies the idle pool of the current closeness on a reload", () => {
-    const { deps, listeners } = reloadDeps("closer");
-
-    listeners[0]!(RELOAD_CFG, new Set(["motions"]));
-
-    expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith([
-      "/motions/idle.vrma",
-      "/motions/c.vrma",
-    ]);
   });
 
   it("logs vrm_hot_swap_failed when the serialized avatar load rejects", async () => {

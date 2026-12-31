@@ -2,23 +2,39 @@
 
 use tauri::ipc::Invoke;
 
+/// Exits the app with status 0.
+#[tauri::command]
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        quit_app,
         #[cfg(desktop)]
         crate::drag::drag_window,
         crate::os_event_watcher::list_windows,
         crate::os_event_watcher::window_bounds,
+        crate::os_event_watcher::primary_button_is_down,
+        crate::foreign_window::foreign_window_check,
+        crate::foreign_window::move_foreign_window,
+        crate::foreign_window::window_move_permission,
+        crate::foreign_window::request_window_move_permission,
         #[cfg(desktop)]
         crate::screenshot::list_screen_sources,
         #[cfg(desktop)]
         crate::screenshot::screen_recording_permission,
         crate::process_state::app_started_at,
+        crate::login_item::login_item_state,
+        crate::login_item::set_login_item,
         #[cfg(desktop)]
         crate::screenshot::capture_screen,
         #[cfg(desktop)]
         crate::screenshot::capture_screen_at,
         crate::vrm_import::import_vrm_file,
         crate::vrm_import::remove_user_vrm,
+        crate::vrma_import::import_vrma_files,
+        crate::vrma_import::remove_user_vrma,
         crate::voice_import::import_voice_file,
         crate::voice_import::remove_user_voice,
         crate::voice_import::rename_user_voice,
@@ -28,6 +44,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::card_import::retain_card_thumbnail,
         crate::card_import::pick_preset_photo,
         crate::card_import::remove_card_thumbnail,
+        crate::card_import::store_portrait,
         crate::preset_file::inspect_preset_vrm,
         crate::preset_file::export_preset_file,
         crate::preset_file::export_card_png,
@@ -55,6 +72,13 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,
         crate::threads::commands::threads_snapshot,
         crate::threads::commands::thread_read,
+        crate::activity_record::commands::activity_configure,
+        crate::activity_record::commands::activity_status,
+        crate::activity_record::commands::activity_recent,
+        crate::activity_record::commands::activity_similar,
+        crate::activity_record::commands::activity_facts,
+        crate::activity_record::commands::activity_search,
+        crate::activity_record::commands::activity_delete_since,
         crate::turn_log::append_turn_record,
         #[cfg(desktop)]
         crate::turn_log::read_candidate_records,

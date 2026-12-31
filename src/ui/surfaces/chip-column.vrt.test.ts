@@ -7,7 +7,7 @@ import { createSignalChips } from "../../features/signals/ui/signal-chips";
 import { createSignalChipsModel } from "../../features/signals/ui/signal-chips-model";
 import { createThreadsChip } from "../../features/threads/ui/chip/threads-chip";
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
-import type { PushSocketState } from "../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../io/chat/websocket/websocket-client";
 import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { createDelegationChip } from "../chips/delegation-chip";
@@ -34,15 +34,10 @@ afterEach(() => {
 
 /** Three batched signals and, unless left out, two urgent ones; two waiting Threads and one running task. */
 function build({ urgent = true, namePlate = false } = {}) {
-  let allShown!: () => void;
-  const typed = new Promise<void>((resolve) => {
-    allShown = resolve;
-  });
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
     bubbleDisplay: () => "keep",
-    onAllShown: allShown,
     namePlate,
   });
   const mount = surfaces.chipColumn;
@@ -87,7 +82,7 @@ function build({ urgent = true, namePlate = false } = {}) {
     ),
   );
   const store = createDelegationsStore();
-  const ready: PushSocketState = {
+  const ready: WebSocketClientState = {
     kind: "ready",
     chat_id: "c1",
     base_url: "http://127.0.0.1:8646",
@@ -96,7 +91,7 @@ function build({ urgent = true, namePlate = false } = {}) {
     mount,
     store,
     collapsed,
-    pushState: { getState: () => ready, onState: () => () => {} },
+    webSocketState: { getState: () => ready, onState: () => () => {} },
     onOpenSettings() {},
   });
   store.replace([{ id: "d1", title: "work", started_at: Date.now(), state: "running" }]);
@@ -107,28 +102,34 @@ function build({ urgent = true, namePlate = false } = {}) {
     onWindowBlur: async () => () => {},
   });
   disposers.push(surfaces.dispose, signals.dispose, threads.dispose, tasks.dispose, detach);
-  return { surfaces, column: mount, threads, typed, collapsed, model };
+  return { surfaces, column: mount, threads, collapsed, model };
 }
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  // Entrances (the chips' fades and slides) end here; the endless ones run on.
+  // Entrances (the chips' fades and slides) end here; the endless ones (the bubble's 3px bob) hold at their start, so a measure does not depend on when it runs.
   for (const animation of document.getAnimations()) {
-    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) animation.finish();
+    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) {
+      animation.finish();
+      continue;
+    }
+    animation.pause();
+    animation.currentTime = 0;
   }
   await new Promise(requestAnimationFrame);
 }
 
 type Built = ReturnType<typeof build>;
 
-/** Shows a bubble at its cap and waits until its line is typed. */
-async function showBubble({ surfaces, typed }: Built): Promise<void> {
+/** Shows a bubble at its cap and waits until its first page is typed (a reply this long pages). */
+async function showBubble({ surfaces }: Built): Promise<void> {
   surfaces.beginSpeech();
   surfaces.pushSpeech(
     "- one\n- two\n- three\n- four\n- five\n- six\n- seven\n- eight\n- nine\n- ten",
   );
   surfaces.endSpeech({ defer: true });
-  await typed;
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  while (bubble.classList.contains("is-typing")) await new Promise(requestAnimationFrame);
 }
 
 const shown = (column: HTMLElement): HTMLElement[] =>
@@ -174,7 +175,7 @@ it("in a 190x244 window over a bubble at its cap folds the other rows and all bu
     ),
     dot: drawn(fold?.querySelector(".yui-sigchip__dot") ?? null),
     threadsSlot: threads.slotRect().height,
-  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
+  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 28 });
 });
 
 it("in a 190x200 window over a bubble at its cap only the +N button remains; pressing it shows every row above the bubble, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
@@ -313,15 +314,15 @@ function looks(column: HTMLElement) {
     urgent: seen(urgent, ...pill, ".yui-sigchip__x"),
     grouped: [
       ...seen(grouped, ...pill, ".yui-sigchip__more"),
-      count(grouped.querySelector(".yui-sigchip__count")),
+      count(grouped.querySelector(".yui-floating-chip__count")),
     ],
     threads: [
-      ...seen(threads, ".yui-threadchip__marks", ".yui-threadchip__label"),
-      count(threads.querySelector(".yui-threadchip__count")),
+      ...seen(threads, ".yui-icon", ".yui-floating-chip__label"),
+      count(threads.querySelector(".yui-floating-chip__count")),
     ],
     task: [
       ...seen(task, ".yui-deleg__dot", ".yui-deleg__label"),
-      count(task.querySelector(".yui-deleg__count")),
+      count(task.querySelector(".yui-floating-chip__count")),
     ],
   };
 }
@@ -339,6 +340,17 @@ it("in a 190x284 window every chip shows only its dot and count, inside the wind
     task: [true, false, "1"],
     inside: true,
   });
+});
+
+it("draws every row of the column as one 28px pill", async () => {
+  const { column } = build();
+  await settle();
+
+  expect(
+    [...column.querySelectorAll<HTMLElement>(".yui-floating-chip")]
+      .filter(drawn)
+      .map((chip) => Math.round(chip.getBoundingClientRect().height)),
+  ).toEqual([28, 28, 28, 28, 28]);
 });
 
 it("in a 400x600 window every chip keeps its title", async () => {
@@ -394,9 +406,29 @@ it("for a left-handed character the column ends 8px above the bubble's name plat
   disposers.push(wireChipColumnSide({ column: built.column, hand }));
   await showBubble(built);
   await settle();
-  const plateTop = built.surfaces.el.querySelector(".yui-plate")!.getBoundingClientRect().top;
+  const plate = built.surfaces.el.querySelector(".yui-plate")!;
 
-  expect(Math.round(plateTop - columnBottom(built.column))).toBe(8);
+  // The column may still ease up to its place when the bubble has settled.
+  await expect
+    .poll(() => Math.round(plate.getBoundingClientRect().top - columnBottom(built.column)))
+    .toBe(8);
+});
+
+it("the column moves down to end 8px above the bubble once the name plate that hung over it hides", async () => {
+  await page.viewport(400, 460);
+  const built = build({ namePlate: true });
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await showBubble(built);
+  await settle();
+  const bubble = built.surfaces.el.querySelector(".yui-bubble")!;
+
+  built.surfaces.el.querySelector<HTMLElement>(".yui-plate")!.hidden = true;
+
+  await expect
+    .poll(() => Math.round(bubble.getBoundingClientRect().top - columnBottom(built.column)))
+    .toBe(8);
 });
 
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {
@@ -407,7 +439,7 @@ it("in a 190x284 window a held-press fold keeps the grouped row's count apart fr
 
   const grouped = column.querySelector('.yui-sigchip[data-chip-count="3"]')!;
   const dot = grouped.querySelector(".yui-sigchip__dot")!.getBoundingClientRect();
-  const count = grouped.querySelector(".yui-sigchip__count")!;
+  const count = grouped.querySelector(".yui-floating-chip__count")!;
   expect([count.textContent, Math.round(count.getBoundingClientRect().left - dot.right)]).toEqual([
     "3",
     6,
@@ -443,7 +475,9 @@ it("in a 190x284 window the task chip draws its dot then its count in a pill as 
 
   const chip = column.querySelector(".yui-deleg__chip")!.getBoundingClientRect();
   const dot = column.querySelector(".yui-deleg__dot")!.getBoundingClientRect();
-  const count = column.querySelector(".yui-deleg__count")!.getBoundingClientRect();
+  const count = column
+    .querySelector(".yui-deleg .yui-floating-chip__count")!
+    .getBoundingClientRect();
   const pill = column.querySelector(".yui-sigchip")!.getBoundingClientRect();
   expect({
     countAfterDot: count.left >= dot.right,
@@ -524,6 +558,16 @@ it("a lifted details sheet opened over a bubble stays inside the window when the
   });
 });
 
+it("a lifted details sheet stays inside the window when its raw data unfolds", async () => {
+  const built = build();
+  await openSheet(built, { label: "short", count: 5 });
+
+  document.querySelector<HTMLElement>(".yui-sigdetails summary")!.click();
+  await settle();
+
+  expect(sheetEdges().bottom).toBe(592);
+});
+
 it("a details sheet holds still while the column slides down as the bubble hides", async () => {
   // The character window's capped bubble reaches the column only in a window shorter than 400x600.
   await page.viewport(400, 460);
@@ -543,4 +587,135 @@ it("a details sheet holds still while the column slides down as the bubble hides
   const sliding = shiftOf(getComputedStyle(column).transform) !== shiftOf(column.style.transform);
 
   expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 452 });
+});
+
+it("aligns the Ask and Artifact chips to the centered composer column in 600x600, passes empty-slot clicks through, and keeps both chips clickable inside the window", async () => {
+  await page.viewport(600, 600);
+  const [{ createAskChip }, { createArtifactChip }] = await Promise.all([
+    import("../../features/ask/ui/chip/ask-chip"),
+    import("../../features/artifacts/ui/chip/artifact-chip"),
+  ]);
+  const { surfaces } = build();
+  surfaces.summonInput();
+  const slot = surfaces.askChipSlot;
+  let side: "left" | "right" = "right";
+  let open = true;
+  let shownClicks = 0;
+  let reopenClicks = 0;
+  const shownListeners = new Set<(shown: boolean) => void>();
+  const askChip = createAskChip({
+    mount: slot,
+    window: {
+      send() {},
+      show() {
+        shownClicks += 1;
+        open = true;
+      },
+      isOpen: () => open,
+      side: () => side,
+      onShown(cb) {
+        shownListeners.add(cb);
+        return () => shownListeners.delete(cb);
+      },
+    },
+    name: () => "Yui",
+  });
+  const artifactChip = createArtifactChip({
+    mount: slot,
+    onReopen() {
+      reopenClicks += 1;
+    },
+    onDismiss() {},
+  });
+  disposers.push(askChip.dispose, artifactChip.dispose);
+
+  askChip.setFrames([
+    {
+      type: "ask",
+      ask: {
+        ask_id: "a1",
+        questions: [{ id: "q1", prompt: "Proceed?", choices: [], text: true }],
+      },
+    },
+  ]);
+  // Report window shown on right, then hidden via Later so clicking the Ask chip calls show().
+  for (const cb of shownListeners) cb(true);
+  for (const cb of shownListeners) cb(false);
+  artifactChip.setState({ last: { id: "art1", title: "Daily report" }, open: false });
+  await settle();
+
+  const input = surfaces.el.querySelector<HTMLElement>(".yui-input")!;
+  const inputStyle = getComputedStyle(input);
+  const inputRect = input.getBoundingClientRect();
+  const inputInnerLeft =
+    inputRect.left +
+    Number.parseFloat(inputStyle.borderLeftWidth) +
+    Number.parseFloat(inputStyle.paddingLeft);
+  const inputInnerRight =
+    inputRect.right -
+    Number.parseFloat(inputStyle.borderRightWidth) -
+    Number.parseFloat(inputStyle.paddingRight);
+
+  const askEl = slot.querySelector<HTMLElement>(".yui-askchip")!;
+  const artifactEl = slot.querySelector<HTMLElement>(".yui-artifact-chip")!;
+  const artifactOpenBtn = slot.querySelector<HTMLElement>(".yui-artifact-chip__open")!;
+  const slotRect = slot.getBoundingClientRect();
+  const rightAskRect = askEl.getBoundingClientRect();
+  const rightArtifactRect = artifactEl.getBoundingClientRect();
+  const rightMostEdge = Math.max(rightAskRect.right, rightArtifactRect.right);
+
+  // Right-aligned by default: slot and rightmost chip align with the centered composer column.
+  expect(Math.abs(slotRect.left - inputInnerLeft)).toBeLessThanOrEqual(1);
+  expect(Math.abs(slotRect.right - inputInnerRight)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rightMostEdge - inputInnerRight)).toBeLessThanOrEqual(1);
+
+  // Empty space on the left of the slot passes pointer events through to the stage behind it.
+  expect(getComputedStyle(slot).pointerEvents).toBe("none");
+  const emptyLeftHit = document.elementFromPoint(
+    slotRect.left + 8,
+    slotRect.top + slotRect.height / 2,
+  );
+  expect(slot.contains(emptyLeftHit)).toBe(false);
+
+  // Both chips sit inside the 600x600 window, do not overlap, and handle clicks together.
+  for (const rect of [rightAskRect, rightArtifactRect]) {
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(600);
+    expect(rect.top).toBeGreaterThanOrEqual(0);
+    expect(rect.bottom).toBeLessThanOrEqual(600);
+  }
+  expect(
+    rightAskRect.right <= rightArtifactRect.left || rightArtifactRect.right <= rightAskRect.left,
+  ).toBe(true);
+
+  const askHit = document.elementFromPoint(
+    rightAskRect.left + rightAskRect.width / 2,
+    rightAskRect.top + rightAskRect.height / 2,
+  );
+  const artifactOpenRect = artifactOpenBtn.getBoundingClientRect();
+  const artifactHit = document.elementFromPoint(
+    artifactOpenRect.left + artifactOpenRect.width / 2,
+    artifactOpenRect.top + artifactOpenRect.height / 2,
+  );
+  expect(askEl.contains(askHit)).toBe(true);
+  expect(artifactEl.contains(artifactHit)).toBe(true);
+  askEl.click();
+  artifactOpenBtn.click();
+  expect([shownClicks, reopenClicks]).toEqual([1, 1]);
+
+  // Switch Ask window side to left: leftmost chip aligns with the composer column's left edge.
+  side = "left";
+  for (const cb of shownListeners) cb(true);
+  await settle();
+
+  const leftAskRect = askEl.getBoundingClientRect();
+  const leftArtifactRect = artifactEl.getBoundingClientRect();
+  const leftMostEdge = Math.min(leftAskRect.left, leftArtifactRect.left);
+  expect(askEl.dataset.side).toBe("left");
+  expect(Math.abs(leftMostEdge - inputInnerLeft)).toBeLessThanOrEqual(1);
+  const emptyRightHit = document.elementFromPoint(
+    slotRect.right - 8,
+    slotRect.top + slotRect.height / 2,
+  );
+  expect(slot.contains(emptyRightHit)).toBe(false);
 });

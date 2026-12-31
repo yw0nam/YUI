@@ -21,6 +21,8 @@ const TRIGGER_LINE_BY_FAMILY = {
     return time !== null && label !== null ? `${time} ${label}` : null;
   },
   idle_cue: (env) => payloadText(env, "label"),
+  noticed: (env) => payloadText(env, "label"),
+  noticed_urgent: (env) => payloadText(env, "label"),
   first_activity: (_env, translate) => translate("bubble.trigger_first_meeting"),
   screen_app_switched: (env, translate) => {
     const app = payloadText(env, "app");
@@ -40,14 +42,22 @@ const TRIGGER_LINE_BY_FAMILY = {
         })
       : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
   },
+  focus_break_ended: (_env, translate) => translate("bubble.trigger_focus_break_ended"),
   user_turn: none,
-  gesture_reaction: none,
+  touch: none,
+  moved: none,
+  fell: none,
   self_fall_dropped: none,
   screen_long_session: none,
   signals_timer_batch: none,
   signals_thread_reaction: none,
   signals_urgent: none,
   relation_shift: none,
+  ui_resisted: none,
+  ui_quit_cancelled: none,
+  ui_control_changed: none,
+  letter_thrown_away: none,
+  window_kicked: none,
 } satisfies Record<Tier2TriggerFamily, (env: BusEnvelope, translate: Translate) => string | null>;
 
 function ownLineOf(env: BusEnvelope, translate: Translate): string | null {

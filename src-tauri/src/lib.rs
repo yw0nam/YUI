@@ -1,6 +1,14 @@
 // OS event watcher — real OS polling for active app, idle, fullscreen, camera.
 mod os_event_watcher;
 
+// Another app's window as a push target: the check and the sideways move.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+mod foreign_window;
+
+// The encrypted activity record: front windows and idle periods kept under a switch.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+mod activity_record;
+
 // Drag + multi-monitor / DPI.
 #[cfg(desktop)]
 mod drag;
@@ -22,11 +30,17 @@ mod turn_log;
 // Process facts the webview reads (process start time).
 mod process_state;
 
+// Whether the system starts YUI at login.
+mod login_item;
+
 // Shared import filesystem helpers (sanitize/collision).
 mod import_fs;
 
 // Bring-your-own-VRM import (file copy into app-data).
 mod vrm_import;
+
+// Bring-your-own-motion import (VRMA clip copy into app-data).
+mod vrma_import;
 
 // Bring-your-own-voice import (reference clip copy into app-data).
 mod voice_import;
@@ -51,6 +65,10 @@ mod process;
 // Runs local plugins' MCP servers and answers their tool calls and skill reads.
 #[cfg(desktop)]
 mod mcp_host;
+
+// The home folder of a path a backend names, shared by local access and the terminals.
+#[cfg(desktop)]
+mod home_path;
 
 // PTY terminals the user and the backend share.
 #[cfg(desktop)]

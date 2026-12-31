@@ -14,13 +14,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wireMessageSurfaceOps } from "../../app/message/wire-message-surface-ops";
-import { wireBackendCommands } from "../../app/turn/push/wire-backend-commands";
+import { wireBackendCommands } from "../../app/turn/websocket/wire-backend-commands";
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { AttachedFile, SkillCall } from "../../contract";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
 import { createMessageBridge } from "../../io/bridge/message/message-bridge";
 import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/message/message-remote";
-import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
+import type { CommandReplyFrame } from "../../io/chat/websocket/websocket-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { setLocale } from "../i18n";
@@ -53,6 +53,8 @@ interface SideFake {
     stop?: () => void;
     fileRemove?: (token: string) => void;
     inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
+    composing?: (composing: boolean) => void;
+    thingsPick?: (pick: unknown) => void;
   };
 }
 
@@ -84,10 +86,15 @@ function makeLocal(): DraftSurfaces & SideFake {
     },
     setAsks: record("setAsks"),
     beginSpeech: record("beginSpeech"),
+    restoreSpeech: record("restoreSpeech"),
     pushSpeech: record("pushSpeech"),
     endSpeech: record("endSpeech"),
     finishSpeech: record("finishSpeech"),
+    speechPlayback: record("speechPlayback"),
     hideSpeech: record("hideSpeech"),
+    onLineChange: () => () => {},
+    onShown: () => () => {},
+    isOnScreen: () => false,
     leanTail: record("leanTail"),
     showSpeechActions: record("showSpeechActions"),
     quoteUser: record("quoteUser"),
@@ -96,7 +103,6 @@ function makeLocal(): DraftSurfaces & SideFake {
     settleQuote: record("settleQuote"),
     clearQuote: record("clearQuote"),
     showTool: record("showTool"),
-    setToolHidden: record("setToolHidden"),
     finishTool: record("finishTool"),
     hideTool: record("hideTool"),
     summonInput: record("summonInput"),
@@ -112,6 +118,12 @@ function makeLocal(): DraftSurfaces & SideFake {
     onCommand: keep("onCommand", "command"),
     onSubmit: keep("onSubmit", "submit"),
     onStop: keep("onStop", "stop"),
+    onComposingChange(cb) {
+      callbacks.composing = cb;
+      return () => {
+        if (callbacks.composing === cb) callbacks.composing = undefined;
+      };
+    },
     setBusy: record("setBusy"),
     showInputError: record("showInputError"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -150,9 +162,11 @@ function makeRemote(): RemoteSurfaces & SideFake {
     onCommand: keep("onCommand", "command"),
     onCommandReplyClose: keep("onCommandReplyClose", "commandReplyClose"),
     beginSpeech: record("beginSpeech"),
+    restoreSpeech: record("restoreSpeech"),
     pushSpeech: record("pushSpeech"),
     endSpeech: record("endSpeech"),
     finishSpeech: record("finishSpeech"),
+    speechPlayback: record("speechPlayback"),
     hideSpeech: record("hideSpeech"),
     quoteUser: record("quoteUser"),
     quoteSignals: record("quoteSignals"),
@@ -169,6 +183,8 @@ function makeRemote(): RemoteSurfaces & SideFake {
     },
     setBusy: record("setBusy"),
     setName: record("setName"),
+    setThingsAvailability: record("setThingsAvailability"),
+    openThings: record("openThings"),
     showInputError: record("showInputError"),
     showSpeechActions: record("showSpeechActions"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -178,8 +194,15 @@ function makeRemote(): RemoteSurfaces & SideFake {
     onFileRemove: keep("onFileRemove", "fileRemove"),
     onSubmit: keep("onSubmit", "submit"),
     onStop: keep("onStop", "stop"),
+    onComposingChange(cb) {
+      callbacks.composing = cb;
+      return () => {
+        if (callbacks.composing === cb) callbacks.composing = undefined;
+      };
+    },
     onDock: record("onDock"),
     onOpenSettings: record("onOpenSettings"),
+    onThingsPick: keep("onThingsPick", "thingsPick"),
     dispose: record("dispose"),
   };
 }
@@ -349,6 +372,13 @@ describe("createSurfacesRouter", () => {
       mode: "popped",
       side: "remote",
     },
+    {
+      op: "speechPlayback",
+      args: [{ sentence: 0, type: "start", durationMs: 900 }],
+      mode: "docked",
+      side: "local",
+    },
+    { op: "speechPlayback", args: [{ sentence: 0, type: "end" }], mode: "popped", side: "remote" },
     { op: "hideSpeech", args: [], mode: "docked", side: "local" },
     { op: "hideSpeech", args: [], mode: "popped", side: "remote" },
     {
@@ -446,6 +476,33 @@ describe("createSurfacesRouter", () => {
     }
   });
 
+  it("restores the parked line on the side its parking begin took and drops a restore the route left", () => {
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([[]]);
+
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    setMode("popped");
+    router.restoreSpeech();
+    expect(argsOf(remote, "restoreSpeech")).toEqual([]);
+
+    setShown(true);
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    setShown(false);
+    router.restoreSpeech();
+    expect(argsOf(stream, "restoreSpeech")).toEqual([]);
+  });
+
+  it("records the parked side only on a new line of a break-off", () => {
+    router.beginSpeech(undefined, { aside: true, parks: "keep" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([]);
+
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([[]]);
+  });
+
   it.each([
     "docked",
     "popped",
@@ -515,6 +572,21 @@ describe("createSurfacesRouter", () => {
     expect(remote.ops).toEqual([{ op: "dispose", args: [] }]);
     expect(stream.ops).toEqual([]);
     expect(router.el).toBe(local.el);
+  });
+
+  it.each([
+    ["docked", ["local.summonInput", "openHere"]],
+    ["popped", ["remote.summonInput", "remote.openThings"]],
+  ] as const)("opens the input her chat uses while %s, then Things to do beside it", (side, calls) => {
+    setMode(side);
+    const seen: string[] = [];
+    vi.spyOn(local, "summonInput").mockImplementation(() => void seen.push("local.summonInput"));
+    vi.spyOn(remote, "summonInput").mockImplementation(() => void seen.push("remote.summonInput"));
+    vi.spyOn(remote, "openThings").mockImplementation(() => void seen.push("remote.openThings"));
+
+    router.summonThings(() => seen.push("openHere"));
+
+    expect(seen).toEqual(calls);
   });
 
   it("reads isInputOpen from the side the mode names", () => {
@@ -985,6 +1057,7 @@ describe("createSurfacesRouter over the message bridge", () => {
         surfaces: withPlateState(plate, surfaces),
         plate,
         name: { set() {} },
+        things: null,
       });
       disposers.push(plate.dispose, surfaces.dispose);
       messageBridge.emitControl({ op: "ready" });
@@ -1222,6 +1295,7 @@ it.each([
     surfaces: message,
     plate: { setWaiting() {} },
     name: { set() {} },
+    things: null,
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
   let late: DraftSurfaces | undefined;
@@ -1236,6 +1310,7 @@ it.each([
       surfaces: late,
       plate: { setWaiting() {} },
       name: { set() {} },
+      things: null,
     });
     messageBridge.emitControl({ op: "ready" });
     expect(card(late).hidden).toBe(true);
@@ -1339,4 +1414,93 @@ it.each([
     off();
     router.dispose();
   }
+});
+
+describe("createSurfacesRouter — composing", () => {
+  let local: DraftSurfaces & SideFake;
+  let remote: RemoteSurfaces & SideFake;
+  let stream: RemoteSurfaces & SideFake;
+  let mode: MessageWindowMode;
+  let listeners: Array<(m: MessageWindowMode) => void>;
+  let shown: boolean;
+  let shownListeners: Array<(shown: boolean) => void>;
+  let router: RoutedSurfaces;
+
+  beforeEach(() => {
+    local = makeLocal();
+    remote = makeRemote();
+    stream = makeRemote();
+    mode = "docked";
+    listeners = [];
+    shown = false;
+    shownListeners = [];
+    router = createSurfacesRouter({
+      local,
+      remote,
+      stream,
+      getMode: () => (shown ? "docked" : mode),
+      subscribeMode: (cb) => {
+        listeners.push(cb);
+        return () => {
+          listeners = listeners.filter((l) => l !== cb);
+        };
+      },
+      shown: {
+        get: () => shown,
+        subscribe: (cb) => {
+          shownListeners.push(cb);
+          return () => {
+            shownListeners = shownListeners.filter((l) => l !== cb);
+          };
+        },
+      },
+    });
+  });
+
+  const setMode = (next: MessageWindowMode): void => {
+    mode = next;
+    for (const cb of listeners) cb(shown ? "docked" : next);
+  };
+  const setShown = (next: boolean): void => {
+    shown = next;
+    for (const cb of listeners) cb(shown ? "docked" : mode);
+    for (const cb of shownListeners) cb(next);
+  };
+  const listen = (): boolean[] => {
+    const seen: boolean[] = [];
+    expect(typeof router.onComposingChange).toBe("function");
+    router.onComposingChange((on) => seen.push(on));
+    return seen;
+  };
+
+  it("accepts composing only from the side the live route names", () => {
+    const seen = listen();
+    local.callbacks.composing!(true);
+    remote.callbacks.composing!(false);
+    expect(seen).toEqual([true]);
+
+    setMode("popped");
+    expect(seen).toEqual([true, false]);
+    remote.callbacks.composing!(true);
+    local.callbacks.composing!(false);
+    expect(seen).toEqual([true, false, true]);
+
+    setShown(true);
+    expect(seen).toEqual([true, false, true, false]);
+    stream.callbacks.composing!(true);
+    remote.callbacks.composing!(false);
+    expect(seen).toEqual([true, false, true, false, true]);
+  });
+
+  it.each([
+    ["pop-out", () => setMode("popped"), "local" as const],
+    ["dock", () => setMode("docked"), "remote" as const],
+    ["opening the unified window", () => setShown(true), "local" as const],
+  ])("emits false on %s while composing", (_name, change, start) => {
+    if (start === "remote") setMode("popped");
+    const seen = listen();
+    (start === "remote" ? remote : local).callbacks.composing!(true);
+    change();
+    expect(seen).toEqual([true, false]);
+  });
 });

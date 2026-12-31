@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import builtinNames from "../../contract/builtin-client-tools.json";
+import { createShowArtifactTool } from "../../features/artifacts";
 import { createGenerateExpressTool } from "../../io/chat/tools/express";
 import { helpText } from "../../io/chat/tools/run/help";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createLettersStore } from "../../settings/letters/letters-store";
 import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
@@ -25,6 +27,7 @@ function windowTools(bound = false, relationsEnabled = false) {
     relations: createRelationsStore(),
     relationsEnabled: () => relationsEnabled,
     mood: createMoodStore(),
+    letters: createLettersStore(),
     moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),
@@ -41,6 +44,8 @@ function windowTools(bound = false, relationsEnabled = false) {
       agentRemove: vi.fn(),
     },
     threads: bound ? null : { threads: () => [] },
+    activity: null,
+    noticing: () => ({ enabled: false }),
     requestPlugin: vi.fn(),
     run: {
       ...stubYuiRunPorts(),
@@ -63,6 +68,12 @@ function windowTools(bound = false, relationsEnabled = false) {
       onAccessTimedOut: vi.fn(),
       onExecEnded: vi.fn(),
     },
+    artifactTool: createShowArtifactTool({
+      show: vi.fn(async () => ({ id: "a1", updated: false })),
+      openOffered: vi.fn(async () => ({ id: "a1", updated: false })),
+      offer: vi.fn(() => ({ id: "o1" })),
+      refusal: vi.fn(() => null),
+    }),
   });
   return petTools.tools;
 }
@@ -70,11 +81,12 @@ function windowTools(bound = false, relationsEnabled = false) {
 describe("builtin-client-tools.json", () => {
   it("lists every client tool a main pet window declares under Tauri", () => {
     const tools = windowTools();
-    const express = createGenerateExpressTool({
+    const express = createGenerateExpressTool(() => ({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
-    });
+    }));
 
     expect([...tools, express].map((tool) => tool.name).sort()).toEqual(builtinNames);
   });
@@ -86,6 +98,7 @@ describe("builtin-client-tools.json", () => {
       "address_character",
       "body_action",
       "yui_look_screen",
+      "show_artifact",
       "yui_run",
       "yui_read_file",
       "yui_search_files",
@@ -97,6 +110,7 @@ describe("builtin-client-tools.json", () => {
       "rate_relation",
       "set_mood",
       "address_character",
+      "show_artifact",
       "yui_run",
       "yui_read_file",
       "yui_search_files",
@@ -106,12 +120,22 @@ describe("builtin-client-tools.json", () => {
     ]);
   });
 
+  // Hermes lists a deferred tool by its description's first sentence, cut at 80 characters.
+  it("opens every window tool's description with a sentence of at most 80 characters", () => {
+    const tooLong = windowTools()
+      .map((tool) => tool.definition.function)
+      .filter(({ description }) => (description.split(/(?<=[.!?])\s/)[0] ?? "").length > 80)
+      .map(({ name }) => name);
+    expect(tooLong).toEqual([]);
+  });
+
   it("names every client tool's panel", () => {
-    const express = createGenerateExpressTool({
+    const express = createGenerateExpressTool(() => ({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
-    });
+    }));
     const panels = new Map(
       [...windowTools(false), ...windowTools(true), express].map((tool) => [tool.name, tool.panel]),
     );
@@ -123,6 +147,7 @@ describe("builtin-client-tools.json", () => {
       address_character: "none",
       body_action: "none",
       yui_look_screen: "none",
+      show_artifact: "none",
       yui_run: undefined,
       yui_read_file: "files",
       yui_search_files: "files",

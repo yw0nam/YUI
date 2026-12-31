@@ -3,8 +3,8 @@
  *
  * Any backend turn start (user or proactive, spoken or silent) anchors a window; while it is
  * open, the dispatcher's admission holds every paced candidate in the waiting list
- * (`FAMILY_RULES`), and the buffered-inbox source (signals) takes the window as busy through
- * `paced-pipeline-busy` and flushes one catchup at the open edge.
+ * (`FAMILY_RULES`), and the signals source takes the window as busy through
+ * `paced-pipeline-busy` so a lull or bound send waits for the open edge.
  *
  * An interval of 0 disables the pacer: nothing is ever held.
  */

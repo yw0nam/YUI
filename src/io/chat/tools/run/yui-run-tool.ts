@@ -1,19 +1,20 @@
 /** yui_run: runs the backend's JavaScript against the yui API in the sandbox and answers its JSON result. */
 
+import type { StateSnapshot } from "../../../../contract";
 import { isPlainObject } from "../../../../settings/persisted-store";
 import type { ClientTool, ClientToolDefinition } from "../client-tools";
 import { bindNamespace } from "./bind-namespace";
+import { RUN_WAIT_MS } from "./help";
 import { createHelp } from "./help-topic";
 import { createImageTable } from "./images";
 import type { InfoDoc } from "./info-api";
 import type { PluginsNamespace, YuiNamespace } from "./namespace";
 import { runScript, type ScriptHost } from "./sandbox";
 import type { SettingsApi, WriteResults } from "./settings-api";
-import type { StateDoc } from "./state-api";
 
 export interface YuiRunPorts {
   settings: SettingsApi;
-  state(): Promise<StateDoc>;
+  state(): Promise<StateSnapshot>;
   info(): Promise<InfoDoc>;
   /** The help() text, holding the blocks of the namespaces present. */
   help(declarations: readonly string[]): string;
@@ -24,7 +25,9 @@ export interface YuiRunPorts {
     plugins?: PluginsNamespace;
     look?: YuiNamespace;
     threads?: YuiNamespace;
+    letters?: YuiNamespace;
     waiting?: YuiNamespace;
+    activity?: YuiNamespace;
   };
 }
 
@@ -32,34 +35,52 @@ export interface YuiRunPorts {
 export type YuiRunWindowPorts = Omit<YuiRunPorts, "namespaces">;
 
 const HOW =
-  "Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value.";
+  "Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.";
 
 // Hermes's tool search shows only a description's first sentence, cut at 80 characters, so it names what the window can do.
 const CAN = [
-  ["look", "see the body"],
+  ["look", "body"],
   ["threads", "Threads"],
+  ["letters", "letters"],
+  ["activity", "activity"],
   ["terminal", "terminals"],
   ["plugins", "add plugins"],
   ["guide", "guides"],
 ] as const;
 
 /** help() prints the namespace blocks in this order. */
-const ORDER = ["guide", "terminal", "plugins", "look", "threads", "waiting"] as const;
+const ORDER = [
+  "guide",
+  "terminal",
+  "plugins",
+  "look",
+  "threads",
+  "letters",
+  "waiting",
+  "activity",
+] as const;
 
 export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
-  const present = ORDER.filter((name) => ports.namespaces[name]);
-  const can = CAN.filter(([name]) => ports.namespaces[name]).map(([, words]) => words);
-  const lead = `YUI: ${[...can, "settings"].join(", ")}.`;
+  const present = () =>
+    ORDER.filter((name) => {
+      const namespace = ports.namespaces[name];
+      return namespace !== undefined && (namespace.present?.() ?? true);
+    });
+  const lead = () => {
+    const names = present();
+    const can = CAN.filter(([name]) => names.includes(name)).map(([, words]) => words);
+    return `YUI: ${[...can, "settings"].join(", ")}.`;
+  };
   return {
     name: "yui_run",
-    // A getter: each read lists the plugins enabled at that moment.
+    // A getter: each read lists the plugins enabled and the namespaces the window has at that moment.
     get definition(): ClientToolDefinition {
       const listing = ports.namespaces.plugins?.listing() ?? "";
       return {
         type: "function",
         function: {
           name: "yui_run",
-          description: [lead, HOW, listing].filter(Boolean).join(" "),
+          description: [lead(), HOW, listing].filter(Boolean).join(" "),
           parameters: {
             type: "object",
             properties: { code: { type: "string" } },
@@ -69,7 +90,7 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
         },
       };
     },
-    waitMs: 121_000,
+    waitMs: RUN_WAIT_MS,
     localStatus: true,
     execute: async (args, signal, call) => {
       const code = args.code;
@@ -82,6 +103,7 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
       const writes: WriteResults[] = [];
       const images = createImageTable();
       const run = { signal: stop, status: call?.status, keep: images.keep };
+      const names = present();
       const host: ScriptHost = {
         yui: {
           settings: {
@@ -103,11 +125,11 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
           state: { read: async () => ports.state() },
           info: { read: async () => ports.info() },
           ...Object.fromEntries(
-            present.map((name) => [name, bindNamespace(name, ports.namespaces[name]!, run)]),
+            names.map((name) => [name, bindNamespace(name, ports.namespaces[name]!, run)]),
           ),
         },
         help: createHelp(
-          () => ports.help(present.map((name) => ports.namespaces[name]!.declaration)),
+          () => ports.help(names.map((name) => ports.namespaces[name]!.declaration)),
           ports.namespaces.plugins,
         ),
       };

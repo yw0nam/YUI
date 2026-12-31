@@ -47,6 +47,8 @@ export function wirePercher(deps: {
   onStepOff: () => void;
   setHitTestMoving(moving: boolean): void;
   log: Logger;
+  /** Test seam for the percher factory. */
+  createPercher?: typeof createPercher;
 }): { cancel(): void; landOn(target: WindowRect): void; dispose(): void } {
   const { bus, renderer, log } = deps;
   let percher: Percher | null = null;
@@ -83,7 +85,7 @@ export function wirePercher(deps: {
       listWindows,
       getConfig: deps.getJumpConfig,
     });
-    percher = createPercher({
+    percher = (deps.createPercher ?? createPercher)({
       renderer,
       getWindow,
       footprint: deps.footprint,

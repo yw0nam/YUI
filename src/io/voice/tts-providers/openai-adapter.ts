@@ -1,8 +1,8 @@
-/** OpenAI-compatible speech servers: POST /v1/audio/speech with voice ids pasted per URL. */
+/** OpenAI-compatible speech servers: the /v1/audio/speech endpoint with voice ids pasted per URL. */
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
-import { checkServer, type ServerCheck } from "../../chat/models/server-check";
+import { checkServer, type ServerCheck } from "../../http/server-check";
 import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,

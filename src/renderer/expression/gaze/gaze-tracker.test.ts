@@ -37,6 +37,13 @@ const CFG: GazeKnobs = {
   eyeMaxDeg: 25,
   headNeckSplit: 0.6,
   smooth: 10,
+  saccadeMinS: 0.8,
+  saccadeMaxS: 2.5,
+  saccadeYawDeg: 4,
+  saccadePitchDeg: 2.5,
+  saccadeTrackedDeg: 1.2,
+  saccadeSmooth: 16,
+  shiftDeg: 30,
 };
 
 describe("smoothstep", () => {
@@ -187,6 +194,13 @@ describe("advanceGaze — per-frame state advance + gating", () => {
       ).state;
     }
     expect(s).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
+  });
+
+  it("returns the shaped target, neutral when disabled", () => {
+    const enabled = advanceGaze(NEUTRAL_GAZE, engaged, CFG, DT);
+    expect(enabled.target).toEqual({ headYaw: 21.25, headPitch: 0, eyeYaw: 21.25, eyePitch: 0 });
+    const disabled = advanceGaze(NEUTRAL_GAZE, { ...engaged, enabled: false }, CFG, DT);
+    expect(disabled.target).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
   });
 });
 

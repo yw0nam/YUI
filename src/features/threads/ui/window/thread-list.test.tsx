@@ -31,9 +31,13 @@ afterEach(() => {
 });
 
 describe("ThreadList", () => {
-  it("draws a row as the source, state and time on one line, then the title, then the label", () => {
+  it.each([
+    ["all", "CodexNeeds youjust now"],
+    ["waiting", "Codexjust now"],
+  ] as const)("under %s draws a row's source, state and time as %j, then the title, then the label", (tab, meta) => {
     setLocale("en");
     const th = { ...thread("w1", "codex", "input-required", 5), label: "mbp · memory-base (main)" };
+    const filter = { tab, kind: null };
     const { container } = render(
       <ThreadList
         view={threadListView([th], filter)}
@@ -47,11 +51,29 @@ describe("ThreadList", () => {
 
     const row = container.querySelector(".yui-threads-row")!;
     expect([...row.children].map((el) => [el.tagName, el.textContent])).toEqual([
-      ["SPAN", "CCodexNeeds youjust now"],
+      ["SPAN", meta],
       ["STRONG", "w1"],
       ["SPAN", "mbp · memory-base (main)"],
     ]);
   });
+});
+
+it("offers the kind select once there are two sources to pick from", () => {
+  const selects = (threads: Thread[]) => {
+    const { container } = render(
+      <ThreadList
+        view={threadListView(threads, filter)}
+        filter={filter}
+        selected={null}
+        now={5}
+        onSelect={() => {}}
+        onFilter={() => {}}
+      />,
+    );
+    return container.querySelectorAll(".yui-threads-list__kind").length;
+  };
+
+  expect([selects([THREADS[2]!, THREADS[3]!]), selects(THREADS)]).toEqual([0, 1]);
 });
 
 describe("a snapshot leaves the interaction alone", () => {

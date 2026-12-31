@@ -7,13 +7,13 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { EndpointsConfig } from "../../../../../contract";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
 import { checkFishKey } from "../../../../../io/voice/voices/fish-key-check";
 import type { createSpeakerSelection } from "../../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
+import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { FISH_KEY_URL } from "../../constants";
@@ -28,15 +28,13 @@ type SpeakerSelectionStore = ReturnType<typeof createSpeakerSelection>;
 interface VoiceStepDeps {
   endpointsSettings: Pick<EndpointsSettingsStore, "set">;
   ttsKeySettings: Pick<ApiKeySettingsStore, "setApiKey">;
-  ttsSettings: Pick<FlagSettingsStore, "setEnabled">;
+  voiceOutput: Pick<VoiceOutput, "setEnabled">;
   speakerSelection: Pick<SpeakerSelectionStore, "list" | "addUserOption" | "pin">;
   /** The Fish voice per app language, from the bundled config; undefined hides the step. */
   getDefaultVoices: () => NonNullable<EndpointsConfig["tts_default_voices"]> | undefined;
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
   /** Voice was turned on; receives the default voice's name. */
   onTurnedOn: (name: string) => void;
-  /** A voice server is set: the step hides. */
-  hidden: boolean;
 }
 
 /** The step's two rows; hidden without the bundled default voices. */
@@ -89,11 +87,8 @@ export function VoiceStep(deps: VoiceStepDeps) {
   }
 
   return (
-    <div
-      className="yui-group yui-voice-step__form"
-      hidden={deps.hidden || !deps.getDefaultVoices()}
-    >
-      <Row label={t("start.voice_make_label")} sub={t("start.voice_make_sub")}>
+    <div className="yui-voice-step__form yui-voice-server" hidden={!deps.getDefaultVoices()}>
+      <Row label={t("start.voice_make_label")}>
         <KeyLink url={FISH_KEY_URL} labelKey="start.voice_make_link" />
       </Row>
       <PasteKeyRow

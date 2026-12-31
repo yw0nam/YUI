@@ -5,21 +5,31 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 A kind joins the ring on its first call in a turn. The ring keeps the order its kinds joined in.
 
-She pulls the panel of the newest call's kind in front of her and taps it until she speaks, the turn ends, or another kind swaps it. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead, but only while she is free for an in-turn reaction: not away, not moved by the avatar executor or held by locomotion, and with no speech still owed. Another kind returns the panel in hand along the ring and pulls the new one.
+She pulls the panel of the newest call's kind in front of her and taps it until the turn ends or another kind swaps it. Speech does not put it back: she keeps holding and tapping it while she talks. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead, but only while she is free for an in-turn reaction: not away, not moved by the avatar executor or held by locomotion, and with no speech still owed. Speech cuts a puzzled reaction back to the tap. Another kind returns the panel in hand along the ring and pulls the new one.
 
-She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away.
+While her speech is still owed she looks at the user, and her gaze returns to the panel when it ends. Whether speech is still owed is the playback layer's audio-owed report, on every transport. The ring fades when the turn has ended and no speech is owed. A turn that ends owing speech pushes the held panel back along the ring and looks at the user, and the ring and panels keep showing until that speech ends, then fade. No timer puts a panel away.
 
-Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
+Panels show while she stands, sits on a window or sits in the armchair (`armchair.md`). A drag, a peek, a walk, a climb or a fall hides them at once, and the same ring returns when she stands or sits again in the same turn.
 
 A failed call flashes a cross badge on its kind's panel and dims the panel. A call that finishes without error flashes a centered check badge in the `Ok` tone, with no dim. Both marks show on a held panel and on a ring panel alike, and neither stays pinned on the ring: the mark fades away and the panel returns to its plain card. A mark of the opposite outcome replaces the one showing. The puzzled loop still tracks failures of the held kind.
 
-One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
+One device-wide switch, Settings › Movement → Advanced → Show her using tools, defaults on. With it off, panels do not show.
 
-While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
+While panels show, the status label keeps its tool segment visible, so the running tool and its state stay readable beside them. A backend cannot read or change the switch.
+
+## While she sits
+
+On a window and in the armchair she plays the seated twin of each tool clip, `tool_sit_*`. A twin has the length, beats and contact frames of its standing clip, so every frame and timing below holds for both.
+
+The ring circles her waist just above her lap: 13 cm over her hips on `AvatarSample_A`, scaled like the ring. At hip height, where it circles while she stands, the panels would pass through her thighs.
+
+Ring and held panel hang on her hips as she sits, so they stay with her when the window moves and fit a model of other proportions. The spots at her side and in front of her lean back with her shoulder, 3.7 cm on `AvatarSample_A`. Arm IK brings her fingertip onto the panel with the same weights as while she stands.
+
+When she takes or leaves a seat while a tool runs, the panel in her hand goes back to the ring and she pulls it again in the new posture.
 
 ## Dominant hand
 
-Each character has a dominant hand on Settings › Body, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
+Each character has a dominant hand under Settings › Character → Advanced → Dominant hand, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
 
 A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with. For Left the chip column stands on the other side of the window, at the avatar's upper left (`chip-column.md`).
 
@@ -39,7 +49,7 @@ Under reduced motion no clip plays. A virtual loop clock runs while she is puzzl
 
 ## Timings
 
-A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out on the ease-out curve in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, or the switch.
+A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out on the ease-out curve in 200 ms on every way out — turn end, Stop, a lost socket, her leaving a posture that shows panels, or the switch. The ring and the panels fade where they are.
 
 While exiting, each panel holds its last pose. A tool clip cut by exit or another motion fades her arm out over 300 ms.
 

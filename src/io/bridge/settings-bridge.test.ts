@@ -53,6 +53,7 @@ const none = { args: [], wire: undefined, delivered: [] };
 const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
 const MENU_STATE = {
   talk: false,
+  things: "ready",
   rest: null,
   clickThrough: false,
   listen: false,
@@ -63,6 +64,7 @@ const MENU_STATE = {
   voice: "",
   pace: "normal",
   waiting: 2,
+  lettersUnread: 0,
   attitude: "warm",
 };
 const MENU_OPEN = {
@@ -89,7 +91,7 @@ const rows: Record<keyof typeof channels, Row> = {
   SpeechStream: {
     name: "yui://speech-stream",
     scope: "shared",
-    ...same({ preset: "a", op: { op: "push", delta: "hi" } }),
+    ...same({ preset: "a", op: { op: "push", text: "hi" } }),
   },
   SpeechStreamAsk: { name: "yui://speech-stream-ask", scope: "shared", ...none },
   StopTurns: { name: "yui://stop-turns", scope: "shared", ...none },
@@ -102,7 +104,7 @@ const rows: Record<keyof typeof channels, Row> = {
   SettingsPage: {
     name: "yui://settings-page",
     scope: "shared",
-    ...same({ preset: "a", page: "conn" }),
+    ...same({ preset: "a", page: "connection" }),
   },
   SettingsStage: {
     name: "yui://settings-stage",
@@ -143,6 +145,31 @@ const rows: Record<keyof typeof channels, Row> = {
     delivered: ["pet"],
   },
   MouthPreview: { name: "yui://mouth-preview", scope: "preset", ...same(0.3) },
+  MotionPreview: {
+    name: "yui://motion-preview",
+    scope: "preset",
+    ...same({ id: "happy", clip: "/motions/happy.vrma" }),
+  },
+  FillerPreview: {
+    name: "yui://filler-preview",
+    scope: "preset",
+    ...same({ id: "p1", text: "One moment.", emotion: "happy", voiceOn: true, reconnect: true }),
+  },
+  FillerPreviewStop: {
+    name: "yui://filler-preview-stop",
+    scope: "preset",
+    ...same({ id: "p1" }),
+  },
+  FillerPreviewEnded: {
+    name: "yui://filler-preview-ended",
+    scope: "preset",
+    ...same({ id: "p1", result: "spoken", noVoiceDirection: true }),
+  },
+  FillerPreviewReceived: {
+    name: "yui://filler-preview-received",
+    scope: "preset",
+    ...same({ id: "p1" }),
+  },
   RelationPreview: {
     name: "yui://relation-preview",
     scope: "preset",
@@ -150,9 +177,13 @@ const rows: Record<keyof typeof channels, Row> = {
   },
   VoiceSet: { name: "yui://voice-set", scope: "shared", ...same(true) },
   VoiceState: { name: "yui://voice-state", scope: "shared", ...same({ state: "listening" }) },
-  PushState: { name: "yui://push-state", scope: "preset", ...same({ kind: "disconnected" }) },
-  PushStateAsk: { name: "yui://push-state-ask", scope: "preset", ...none },
-  PushReset: { name: "yui://push-reset", scope: "preset", ...none },
+  WebSocketState: {
+    name: "yui://websocket-state",
+    scope: "preset",
+    ...same({ kind: "disconnected" }),
+  },
+  WebSocketStateAsk: { name: "yui://websocket-state-ask", scope: "preset", ...none },
+  WebSocketReset: { name: "yui://websocket-reset", scope: "preset", ...none },
   SessionReset: { name: "yui://session-reset", scope: "preset", ...same("a") },
   FirstConversationConnected: {
     name: "yui://first-conversation-connected",
@@ -160,7 +191,7 @@ const rows: Record<keyof typeof channels, Row> = {
     ...none,
   },
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset", ...none },
-  PushReconnect: { name: "yui://push-reconnect", scope: "preset", ...none },
+  WebSocketReconnect: { name: "yui://websocket-reconnect", scope: "preset", ...none },
   Delegations: {
     name: "yui://delegations",
     scope: "preset",
@@ -169,6 +200,12 @@ const rows: Record<keyof typeof channels, Row> = {
   DelegationsAsk: { name: "yui://delegations-ask", scope: "preset", ...none },
   Reasoning: { name: "yui://reasoning", scope: "preset", ...same({ text: "x", live: true }) },
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset", ...none },
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    ...same(null),
+  },
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared", ...none },
   HelpGuide: {
     name: "yui://help-guide",
     scope: "preset",
@@ -254,8 +291,45 @@ describe("every channel", () => {
     );
   });
 
+  // A click handler passes its event (#2603); a channel that carries nothing must not send it.
+  it.each(
+    Object.entries(rows).filter(([, row]) => row.args.length === 0 && row.delivered.length === 0),
+  )("sends no payload on %s when called with a click event", (key, row) => {
+    const { sent, sender, samePreset } = windows();
+    const cb = vi.fn();
+    call(samePreset, `on${key}`, cb);
+    const event: Record<string, unknown> = { type: "click" };
+    event.self = event;
+
+    call(sender, `emit${key}`, event);
+
+    expect(
+      sent.mock.calls.map(([name, env]) => [name, (env as { payload: unknown }).payload]),
+    ).toStrictEqual([[row.name, undefined]]);
+    expect(cb.mock.calls).toStrictEqual([[]]);
+  });
+
   it.each([
     ["MouthPreview", undefined, [[null]]],
+    [
+      "MotionPreview",
+      { id: "happy", clip: "/motions/happy.vrma" },
+      [[{ id: "happy", clip: "/motions/happy.vrma" }]],
+    ],
+    ["MotionPreview", { id: "", clip: "/motions/happy.vrma" }, []],
+    ["MotionPreview", { id: "happy", clip: "" }, []],
+    ["MotionPreview", { id: "happy", clip: 7 }, []],
+    ["MotionPreview", { id: "happy" }, []],
+    ["MotionPreview", null, []],
+    [
+      "FillerPreview",
+      { id: "p1", text: "One moment.", emotion: null, voiceOn: false },
+      [[{ id: "p1", text: "One moment.", emotion: null, voiceOn: false }]],
+    ],
+    ["FillerPreview", { id: "p1", text: "One moment.", emotion: "loud", voiceOn: true }, []],
+    ["FillerPreviewStop", { id: "" }, []],
+    ["FillerPreviewEnded", { id: "p1", result: "lost" }, []],
+    ["FillerPreviewReceived", { id: "" }, []],
     ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
     ["RelationPreview", { from: "warm", to: "none" }, [[{ from: "warm", to: "none" }]]],
     ["RelationPreview", "warm", []],
@@ -267,6 +341,8 @@ describe("every channel", () => {
     ["VoiceSet", undefined, [[false]]],
     ["Delegations", "garbage", [[[]]]],
     ["Reasoning", null, []],
+    ["PushToTalkRefused", "Ctrl+Shift+K", [["Ctrl+Shift+K"]]],
+    ["PushToTalkRefused", 42, []],
     [
       "ThreadsAttachRequest",
       { op: "remove", thread: { ...THREAD, extra: 1 } },
@@ -415,6 +491,19 @@ describe("createSettingsBridge", () => {
     expect(cb.mock.calls).toEqual([[{ chip }], [{ tab: "terminal" }], [{ chip, tab: "threads" }]]);
   });
 
+  it("delivers a Threads open request with a positive-size pet anchor rect", () => {
+    const t = createFakeTransport();
+    const a = createSettingsBridge(t, { windowKind: "pet" });
+    const b = createSettingsBridge(t, { windowKind: "threads" });
+    const cb = vi.fn();
+    b.onThreadsOpen(cb);
+    const pet = { x: 100, y: 50, width: 300, height: 600 };
+
+    a.emitThreadsOpen({ pet });
+
+    expect(cb.mock.calls).toEqual([[{ pet }]]);
+  });
+
   it("delivers a Threads open request that names a Thread, asks for no focus and carries a present id", () => {
     const t = createFakeTransport();
     const a = createSettingsBridge(t, { windowKind: "pet" });
@@ -470,6 +559,11 @@ describe("createSettingsBridge", () => {
     [{ chip: { x: 0, y: 0, width: "1", height: 1 } }],
     [{ chip: null, tab: "terminal" }],
     [{ tab: "shell" }],
+    [{ pet: null }],
+    [{ pet: { x: Number.NaN, y: 0, width: 10, height: 10 } }],
+    [{ pet: { x: 0, y: 0, width: 0, height: 10 } }],
+    [{ pet: { x: 0, y: 0, width: 10, height: -1 } }],
+    [{ pet: { x: 0, y: 0, width: "10", height: 10 } }],
   ])("ignores a Threads open request %j with a field outside the contract", (payload) => {
     const t = createFakeTransport();
     const a = createSettingsBridge(t, { windowKind: "pet" });
@@ -641,10 +735,10 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "hist" });
+    pet.emitSettingsPage({ preset: "a", page: "general" });
     pet.emitSettingsPage({ preset: null });
 
-    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "hist" }], [{ preset: null }]]);
+    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "general" }], [{ preset: null }]]);
   });
 
   it("carries the key field a settings page request asks to focus", () => {
@@ -654,17 +748,24 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "conn", focus: "chat_key" });
+    pet.emitSettingsPage({ preset: "a", page: "connection", focus: "chat_key" });
 
-    expect(cb).toHaveBeenCalledExactlyOnceWith({ preset: "a", page: "conn", focus: "chat_key" });
+    expect(cb).toHaveBeenCalledExactlyOnceWith({
+      preset: "a",
+      page: "connection",
+      focus: "chat_key",
+    });
   });
 
   it.each([
-    [{ preset: 3, page: "conn" }],
+    [{ preset: 3, page: "connection" }],
     [{ preset: "a", page: "nope" }],
-    [{ preset: "a", page: "conn", focus: "nope" }],
-    [{ page: "conn" }],
-    ["conn"],
+    [{ preset: "a", page: "conn" }],
+    [{ preset: "a", page: "persona" }],
+    [{ preset: "a", page: "connection", focus: "nope" }],
+    [{ preset: "a", page: "connection", focus: "listening" }],
+    [{ page: "connection" }],
+    ["connection"],
   ])("ignores a malformed settings page request %j", (payload) => {
     const t = createFakeTransport();
     const pet = createSettingsBridge(t, { windowKind: "pet" });
@@ -745,7 +846,11 @@ describe("speech stream", () => {
     { op: "command-reply", reply: { kind: "pending", name: "status" } },
     { op: "command-reply", reply: { kind: "settled", name: "status", text: "OK" } },
     { op: "begin" },
-    { op: "push", delta: "hi" },
+    { op: "push", text: "hi" },
+    { op: "push", text: "hi", sentence: 2 },
+    { op: "playback", event: { sentence: 2, type: "start", durationMs: 900 } },
+    { op: "playback", event: { sentence: 2, type: "end" } },
+    { op: "playback", event: { sentence: 2, type: "skip" } },
     { op: "end" },
     { op: "end", defer: true },
     { op: "finish" },
@@ -782,7 +887,19 @@ describe("speech stream", () => {
       preset: "yui",
       op: { op: "quote", quote: { text: "x", via: "text", images: 0, threads: [7] } },
     },
-    { preset: "yui", op: { op: "push", delta: 7 } },
+    { preset: "yui", op: { op: "push", text: 7 } },
+    { preset: "yui", op: { op: "push", text: "x", sentence: -1 } },
+    { preset: "yui", op: { op: "push", text: "x", sentence: 1.5 } },
+    { preset: "yui", op: { op: "playback", event: { sentence: "2", type: "end" } } },
+    { preset: "yui", op: { op: "playback", event: { sentence: 2, type: "start" } } },
+    {
+      preset: "yui",
+      op: { op: "playback", event: { sentence: 2, type: "start", durationMs: -1 } },
+    },
+    {
+      preset: "yui",
+      op: { op: "playback", event: { sentence: 2, type: "start", durationMs: Infinity } },
+    },
     { preset: "yui", op: { op: "quote", quote: { text: "x", via: "fax", images: 0 } } },
     {
       preset: "yui",
@@ -840,6 +957,27 @@ describe("speech stream", () => {
   });
 });
 
+it("carries a unified composing control and rejects a malformed one", () => {
+  const transport = createFakeTransport();
+  const pet = createSettingsBridge(transport, { windowKind: "pet" });
+  const unified = createSettingsBridge(transport, { windowKind: "unified" });
+  const control = vi.fn();
+  pet.onSpeechStreamControl(control);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: true } });
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: false } });
+  unified.emitSpeechStreamControl({
+    preset: "yui",
+    op: { op: "composing", composing: 1 },
+  } as never);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing" } } as never);
+  expect(control.mock.calls).toEqual([
+    [{ preset: "yui", op: { op: "composing", composing: true } }],
+    [{ preset: "yui", op: { op: "composing", composing: false } }],
+  ]);
+  pet.dispose();
+  unified.dispose();
+});
+
 it.each([
   { op: "command", name: "status", args: "" },
   { op: "command-reply-close" },
@@ -872,6 +1010,9 @@ describe("Character menu channel", () => {
   it.each([
     MENU_OPEN,
     { type: "state", id: "main#1", state: MENU_STATE },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: "busy" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: 2 } },
     { type: "close", id: "main#1" },
     { type: "shown", id: "main#1" },
     {
@@ -883,8 +1024,18 @@ describe("Character menu channel", () => {
       },
     },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: { kind: "quiet" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        rest: { kind: "focus", choice: "focus_25", startedAt: 1, endsAt: 2 },
+      },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { endsAt: 300_000 } } },
     { type: "action", id: "main#1", action: "rest", value: "morning" },
     { type: "action", id: "main#1", action: "rest", value: "end" },
+    { type: "action", id: "main#1", action: "things" },
     { type: "action", id: "main#1", action: "stepAside" },
     { type: "action", id: "main#1", action: "clickThrough", value: true },
     { type: "action", id: "pet-mio#2", action: "body", value: "natsume" },
@@ -892,7 +1043,44 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "settings", value: "voice" },
     { type: "action", id: "main#1", action: "settings" },
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
+    { type: "action", id: "main#1", action: "letters" },
     { type: "action", id: "main#1", action: "turnOff" },
+    { type: "action", id: "main#1", action: "take", value: "left" },
+    { type: "action", id: "main#1", action: "take", value: "right" },
+    { type: "action", id: "main#1", action: "putBack" },
+    { type: "action", id: "main#1", action: "hover", value: "slot" },
+    { type: "action", id: "main#1", action: "hover", value: "held" },
+    { type: "action", id: "main#1", action: "hover", value: null },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "in_place" } },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "reach" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "carry", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "return", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
     { type: "closed", id: "main#1", refocus: true },
   ])("delivers the message %j", (message) => {
     const { pet, received } = pair();
@@ -900,6 +1088,126 @@ describe("Character menu channel", () => {
     pet.emitCharacterMenu(message as never);
 
     expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it("delivers Quit and a resisted report for every resistible action, dropping values and non-resistible actions", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "quit" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "quit",
+      value: true,
+    } as never);
+    for (const action of ["step_aside", "turn-off", "rest", "reset"]) {
+      pet.emitCharacterMenu({ type: "resisted", id: "main#1", action } as never);
+    }
+    pet.emitCharacterMenu({
+      type: "resisted",
+      id: "main#1",
+      action: "click_through",
+    } as never);
+
+    expect(received.mock.calls).toEqual([
+      [{ type: "action", id: "main#1", action: "quit" }],
+      ...["step_aside", "turn-off", "rest", "reset"].map((action) => [
+        { type: "resisted", id: "main#1", action },
+      ]),
+    ]);
+  });
+
+  it("drops take, putBack and hover actions with a value outside the contract", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "up" } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "putBack",
+      value: true,
+    } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "hover",
+      value: "other",
+    } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover" } as never);
+
+    expect(received).not.toHaveBeenCalled();
+  });
+
+  it("carries resistibleActions in the menu state and drops one with an action outside the contract", () => {
+    const { pet, received } = pair();
+    const state = { ...MENU_STATE, resistibleActions: ["rest", "reset"] };
+
+    pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: ["rest", "nope"] },
+    } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: "quit" },
+    } as never);
+
+    expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state }]]);
+  });
+
+  const ROWS = {
+    label: "Remembering menu",
+    status: "Paused",
+    rows: [
+      { id: "fix", icon: "note-fail", label: "Refused", value: "Change key", tone: "trouble" },
+      {
+        id: "forget",
+        icon: "bin",
+        label: "Delete memories",
+        choices: [
+          {
+            id: "hour",
+            label: "Last hour",
+            question: "Delete it?",
+            note: "Gone.",
+            confirm: "Delete",
+          },
+        ],
+      },
+      { id: "settings", icon: "gear", label: "Settings", closes: true },
+    ],
+    announcement: "",
+  };
+
+  it("carries a menu of rows in an open and a state, and a row's pick", () => {
+    const { pet, received } = pair();
+    const messages = [
+      { ...MENU_OPEN, state: ROWS },
+      { type: "state", id: "main#1", state: ROWS },
+      { type: "action", id: "main#1", action: "row", value: "settings" },
+    ];
+
+    for (const message of messages) pet.emitCharacterMenu(message as never);
+
+    expect(received.mock.calls).toEqual(messages.map((message) => [message]));
+  });
+
+  it("delivers the good menu of rows alone when others hold a row outside the contract", () => {
+    const { pet, received } = pair();
+    const send = (state: unknown) =>
+      pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
+
+    send({ ...ROWS, rows: [{ id: "", icon: "gear", label: "Settings" }] });
+    send({ ...ROWS, rows: [{ id: "a", icon: "gear", label: "A", tone: "loud" }] });
+    send({ ...ROWS, rows: [{ id: "a", icon: "gear", label: "A", choices: [{ id: "b" }] }] });
+    send({ ...ROWS, announcement: 1 });
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "row" } as never);
+    send(ROWS);
+
+    expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state: ROWS }]]);
   });
 
   it.each([
@@ -936,6 +1244,26 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: true } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: -1 } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "carry", rect: { x: 1, y: 2, width: 3 } } },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: Number.NaN, y: 2, width: 3, height: 4 } },
+      },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "orbit" } } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, resistibleActions: ["quit"] } },
+    { type: "resisted", id: "main#1", action: "quit" },
     { type: "action", id: "main#1", action: "stepAside", value: true },
     { type: "action", id: "main#1", action: "clickThrough", value: "yes" },
     { type: "action", id: "main#1", action: "rest", value: true },

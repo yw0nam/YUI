@@ -9,7 +9,7 @@ import { wireCard } from "./wire-card";
 
 const ENDPOINTS: EndpointsConfig = {
   chat_base_url: "http://127.0.0.1:8643/v1",
-  chat_api: "responses",
+  chat_api: "chat_completions",
   stt_base_url: "",
   tts_base_url: "",
 };

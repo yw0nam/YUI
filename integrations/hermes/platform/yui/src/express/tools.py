@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 from ..turns import session, state
-from .gate import Vocabulary, cue_of, validate_cue
+from .gate import EXPRESS_STRENGTHS, Vocabulary, cue_of, validate_cue
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,7 @@ PLATFORM = "yui"
 
 _ctx: Any = None
 _declared: str = ""
+_handle: Any = None
 
 
 def set_context(ctx: Any) -> None:
@@ -55,6 +56,14 @@ def _cue_schema(vocab: Vocabulary) -> dict:
             "type": "string",
             "description": "facial expression",
             "enum": list(vocab.emotion_ids),
+        }
+        properties["strength"] = {
+            "type": "string",
+            "description": (
+                "how strongly emotion_id shows; send it with emotion_id in the same cue; "
+                "omit for the full expression"
+            ),
+            "enum": list(EXPRESS_STRENGTHS),
         }
     if vocab.motion_ids:
         properties["motion_id"] = {
@@ -103,7 +112,7 @@ def handler(args: dict, **_kwargs: Any) -> str:
     results = []
     for call in calls if isinstance(calls, list) else []:
         result = validate_cue(call if isinstance(call, dict) else {}, vocab)
-        cue = cue_of(result["applied"])
+        cue = cue_of(result["accepted"])
         sentence = call.get("sentence") if isinstance(call, dict) else None
         state.append_cue(chat_id, cue, str(sentence or ""))
         if result["warnings"]:
@@ -114,13 +123,20 @@ def handler(args: dict, **_kwargs: Any) -> str:
 
 
 def declare(vocab: Vocabulary, chat_id: str = "") -> None:
-    """Register the tool with this vocabulary on every call; the fingerprint only gates the log."""
-    global _declared
+    """Register the tool with this vocabulary on every call; the fingerprint only gates the log.
+
+    The earlier registration goes first: Hermes keeps an entry it replaces behind the new one, so
+    disposing it afterwards would free nothing.
+    """
+    global _declared, _handle
     if _ctx is None:
         return
     schema = build_schema(vocab)
     fingerprint = json.dumps(schema, sort_keys=True, ensure_ascii=False)
-    _ctx.register_tool(
+    earlier, _handle = _handle, None
+    if earlier is not None:
+        earlier.dispose()
+    _handle = _ctx.register_tool(
         name=TOOL_NAME,
         toolset=TOOLSET,
         schema=schema,

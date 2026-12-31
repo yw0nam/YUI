@@ -26,6 +26,7 @@ export type ScreenProbes = Pick<
   Renderer,
   | "getCharacterAnchor"
   | "getFrameFit"
+  | "getFloorSeamShare"
   | "getCharacterWidthPx"
   | "getPerchProbe"
   | "getTapPoints"
@@ -42,6 +43,7 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
   const pxPerMetreForward = new THREE.Vector3();
   const bodyFeetScratch = new THREE.Vector3();
   const headScratch = new THREE.Vector3();
+  const floorSeamScratch = new THREE.Vector3();
 
   /** Her rest-pose load box carried by the scene's x and z — the peek pin, not the perch pin. */
   function bodyBox(): THREE.Box3 | null {
@@ -87,6 +89,16 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       const now = pxPerMetre(camera, modelBox, mountHeight());
       if (!feet || there === null || now === null) return null;
       return { feetShare: feet.y, scale: there / now };
+    },
+    // The seam is cut on the box's mid-plane, not the corner `getFrameFit` projects.
+    getFloorSeamShare(width, height, k, worldY) {
+      const modelBox = getModelBox();
+      const at = modelBox && Number.isFinite(worldY) ? cameraAt(width / height, k) : null;
+      if (!modelBox || !at) return null;
+      const { min, max } = modelBox;
+      floorSeamScratch.set((min.x + max.x) / 2, worldY, 0).project(at);
+      const share = 1 - (floorSeamScratch.y * 0.5 + 0.5);
+      return Number.isFinite(share) ? share : null;
     },
     getCharacterAnchor() {
       const box = bodyBox();

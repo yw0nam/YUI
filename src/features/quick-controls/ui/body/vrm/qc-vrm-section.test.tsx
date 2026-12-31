@@ -730,6 +730,22 @@ describe("createQuickControls — VRM section", () => {
     }
   });
 
+  it("keeps focus on the remove button as arming turns it into its text confirm", () => {
+    withUserOption();
+    const qc = buildQc();
+    act(() => qc.open());
+
+    const button = removeBtn(qc);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    act(() => button.click());
+
+    const armedButton = removeBtn(qc);
+    expect(armedButton).not.toBe(button);
+    expect(document.activeElement).toBe(armedButton);
+    expect(armedButton.getAttribute("aria-label")).toBe("삭제할까요? 깜냥이");
+  });
+
   it("arming another row disarms the first", () => {
     withUserOption();
     vrmSelection.addUserOption({ ...USER_OPTION, id: "dog", label: "멍멍이" });

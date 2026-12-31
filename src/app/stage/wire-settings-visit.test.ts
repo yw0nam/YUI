@@ -2,34 +2,25 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../config/load-test-helpers";
 import type { SettingsStage } from "../../io/bridge/settings-bridge";
-
-const mocks = vi.hoisted(() => ({
-  settingsVisit: {
-    onStage: vi.fn<(spot: unknown) => Promise<void>>(),
-    goHome: vi.fn<() => Promise<void>>(),
-    place: vi.fn<() => Promise<void>>(),
-    restoreSize: vi.fn<() => Promise<void>>(),
-  },
-  closed: new Map<string, () => void>(),
-}));
-vi.mock("../../features/settings-visit/ambient/settings-visit", () => ({
-  createSettingsVisit: vi.fn<
-    typeof import("../../features/settings-visit/ambient/settings-visit").createSettingsVisit
-  >(() => mocks.settingsVisit),
-}));
-vi.mock("../../io/window/pet/window-dock", () => ({
-  attachDock: vi.fn(),
-  detachDock: vi.fn(),
-  onSettingsStageEnded: vi.fn<
-    typeof import("../../io/window/pet/window-dock").onSettingsStageEnded
-  >(async (label, cb) => {
-    mocks.closed.set(label, cb);
-    return () => mocks.closed.delete(label);
-  }),
-}));
-
-import { onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { wireSettingsVisit } from "./wire-settings-visit";
+
+const settingsVisit = {
+  onStage: vi.fn<(spot: unknown) => Promise<void>>(),
+  goHome: vi.fn<() => Promise<void>>(),
+  place: vi.fn<() => Promise<void>>(),
+  placeOf: vi.fn<() => "desktop" | "settings_stage">(() => "settings_stage"),
+  restoreSize: vi.fn<() => Promise<void>>(),
+};
+const createVisit = vi.fn<
+  NonNullable<Parameters<typeof wireSettingsVisit>[0]["createSettingsVisit"]>
+>(() => settingsVisit);
+const closed = new Map<string, () => void>();
+const listenClosed = vi.fn<
+  NonNullable<Parameters<typeof wireSettingsVisit>[0]["onSettingsStageEnded"]>
+>(async (label, cb) => {
+  closed.set(label, cb);
+  return () => closed.delete(label);
+});
 
 const spot = { x: 100, y: 80, width: 400, height: 600, scale: 2 };
 let onStage: (stage: SettingsStage) => void;
@@ -43,19 +34,25 @@ beforeEach(() => {
   onStage = undefined as never;
   released = () => {};
   takenOver = async () => {};
-  mocks.settingsVisit.onStage.mockResolvedValue();
-  mocks.settingsVisit.goHome.mockResolvedValue();
-  mocks.settingsVisit.place.mockResolvedValue();
-  mocks.settingsVisit.restoreSize.mockResolvedValue();
+  settingsVisit.onStage.mockResolvedValue();
+  settingsVisit.goHome.mockResolvedValue();
+  settingsVisit.place.mockResolvedValue();
+  settingsVisit.restoreSize.mockResolvedValue();
+  createVisit.mockClear();
+  listenClosed.mockClear();
 });
 afterEach(() => {
   for (const teardown of teardowns.splice(0)) teardown();
-  mocks.closed.clear();
+  closed.clear();
   vi.unstubAllGlobals();
 });
 
-async function wire(boundId: string | null, listening: Promise<void> = Promise.resolve()) {
-  wireSettingsVisit({
+async function wire(
+  boundId: string | null,
+  listening: Promise<void> = Promise.resolve(),
+  isEntranceRunning: () => boolean = () => false,
+) {
+  const handle = wireSettingsVisit({
     boundId,
     onSettingsStage: (cb) => {
       onStage = cb;
@@ -76,14 +73,25 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
     } as never,
     peek: { active: () => false, exit: async () => {} },
     availability: { canClaimBody: () => true },
+    onAngryStay: () => {},
     renderer: {} as never,
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,
     activeMood: { read: () => null },
+    isEntranceRunning,
     register: (teardown) => teardowns.push(teardown),
+    createSettingsVisit: createVisit,
+    onSettingsStageEnded: listenClosed,
   });
   await vi.waitFor(() => expect(onStage).toBeTypeOf("function"));
+  return handle;
 }
+
+it("exposes the created visit's place for the snapshot reader", async () => {
+  const handle = await wire(null);
+
+  expect(handle?.place?.()).toBe("settings_stage");
+});
 
 it.each([
   [null, null, 1],
@@ -95,7 +103,7 @@ it.each([
 
   onStage({ preset, spot });
 
-  expect(mocks.settingsVisit.onStage).toHaveBeenCalledTimes(times);
+  expect(settingsVisit.onStage).toHaveBeenCalledTimes(times);
 });
 
 it.each([
@@ -104,9 +112,9 @@ it.each([
 ])("a pet window bound to %j goes home when %s closes", async (boundId, label) => {
   await wire(boundId);
 
-  mocks.closed.get(label)?.();
+  closed.get(label)?.();
 
-  expect(mocks.settingsVisit.goHome).toHaveBeenCalledOnce();
+  expect(settingsVisit.goHome).toHaveBeenCalledOnce();
 });
 
 it("asks for the stage spot once its listener is in place", async () => {
@@ -126,7 +134,7 @@ it("asks for the stage spot once its listener is in place", async () => {
 
 it("asks for the stage spot only once its close listener is in place too", async () => {
   let listen!: () => void;
-  vi.mocked(onSettingsStageEnded).mockImplementationOnce(
+  listenClosed.mockImplementationOnce(
     (_label, _cb) =>
       new Promise<() => void>((resolve) => {
         listen = () => resolve(() => {});
@@ -146,7 +154,7 @@ it("gives her desktop size back when a mover takes her window over", async () =>
 
   await takenOver();
 
-  expect(mocks.settingsVisit.restoreSize).toHaveBeenCalledOnce();
+  expect(settingsVisit.restoreSize).toHaveBeenCalledOnce();
 });
 
 it("places her on the newest spot once another holder, such as the Character menu, lets go", async () => {
@@ -154,5 +162,13 @@ it("places her on the newest spot once another holder, such as the Character men
 
   released();
 
-  expect(mocks.settingsVisit.place).toHaveBeenCalledOnce();
+  expect(settingsVisit.place).toHaveBeenCalledOnce();
+});
+
+it("counts a running launch entrance as busy until it ends", async () => {
+  await wire(null, Promise.resolve(), () => true);
+  expect(createVisit.mock.calls.at(-1)?.[0].isBusy()).toBe(true);
+
+  await wire(null, Promise.resolve(), () => false);
+  expect(createVisit.mock.calls.at(-1)?.[0].isBusy()).toBe(false);
 });

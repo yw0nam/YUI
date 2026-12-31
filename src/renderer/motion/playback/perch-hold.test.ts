@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MotionKind, MotionSignal } from "../../../contract";
-import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
+import { baselineWhileHeld, pinnedPosture, suppressWhileHeld } from "./perch-hold";
 
 const kinds: Record<string, MotionKind> = {
   happy: "oneshot",
@@ -15,19 +15,34 @@ const kinds: Record<string, MotionKind> = {
   window_sit: "state",
 };
 const kindOf = (id: string) => kinds[id];
+const NONE: ReadonlySet<string> = new Set();
+
+describe("pinnedPosture — a window pin names the clips it admits", () => {
+  it("admits the given ids while sitting and none while peeking", () => {
+    const admitted = new Set(["tool_sit_pull", "tool_sit_tap"]);
+    const sitting = pinnedPosture({ isPerched: () => true, isPeeking: () => false }, admitted);
+    const peeking = pinnedPosture({ isPerched: () => false, isPeeking: () => true }, admitted);
+
+    expect(sitting).toEqual({
+      posture: "sitting",
+      admitted: new Set(["tool_sit_pull", "tool_sit_tap"]),
+    });
+    expect(peeking).toEqual({ posture: "peeking", admitted: new Set() });
+  });
+});
 
 describe("suppressWhileHeld — held postures survive incoming motion cues", () => {
   it("suppresses an implicit idle return while any posture is held", () => {
-    expect(suppressWhileHeld(null, true, kindOf)).toBe(true);
+    expect(suppressWhileHeld(null, true, kindOf, NONE)).toBe(true);
   });
 
   it("suppresses a non-state motion while any posture is held", () => {
     const happy: MotionSignal = { id: "happy" };
-    expect(suppressWhileHeld(happy, true, kindOf)).toBe(true);
+    expect(suppressWhileHeld(happy, true, kindOf, NONE)).toBe(true);
   });
 
   it.each(["peek", "window_sit"])("allows the %s state motion while held", (id) => {
-    expect(suppressWhileHeld({ id }, true, kindOf)).toBe(false);
+    expect(suppressWhileHeld({ id }, true, kindOf, NONE)).toBe(false);
   });
 
   it.each([
@@ -36,11 +51,19 @@ describe("suppressWhileHeld — held postures survive incoming motion cues", () 
     { id: "peek" },
     { id: "missing" },
   ])("allows %j when no posture is held", (motion) => {
-    expect(suppressWhileHeld(motion, false, kindOf)).toBe(false);
+    expect(suppressWhileHeld(motion, false, kindOf, NONE)).toBe(false);
+  });
+
+  it("lets through a non-state motion the holder admits and no other", () => {
+    const admitted = new Set(["happy"]);
+    const suppressed = ["happy", "missing"].map((id) =>
+      suppressWhileHeld({ id }, true, kindOf, admitted),
+    );
+    expect(suppressed).toEqual([false, true]);
   });
 
   it("suppresses an unregistered motion while held", () => {
-    expect(suppressWhileHeld({ id: "missing" }, true, kindOf)).toBe(true);
+    expect(suppressWhileHeld({ id: "missing" }, true, kindOf, NONE)).toBe(true);
   });
 });
 

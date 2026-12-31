@@ -92,7 +92,7 @@
 }
 
 /* Text mute edges read 6.66:1 (Dawn) and 6.23:1 (Hearth) on the Panel. */
-.yui-answer button {
+.yui-answer__choices button {
   position: relative;
   min-height: 36px;
   padding: 8px 12px;
@@ -105,7 +105,7 @@
   cursor: pointer;
 }
 
-.yui-answer button:hover:not(:disabled, [aria-pressed="true"]) {
+.yui-answer__choices button:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--yui-hover);
 }
 
@@ -156,15 +156,6 @@
   color: var(--yui-danger);
 }
 
-.yui-answer__composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr);
-  min-height: 44px;
-  align-items: end;
-  gap: 8px;
-}
-
 /* One line that grows with the reply up to 200px or the room left, then scrolls. */
 .yui-answer textarea {
   box-sizing: border-box;
@@ -173,8 +164,8 @@
   max-height: 100%;
   padding: 8px 12px;
   resize: none;
-  border: 1px solid var(--yui-text-mute);
-  border-radius: var(--yui-radius-input);
+  border: 1px solid var(--yui-control-edge);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   color: inherit;
   font: inherit;
@@ -192,46 +183,10 @@
   color: var(--yui-text-mute);
 }
 
-.yui-answer__composer > .yui-answer__send:only-child {
-  grid-column: 2;
-}
-
+/* Send is as tall as the one-line field; the variant sets its look. */
 .yui-answer__send {
   min-height: 44px;
-  border: 1px solid var(--yui-text);
-  border-radius: var(--yui-radius-control);
-  background: var(--yui-text);
-  color: var(--yui-panel-bg);
-  font: inherit;
-  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    opacity var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-answer__send:hover:not(:disabled) {
-  background: var(--yui-text-dim);
-}
-
-.yui-answer__send:active:not(:disabled) {
-  opacity: 0.82;
-  transform: scale(0.97);
-}
-
-.yui-answer__send.is-danger {
-  border-color: var(--yui-danger);
-  background: var(--yui-danger);
-}
-
-.yui-answer__send:disabled {
-  opacity: 0.55;
-  border-color: var(--yui-edge-strong);
-  background: var(--yui-selected);
-  color: var(--yui-text-mute);
-  cursor: not-allowed;
 }
 
 /* Shrinks to its first line and scrolls when the area runs out of room. */
@@ -259,13 +214,4 @@
 
 [aria-pressed="true"] > .yui-answer__check {
   visibility: visible;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-answer__send {
-    transition: none;
-  }
-  .yui-answer__send:active:not(:disabled) {
-    transform: none;
-  }
 }

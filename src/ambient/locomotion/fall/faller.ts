@@ -42,7 +42,7 @@ export const FALL_MOTION_ID = "falling";
 export const LAND_MOTION_ID = "landing";
 
 /** Where a fall stops: a foreign window's top edge, or the work-area floor. */
-type LandingSurface =
+export type LandingSurface =
   | { kind: "floor"; y: number }
   | { kind: "window"; y: number; target: WindowRect };
 
@@ -157,7 +157,7 @@ export interface FallerDeps {
   /** Touchdown, carrying the height fallen in screen points and the surface she is on. */
   onLand(landing: FallLanding): void;
   /** Touchdown outside the cue cooldown — the speech candidate the backend judges; byUser says the drop followed the user's own drag release. */
-  onCue(heightPx: number, byUser: boolean): void;
+  onCue(heightPx: number, byUser: boolean, surface: LandingSurface): void;
   /** The descent landed, was cancelled, or lost the clip. */
   onEnd(): void;
 }
@@ -305,7 +305,7 @@ export function createFaller(deps: FallerDeps): Faller {
     const t = now();
     if (t - lastCueAtMs < deps.getConfig().cue_cooldown_ms) return;
     lastCueAtMs = t;
-    deps.onCue(heightPx, byUser);
+    deps.onCue(heightPx, byUser, surface);
   }
 
   /** Drop the descent and its frame hook; false when none was running. */

@@ -63,6 +63,17 @@ def test_a_cue_names_the_sentence_it_is_placed_before():
     assert "opening words" in fields["properties"]["sentence"]["description"]
 
 
+def test_the_cue_offers_strength_only_with_emotions():
+    fields = cues_property(Vocabulary(emotion_ids=["happy"], motion_ids=[]))["items"]
+    assert fields["properties"].get("strength") == {
+        "type": "string",
+        "description": "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+        "enum": ["low", "medium", "high"],
+    }
+    empty = cues_property(Vocabulary(emotion_ids=[], motion_ids=["dance"]))["items"]
+    assert "strength" not in empty["properties"]
+
+
 def test_the_description_asks_for_one_call_per_reply():
     description = tools.build_schema(Vocabulary())["description"]
     assert "once per reply" in description
@@ -126,4 +137,17 @@ def test_the_handler_drops_an_unknown_id_and_still_succeeds():
 def test_a_call_with_no_cues_succeeds_and_buffers_nothing():
     result = json.loads(tools.handler({}))
     assert result["ok"] is True
+    assert state.pop_cues("yui") == []
+
+
+def test_a_motion_id_under_a_held_pose_is_not_buffered():
+    state.set_vocabulary(
+        "yui",
+        Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["idle"], "motion_hold": "sitting"}),
+    )
+    result = json.loads(tools.handler({"cues": [{"motion_id": "idle", "sentence": "One"}]}))
+    cue_result = result["cues"][0]
+    assert cue_result.get("accepted") is not None
+    assert cue_result["accepted"]["motion_id"] is None
+    assert cue_result["warnings"] == ["motion_id 'idle' dropped: the body holds its sitting pose"]
     assert state.pop_cues("yui") == []

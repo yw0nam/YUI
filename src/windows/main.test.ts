@@ -75,7 +75,7 @@ async function bootToErrorCard(): Promise<void> {
   await vi.waitFor(() => expect(document.querySelector("#app .yui-boot-error")).not.toBeNull());
 }
 
-it("opens the settings window from the status label's capture button", async () => {
+it("opens Permissions settings from the action of the status label's capture detail", async () => {
   localStorage.setItem(
     "yui.screenshot",
     JSON.stringify({ enabled: true, source: { kind: "monitor", index: 0 } }),
@@ -84,26 +84,32 @@ it("opens the settings window from the status label's capture button", async () 
   await bootToErrorCard();
 
   document.querySelector<HTMLButtonElement>(".yui-status__capture")!.click();
+  expect(document.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+    "Watching your screen",
+  );
+  document.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action")?.click();
 
   await vi.waitFor(() =>
     expect(h.created.filter((w) => w.label === "settings")).toEqual([
-      { label: "settings", url: "settings.html" },
+      { label: "settings", url: "settings.html?page=connection&focus=permissions" },
     ]),
   );
 });
 
-it("opens Proactive settings from the status label's screen-watch button", async () => {
+it("opens Proactive settings from the action of the status label's screen-watch detail", async () => {
   localStorage.setItem("yui.screen", JSON.stringify({ enabled: true }));
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   await bootToErrorCard();
 
-  const screenBtn = document.querySelector<HTMLButtonElement>(".yui-status__screen");
-  expect(screenBtn).not.toBeNull();
-  screenBtn!.click();
+  document.querySelector<HTMLButtonElement>(".yui-status__screen")!.click();
+  expect(document.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+    "Watching screen changes",
+  );
+  document.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action")?.click();
 
   await vi.waitFor(() =>
     expect(h.created.filter((w) => w.label === "settings")).toEqual([
-      { label: "settings", url: "settings.html?page=react" },
+      { label: "settings", url: "settings.html?page=talk" },
     ]),
   );
 });
@@ -132,6 +138,33 @@ it("reloads when another window switches the preset", async () => {
 
   await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   settings.dispose();
+});
+
+it("stops answering other windows once it unloads", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const list = [
+    { id: "default", name: "default" },
+    { id: "aaaa0001", name: "natsume" },
+  ];
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+  // A second listener, to know when the switch has been delivered.
+  const witness = createSettingsBridge(undefined, { windowKind: "settings" });
+  const heard = vi.fn();
+  witness.onPresetChanged(heard);
+
+  window.dispatchEvent(new Event("beforeunload"));
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "aaaa0001", list }));
+  await settings.emitPresetChanged({ active: "aaaa0001" });
+
+  await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
+  // One more task, so a listener served after the witness has run too.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(reload).not.toHaveBeenCalled();
+  settings.dispose();
+  witness.dispose();
 });
 
 it("ends Rest early from the status label's End now action", async () => {

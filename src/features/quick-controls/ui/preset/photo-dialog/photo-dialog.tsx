@@ -18,6 +18,7 @@ import {
   wholeCrop,
 } from "../../../../../settings/preset/photo-crop";
 import { applyCrop, avatarEl } from "../../../../../ui/avatar/avatar";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
 import { usePrepended } from "../../../../../ui/use-prepended/use-prepended";
@@ -36,7 +37,7 @@ import {
 
 /** The sizes a face is drawn at, with the place each one shows. */
 const PREVIEWS = [
-  { px: 36, where: "photo.at_card" },
+  { px: 40, where: "photo.at_stage" },
   { px: 28, where: "photo.at_header" },
   { px: 22, where: "photo.at_chat" },
   { px: 20, where: "photo.at_plate" },
@@ -295,31 +296,28 @@ export function PhotoDialog(props: PhotoDialogProps) {
             <output>{stage ? `${stage.zoom.toFixed(1)}×` : ""}</output>
           </label>
           <div className="yui-photo-dialog__tools">
-            <button
-              className="yui-pill"
-              type="button"
+            <Button
+              size="sm"
               data-act="face"
               onClick={() => size && setStage(stageOf(faceCrop(size), size))}
             >
               {t("photo.fit_face")}
-            </button>
-            <button
-              className="yui-pill"
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               data-act="whole"
               onClick={() => size && setStage(stageOf(wholeCrop(size), size))}
             >
               {t("photo.whole")}
-            </button>
-            <button
-              className="yui-pill"
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               data-act="choose"
               disabled={picking || shown === null}
               onClick={choose}
             >
               {t("photo.choose")}
-            </button>
+            </Button>
           </div>
           <p className="yui-photo-dialog__error" role="status" hidden={!error}>
             {t("preset.photo_failed")}
@@ -343,23 +341,12 @@ export function PhotoDialog(props: PhotoDialogProps) {
         </div>
       </div>
       <div className="yui-photo-dialog__foot">
-        <button
-          className="yui-pill"
-          type="button"
-          data-act="cancel"
-          onClick={() => dialog.current?.close()}
-        >
+        <Button size="sm" data-act="cancel" onClick={() => dialog.current?.close()}>
           {t("photo.cancel")}
-        </button>
-        <button
-          className="yui-pill yui-pill--ok"
-          type="button"
-          data-act="use"
-          disabled={!size}
-          onClick={use}
-        >
+        </Button>
+        <Button variant="primary" size="sm" data-act="use" disabled={!size} onClick={use}>
           {t("photo.use")}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

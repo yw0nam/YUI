@@ -46,4 +46,21 @@ describe("attachSummonKey", () => {
     press("/");
     expect(surfaces.summonInput).not.toHaveBeenCalled();
   });
+
+  // She is mid-performance elsewhere (an entrance walk, a fall): the "/" stays hers.
+  it("leaves the key alone while the input is blocked and summons once it clears", () => {
+    let blocked = true;
+    const surfaces = fakeSurfaces();
+    const detach = attachSummonKey(surfaces, { isBlocked: () => blocked });
+
+    const held = press("/");
+    expect(surfaces.summonInput).not.toHaveBeenCalled();
+    expect(held.defaultPrevented).toBe(false);
+
+    blocked = false;
+    const open = press("/");
+    expect(surfaces.summonInput).toHaveBeenCalledOnce();
+    expect(open.defaultPrevented).toBe(true);
+    detach();
+  });
 });

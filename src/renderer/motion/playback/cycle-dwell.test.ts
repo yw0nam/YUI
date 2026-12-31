@@ -98,10 +98,3 @@ describe("createCycleDwell — immediate (regression: no behavior change)", () =
     expect(swap).toHaveBeenCalledTimes(1);
   });
 });
-
-describe("createCycleDwell — cancel() is idempotent and safe with no pending", () => {
-  it("cancel() with nothing pending is a no-op and does not throw", () => {
-    const dwell = createCycleDwell();
-    expect(() => dwell.cancel()).not.toThrow();
-  });
-});

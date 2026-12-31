@@ -11,7 +11,7 @@ needs updating. A successful probe creates no Thread or signal.
 
 | Line | Cause and action |
 |---|---|
-| `YUI is not listening at <url> (External signals off, wrong port, or no tunnel)` | Enable External signals, check the listener port, restart YUI, or repair the tunnel using `remote.md`. |
+| `YUI is not listening at <url> (Signals from other programs off, wrong port, or no tunnel)` | Enable Signals from other programs, check the listener port, restart YUI, or repair the tunnel using `remote.md`. |
 | `update YUI: Threads are not supported at <url>` | Update YUI to a version with Threads; the probe answered HTTP 400 or 404. |
 | `unknown or invalid thread id: <url>` | The Thread id is unknown or invalid. Check the request path. |
 | `invalid endpoint: use http://127.0.0.1:<port> with no path: <url>` | Remove every path component from the listener endpoint. |

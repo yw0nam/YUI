@@ -14,7 +14,7 @@ function makeLog(): Logger {
 }
 
 describe("resetConversation", () => {
-  it("awaits clearing preset folder access before announcing the new session and resetting push", async () => {
+  it("awaits clearing preset folder access before announcing the new session and resetting WebSocket", async () => {
     const order: string[] = [];
     let finishClear!: () => void;
     const clearLocalAccess = vi.fn(
@@ -30,12 +30,11 @@ describe("resetConversation", () => {
 
     const pending = resetConversation({
       transcript: { startNewSession: () => order.push("startNewSession") },
-      sessionStore: { clear: () => order.push("clearSession") },
       sessionDiagnostics: { clear: () => order.push("clearDiagnostics") },
       stopTurn: () => order.push("stopTurn"),
       clearLocalAccess,
       announceSessionReset: () => order.push("announce"),
-      push: {
+      webSocket: {
         sendReset: () => {
           order.push("sendReset");
           return true;
@@ -44,20 +43,13 @@ describe("resetConversation", () => {
       log: makeLog(),
     });
 
-    expect(order).toEqual([
-      "stopTurn",
-      "clearSession",
-      "clearDiagnostics",
-      "startNewSession",
-      "clearStart",
-    ]);
+    expect(order).toEqual(["stopTurn", "clearDiagnostics", "startNewSession", "clearStart"]);
 
     finishClear();
     await pending;
 
     expect(order).toEqual([
       "stopTurn",
-      "clearSession",
       "clearDiagnostics",
       "startNewSession",
       "clearStart",
@@ -75,7 +67,7 @@ describe("resetConversation", () => {
     await resetConversation({
       transcript: { startNewSession: vi.fn() },
       announceSessionReset: announce,
-      push: { sendReset },
+      webSocket: { sendReset },
       clearLocalAccess: () => Promise.reject(new Error("ipc down")),
       log,
     });
@@ -89,7 +81,7 @@ describe("resetConversation", () => {
     await resetConversation({
       transcript: { startNewSession: vi.fn() },
       announceSessionReset: announce,
-      push: { sendReset },
+      webSocket: { sendReset },
       clearLocalAccess: () => {
         throw new Error("sync boom");
       },

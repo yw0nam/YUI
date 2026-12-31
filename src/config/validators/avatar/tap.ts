@@ -1,11 +1,18 @@
 /** Tap regions and touch cues. */
-import { CLOSENESS_OVERRIDES } from "../../../contract/types";
+import {
+  CLOSENESS_OVERRIDES,
+  REACTION_MARK_IDS,
+  type ReactionMarkId,
+} from "../../../contract/types";
 import { isObject } from "../shared";
 import { cue, int, nonNegative, num, rejectUnknownKeys, type SectionContext, str } from "./helpers";
 import type { TapConfig } from "./types";
 
 /** Tap regions, in the order their issues are reported. */
 const TAP_REGIONS = ["head", "chest", "hips"] as const;
+
+const isReactionMarkId = (value: unknown): value is ReactionMarkId =>
+  typeof value === "string" && (REACTION_MARK_IDS as readonly string[]).includes(value);
 
 // tap — region reactions and the touch speech candidates.
 export function validateTap(raw: Record<string, unknown>, ctx: SectionContext): Partial<TapConfig> {
@@ -112,6 +119,107 @@ export function validateTap(raw: Record<string, unknown>, ctx: SectionContext): 
           emotions[region] = str(issues, rawRegionEmotions, "tap.region_emotions", region);
         }
         tap.region_emotions = emotions;
+      }
+    }
+
+    // closeness_emotions — optional; a region or closeness left out falls back to region_emotions.
+    const rawClosenessEmotions = rawTap.closeness_emotions;
+    if (rawClosenessEmotions !== undefined) {
+      if (!isObject(rawClosenessEmotions)) {
+        issues.push(
+          `tap.closeness_emotions must be an object (got: ${JSON.stringify(rawClosenessEmotions)})`,
+        );
+      } else {
+        rejectUnknownKeys(issues, rawClosenessEmotions, TAP_REGIONS, "tap.closeness_emotions");
+        const byRegion: NonNullable<TapConfig["closeness_emotions"]> = {};
+        for (const region of TAP_REGIONS) {
+          const entry = rawClosenessEmotions[region];
+          if (entry === undefined) continue;
+          const path = `tap.closeness_emotions.${region}`;
+          if (!isObject(entry)) {
+            issues.push(`${path} must be an object (got: ${JSON.stringify(entry)})`);
+            continue;
+          }
+          rejectUnknownKeys(issues, entry, CLOSENESS_OVERRIDES, path);
+          const targets: { closer?: string; distant?: string } = {};
+          for (const key of CLOSENESS_OVERRIDES) {
+            if (entry[key] !== undefined) targets[key] = str(issues, entry, path, key);
+          }
+          byRegion[region] = targets;
+        }
+        tap.closeness_emotions = byRegion;
+      }
+    }
+
+    // region_marks — optional; a region left out shows no mark.
+    const rawRegionMarks = rawTap.region_marks;
+    if (rawRegionMarks !== undefined) {
+      if (!isObject(rawRegionMarks)) {
+        issues.push(`tap.region_marks must be an object (got: ${JSON.stringify(rawRegionMarks)})`);
+      } else {
+        rejectUnknownKeys(issues, rawRegionMarks, TAP_REGIONS, "tap.region_marks");
+        const marks: NonNullable<TapConfig["region_marks"]> = {};
+        for (const region of TAP_REGIONS) {
+          const value = rawRegionMarks[region];
+          if (value === undefined) continue;
+          if (!isReactionMarkId(value)) {
+            issues.push(
+              `tap.region_marks.${region} must be a valid reaction mark id (got: ${JSON.stringify(value)})`,
+            );
+            continue;
+          }
+          marks[region] = value;
+        }
+        tap.region_marks = marks;
+      }
+    }
+
+    // closeness_marks — optional; a region or closeness left out falls back to region_marks.
+    const rawClosenessMarks = rawTap.closeness_marks;
+    if (rawClosenessMarks !== undefined) {
+      if (!isObject(rawClosenessMarks)) {
+        issues.push(
+          `tap.closeness_marks must be an object (got: ${JSON.stringify(rawClosenessMarks)})`,
+        );
+      } else {
+        rejectUnknownKeys(issues, rawClosenessMarks, TAP_REGIONS, "tap.closeness_marks");
+        const byRegion: NonNullable<TapConfig["closeness_marks"]> = {};
+        for (const region of TAP_REGIONS) {
+          const entry = rawClosenessMarks[region];
+          if (entry === undefined) continue;
+          const path = `tap.closeness_marks.${region}`;
+          if (!isObject(entry)) {
+            issues.push(`${path} must be an object (got: ${JSON.stringify(entry)})`);
+            continue;
+          }
+          rejectUnknownKeys(issues, entry, CLOSENESS_OVERRIDES, path);
+          const targets: { closer?: ReactionMarkId; distant?: ReactionMarkId } = {};
+          for (const key of CLOSENESS_OVERRIDES) {
+            const value = entry[key];
+            if (value === undefined) continue;
+            if (!isReactionMarkId(value)) {
+              issues.push(
+                `${path}.${key} must be a valid reaction mark id (got: ${JSON.stringify(value)})`,
+              );
+              continue;
+            }
+            targets[key] = value;
+          }
+          byRegion[region] = targets;
+        }
+        tap.closeness_marks = byRegion;
+      }
+    }
+
+    // spam_mark — optional; absent → a spam streak shows no mark.
+    const rawSpamMark = rawTap.spam_mark;
+    if (rawSpamMark !== undefined) {
+      if (!isReactionMarkId(rawSpamMark)) {
+        issues.push(
+          `tap.spam_mark must be a valid reaction mark id (got: ${JSON.stringify(rawSpamMark)})`,
+        );
+      } else {
+        tap.spam_mark = rawSpamMark;
       }
     }
 

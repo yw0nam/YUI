@@ -1,4 +1,4 @@
-// Each chat's delegation list: the sub-agents its session started, sent as a full `delegations` frame whenever it changes.
+// Each chat's delegation list: the sub-agents its session started, sent as a full `delegations` frame after `ready` and whenever it changes.
 import type { Frame } from "../transport/frames.js";
 
 const MAX_ITEMS = 50;
@@ -49,7 +49,8 @@ export class Delegations {
     if (this.lists.delete(chatId)) this.announce(chatId);
   }
 
-  private announce(chatId: string): void {
+  /** Sends the chat's list, empty or not. */
+  announce(chatId: string): void {
     this.send(chatId, { type: "delegations", items: (this.lists.get(chatId) ?? []).map((item) => ({ ...item })) });
   }
 }

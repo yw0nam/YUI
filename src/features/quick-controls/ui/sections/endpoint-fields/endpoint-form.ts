@@ -38,7 +38,7 @@ export interface EndpointForm<K extends string = EndpointKey> {
   commitDirty(): void;
   /** Drops the drafts of fields another write just set. */
   drop(keys: readonly K[]): void;
-  /** Clears the service's fields and its own key; the shared STT key is cleared on the Listening page. */
+  /** Clears the service's fields and its own key; the shared STT key is cleared on the Voice tab. */
   reset(svc: ServiceId): void;
 }
 

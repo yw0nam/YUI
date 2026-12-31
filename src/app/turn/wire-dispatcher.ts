@@ -2,31 +2,36 @@
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET } from "../../config/secrets";
 import type { EndpointsConfig, Usage } from "../../contract";
-import { createBackendCaller } from "../../dispatcher/backend/backend-caller";
+import { createBackendCaller as createRealBackendCaller } from "../../dispatcher/backend/backend-caller";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
-import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { BusEnvelope, EventBus } from "../../dispatcher/core/event-bus";
 import {
-  createGuardrails,
+  createGuardrails as createRealGuardrails,
   type Guardrails,
   type GuardrailsConfig,
 } from "../../dispatcher/core/guardrails";
-import { createProactivePacer, type ProactivePacer } from "../../dispatcher/core/proactive-pacer";
+import {
+  createProactivePacer as createRealProactivePacer,
+  type ProactivePacer,
+} from "../../dispatcher/core/proactive-pacer";
 import { createTurnGate } from "../../dispatcher/core/turn-gate";
-import { createDispatcher, type Dispatcher } from "../../dispatcher/dispatcher";
-import type { PushTurns } from "../../dispatcher/turn/push-turn";
+import {
+  createDispatcher as createRealDispatcher,
+  type Dispatcher,
+} from "../../dispatcher/dispatcher";
 import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
-import type { TurnLog } from "../../dispatcher/turn/turn";
+import type { Turn, TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
+import type { WebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { EffectiveHold } from "../../features/step-aside";
 import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
-import type { PushSocket } from "../../io/chat/push/push-socket";
 import type { TurnRecord } from "../../io/chat/record/turn-record-log";
 import {
   type ClientTool,
@@ -34,32 +39,25 @@ import {
   createClientTools,
 } from "../../io/chat/tools/client-tools";
 import type { ExpressVocabulary } from "../../io/chat/vocabulary/express-vocabulary";
+import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { createPresence } from "../../io/presence/presence";
 import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Renderer } from "../../renderer";
-import { createActiveMood } from "../../settings/mood/active-mood";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
-import {
-  presetIdForWindow,
-  readPresetList,
-  readPresetName,
-} from "../../settings/preset/active-preset";
-import { readOpenPresetEntries, readOpenPresetIds } from "../../settings/preset/pet-windows";
-import { readRelationLines } from "../../settings/relations/relation-lines";
-import { targetLabels } from "../../settings/relations/relation-targets";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
+import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
+import { readOpenPresetIds } from "../../settings/preset/pet-windows";
+import { isRunning } from "../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { applyToolStatus } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
-import { showChainResetNotice } from "../../ui/notices/chain-reset-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { wireGuardrailsOverrides } from "../cross-window/wire-window-sync";
 import type { ConversationStores } from "../settings/conversation-stores";
-import { createFreeProactive } from "./free-proactive";
 import { createTurnFailureReporter } from "./report-turn-failure";
 import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
-type CreateDeps = Parameters<typeof createDispatcher>[0];
+type CreateDeps = Parameters<typeof createRealDispatcher>[0];
 
 type RequiredSources = Required<
   Pick<CreateDeps, "drainSignals" | "drainUrgentSignals" | "restoreSignals" | "onTurnSpoken">
@@ -73,6 +71,10 @@ export type DispatcherSources = {
     restore: RequiredSources["restoreSignals"];
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
+  noticing?: {
+    onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
+    maySend?(env: BusEnvelope): boolean;
+  };
 };
 
 export function wireDispatcher(deps: {
@@ -90,13 +92,13 @@ export function wireDispatcher(deps: {
     | "showTool"
     | "finishTool"
     | "hideTool"
-    | "setToolHidden"
     | "setBusy"
     | "showInputError"
     | "isInputOpen"
     | "beginSpeech"
     | "pushSpeech"
     | "endSpeech"
+    | "speechPlayback"
   >;
   reasoning: Pick<ReasoningStore, "append" | "finish" | "interrupt">;
   getEndpoints: () => EndpointsConfig;
@@ -104,20 +106,14 @@ export function wireDispatcher(deps: {
   getConfig: () => AppConfig;
   getSecret: (name: string) => Promise<string | undefined>;
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
-  sessionStore: ConversationStores["sessionStore"];
-  /** The session readout's usage consumer, shared with the push transport. */
+  /** The session readout's usage consumer, shared with the WebSocket transport. */
   onUsage: (usage: Usage) => void;
   chatHistoryStore: ConversationStores["chatHistoryStore"];
   signalHistoryStore: ConversationStores["signalHistoryStore"];
   contextHistory: ConversationStores["contextHistory"];
   overheardStore: ConversationStores["overheardStore"];
-  relationsStore: ConversationStores["relationsStore"];
-  moodStore: ConversationStores["moodStore"];
-  togetherStore: ConversationStores["togetherStore"];
   agentSettings: SettingsStores["agentSettings"];
   contextWordingSettings?: SettingsStores["contextWordingSettings"];
-  relationsSwitch: SettingsStores["relationsSwitch"];
-  moodSwitch: SettingsStores["moodSwitch"];
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
@@ -126,33 +122,46 @@ export function wireDispatcher(deps: {
   /** The character's dominant hand the panel state follows. */
   dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
-  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
+  activeHours: Pick<
+    WindowActiveHours,
+    "gapMs" | "subscribeGap" | "rest" | "isFocusOn" | "focusBreak"
+  >;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
-  hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
+  hold: Pick<EffectiveHold, "held" | "suspended">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;
   scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
   screenshotSettings: SettingsStores["screenshotSettings"];
   screenCapturer: ScreenCapturer;
-  contextProviders: Required<Pick<ContextProviders, "getFrontmost">> &
-    Pick<ContextProviders, "getThreadsWaiting">;
+  contextProviders: { reader: NonNullable<ContextProviders["reader"]> } & Pick<
+    ContextProviders,
+    "getThreadsWaiting" | "getLetters" | "hiddenApp"
+  >;
   voice: Pick<VoicePipeline, "turnOutput" | "speakFailure">;
   turnLog: TurnLog;
   previousTurn: PreviousTurnSlot;
   quotedTurn: Pick<QuotedTurn, "admitted" | "failed">;
-  pushTurns: PushTurns;
-  pushSocket: PushSocket | null;
+  webSocketTurns: WebSocketTurns;
+  webSocketClient: WebSocketClient | null;
   getVocabulary: () => ExpressVocabulary;
   /** The tools this window declares beside generate_express; empty outside Tauri. */
   windowTools?: readonly ClientTool[];
-  openSettings?: (tab: SettingsPage, focus?: SettingsFocus) => void;
+  openSettings?: (tab: SettingsTab, focus?: SettingsFocus) => void;
   showVoiceError: (reason: string, message?: string) => void;
   /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
   appendTurnRecord: (record: TurnRecord) => void;
+  /** Holds self-fired/proactive turns in waiting while true (launch Entrance). */
+  isDeferringProactive?: CreateDeps["isDeferringProactive"];
   /** Records one line per self-started candidate when it ended. */
   candidates: CandidateRecorder;
-  t: (key: string, vars?: Record<string, string | number>) => string;
+  /** Module factories a test substitutes; defaults are the real ones. */
+  collaborators?: {
+    createDispatcher?: typeof createRealDispatcher;
+    createBackendCaller?: typeof createRealBackendCaller;
+    createGuardrails?: typeof createRealGuardrails;
+    createProactivePacer?: typeof createRealProactivePacer;
+  };
   register: (teardown: () => void) => void;
 }): {
   dispatcher: Dispatcher;
@@ -164,6 +173,8 @@ export function wireDispatcher(deps: {
   setSources(sources: DispatcherSources): void;
   /** Binds the window's availability owner, built after the dispatcher it reads. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
+  /** Calls `listener` with each turn the dispatcher admits. */
+  onTurnAdmitted(listener: (turn: Turn) => void): () => void;
 } {
   const {
     bus,
@@ -175,18 +186,12 @@ export function wireDispatcher(deps: {
     getConfig,
     getSecret,
     getFetch,
-    sessionStore,
     onUsage,
     chatHistoryStore,
     signalHistoryStore,
     contextHistory,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
     agentSettings,
-    relationsSwitch,
-    moodSwitch,
     getCardText,
     guardrailsSettings,
     toolPanelsSettings,
@@ -201,8 +206,8 @@ export function wireDispatcher(deps: {
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
-    pushSocket,
+    webSocketTurns,
+    webSocketClient,
     getVocabulary,
     windowTools,
     openSettings,
@@ -210,15 +215,18 @@ export function wireDispatcher(deps: {
     turnNotice,
     appendTurnRecord,
     candidates,
-    t,
+    collaborators,
     register,
   } = deps;
+  const createDispatcher = collaborators?.createDispatcher ?? createRealDispatcher;
+  const createBackendCaller = collaborators?.createBackendCaller ?? createRealBackendCaller;
+  const createGuardrails = collaborators?.createGuardrails ?? createRealGuardrails;
+  const createProactivePacer = collaborators?.createProactivePacer ?? createRealProactivePacer;
 
   // Bound once the availability owner exists; until then no in-turn reaction starts.
   let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
   const toolPanels = createToolPanels({
     renderer,
-    label: surfaces,
     inTurnReactionFree: () => availabilityRef?.isInTurnReactionFree() ?? false,
   });
   // One feed for both transports, so a transport's frames never reach the chip or the
@@ -232,7 +240,7 @@ export function wireDispatcher(deps: {
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
-  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary(), windowTools));
+  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary, windowTools));
 
   const overheard = createOverheardReader({
     selfPresetId: presetIdForWindow(),
@@ -242,12 +250,6 @@ export function wireDispatcher(deps: {
     cursors: overheardStore,
   });
 
-  const activeMood = createActiveMood({
-    store: moodStore,
-    enabled: () => moodSwitch.get().enabled,
-    subscribeEnabled: moodSwitch.subscribe,
-  });
-
   const backendCaller = createBackendCaller({
     get config() {
       return getEndpoints();
@@ -255,11 +257,6 @@ export function wireDispatcher(deps: {
     renderer,
     getApiKey: () => getSecret(CHAT_API_KEY_SECRET),
     getFetch,
-    getPreviousResponseId: () => sessionStore.get() ?? undefined,
-    getPendingToolOutputs: () => sessionStore.outputs(),
-    onResponseId: (id, outputs) => sessionStore.set(id, outputs),
-    onResponseIdInvalid: () => sessionStore.clear(),
-    onChainReset: () => showChainResetNotice({ surfaces, t }),
     transcript: chatHistoryStore,
     addressedTo: deps.addressedTo,
     signalHistory: signalHistoryStore,
@@ -275,21 +272,9 @@ export function wireDispatcher(deps: {
         const capture = await screenCapturer.capture(screenshot.source);
         return buildScreenshotBlock(screenshot, capture ?? undefined);
       },
-      getBodyState: () => dispatcher.getBodyState(),
       getPrevious: previousTurn.get,
       getToolSwitches: () => turnTools().switches(),
       getOverheard: overheard.read,
-      getRelations: () =>
-        readRelationLines(
-          relationsStore.all(),
-          presetIdForWindow(),
-          readPresetList(),
-          relationsSwitch.get().enabled,
-        ),
-      getMood: () => activeMood.read(Date.now()) ?? undefined,
-      getTogether: () => togetherStore.read(Date.now()) ?? undefined,
-      getOpenCharacters: () => [...targetLabels(readOpenPresetEntries(presetIdForWindow())).keys()],
-      getRest: () => activeHours.rest(),
     },
     commitOverheard: overheard.commit,
     contextHistory,
@@ -298,14 +283,14 @@ export function wireDispatcher(deps: {
     getContextWording: () => deps.contextWordingSettings?.get() ?? {},
     getCardText,
     clientTools: turnTools,
-    pushTurn: (frame) => pushSocket?.sendTurn(frame) ?? false,
-    pushImageRoom: (frame) => pushSocket?.imageRoom(frame),
-    pushTurnSize: (frame) => pushSocket?.turnSize(frame),
-    onPushTurnCut: () => pushTurns.cut(),
-    onPushTurnSent: pushTurns.opened,
-    pushTurns,
-    onPushSocketNotReady: (cb) =>
-      pushSocket?.onState((state) => {
+    webSocketTurn: (frame) => webSocketClient?.sendTurn(frame) ?? false,
+    webSocketImageRoom: (frame) => webSocketClient?.imageRoom(frame),
+    webSocketTurnSize: (frame) => webSocketClient?.turnSize(frame),
+    onWebSocketTurnCut: () => webSocketTurns.cut({ includeBackgroundTools: false }),
+    onWebSocketTurnSent: webSocketTurns.opened,
+    webSocketTurns,
+    onWebSocketClientNotReady: (cb) =>
+      webSocketClient?.onState((state) => {
         if (state.kind !== "ready") cb();
       }) ?? (() => {}),
   });
@@ -320,20 +305,15 @@ export function wireDispatcher(deps: {
   let peekRef: { enter(): Promise<void>; exit(): Promise<void> } | null = null;
   // The sources start after the dispatcher, so its drains and marks stay late-bound across that cycle.
   let sources: DispatcherSources | null = null;
+  const admittedListeners = new Set<(turn: Turn) => void>();
   // One per pet window: release() holds every self-started class but the direct ones while she is away.
   const presence = createPresence({ threshold: () => deps.presenceSettings.get().value });
   register(presence.dispose);
-  const freeProactive = createFreeProactive({
-    getEndpoints,
-    proactiveSettings: deps.proactiveSettings,
-    scheduleSettings: deps.scheduleSettings,
-  });
   const reportFailure = createTurnFailureReporter({
     surfaces,
     openSettings,
     turnNotice,
     showVoiceError,
-    freeProactive,
   });
   const dispatcher = createDispatcher({
     bus,
@@ -349,16 +329,27 @@ export function wireDispatcher(deps: {
     turnLog,
     turnGate: createTurnGate({ enabled: () => oneVoiceSettings.get().enabled }),
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
+    isDeferringProactive: deps.isDeferringProactive,
     pacer,
     isDndOn: () => hold.held(),
+    isFocusOn: activeHours.isFocusOn,
+    isFocusBreakOf: (startedAt) => activeHours.focusBreak()?.focusStartedAt === startedAt,
+    isRestOn: () => isRunning(activeHours.rest()),
     isSuspended: () => hold.suspended(),
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
     restoreSignals: (env) => sources?.signals.restore(env),
-    onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
+    onTurnSpoken: (env) => {
+      sources?.schedule.markSpoken(env);
+      sources?.noticing?.onTurnSpoken(env, deps.turnLog.didSpeakText());
+    },
+    maySend: (env) => sources?.noticing?.maySend?.(env) ?? true,
     candidates,
-    onTurnAdmitted: quotedTurn.admitted,
+    onTurnAdmitted: (turn) => {
+      quotedTurn.admitted(turn);
+      for (const listener of [...admittedListeners]) listener(turn);
+    },
     onTurnDropped: (env, reason) => {
       sources?.signals.restore(env);
       deps.onTurnDropped?.(env, reason);
@@ -381,12 +372,6 @@ export function wireDispatcher(deps: {
     hand: dominantHandSettings,
     register,
   });
-  // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
-  register(
-    hold.subscribe(() => {
-      if (!hold.suspended()) dispatcher.releaseWaiting();
-    }),
-  );
   register(
     dispatcher.subscribeBusy((busy) => {
       surfaces.setBusy(busy);
@@ -408,6 +393,12 @@ export function wireDispatcher(deps: {
     },
     setSources(next) {
       sources = next;
+    },
+    onTurnAdmitted(listener) {
+      admittedListeners.add(listener);
+      return () => {
+        admittedListeners.delete(listener);
+      };
     },
   };
 }

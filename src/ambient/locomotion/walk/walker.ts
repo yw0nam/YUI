@@ -152,7 +152,7 @@ function nearestSegment(
  * distance, so a sliver too narrow to plan a move in never wins `nearestSegment` on raw
  * proximity alone. Shared by the ambient stroll and a directed `walkTo`'s own clamp.
  */
-function usableFloorSegments(
+export function usableFloorSegments(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
   body: { left: number; width: number },

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createEventBus } from "../../dispatcher/core/event-bus";
 import { createLogger } from "../../logger";
-import { wireSummonHotkey } from "./wire-summon";
+import { wireGlobalShortcuts } from "./wire-summon";
 
 const { register, unregisterAll } = vi.hoisted(() => ({
   register: vi.fn(async () => {}),
@@ -18,9 +18,9 @@ vi.mock("@tauri-apps/api/window", () => ({
 afterEach(() => vi.unstubAllGlobals());
 it.each([true, false])("only main registers shortcuts (bound: %s)", async (bound) => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  const handle = wireSummonHotkey({
+  const { summonHotkey } = wireGlobalShortcuts({
     bound,
-    accelerator: "CmdOrCtrl+Shift+Y",
+    summonAccelerator: "CmdOrCtrl+Shift+Y",
     surfaces: { summonInput: () => {} },
     bus: createEventBus(),
     resume: async () => {},
@@ -31,5 +31,5 @@ it.each([true, false])("only main registers shortcuts (bound: %s)", async (bound
   else await new Promise((r) => setTimeout(r, 20));
   expect(unregisterAll).toHaveBeenCalledTimes(bound ? 0 : 1);
   expect(register).toHaveBeenCalledTimes(bound ? 0 : 1);
-  await handle.dispose();
+  await summonHotkey.dispose();
 });

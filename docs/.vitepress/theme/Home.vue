@@ -26,7 +26,7 @@ onMounted(() => {
       <!-- Hero -->
       <section class="hero" aria-label="Hero">
         <div>
-          <h1 class="hero-title">The head.<br />Not the brain.</h1>
+          <h1 class="hero-title">Make your agent your waifu.</h1>
           <p class="hero-lede">
             A VRM character who lives on your desktop, watches the cursor, and
             speaks when the agent you connect has something to say.
@@ -78,7 +78,7 @@ onMounted(() => {
           </a>
           <a :href="withBase('/guide/connect-a-backend')" class="step">
             <h3><span class="num">2</span>Connect a backend</h3>
-            <p>Pick a provider and a model on the Connection page.</p>
+            <p>Pick OpenClaw, Hermes Agent or your own server on the Connection tab.</p>
           </a>
           <a :href="withBase('/guide/controls')" class="step">
             <h3><span class="num">3</span>Talk to her</h3>
@@ -121,7 +121,7 @@ onMounted(() => {
             <figure class="media">
               <img
                 :src="withBase('/yui-feature-cues.jpg')"
-                alt="YUI laughing with a hand raised to her mouth above a speech bubble"
+                alt="YUI laughing with a hand raised to her mouth"
                 width="720"
                 height="540"
                 loading="lazy"
@@ -130,7 +130,7 @@ onMounted(() => {
             <div>
               <h3 class="h3">Any backend, embodied</h3>
               <p>
-                Chat Completions, the Responses API, or a push WebSocket.
+                Chat Completions or a WebSocket.
                 Emotion, motion and voice direction arrive as
                 <code>generate_express</code> cues beside the reply, so she
                 reacts instead of just answering.
@@ -140,9 +140,9 @@ onMounted(() => {
           <article class="card">
             <figure class="media">
               <img
-                :src="withBase('/shots/settings-proactive.png')"
-                alt="The Proactive settings page with How often she speaks up and a switch per source it reacts to"
-                width="760"
+                :src="withBase('/shots/settings-proactive.webp')"
+                alt="The Talk first tab of the settings window"
+                width="1160"
                 height="680"
                 loading="lazy"
               />
@@ -162,7 +162,7 @@ onMounted(() => {
       <!-- Body and brain -->
       <section class="sec" aria-labelledby="body-brain-heading">
         <h2 class="h2" id="body-brain-heading">
-          YUI is the body. Your agent is the brain.
+          What YUI does, and what your agent does
         </h2>
         <p class="sub">
           YUI ships no model. It renders, senses and fires; judgment and memory
@@ -208,13 +208,16 @@ onMounted(() => {
           <div>
             <b>Chat backend</b>
             <span
-              >Any OpenAI-compatible endpoint, a Responses API agent, or a push
-              WebSocket.</span
+              >OpenClaw or Hermes Agent over a WebSocket, or any
+              OpenAI-compatible endpoint.</span
             >
           </div>
           <div>
             <b>TTS provider</b>
-            <span>Irodori TTS Server, OpenAI-compatible, or Fish Audio.</span>
+            <span
+              >Irodori, OpenAI-compatible, Fish Audio, Qwen3-TTS, or
+              Style-Bert-VITS2.</span
+            >
           </div>
           <div>
             <b>STT and VAD</b>
@@ -227,7 +230,7 @@ onMounted(() => {
             <b>Reference voice</b>
             <span
               >A clip to clone the character's voice, uploaded from the
-              panel.</span
+              Voice tab in Settings.</span
             >
           </div>
           <div>
@@ -245,7 +248,7 @@ onMounted(() => {
 
       <!-- Closing -->
       <section class="close" aria-label="Get started">
-        <p>Ready to wire her up?</p>
+        <p>Ready to meet her?</p>
         <a :href="withBase('/guide/installation')" class="btn btn--primary"
           >Get started</a
         >

@@ -37,10 +37,6 @@ describe("getToolLabel (default English)", () => {
     expect(getToolLabel("kb_get_ids")).toBe("Kb get ids…");
   });
 
-  it("humanizes a single-word unmapped tool id", () => {
-    expect(getToolLabel("summarize")).toBe("Summarize…");
-  });
-
   it("returns generic fallback for empty string tool id", () => {
     expect(getToolLabel("")).toBe("Working…");
   });

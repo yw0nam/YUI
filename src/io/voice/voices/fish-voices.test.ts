@@ -9,17 +9,13 @@
  * deleteFishVoice: DELETE /model/{_id}.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { fetchReferenceClip } = vi.hoisted(() => ({
-  fetchReferenceClip: vi.fn<(refUrl: string, opts?: unknown) => Promise<Blob>>(),
-}));
-vi.mock("./reference-clip", () => ({ fetchReferenceClip }));
+import { describe, expect, it, vi } from "vitest";
 
 import { deleteFishVoice, listFishVoices, upsertFishVoice } from "./fish-voices";
 import { VOICES_REQUEST_TIMEOUT_MS } from "./tts-voices";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+type FetchMock = ReturnType<typeof vi.fn<FetchFn>>;
 
 const BASE_URL = "https://api.fish.audio";
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -39,9 +35,20 @@ function errorResponse(status: number, body?: unknown): Response {
   } as unknown as Response;
 }
 
-beforeEach(() => {
-  fetchReferenceClip.mockReset().mockResolvedValue(new Blob(["clip"]));
-});
+function clipResponse(): Response {
+  return { ok: true, status: 200, blob: async () => new Blob(["clip"]) } as unknown as Response;
+}
+
+/** Serves the reference-clip GET from the clip response and every method call from `respond`. */
+function clipFetch(
+  respond: (url: string, init?: RequestInit) => Response | Promise<Response>,
+): FetchMock {
+  return vi.fn<FetchFn>(async (url, init) => (init?.method ? respond(url, init) : clipResponse()));
+}
+
+function uploadCalls(fetchMock: FetchMock) {
+  return fetchMock.mock.calls.filter(([, init]) => init?.method !== undefined);
+}
 
 describe("listFishVoices", () => {
   it("GETs page 1 with self=true and maps _id/title", async () => {
@@ -226,10 +233,10 @@ describe("listFishVoices", () => {
 });
 
 describe("upsertFishVoice", () => {
-  const REF_URL = "asset://localhost/app-data/references/myvoice/clip.wav";
+  const REF_URL = "http://localhost:1420/app-data/references/myvoice/clip.wav";
 
   it("POSTs the clip as multipart type/title/train_mode/voices and resolves the returned _id", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => jsonResponse({ _id: "model_9" }, 201));
+    const fetchMock = clipFetch(async () => jsonResponse({ _id: "model_9" }, 201));
 
     const id = await upsertFishVoice({
       baseUrl: BASE_URL,
@@ -241,8 +248,11 @@ describe("upsertFishVoice", () => {
     });
 
     expect(id).toBe("model_9");
-    expect(fetchReferenceClip).toHaveBeenCalledWith(REF_URL, expect.anything());
-    const [url, init] = fetchMock.mock.calls[0];
+    expect(fetchMock.mock.calls[0][0]).toBe(REF_URL);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    const uploads = uploadCalls(fetchMock);
+    expect(uploads).toHaveLength(1);
+    const [url, init] = uploads[0];
     expect(url).toBe(`${BASE_URL}/model`);
     expect(init?.method).toBe("POST");
     const form = init?.body as FormData;
@@ -253,7 +263,7 @@ describe("upsertFishVoice", () => {
   });
 
   it("falls back to the id for the title when no name is given", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => jsonResponse({ _id: "model_9" }, 201));
+    const fetchMock = clipFetch(async () => jsonResponse({ _id: "model_9" }, 201));
 
     await upsertFishVoice({
       baseUrl: BASE_URL,
@@ -263,11 +273,11 @@ describe("upsertFishVoice", () => {
       logger: noopLog,
     });
 
-    expect((fetchMock.mock.calls[0][1]?.body as FormData).get("title")).toBe("myvoice");
+    expect((uploadCalls(fetchMock)[0][1]?.body as FormData).get("title")).toBe("myvoice");
   });
 
   it("sends Authorization: Bearer when a key is configured", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => jsonResponse({ _id: "model_9" }, 201));
+    const fetchMock = clipFetch(async () => jsonResponse({ _id: "model_9" }, 201));
 
     await upsertFishVoice({
       baseUrl: BASE_URL,
@@ -279,12 +289,12 @@ describe("upsertFishVoice", () => {
       logger: noopLog,
     });
 
-    const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    const headers = uploadCalls(fetchMock)[0][1]?.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer fish-key");
   });
 
   it("throws with the server's message when the POST fails with {message}", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => errorResponse(400, { message: "invalid audio" }));
+    const fetchMock = clipFetch(async () => errorResponse(400, { message: "invalid audio" }));
 
     await expect(
       upsertFishVoice({
@@ -299,7 +309,7 @@ describe("upsertFishVoice", () => {
   });
 
   it("throws with the server's detail when the body carries {detail}", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => errorResponse(422, { detail: "bad request" }));
+    const fetchMock = clipFetch(async () => errorResponse(422, { detail: "bad request" }));
 
     await expect(
       upsertFishVoice({
@@ -314,7 +324,7 @@ describe("upsertFishVoice", () => {
   });
 
   it("throws with the status alone when the error body is not JSON", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => errorResponse(500));
+    const fetchMock = clipFetch(async () => errorResponse(500));
 
     await expect(
       upsertFishVoice({

@@ -1,8 +1,8 @@
 # YUI platform plugin for Hermes Agent
 
-Connects a YUI client to a Hermes gateway over the push transport: one WebSocket that carries
+Connects a YUI client to a Hermes gateway over the WebSocket transport: one WebSocket that carries
 turns in and finished replies out. The contract both sides speak is
-[`docs/reference/push-transport.md`](../../../../docs/reference/push-transport.md).
+[`docs/reference/websocket-transport.md`](../../../../docs/reference/websocket-transport.md).
 
 ## Layout
 
@@ -12,7 +12,7 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 | Path | Holds |
 |---|---|
 | `src/transport/` | `adapter.py`, the WebSocket server and the gateway hooks; `frames.py`, the frame size cap and the trimming that fits a frame under it; `playback.py`, the one-line notices a client's failed `playback` frame starts; `turn_images.py`, a turn's image data URLs decoded into gateway media-cache files |
-| `src/setup/` | `setup.py`, `hermes yui setup`, `hermes yui key` and the `hermes gateway setup` entry: the platform's config and its key |
+| `src/setup/` | `setup.py`, `hermes yui setup`, `hermes yui key` and the `hermes gateway setup` entry: the platform's config and its key; `skills.py`, registering every skill under `skills/` except the `yui-platform-*` ones |
 | `src/commands/` | The built-in Backend command list, gateway dispatch, output collection, and confirmation lifetime |
 | `src/turns/` | The per-chat turn state and the session lookup that finds its chat |
 | `src/express/` | The client vocabulary and its voice-schema intake, the `generate_express` tool, the cue gate, and cue placement on sentences |
@@ -26,16 +26,17 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 
 - It opens one WebSocket listener inside the gateway process, on `127.0.0.1:8646` unless
   `platforms.yui.extra.host` and `port` say otherwise. It starts no separate process.
-- A `host` other than loopback is refused until a key is set.
-- The key comes from `platforms.yui.extra.key`, or from `YUI_PLATFORM_KEY` through Hermes's secret
-  route. A client must present it in its `hello` frame; with no key set, any `hello` on a loopback
-  host is accepted.
-- An upgrade from a web page outside the YUI app and loopback origins is refused with HTTP 403,
-  key or not ([push transport § Origin](../../../../docs/reference/push-transport.md#origin)).
+- The platform refuses to start without a key. The key comes from `platforms.yui.extra.key`, or from
+  `YUI_PLATFORM_KEY` through Hermes's secret route. A client must present it in its `hello` frame.
+- An upgrade from a web page outside the YUI app and loopback origins is refused with HTTP 403
+  ([WebSocket transport § Origin](../../../../docs/reference/websocket-transport.md#origin)).
 - It makes no outbound network request and runs no shell command. A tool the client declares runs
   in the YUI client; the plugin only forwards the call over the socket and returns the result.
-- It registers one tool, `generate_express`, and hooks on the agent's answer stream, tool calls,
-  delegations and token usage. What they see goes to the connected YUI client as frames.
+- It registers `generate_express`, forwards any tools the connected client declares under the `yui`
+  toolset, and hooks on the agent's answer stream, tool calls, delegations and token usage. What
+  they see goes to the connected YUI client as frames.
+- It registers the skills in its `skills/` folder, except the `yui-platform-*` ones. The agent lists
+  them as `yui:<name>`.
 - It keeps no file of its own. On a client's first connection, when the platform has no home
   channel, it records that chat as the home channel in the profile's `config.yaml`, through
   Hermes's `persist_home_channel`. A turn's image attachments are handed to Hermes's image cache,

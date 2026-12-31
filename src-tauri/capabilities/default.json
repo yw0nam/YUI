@@ -18,6 +18,7 @@
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-always-on-bottom",
     "core:window:allow-set-theme",
+    "allow-primary-button-is-down",
     "allow-create-app-window",
     "cors-fetch:default",
     "log:default",

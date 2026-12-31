@@ -1,0 +1,12 @@
+/* The reopen chip of the last closed Artifact, beside the Ask chip above the input. */
+
+.yui-artifact-chip-host {
+  display: contents;
+}
+
+.yui-artifact-chip {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 14rem;
+  pointer-events: auto;
+}

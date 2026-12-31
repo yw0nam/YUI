@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { VoiceImportDetails } from "../../../../../io/voice/voices/voice-import-flow";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 
 interface ConsentImportFormProps {
@@ -64,12 +65,12 @@ export function ConsentImportForm({
       </label>
       {warning && <span className="yui-spk__overwrite-warn">{warning}</span>}
       <div className="yui-spk-import__actions">
-        <button type="submit" className="yui-link-btn" disabled={!name.trim() || !consent.trim()}>
+        <Button variant="link" type="submit" disabled={!name.trim() || !consent.trim()}>
           {t("speaker.upload")}
-        </button>
-        <button type="button" className="yui-link-btn" onClick={onCancel}>
+        </Button>
+        <Button variant="link" onClick={onCancel}>
           {t("speaker.cancel_import")}
-        </button>
+        </Button>
       </div>
     </form>
   );

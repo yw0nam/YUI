@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import { createShowArtifactTool } from "../../features/artifacts";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createLettersStore } from "../../settings/letters/letters-store";
 import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
@@ -35,18 +37,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function build(capturer = noopScreenCapturer, { bound = false } = {}) {
+function build(
+  capturer = noopScreenCapturer,
+  { bound = false, allowRequests = (): boolean => true, run = stubYuiRunPorts() } = {},
+) {
   return createPetWindowTools({
     bound,
     footprint: async () => null,
     floorTolerancePx: () => 24,
     screen: {
-      allowRequests: () => true,
+      allowRequests,
       capturer,
     },
     relations: createRelationsStore(),
     relationsEnabled: () => true,
     mood: createMoodStore(),
+    letters: createLettersStore(),
     moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),
@@ -63,8 +69,10 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       agentRemove: vi.fn(),
     },
     threads: { threads: () => [] },
+    activity: null,
+    noticing: () => ({ enabled: false }),
     requestPlugin: vi.fn(),
-    run: stubYuiRunPorts(),
+    run,
     localAccess: {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
@@ -82,6 +90,12 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       onAccessTimedOut: vi.fn(),
       onExecEnded: vi.fn(),
     },
+    artifactTool: createShowArtifactTool({
+      show: vi.fn(async () => ({ id: "a1", updated: false })),
+      openOffered: vi.fn(async () => ({ id: "a1", updated: false })),
+      offer: vi.fn(() => ({ id: "o1" })),
+      refusal: vi.fn(() => null),
+    }),
   });
 }
 
@@ -172,6 +186,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
       relations: createRelationsStore(),
       relationsEnabled: () => true,
       mood: createMoodStore(),
+      letters: createLettersStore(),
       moodEnabled: () => true,
       targets: () => [],
       recordAddressed: vi.fn(),
@@ -188,6 +203,8 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
         agentRemove: vi.fn(),
       },
       threads: bound ? null : { threads: () => [] },
+      activity: null,
+      noticing: () => ({ enabled: false }),
       requestPlugin: vi.fn(),
       run: stubYuiRunPorts(),
       localAccess: {
@@ -207,6 +224,12 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
         onAccessTimedOut: vi.fn(),
         onExecEnded: vi.fn(),
       },
+      artifactTool: createShowArtifactTool({
+        show: vi.fn(async () => ({ id: "a1", updated: false })),
+        openOffered: vi.fn(async () => ({ id: "a1", updated: false })),
+        offer: vi.fn(() => ({ id: "o1" })),
+        refusal: vi.fn(() => null),
+      }),
     });
 
   const mainNames = make(false).tools.map((t) => t.name);
@@ -214,6 +237,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
   const boundNames = boundTools.map((t) => t.name);
 
   for (const names of [mainNames, boundNames]) {
+    expect(names).toContain("show_artifact");
     expect(names).toContain("yui_read_file");
     expect(names).toContain("yui_search_files");
     expect(names).toContain("yui_write_file");
@@ -226,4 +250,17 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
     "wrote 2 bytes to /tmp/a.txt",
   );
   expect(writeFile).toHaveBeenCalledExactlyOnceWith("/tmp/a.txt", "hi", undefined);
+});
+
+it("raises the Settings request for screen requests when yui_look_screen finds them off", async () => {
+  const write = vi.fn(async () => ({ "privacy.screen_requests": "denied: later" as const }));
+  const run = { ...stubYuiRunPorts(), settings: { read: () => ({}), write } };
+  const { tools } = build(noopScreenCapturer, { allowRequests: () => false, run });
+
+  expect(await toolNamed(tools, "yui_look_screen").execute({ why: "to help" })).toBe(
+    "denied: later",
+  );
+  expect(write.mock.calls).toEqual([
+    [{ privacy: { screen_requests: true } }, "to help", expect.any(AbortSignal)],
+  ]);
 });

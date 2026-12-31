@@ -27,6 +27,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
     },
     surfaces: {
@@ -34,17 +35,25 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
+      speechPlayback: vi.fn(),
     },
     pipeline: { synth: () => Promise.reject(new Error("unused")) },
     createPipeline: (opts) => {
       pipeline = opts;
       return {
-        pushTextDelta: vi.fn(),
+        pushSentence: () => 0,
         setCue: vi.fn(),
+        takeCue: () => null,
         end: () => {
           if (over.endsInsideSpeak) opts.onPlaybackEnd?.();
         },
         hasOutstandingWork: () => false,
+        hasQueuedSpeech: () => false,
+        hold: () => Promise.resolve("cut" as const),
+        interject: () => Promise.resolve("cut" as const),
+        release: vi.fn(),
+        cancelSentences: vi.fn(),
         spokenSplit: () => ({ spoken: "", unspoken: "" }),
         dispose: vi.fn(),
       };

@@ -10,7 +10,7 @@ import sys
 DEFAULT_PORT = 8646
 TOOLSETS = ("hermes-cli", "delegation", "skills", "yui")
 AFTER_SETUP = (
-    "Print the key for YUI's Connection page: hermes yui key",
+    "Print the key for YUI's Connection tab: hermes yui key",
     "Restart the gateway for changes to take effect: hermes gateway restart",
 )
 
@@ -117,7 +117,7 @@ def register_cli(parser) -> None:
     commands = parser.add_subparsers(dest="yui_command", required=True)
     setup = commands.add_parser("setup", help="Configure the YUI platform on this profile")
     setup.add_argument("--port", type=valid_port, help=f"Socket port (default {DEFAULT_PORT})")
-    commands.add_parser("key", help="Print the key YUI's Connection page asks for")
+    commands.add_parser("key", help="Print the key YUI's Connection tab asks for")
 
 
 def run(args) -> None:

@@ -2,8 +2,8 @@
 
 import { joinUrl } from "../../../config/server-url";
 import { createLogger, type Logger } from "../../../logger";
-import type { ServerFailure } from "../../chat/models/server-check";
-import { createDeadlineSignal, untilAborted } from "../deadline";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
+import type { ServerFailure } from "../../http/server-check";
 import { fetchReferenceClip } from "./reference-clip";
 
 export const VOICES_REQUEST_TIMEOUT_MS = 10_000;
@@ -18,6 +18,7 @@ export interface VoiceEntry {
 
 export interface VoicesRequestOptions {
   baseUrl: string;
+  model?: string;
   fetch?: typeof fetch;
   /** Resolves the TTS server key (Bearer) per request. Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;

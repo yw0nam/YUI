@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
@@ -329,7 +330,7 @@ function renderSettingsCard(kind) {
                   </span>
                 </button>
               </div>
-              <button type="button" class="yui-iconbtn yui-preset__manage is-pressed" aria-label="${s.manage}">${DOTS_SVG}</button>
+              <button type="button" class="yui-btn yui-preset__manage is-pressed" data-variant="quiet" data-icon-only aria-label="${s.manage}">${DOTS_SVG}</button>
             </div>
             <p class="yui-preset__note">${s.note(yuiName)}</p>
             ${isBefore
@@ -403,7 +404,7 @@ function renderSurfacesCard(kind) {
         </div>
       </div>
       <div style="padding:12px 16px">
-        <section class="yui-sec">
+        <section>
           <h3 class="yui-sec__title">${s.charsSec}</h3>
           <div class="yui-group">
             <div class="yui-row">

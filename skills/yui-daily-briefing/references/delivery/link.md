@@ -59,7 +59,7 @@ order:
    command after the producers.
 
 Done when: a manual run of the `publish` line, as the scheduler's user, prints nothing and
-exits 0; `printenv YUI_BRIEFING_LINK` in a new shell of yours prints the URL; and the user
+exits 0; `echo "$YUI_BRIEFING_LINK"` in a new shell of yours prints the URL; and the user
 opens `$YUI_BRIEFING_LINK/<day folder>/` for today and sees today's files.
 
 ## Speak

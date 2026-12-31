@@ -16,15 +16,16 @@ vi.mock("@pixiv/three-vrm-animation", () => ({
     ]),
 }));
 
-function makeVrm(): VRM {
+function makeVrm(metaVersion = "1"): VRM {
   return {
     scene: new THREE.Object3D(),
     humanoid: { getNormalizedBoneNode: () => null },
+    meta: { metaVersion },
   } as unknown as VRM;
 }
 
 /** A VRM whose humanoid exposes both upper arms, so the mirror swap has a bone pair. */
-function makeRiggedVrm(): VRM {
+function makeRiggedVrm(metaVersion = "1"): VRM {
   const bones = new Map<string, THREE.Object3D>();
   for (const name of ["leftUpperArm", "rightUpperArm"]) {
     const bone = new THREE.Object3D();
@@ -34,6 +35,7 @@ function makeRiggedVrm(): VRM {
   return {
     scene: new THREE.Object3D(),
     humanoid: { getNormalizedBoneNode: (name: string) => bones.get(name) ?? null },
+    meta: { metaVersion },
   } as unknown as VRM;
 }
 
@@ -141,6 +143,40 @@ describe("clip-library", () => {
     expect(await pending).toBeNull();
     expect(await clips.load("a.vrma")).not.toBeNull();
     expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["a VRM 1.0 model", "1", false, [-1, -0.5, -0.25, 1, 1.5, -0.25]],
+    ["a VRM 0.x model", "0", false, [-1, -0.5, 0.25, 1, 1.5, 0.25]],
+    ["a mirrored clip", "1", true, [1, -0.5, -0.25, -1, 1.5, -0.25]],
+  ] as const)("loads a clip at the given hips point: %s", async (_title, metaVersion, mirror, values) => {
+    const { clips, loader } = makeLibrary();
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(mirror ? makeRiggedVrm(metaVersion) : makeVrm(metaVersion));
+
+    const clip = await clips.load("a.vrma", false, false, mirror, { y: 0.5, z: -0.25 });
+
+    const hips = clip!.tracks.find((track) => track.name === "hips.position")!;
+    expect(Array.from(hips.values)).toEqual(values);
+    expect(loader.loadAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a load without a point at the origin and ignores the point for a root_keep_xz clip", async () => {
+    const { clips, loader } = makeLibrary();
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(makeVrm("1"));
+    const atPoint = await clips.load("a.vrma", false, false, false, { y: 0.5, z: -0.25 });
+    const atOrigin = await clips.load("a.vrma");
+
+    expect(Array.from(atPoint!.tracks[0]!.values)).toEqual([-1, -0.5, -0.25, 1, 1.5, -0.25]);
+    expect(Array.from(atOrigin!.tracks[0]!.values)).toEqual([-1, 2, 0, 1, 4, 0]);
+    expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+
+    const kept = await clips.load("a.vrma", false, true, false, { y: 0.5, z: -0.25 });
+    const keptPlain = await clips.load("a.vrma", false, true);
+    expect(kept).toBe(keptPlain);
+    expect(Array.from(kept!.tracks[0]!.values)).toEqual([1, 2, 0, 3, 4, 0]);
+    expect(loader.loadAsync).toHaveBeenCalledTimes(3);
   });
 
   it("preload fills the upright clip that duration and travelY read", async () => {

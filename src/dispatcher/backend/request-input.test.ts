@@ -1,29 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { composeResponsesInput } from "./request-input";
+import { encodeInput } from "./request-input";
 
-const USER = [{ role: "user", content: "hi" }];
-const PENDING = [{ type: "function_call_output" as const, call_id: "call_1", output: "ok" }];
-
-describe("composeResponsesInput", () => {
-  it("continuing a chain: pending outputs, then user; no greeting", () => {
+describe("encodeInput", () => {
+  it("is the framed observation block, a blank line, then the user's text", () => {
     expect(
-      composeResponsesInput({
-        userItems: USER,
-        pendingOutputs: PENDING,
-        greetingReplay: ["Hello."],
-        freshChain: false,
+      encodeInput({
+        framedClientContext: "<observation>\ntime: now\n</observation>",
+        userText: "look",
+        images: [],
       }),
-    ).toEqual([...PENDING, ...USER]);
+    ).toEqual([
+      {
+        role: "user",
+        content: "<observation>\ntime: now\n</observation>\n\nlook",
+      },
+    ]);
   });
 
-  it("a fresh chain: greeting, then user", () => {
+  it("sends the framed observation block alone on a turn with no user text", () => {
     expect(
-      composeResponsesInput({
-        userItems: USER,
-        pendingOutputs: [],
-        greetingReplay: ["Hello."],
-        freshChain: true,
+      encodeInput({
+        framedClientContext: "<observation>\ntime: now\n</observation>",
+        userText: undefined,
+        images: [],
       }),
-    ).toEqual([{ role: "assistant", content: "Hello." }, ...USER]);
+    ).toEqual([
+      {
+        role: "user",
+        content: "<observation>\ntime: now\n</observation>",
+      },
+    ]);
+  });
+
+  it("leaves the images out: the skill size check measures the text alone", () => {
+    expect(
+      encodeInput({
+        framedClientContext: "<observation>\ntime: now\n</observation>",
+        userText: "look",
+        images: ["data:image/png;base64,AAA"],
+      }),
+    ).toEqual([
+      {
+        role: "user",
+        content: "<observation>\ntime: now\n</observation>\n\nlook",
+      },
+    ]);
   });
 });

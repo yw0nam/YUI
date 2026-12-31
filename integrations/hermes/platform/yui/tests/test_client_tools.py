@@ -9,9 +9,11 @@ from types import SimpleNamespace
 
 import pytest
 from gateway_stub import STUB_ENV
+from yui.src.express import tools
+from yui.src.express.gate import Vocabulary
 from yui.src.tools import handler, pending, registry
 from yui.src.transport.adapter import YuiAdapter
-from yui.src.turns import state
+from yui.src.turns import background, state
 
 CHAT = "yui-3f9a2c1d"
 
@@ -24,8 +26,10 @@ class FakeConfig:
 @pytest.fixture(autouse=True)
 def clean():
     state.set_connected(CHAT, True)
+    background.clear()
     yield
     handler.set_sink(None)
+    background.clear()
     pending._calls.clear()
     pending._locks.clear()
     state.set_connected(CHAT, False)
@@ -103,6 +107,34 @@ def test_a_client_tool_is_offered_on_the_yui_platform_only(monkeypatch):
     assert platforms == [("yui",)]
 
 
+@pytest.mark.parametrize(
+    ("module", "declare", "name"),
+    [
+        (tools, lambda: tools.declare(Vocabulary()), "generate_express"),
+        (registry, lambda: registry.declare([address_tool("natsume")]), "address_character"),
+    ],
+)
+def test_a_tool_declared_again_leaves_no_earlier_registration_in_hermes(monkeypatch, module, declare, name):
+    """Hermes keeps an entry it replaces for as long as the entry that replaced it."""
+    live: list[object] = []
+    found_at_register: list[int] = []
+
+    class Ctx:
+        def register_tool(self, **kwargs):
+            found_at_register.append(len(live))
+            handle = SimpleNamespace(name=kwargs["name"], dispose=lambda: live.remove(handle))
+            live.append(handle)
+            return handle
+
+    monkeypatch.setattr(module, "_ctx", Ctx())
+
+    for _ in range(3):
+        declare()
+
+    assert found_at_register == [0, 0, 0]
+    assert [handle.name for handle in live] == [name]
+
+
 async def test_the_handler_sends_one_tool_call_and_returns_the_result(monkeypatch):
     sends: list[dict] = []
     made = made_adapter(monkeypatch, sends)
@@ -126,6 +158,19 @@ async def test_the_handler_sends_one_tool_call_and_returns_the_result(monkeypatc
         )
     ]
     assert sends[0]["turn_id"] == "t1"
+
+
+async def test_the_handler_names_the_active_background_turn_when_no_client_turn_is_open(monkeypatch):
+    sends: list[dict] = []
+    made = made_adapter(monkeypatch, sends)
+    handler.set_sink(made)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    background.start_or_get(("s", "t"), CHAT, lambda: "hermes-9", now=10.0)
+
+    result = await asyncio.to_thread(handler.handle("body_action"), {"action": "stand"})
+
+    assert result == "ok"
+    assert sends[0]["turn_id"] == "hermes-9"
 
 
 async def test_the_handler_answers_disconnected_with_no_ready_socket(monkeypatch):
@@ -183,6 +228,40 @@ async def test_a_stop_fails_a_call_still_waiting_on_the_chat_lock_and_it_never_s
     assert await asyncio.wait_for(second, 2.0) == "error: turn stopped"
     assert [frame["name"] for frame in sends] == ["body_action"]
     assert pending._calls.get(CHAT) is None
+
+
+async def test_a_reset_fails_every_pending_call_of_the_chat(monkeypatch):
+    made = made_adapter(monkeypatch, answers=False)
+    handler.set_sink(made)
+    state.open_turn(CHAT, "t1")
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+
+    task = asyncio.create_task(asyncio.to_thread(handler.handle("body_action"), {"action": "stand"}))
+    await asyncio.sleep(0.05)
+    await made._on_reset(CHAT)
+
+    assert await asyncio.wait_for(asyncio.shield(task), 2.0) == "error: turn stopped"
+
+
+async def test_a_reset_fails_the_call_the_old_turn_places_before_the_gateway_ends_it(monkeypatch):
+    made = made_adapter(monkeypatch, answers=False)
+    handler.set_sink(made)
+    state.open_turn(CHAT, "t1")
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+
+    async def interrupts(event):
+        await asyncio.sleep(0.2)
+
+    monkeypatch.setattr(made, "handle_message", interrupts)
+
+    def batch():
+        return [handler.handle("body_action")({"action": "stand"}) for _ in range(2)]
+
+    task = asyncio.create_task(asyncio.to_thread(batch))
+    await asyncio.sleep(0.05)
+    await made._on_reset(CHAT)
+
+    assert await asyncio.wait_for(asyncio.shield(task), 2.0) == ["error: turn stopped"] * 2
 
 
 async def test_a_close_fails_every_pending_call_of_the_chat(monkeypatch):
@@ -335,16 +414,13 @@ async def test_a_non_string_result_reaches_the_model_as_text(monkeypatch, raw, t
     assert result["content"][0] == {"type": "text", "text": text}
 
 
-def test_the_waits_name_only_tools_the_client_declares():
-    assert not {"look", "yui_tool_call", "yui_tool_describe", "plugin_skill"} & set(handler.WAITS_S)
-
-
 @pytest.mark.parametrize(
     ("name", "client_wait_s"),
     [
         ("yui_run", 121.0),
         ("body_action", 15.0),
-        ("yui_look_screen", 15.0),
+        ("yui_look_screen", 75.0),
+        ("show_artifact", 15.0),
         ("yui_read_file", 70.0),
         ("yui_search_files", 70.0),
         ("yui_write_file", 70.0),

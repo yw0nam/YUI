@@ -125,12 +125,12 @@ the same OS user as the agent.
 
 | Flag | Default |
 |---|---|
-| `--spool <dir>` | `$YUI_BRIEFING_SPOOL`; required when that variable is unset or empty. An absolute path; `pending`, `mark-spoken`, and `publish` need the directory to exist, `write` creates it. It goes before the subcommand |
+| `--spool <dir>` | `$YUI_BRIEFING_SPOOL`; required when that variable is unset or empty. An absolute path; `write` creates the directory; every other command needs it to exist. It goes before the subcommand |
 
 | Command | Does |
 |---|---|
 | `write --source <name>` | Reads the gather input on stdin and writes the briefing file. `<name>` is 1 to 40 letters, digits, `_`, or `-` |
-| `pending` | Prints every `reports/<YYYY>/<MM>/<Wn>/<DD>/<file>.md` file missing from the ledger, oldest day first, then by file name, each under a line `=== <path relative to the spool> ===`, with bytes that are not UTF-8 shown as U+FFFD. Prints nothing when every file is spoken |
+| `pending` | Prints every `reports/<YYYY>/<MM>/<Wn>/<DD>/<file>.md` file missing from the ledger, oldest day first, then by file name, each under a line `=== <path relative to the spool> ===`, with bytes that are not UTF-8 shown as U+FFFD. Prints nothing when every file is spoken. When no `.md` file exists in today's day folder, it also writes `no briefing written for <YYYY-MM-DD>` on stderr; the exit code stays 0 |
 | `mark-spoken PATH...` | Records each path in the ledger. Each path reads `reports/<YYYY>/<MM>/<Wn>/<DD>/<file>.md`, exactly as `pending` prints it, and names an existing file |
 | `publish` | Stages every `reports/<YYYY>/<MM>/<Wn>/<DD>/<file>.md` file and the spool's `.gitignore` and `.nojekyll` in the spool's git repository. Once a day folder holds an `index.html` page, it also copies the skill's `assets/src/` files into the spool's `src/` where they are missing or differ, writes the board as `board` does, and stages every page, `index.html`, and the `src/` files. It commits them with the local date (`2026-10-02`) as the message when that changes the tree, and pushes the current branch to the first remote `git remote` lists. The commit holds those files only: `spoken.json`, the lock file, a `README.md`, and any other file, staged by hand or not, stay out of it. The spool is the top directory of its own git work tree |
 | `board` | Writes `index.html` at the spool root from `assets/board.html`: one row per day folder, newest first, with the date and weekday, each source's item count from its latest briefing of the day, a source whose briefing lists a `failed` source in the accent colour and one that lists a `stale` source in italics, and the day's `Failed` and `Stale` words. A day whose folder holds an `index.html` page links to it. The same spool always yields the same file |
@@ -140,13 +140,13 @@ the same OS user as the agent.
 |---|---|---|
 | 0 | none from `write`, `mark-spoken`, `publish`, `board`, and `page-check`; the briefings from `pending` | Done |
 | 1 | the reason on stderr | `write` read malformed input, and the error path below applies; or a `publish` step (`git add`, `git commit`, `git push`) failed, with git's first `fatal:` or `error:` line |
-| 2 | the reason on stderr | No spool (`set YUI_BRIEFING_SPOOL or pass --spool`), a relative spool path, a missing spool directory for `pending`, `mark-spoken`, or `publish`, a `page-check` date with no page or a page whose first missing or unfilled slot the line names, a `publish` spool that is not the top of a git work tree, has no remote, or holds a `src/` that leads out of the spool, no `git` on `PATH`, a `--source` outside the rule, a `mark-spoken` path that is absolute, holds `..`, or names no briefing in the spool (nothing is recorded), or an unknown flag |
+| 2 | the reason on stderr | No spool (`set YUI_BRIEFING_SPOOL or pass --spool`), a relative spool path, a missing spool directory for any command but `write`, a `page-check` date with no page or a page whose first missing or unfilled slot the line names, a `publish` spool that is not the top of a git work tree, has no remote, or holds a `src/` that leads out of the spool, no `git` on `PATH`, a `--source` outside the rule, a `mark-spoken` path that is absolute, holds `..`, or names no briefing in the spool (nothing is recorded), or an unknown flag |
 
 ## Run time
 
 A producer fires at a fixed local time ahead of the user's usual first activity. YUI sends
 `trigger: milestone first_activity` once per local day, on the first tick that finds the
-user present with the "Scheduled greetings" switch on, and the agent speaks what `pending`
+user present with the "Greetings" switch on, and the agent speaks what `pending`
 prints on that turn. A day with several producers yields one file per producer.
 
 A quiet day still gets its run. Its file carries no items, and a briefing whose sources

@@ -12,8 +12,8 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import contextlib
+import dataclasses
 import hmac
-import ipaddress
 import itertools
 import json
 import logging
@@ -34,7 +34,7 @@ from gateway.platforms.event import MessageEvent, MessageType, ProcessingOutcome
 from tools.approval import observe_gateway_settle
 from tools.clarify_gateway import get_clarify_timeout
 
-from ..activity import delegations, reasoning, reports, tool_status, usage
+from ..activity import delegations, hooks, reasoning, reports, tool_status, usage
 from ..asks.asks import Ask, Asks
 from ..asks.clarify import clarify_ask
 from ..asks.exec_approval import exec_approval_ask
@@ -44,7 +44,7 @@ from ..express.gate import Vocabulary
 from ..express.segments import build_segments, place_matched
 from ..speech import speech
 from ..tools import handler, pending, registry
-from ..turns import state
+from ..turns import background, state
 from .frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, encoded, fit_frame, inbound_frame_cap
 from .playback import PlaybackNotices
 from .turn_images import cache_turn_images
@@ -70,6 +70,8 @@ CLOSE_REPLACED = 4409
 
 # A run the gateway starts on its own still names a turn; the client's ids are decimal digits only.
 _TURN_IDS = itertools.count(1)
+# How often the adapter loop looks for background runs that have gone idle.
+BACKGROUND_SWEEP_S = 30.0
 # One tool_call frame write; past it the client counts as gone.
 TOOL_SEND_WAIT_S = 5.0
 # Drive paths only: a UNC candidate would make os.path.isfile open an SMB session on Windows.
@@ -98,16 +100,6 @@ def build_message_text(client_context: str, text: str) -> str:
     """The client_context block, then the utterance — the shape every YUI transport sends."""
     parts = [part for part in (client_context.strip(), text.strip()) if part]
     return "\n\n".join(parts)
-
-
-def is_loopback(host: str) -> bool:
-    """A host only this machine can reach, so a missing key exposes nothing."""
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 # The Tauri webview origins and loopback http(s) on any port.
@@ -184,6 +176,8 @@ class YuiAdapter(BasePlatformAdapter):
             logger.info("yui: gateway restart notifications off for this platform")
         else:
             logger.warning("yui: config has no gateway_restart_notification; restart pings stay on")
+        # Hermes routes its own notices through send_private_notice when this is set.
+        config.extra = {**extra, "notice_delivery": "private"}
         self.host = str(extra.get("host") or DEFAULT_HOST)
         self.port = int(extra.get("port") or DEFAULT_PORT)
         self._key = str(extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY") or "")
@@ -199,6 +193,7 @@ class YuiAdapter(BasePlatformAdapter):
         self._reasoning = reasoning.Coalescer(self._send_reasoning)
         self._speaker = speech.Speaker(self._send_speech, self._as_sent)
         self._sends: set[asyncio.Task] = set()
+        self._sweeper: asyncio.Task | None = None
         self._playback = PlaybackNotices()
         self._asks = Asks()
         self._commands = Commands(
@@ -225,15 +220,19 @@ class YuiAdapter(BasePlatformAdapter):
         return app
 
     async def connect(self, *, is_reconnect: bool = False) -> bool:
-        if not self._key and not is_loopback(self.host):
-            logger.error("yui: refusing to serve %s without a key", self.host)
-            self._set_fatal_error("no_key", f"YUI needs a key before serving {self.host}", retryable=False)
+        if not self._key:
+            logger.error("yui: refusing to serve without a key")
+            self._set_fatal_error(
+                "no_key", "YUI needs a key before serving: run hermes yui setup", retryable=False
+            )
             return False
         self._loop = asyncio.get_running_loop()
         delegations.set_notifier(self.notify_delegations)
+        hooks.set_reload_sink(self._after_reload)
         reasoning.set_sink(self.push_reasoning)
         speech.set_sink(self.push_speech)
         tool_status.set_sink(self.push_tool_status)
+        tool_status.set_end_sink(self.push_session_end)
         handler.set_sink(self)
         self._runner = web.AppRunner(self.build_app())
         await self._runner.setup()
@@ -253,18 +252,46 @@ class YuiAdapter(BasePlatformAdapter):
             self._set_fatal_error("bind_failed", f"YUI bind failed: {e}", retryable=True)
             return False
         self._mark_connected()
+        self._sweeper = asyncio.create_task(self._sweep_background())
         logger.info("yui: accepting clients on ws://%s:%s%s", self.host, self.port, WS_PATH)
         return True
+
+    def _after_reload(self) -> None:
+        """A plugin reload dropped the hooks and tools; it runs on another thread, so the loop puts them back."""
+        loop = self._loop
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, self._declare_again)
+
+    def _declare_again(self) -> None:
+        """The hooks, and the tools of every chat whose turn is still running."""
+        hooks.declare()
+        for chat_id in state.chats_in_turn():
+            self._declare_tools(chat_id)
+
+    def _declare_tools(self, chat_id: str) -> None:
+        vocab = state.vocabulary(chat_id)
+        # ponytail: one schema per process; chats whose turns overlap can read each other's ids
+        if vocab is not None:
+            tools.declare(vocab, chat_id)
+        registry.declare(state.client_tools(chat_id), chat_id)
 
     async def disconnect(self) -> None:
         self._mark_disconnected()
         for chat_id in list(self._sockets):
             self._commands.drop(chat_id)
         delegations.set_notifier(None)
+        hooks.set_reload_sink(None)
         reasoning.set_sink(None)
         speech.set_sink(None)
         tool_status.set_sink(None)
+        tool_status.set_end_sink(None)
         handler.set_sink(None)
+        if self._sweeper is not None:
+            self._sweeper.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._sweeper
+            self._sweeper = None
+        background.clear()
         for task in (*self._closings, *self._confirmations, *self._sends):
             task.cancel()
         self._reasoning.close()
@@ -327,7 +354,7 @@ class YuiAdapter(BasePlatformAdapter):
         if frame.get("type") != "hello":
             return ""
         chat_id = str(frame.get("chat_id") or "").strip()
-        if not chat_id or (self._key and not hmac.compare_digest(str(frame.get("key") or ""), self._key)):
+        if not chat_id or not self._key or not hmac.compare_digest(str(frame.get("key") or ""), self._key):
             logger.warning("yui: refused a hello for chat %r", chat_id)
             await ws.close(code=CLOSE_UNAUTHORIZED, message=b"unauthorized")
             return ""
@@ -389,7 +416,7 @@ class YuiAdapter(BasePlatformAdapter):
         elif kind == "vocabulary":
             self._publish_vocabulary(chat_id, frame.get("vocabulary"))
         elif kind == "tools":
-            # The next turn start declares them; registering here would let one chat overwrite another's.
+            # A turn start or a plugin reload declares them; registering here would let one chat overwrite another's.
             state.set_client_tools(chat_id, frame.get("tools"))
         elif kind == "reset":
             await self._on_reset(chat_id)
@@ -493,6 +520,7 @@ class YuiAdapter(BasePlatformAdapter):
             state.set_connected(chat_id, False)
             self._speaker.stop(chat_id)
             pending.fail(chat_id, pending.DISCONNECTED)
+            background.pop_chat(chat_id)
             # Client turn ids restart at 1 per process, so a mark left here would name a new turn.
             state.forget_joined(chat_id)
             logger.info("yui: client gone chat=%s", chat_id)
@@ -557,6 +585,11 @@ class YuiAdapter(BasePlatformAdapter):
         await self._commands.expire(chat_id)
         # The client asked for the reset, so its acknowledgement is not worth speaking.
         state.set_muted(chat_id, True)
+        # A call the client's stop did not name would hold the chat's one call slot into the new conversation.
+        pending.fail(chat_id, pending.TURN_STOPPED)
+        for turn_id in background.pop_chat(chat_id):
+            if state.is_connected(chat_id):
+                await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
         logger.info("yui: reset chat=%s", chat_id)
         await self.handle_message(
             MessageEvent(
@@ -566,6 +599,8 @@ class YuiAdapter(BasePlatformAdapter):
                 source=self._source(chat_id),
             )
         )
+        # The old turn may have placed one more call before /new ended it.
+        pending.fail(chat_id, pending.TURN_STOPPED)
         # /new ends the delegations still running for this chat.
         delegations.forget(chat_id)
         await self._send_delegations(chat_id)
@@ -679,7 +714,7 @@ class YuiAdapter(BasePlatformAdapter):
             return
         logger.info("yui: delivering %d held report(s) chat=%s dropped=%d", len(held), chat_id, dropped)
         if len(held) == 1:
-            await super().handle_message(held[0])
+            await super().handle_message(dataclasses.replace(held[0], reply_expected=False))
             return
         await super().handle_message(
             MessageEvent(
@@ -687,6 +722,9 @@ class YuiAdapter(BasePlatformAdapter):
                 message_type=MessageType.TEXT,
                 internal=True,
                 allow_gateway_control=False,
+                # A flush may be met with silence when it carries nothing to say; unmarked, the
+                # gateway speaks a missing-reply warning in its place.
+                reply_expected=False,
                 source=self._source(chat_id),
             )
         )
@@ -790,37 +828,99 @@ class YuiAdapter(BasePlatformAdapter):
     # -- tool status --------------------------------------------------------------------------
 
     def push_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        run_key: tuple[str, str],
     ) -> None:
         """Called from the tool hooks, which run on a hook worker thread, not this loop."""
         loop = self._loop
         if loop is None or not state.is_connected(chat_id):
             return
+        turn = state.turn_id(chat_id)
+        if tool_state == "running":
+            if turn is None:
+                turn = background.start_or_get(run_key, chat_id, _mint_turn_id)
+            else:
+                background.mark_running(run_key)
+        else:
+            finished = background.mark_finished(run_key)
+            if turn is None:
+                turn = finished
+        if turn is None:
+            return
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(
-                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind
+                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind, turn
             )
 
     def _collect_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        turn: str,
     ) -> None:
-        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind))
+        task = asyncio.create_task(
+            self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind, turn)
+        )
         self._sends.add(task)
         task.add_done_callback(self._sends.discard)
 
     async def _send_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        turn: str,
     ) -> None:
-        """A call on a chat that holds no turn is not a YUI turn's; never held, never retried."""
-        turn = state.turn_id(chat_id)
-        if turn is None:
-            return
+        """Sends one tool_status frame under the turn its hook resolved."""
         frame = {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name}
         if call_id:
             frame["call_id"] = call_id
         if kind:
             frame["kind"] = kind
         await self._send_frame(chat_id, frame)
+
+    def push_session_end(self, run_key: tuple[str, str]) -> None:
+        """Called from the session-end hook on a hook worker thread, not this loop."""
+        loop = self._loop
+        if loop is None:
+            return
+        with contextlib.suppress(RuntimeError):
+            loop.call_soon_threadsafe(self._collect_session_end, run_key)
+
+    def _collect_session_end(self, run_key: tuple[str, str]) -> None:
+        task = asyncio.create_task(self._send_session_end(run_key))
+        self._sends.add(task)
+        task.add_done_callback(self._sends.discard)
+
+    async def _send_session_end(self, run_key: tuple[str, str]) -> None:
+        """A background run's end closes its turn once; an away client is never queued for it."""
+        popped = background.pop(run_key)
+        if popped is None:
+            return
+        chat_id, turn_id = popped
+        if state.is_connected(chat_id):
+            await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
+
+    async def _sweep_background(self) -> None:
+        while True:
+            await asyncio.sleep(BACKGROUND_SWEEP_S)
+            await self._sweep_background_once()
+
+    async def _sweep_background_once(self, now: float | None = None) -> None:
+        """Idle background turns close, like a run that ended without saying anything."""
+        for chat_id, turn_id in background.pop_expired(now=now):
+            if state.is_connected(chat_id):
+                await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
 
     # -- replies ------------------------------------------------------------------------------
 
@@ -869,6 +969,30 @@ class YuiAdapter(BasePlatformAdapter):
     ) -> None:
         """A warning the gateway raises during a turn lands here, and none of it is speech."""
         logger.info("yui: warning not spoken chat=%s", chat_id)
+
+    def _signing_in(self, chat_id: str) -> bool:
+        """Whether this chat has a sign-in attempt running on the gateway."""
+        attempts = getattr(getattr(self, "gateway_runner", None), "_login_attempts", None)
+        if not isinstance(attempts, dict):
+            return False
+        return any(
+            getattr(getattr(attempt, "source", None), "chat_id", None) == chat_id
+            for attempt in attempts.values()
+        )
+
+    async def send_private_notice(
+        self,
+        chat_id: str,
+        user_id: str | None,
+        content: str,
+        reply_to: str | None = None,
+        metadata: dict | None = None,
+    ) -> SendResult:
+        """A notice is dropped during an open turn unless the chat is signing in, and sent otherwise."""
+        if state.open_turns(chat_id) and not self._signing_in(chat_id):
+            logger.info("yui: private notice not spoken chat=%s", chat_id)
+            return SendResult(success=True, message_id=_message_id())
+        return await self.send(chat_id, content, reply_to=reply_to, metadata=metadata)
 
     async def send(
         self,
@@ -930,11 +1054,11 @@ class YuiAdapter(BasePlatformAdapter):
                 for placement in waiting:
                     state.append_cue(chat_id, placement.cue, placement.sentence)
             state.mark_delivered(chat_id)
-            turn_id = state.turn_id(chat_id)
-            frame = self._render(turn_id, segments, reasoning.live_text(chat_id))
+            client_turn = state.turn_id(chat_id)
+            frame = self._render(client_turn, segments, reasoning.live_text(chat_id))
             await self._send_render(chat_id, frame)
-            # A render with no turn in flight ends the turn it minted; nothing else closes it.
-            if turn_id is None:
+            # A render with no client turn ends the turn it minted; nothing else closes it.
+            if client_turn is None:
                 await self._send_render(chat_id, {"type": "turn_end", "turn_id": frame["turn_id"]})
         return SendResult(success=True, message_id=_message_id())
 
@@ -1060,11 +1184,8 @@ class YuiAdapter(BasePlatformAdapter):
             # A minted id has nowhere else to live, and the completion of that event has to find it.
             event._yui_turn_id = turn_id
             state.open_turn(chat_id, turn_id)
-        vocab = state.vocabulary(chat_id)
-        # ponytail: one schema per process; chats whose turns overlap can read each other's ids
-        if vocab is not None:
-            tools.declare(vocab, chat_id)
-        registry.declare(state.client_tools(chat_id), chat_id)
+        self._declare_tools(chat_id)
+        hooks.declare()
 
     async def on_processing_complete(self, event: MessageEvent, outcome: ProcessingOutcome) -> None:
         """Close the turn: a reply already rendered, anything else renders as silence."""

@@ -120,7 +120,7 @@ const PERCH_HOST: WindowRect = {
   ownerName: "Editor",
   pid: 7,
   windowNumber: 7,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 /** A window wall the floor climber can approach from her feet at x 1000. */
@@ -133,7 +133,7 @@ const CLIMB_WALL: WindowRect = {
   ownerName: "Chat",
   pid: 9,
   windowNumber: 9,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
@@ -150,8 +150,13 @@ function createRenderer(probe: PerchProbe | null = null) {
     kind: "ambient",
   };
   let claim: MotionClaim | null = null;
+  const armchairCuts: string[] = [];
 
   return {
+    armchairCuts,
+    cutArmchair() {
+      armchairCuts.push("cut");
+    },
     ticks,
     motions,
     viewWindows,
@@ -198,6 +203,13 @@ function createRenderer(probe: PerchProbe | null = null) {
     setViewWindow(view: { x: number; y: number; width: number; height: number } | null) {
       viewWindows.push(view);
     },
+    async resizeWith(
+      framing: Parameters<Renderer["resizeWith"]>[0],
+      resizeWindow: () => Promise<void>,
+    ) {
+      viewWindows.push(framing.viewWindow);
+      await resizeWindow();
+    },
   };
 }
 
@@ -226,6 +238,10 @@ describe("wireLocomotion", () => {
       probe?: PerchProbe;
       config?: AppConfig;
       isFree?: () => boolean;
+      skipInitialPlace?: boolean;
+      fallEnabled?: boolean;
+      /** Holds back every read of where she is until it settles. */
+      footprintGate?: Promise<void>;
     } = {},
   ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
@@ -310,7 +326,10 @@ describe("wireLocomotion", () => {
       renderer: renderer as unknown as Renderer,
       footprint: createFootprintReader({
         renderer: renderer as unknown as Renderer,
-        contentOrigin: async () => ({ ...position }),
+        contentOrigin: async () => {
+          await opts.footprintGate;
+          return { ...position };
+        },
       }),
       getConfig: () => opts.config ?? config,
       dispatcher: {
@@ -322,7 +341,8 @@ describe("wireLocomotion", () => {
       } as never,
       hitTest: { setMoving: (moving: boolean) => hitTestMoves.push(moving) },
       peekActive: () => false,
-      fallSettings: { get: () => ({ enabled: true }) } as never,
+      fallSettings: { get: () => ({ enabled: opts.fallEnabled ?? true }) } as never,
+      skipInitialPlace: opts.skipInitialPlace,
       climbSettings: {
         get: () => ({ enabled: true }),
         subscribe: (cb: (state: { enabled: boolean }) => void) => {
@@ -332,7 +352,7 @@ describe("wireLocomotion", () => {
       } as never,
       isFree: opts.isFree ?? (() => true),
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
-      vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,
+      state: { read: async () => ({}) as never },
       onStrollEnd: (bodyReleased: boolean) => strollEnds.push(bodyReleased),
       windowGeometry: {
         onResizeApplied: (bounds: { x: number; y: number; width: number; height: number }) =>
@@ -496,6 +516,21 @@ describe("wireLocomotion", () => {
     await vi.waitFor(() => expect(walkStarts()).toBe(2));
   });
 
+  it.each([
+    [
+      "an agent move",
+      (s: Harness) =>
+        s.deliverRpc({ id: "stand-1", method: "command", params: { action: "stand" } }),
+    ],
+    ["release()", (s: Harness) => s.locomotion.release()],
+  ])("takes her out of the armchair on %s", async (_, move) => {
+    const s = await setup();
+
+    move(s);
+
+    await vi.waitFor(() => expect(s.renderer.armchairCuts).toEqual(["cut"]));
+  });
+
   it("cancel() ends a running stroll", async () => {
     const s = await setup();
     s.tick(0);
@@ -547,7 +582,7 @@ describe("wireLocomotion", () => {
       ownerName: "Editor",
       pid: 42,
       windowNumber: 7,
-      threadsWindow: false,
+      ownLabel: null,
     };
     const s = await setup({
       position: { x: 800, y: 400 },
@@ -663,6 +698,98 @@ describe("wireLocomotion", () => {
     await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "falling" }));
     expect(s.hitTestMoves.at(-1)).toBe(true);
     await vi.waitFor(() => expect(s.responses).toHaveLength(1));
+  });
+
+  it("leaves her boot placement to the entrance when skipInitialPlace is set, while an explicit place still lands her", async () => {
+    const s = await setup({
+      skipInitialPlace: true,
+      fallEnabled: false,
+      position: { x: 800, y: 300 },
+    });
+    await s.locomotion.ready;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // The Entrance owns the boot placement, so nothing has moved her yet.
+    expect(s.moves).toEqual([]);
+
+    await s.locomotion.drop({ place: true });
+
+    // An explicit place still lands her with the fall switch off.
+    expect(s.moves).toHaveLength(1);
+  });
+
+  /** Her boot placement, cut short by a hold while it reads where she is. */
+  const cutBootPlacement = async () => {
+    let read!: () => void;
+    const s = await setup({
+      position: { x: 800, y: 300 },
+      footprintGate: new Promise((resolve) => {
+        read = resolve;
+      }),
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    s.locomotion.hold("step-aside", true);
+    return {
+      ...s,
+      settle,
+      async finishRead() {
+        read();
+        await settle();
+      },
+    };
+  };
+
+  it("places her once after a hold that cut her boot placement short lets go", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+
+    s.locomotion.hold("menu", true);
+    s.locomotion.hold("menu", false);
+    await s.settle();
+    expect(s.moves).toHaveLength(1);
+  });
+
+  it("places her after the last hold lets go when a second one took her meanwhile", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
+    s.locomotion.hold("menu", true);
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+    expect(s.moves).toEqual([]);
+
+    s.locomotion.hold("menu", false);
+    await s.settle();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
+  it("places her when the hold lets go before the placement has read where she is", async () => {
+    const s = await cutBootPlacement();
+    s.locomotion.hold("step-aside", false);
+    await s.finishRead();
+
+    await s.settle();
+
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
+  it.each([
+    "before",
+    "after",
+  ])("drops the owed boot placement when a mover takes her %s the cut placement has read where she is", async (order) => {
+    const s = await cutBootPlacement();
+    if (order === "after") await s.finishRead();
+    s.locomotion.cancel();
+    if (order === "before") await s.finishRead();
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+
+    expect(s.moves).toEqual([]);
   });
 
   it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {

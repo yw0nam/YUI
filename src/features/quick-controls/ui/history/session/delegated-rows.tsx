@@ -1,7 +1,7 @@
 /** Renders the shared delegation rows, keeping their open summaries across a re-render. */
 
 import { useState } from "react";
-import type { DelegationItem } from "../../../../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../../../../io/chat/websocket/websocket-frames";
 import { DelegationRows } from "../../../../../ui/chips/delegation-rows-view";
 
 interface DelegatedRowsProps {

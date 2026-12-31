@@ -57,6 +57,8 @@ interface GazeAdvance {
   converging: boolean;
   /** Any angle is non-negligible ⇒ the apply layer should write bones this frame. */
   active: boolean;
+  /** Shaped aim for this frame (head plus eye), before damping. */
+  target: GazeState;
 }
 
 /** Hermite smoothstep — 0 below edge0, 1 above edge1, smooth in between. */
@@ -105,7 +107,7 @@ export function gazeTargets(
  * Advance the damped gaze state one frame. Enabled ⇒ damp toward the shaped targets;
  * disabled (or no camera/VRM) ⇒ targets are neutral so the state eases home. Angles
  * within {@link SETTLE_EPS_DEG} of their target snap exactly and stop converging, so a
- * held/neutral gaze is a true no-op (the apply layer skips bone writes when !active).
+ * held/neutral gaze is a true no-op (the apply layer writes no head or neck bone when !active).
  */
 export function advanceGaze(
   prev: GazeState,
@@ -133,7 +135,7 @@ export function advanceGaze(
     eyeYaw: step(prev.eyeYaw, target.eyeYaw),
     eyePitch: step(prev.eyePitch, target.eyePitch),
   };
-  return { state, converging, active };
+  return { state, converging, active, target };
 }
 
 /** Split a head rotation across the head and neck bones (whole to head when no neck). */

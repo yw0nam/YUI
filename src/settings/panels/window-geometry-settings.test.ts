@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
 import {
   createWindowGeometrySettings,
+  localStorageWindowGeometryStorage,
   type StoredWindowGeometry,
 } from "./window-geometry-settings";
 
@@ -20,5 +22,40 @@ describe("createWindowGeometrySettings", () => {
     store.setBounds({ x: 0, y: 0, width: 400, height: 600 });
     store.setPosition({ x: 30, y: 50 });
     expect(store.get()).toEqual({ x: 30, y: 50, width: 400, height: 600 });
+  });
+});
+
+describe("localStorageWindowGeometryStorage", () => {
+  afterEach(() => localStorage.clear());
+
+  it("ignores legacy yui.window.main, writes to yui.window.v2.main, and restores v2 records", () => {
+    localStorage.setItem(
+      "yui.window.main",
+      JSON.stringify({ x: 1, y: 2, width: 400, height: 600 }),
+    );
+    const first = createWindowGeometrySettings({
+      storage: localStorageWindowGeometryStorage("main"),
+    });
+    expect(first.get()).toEqual({});
+    first.setBounds({ x: 30, y: 50, width: 600, height: 600 });
+    expect(JSON.parse(localStorage.getItem("yui.window.v2.main")!)).toEqual({
+      x: 30,
+      y: 50,
+      width: 600,
+      height: 600,
+    });
+    expect(JSON.parse(localStorage.getItem("yui.window.main")!)).toEqual({
+      x: 1,
+      y: 2,
+      width: 400,
+      height: 600,
+    });
+    first.dispose();
+
+    const reloaded = createWindowGeometrySettings({
+      storage: localStorageWindowGeometryStorage("main"),
+    });
+    expect(reloaded.get()).toEqual({ x: 30, y: 50, width: 600, height: 600 });
+    reloaded.dispose();
   });
 });

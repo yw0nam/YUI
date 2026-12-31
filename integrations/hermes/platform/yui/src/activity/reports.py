@@ -7,10 +7,7 @@ import threading
 # Caps each queue: the reports held, and the replies held, where a turn costs a render and its end.
 MAX_QUEUED = 40
 
-_HEADER = (
-    "While the client was disconnected, {count} reports arrived{dropped}. "
-    "Summarise them for the user in one short reply, most important first."
-)
+_HEADER = "While the client was disconnected, {count} reports arrived{dropped}. They follow, oldest first."
 
 _lock = threading.Lock()
 _reports: dict[str, list] = {}
@@ -55,7 +52,7 @@ def take_renders(chat_id: str) -> tuple[list, int]:
 
 
 def merged_text(texts: list[str], dropped: int) -> str:
-    """One turn's text for several reports: what to do with them, then each report."""
+    """One turn's text for several reports: the factual header, then each report."""
     dropped_note = f" ({dropped} older ones dropped)" if dropped else ""
     header = _HEADER.format(count=len(texts), dropped=dropped_note)
     return "\n\n".join([header, *texts])

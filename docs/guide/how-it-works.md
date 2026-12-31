@@ -1,3 +1,7 @@
+---
+description: "YUI draws a VRM character on your screen, gives her a voice and moves her. The model or agent you connect writes what she says."
+---
+
 # How YUI works
 
 YUI draws the character on your screen, gives her a voice, and moves her. The model or agent you connect writes what she says.
@@ -19,7 +23,7 @@ flowchart TB
   brain -.->|"yui_run"| yui
 ```
 
-YUI sends the brain what happened — over the Push WebSocket, or as a Responses (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) or Chat Completions request — and turns the answer into a face, a voice and gestures.
+YUI sends the brain what happened — over the WebSocket, or as a Chat Completions request — and turns the answer into a face, a voice and gestures.
 
 ## One turn
 
@@ -37,14 +41,16 @@ sequenceDiagram
   YUI-->>You: She speaks, and her face and body follow the cue
 ```
 
-## What decides what
+## Who decides what
 
 YUI notices events and picks who gets a turn.
 
 The brain decides whether to speak and what to say. YUI renders whatever arrives.
 
+With **Remembers what I'm doing** on, YUI also asks a small decision model, on your own Google or Alibaba Cloud key, whether a moment is worth a turn. It writes no words. It is off by default ([Noticing](../reference/noticing.md)).
+
 ## Go deeper
 
 - [Client Context](../reference/client-context.md): the per-turn block YUI sends.
 - [Client Tools](../reference/client-tools.md): the tools the brain calls.
-- [Push transport](../reference/push-transport.md): the contract for a backend that speaks first.
+- [WebSocket transport](../reference/websocket-transport.md): the contract for a backend that speaks first.

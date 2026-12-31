@@ -1,0 +1,60 @@
+/* ── Toggletip — the "?" after a group's heading, and its text ── */
+/* The 28px target takes no height from the heading's line. */
+.yui-toggletip {
+  margin-block: -0.375rem;
+}
+
+.yui-toggletip[data-popup-open] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+.yui-toggletip__pos {
+  z-index: 100;
+}
+
+.yui-toggletip__popup {
+  box-sizing: border-box;
+  max-width: min(20rem, var(--available-width, 20rem));
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-toggletip__popup[data-starting-style],
+.yui-toggletip__popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.yui-toggletip__text {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.yui-toggletip__text:lang(ko) {
+  word-break: keep-all;
+}
+
+/* No line starts with a small kana. */
+.yui-toggletip__text:lang(ja) {
+  line-break: strict;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-toggletip__popup[data-starting-style],
+  .yui-toggletip__popup[data-ending-style] {
+    transform: none;
+  }
+}

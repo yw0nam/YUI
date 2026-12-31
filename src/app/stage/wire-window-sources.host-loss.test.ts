@@ -19,18 +19,6 @@ const { createPercher, createWindowDropSource, createAvatarExecutor } = vi.hoist
     noteUserDrag: () => {},
   })),
 }));
-vi.mock("../../ambient/locomotion/perch/percher", () => ({ createPercher }));
-vi.mock("../../dispatcher/sources/gesture/window-drop/window-drop-source", () => ({
-  createWindowDropSource,
-}));
-vi.mock("../../io/window/pet/window-resize-source", () => ({
-  createWindowResizeSource: () => ({ start: () => {}, stop: () => {} }),
-}));
-vi.mock("../../io/bridge/inbox/avatar-executor", () => ({ createAvatarExecutor }));
-vi.mock("../../io/bridge/inbox/avatar-rpc", () => ({
-  onAvatarRpc: () => () => {},
-  respondAvatarRpc: () => {},
-}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -74,6 +62,7 @@ describe("host loss reaches the faller", () => {
       onHostLost: () => faller.drop(),
       onTargetLost: () => faller.drop(),
       onStepOff: () => faller.drop(),
+      createPercher: createPercher as never,
       log: noopLog,
     });
     await vi.waitFor(() => expect(createPercher).toHaveBeenCalled());
@@ -97,14 +86,18 @@ describe("host loss reaches the faller", () => {
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
       agentNotifySettings: { get: () => ({ enabled: false }) } as never,
-      getPosture: () => ({}) as never,
-      getVrm: () => null,
+      state: { read: async () => ({}) as never },
       noteAvatarMoved: () => {},
       noteAgentMove: () => {},
       onDragMiss: () => faller.drop(),
       onSitLost: () => faller.drop(),
       onRelocated: async () => {},
       sitDown: async () => "done" as const,
+      createDropSource: createWindowDropSource as never,
+      createResizeSource: (() => ({ start: () => {}, stop: () => {} })) as never,
+      createExecutor: createAvatarExecutor as never,
+      onAvatarRpc: () => () => {},
+      respondAvatarRpc: async () => {},
       log: noopLog,
     });
     await vi.waitFor(() => expect(createWindowDropSource).toHaveBeenCalled());
@@ -140,14 +133,18 @@ describe("host loss reaches the faller", () => {
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
       agentNotifySettings: { get: () => ({ enabled: true, port: 9000 }) } as never,
-      getPosture: () => ({}) as never,
-      getVrm: () => null,
+      state: { read: async () => ({}) as never },
       noteAvatarMoved: () => {},
       noteAgentMove: () => {},
       onDragMiss: async () => {},
       onSitLost: () => {},
       onRelocated: async () => {},
       sitDown: async () => "done" as const,
+      createDropSource: createWindowDropSource as never,
+      createResizeSource: (() => ({ start: () => {}, stop: () => {} })) as never,
+      createExecutor: createAvatarExecutor as never,
+      onAvatarRpc: () => () => {},
+      respondAvatarRpc: async () => {},
       log: noopLog,
     });
     await vi.waitFor(() => expect(createWindowDropSource).toHaveBeenCalled());
@@ -173,14 +170,18 @@ describe("host loss reaches the faller", () => {
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
       agentNotifySettings: { get: () => ({ enabled: false }) } as never,
-      getPosture: () => ({}) as never,
-      getVrm: () => null,
+      state: { read: async () => ({}) as never },
       noteAvatarMoved: () => {},
       noteAgentMove: () => {},
       onDragMiss: async () => {},
       onSitLost: () => {},
       onRelocated,
       sitDown: async () => "done" as const,
+      createDropSource: createWindowDropSource as never,
+      createResizeSource: (() => ({ start: () => {}, stop: () => {} })) as never,
+      createExecutor: createAvatarExecutor as never,
+      onAvatarRpc: () => () => {},
+      respondAvatarRpc: async () => {},
       log: noopLog,
     });
     await vi.waitFor(() => expect(createAvatarExecutor).toHaveBeenCalled());
@@ -207,14 +208,18 @@ describe("drag start reaches the drop source", () => {
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
       agentNotifySettings: { get: () => ({ enabled: false }) } as never,
-      getPosture: () => ({}) as never,
-      getVrm: () => null,
+      state: { read: async () => ({}) as never },
       noteAvatarMoved: () => {},
       noteAgentMove: () => {},
       onDragMiss: async () => {},
       onSitLost: () => {},
       onRelocated: async () => {},
       sitDown: async () => "done" as const,
+      createDropSource: createWindowDropSource as never,
+      createResizeSource: (() => ({ start: () => {}, stop: () => {} })) as never,
+      createExecutor: createAvatarExecutor as never,
+      onAvatarRpc: () => () => {},
+      respondAvatarRpc: async () => {},
       log: noopLog,
     });
     await vi.waitFor(() => expect(createWindowDropSource).toHaveBeenCalled());

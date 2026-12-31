@@ -6,6 +6,7 @@ import type {
   ContextWordingField,
   ContextWordingKey,
 } from "../../../../settings/backend/context-wording-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 
 interface WordingRowProps {
@@ -76,9 +77,9 @@ export function WordingRow({ field, storedValue, onChangeField, onResetField }: 
           <span className="yui-context-wording__tag">{t("devtools.advanced.wording_edited")}</span>
         )}
         {isEdited && (
-          <button
-            type="button"
-            className="yui-reset"
+          <Button
+            variant="link"
+            className="yui-context-wording__reset"
             onClick={() => {
               lastCommittedRef.current = undefined;
               setDraft("");
@@ -87,7 +88,7 @@ export function WordingRow({ field, storedValue, onChangeField, onResetField }: 
             }}
           >
             {t("devtools.advanced.wording_reset_row")}
-          </button>
+          </Button>
         )}
       </div>
 

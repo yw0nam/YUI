@@ -1,3 +1,7 @@
+---
+description: "The contract for Threads in YUI: the routes, the store rules and the storage of outside conversations."
+---
+
 # Threads
 
 A Thread is an outside conversation that a producer posts for the user to read. A Thread has an id, source, state, and entries. YUI keeps no answer path: replying to the source is the backend agent's job, through its own integrations.
@@ -6,13 +10,13 @@ Threads are app-wide. A Thread update gives the main character a turn only throu
 
 ## Listener and paths
 
-Threads use the existing loopback ingress and its External signals switch, with no additional port.
+Threads use the existing loopback ingress and its **Signals from other programs** switch, with no additional port.
 
 Host and Origin checks run first. An invalid Host receives 421, and a foreign Origin receives 403.
 
 The store lives for the whole app. Routes exist while the listener runs.
 
-Turning External signals off takes effect for Threads at the next launch.
+Turning **Signals from other programs** off takes effect for Threads at the next launch.
 
 The only route is `PUT /threads/<id>`. Every `/presets/<id>/threads…` path receives 404. Unknown paths under `/threads` receive 404.
 
@@ -40,7 +44,7 @@ Optional `label` and `entries` treat JSON `null` as absent.
 
 The store appends the entries and stamps each one with `at` in epoch milliseconds. It keeps the newest 50.
 
-The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so it names the new entries that `entries` alone cannot. A Thread replayed from a line without it reads 0.
+The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so its increase tells how many entries are new, even after `entries` is full. A Thread replayed from a line without it reads 0.
 
 ### Response
 
@@ -48,7 +52,7 @@ A valid PUT receives 200 with `{"updated_at": <epoch ms>}`. The first PUT create
 
 ## Storage and expiry
 
-Files live at `<app_data_dir>/threads/threads_YYYY-MM-DD.jsonl`, beside the witness directory.
+Files live at `<app_data_dir>/threads/threads_YYYY-MM-DD.jsonl`, beside the activity record's `activity/` folder.
 
 Each change appends the full changed Thread as one JSON line through the shared date rotation helper, in the log timezone.
 
@@ -112,6 +116,8 @@ In unified chat, while any chip is attached, a send goes to the main character, 
 
 Thread turns is the device-wide setting `yui.thread-turns`: `off` (the default), `notable`, or `every`. It decides which Thread updates give the main character a signals turn. A change applies without a restart.
 
+While noticing takes over, a Thread group that Thread turns produces goes out as any news does: it asks the news timing question and waits for the answer (see [Noticing](noticing.md)). With Thread turns `off`, a Thread's arrival gives no turn, and its title is still among the waiting Threads that noticing sends.
+
 Main's pet window compares each Threads snapshot with the one before. The first snapshot it sees is the baseline and gives no turn, so Threads kept on disk do not replay at launch. Every snapshot updates what was seen, whatever the level, so turning the setting on gives no turn for earlier updates.
 
 | Level | A Thread gives a turn when |
@@ -136,25 +142,27 @@ Each Thread that gives a turn becomes one signal group with `delivery: "batched"
 | `state` | The Thread state |
 | `last` | `{role, text}` of the newest entry, its text on one line and cut at 160 characters; only when the Thread has an entry |
 
-Thread turns run in main's pet window only. Threads reach the client only while the ingress listener runs, and while External signals is off every group is dropped. Turning Thread turns off stops new groups; groups already buffered still go.
+Thread turns run in main's pet window only. Threads reach the client only while the ingress listener runs, and while **Signals from other programs** is off every group is dropped. Turning Thread turns off stops new groups; groups already buffered still go.
 
 ### Withdrawn groups and reactions
 
 A buffered `thread.input_required` group is dropped when the Thread leaves `input-required` before delivery, or the Thread is gone. A `thread.failed` group for the same Thread stays. The read mark drops no group.
 
-While the Thread reactions switch is on, every Thread turn group stays held in the batch buffer, counted or not: no catch-up, timer firing or drain carries it.
+While the Thread reactions switch is on, every Thread turn group stays held in the batch buffer, counted or not: no lull send, bound send, catch-up or drain carries it.
 
-A group the bus refuses, or one restored after a guardrail drop, stays held for the next reaction. The five-group cap of the batch buffer can still push a held group out.
+A group the bus refuses stays held for the next reaction. A fired group that the dispatcher returns to the buffer is released from the hold and leaves by normal delivery; a newer group for that Thread is held again.
+
+The five-group cap of the batch buffer can still push a held group out of the five groups with items, leaving it as an overflow title.
 
 The holds follow the snapshot. A Thread that leaves it releases its group to normal delivery, and so does the switch going off. A Thread marked read stays in the snapshot, so its group stays held.
 
 When a Thread reaction finishes, every held, buffered group leaves together as one `signals.batch` turn, so the line, the sit and the speech play before it ([Thread reactions](#thread-reactions)).
 
-That turn waits for neither presence nor the proactive gap. When signals are off, or the bus refuses the turn, the groups stay held for the next reaction.
+That turn skips the proactive gap, and after a tap it skips the presence wait too. After a count or wait, the turn returns to the buffer if the user is away. When signals are off, or the bus refuses the turn, the groups stay held for the next reaction.
 
 ## Thread reactions
 
-Thread reactions is the device-wide switch `yui.thread-reactions`, on by default. Its row heads the Thread reactions group under What she reacts to on the Proactive page. It does not depend on External signals. Turning it off releases every held turn group, clears the pending cause and stops a reaction in progress; a chip tap then only opens the window.
+Thread reactions is the device-wide switch `yui.thread-reactions`, on by default. It is the **Sit on Threads when they pile up** row on **Talk first**, and it does not depend on **Signals from other programs**. Turning it off releases every held turn group, clears the pending cause and stops a reaction in progress; a chip tap then only opens the window.
 
 A Thread update alone gives no reaction. The Threads chip redraws and wiggles; no line, window, seat or Thread turn follows. `completed` and `failed` alone never start a reaction.
 
@@ -178,7 +186,7 @@ While the switch is off the rows dim and stay editable: the fold's summary reads
 
 The first snapshot after launch is the baseline: it starts no count. A Thread already waiting at launch reaches its wait T minutes after launch if it still waits.
 
-A count or wait reaction waits while the user is away and runs on the return; a tap does not wait.
+A count or wait reaction stays pending while the user is away or a hold is active (Rest, Focus, an Active hours `off` span, Step aside, a presentation or the screen lock). If a hold starts while the reaction is running, the reaction stops and runs again after the hold ends. A tap does not wait.
 
 A cause arriving while a reaction runs waits in one slot and runs after it. A tap replaces a pending count or wait; a count or wait never replaces a pending tap. A pending or running tap is cancelled when the Threads window closes.
 
@@ -206,13 +214,13 @@ Each reaction runs its steps in order. A step is skipped when it does not apply.
 
 A tap plays no line and opens nothing: the chip has already opened the window, so she only sits.
 
-A line is drawn from a shuffle bag of its pool. An empty pool gives no line. With the Use interjections switch off, the pool is empty, so no line plays and she goes straight to the window. The line plays to its end. An interrupt, abort or dispose of speech cuts it and stops the reaction.
+A line is drawn from a shuffle bag of its pool. An empty pool gives no line. With the **Fillers while thinking** switch off, the pool is empty, so no line plays and she goes straight to the window. The line plays to its end. An interrupt, abort or dispose of speech cuts it and stops the reaction.
 
 The window opens or rises without keyboard focus. An open from a closed window selects a Thread: for a wait reaction the Thread that waited out T, for a count reaction the newest counted one. A raise, or an open of a window already shown, changes no tab and no selection.
 
 She sits on the Threads window with `sit_on_window` and lands with a short bounce, unless she already sits on it. A failed sit logs `reaction_sit.failed` and drops the reaction. Under reduced motion the jelly, the hop and the landing do not play.
 
-The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. After `touch_emotion_hold_ms` her face returns to the face still held beneath, else her rest (the Mood in force, else neutral), whether or not speech is still owed.
+The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. After `touch_emotion_hold_ms`, her face returns to the face still held underneath, if any. Otherwise it returns to her resting face (the Mood in force, else neutral). This happens even if speech is still owed.
 
 ### Running one at a time
 

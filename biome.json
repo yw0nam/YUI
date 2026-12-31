@@ -16,8 +16,7 @@
       "*.json",
       "plugins/catalog.json",
       "!**/public/vad",
-      "!**/dist",
-      "!docs/landing/cc.json"
+      "!**/dist"
     ]
   },
   "formatter": {
@@ -59,6 +58,14 @@
   },
   "overrides": [
     {
+      "includes": ["plugins/catalog.json"],
+      "json": {
+        "formatter": {
+          "expand": "always"
+        }
+      }
+    },
+    {
       "includes": ["src/logger.ts", "scripts/**", "src/**/*.live.test.ts"],
       "linter": {
         "rules": {
@@ -98,7 +105,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -135,7 +142,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -170,7 +177,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -201,7 +208,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -234,7 +241,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -263,7 +270,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -290,7 +297,7 @@
                       "**/windows",
                       "**/windows/**"
                     ],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -310,7 +317,7 @@
                 "patterns": [
                   {
                     "group": ["**/app", "**/app/**", "**/windows", "**/windows/**"],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }
@@ -330,7 +337,7 @@
                 "patterns": [
                   {
                     "group": ["**/windows", "**/windows/**"],
-                    "message": "A layer imports only from the layers to its left (AGENTS.md, Engineering principles)."
+                    "message": "A layer imports only from the layers to its left (docs/agent-guide/project-structure.md, Feature slices)."
                   }
                 ]
               }

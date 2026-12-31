@@ -34,6 +34,7 @@ afterEach(() => {
 });
 
 const STATE = {
+  things: "ready" as const,
   talk: false,
   rest: null,
   clickThrough: false,
@@ -48,6 +49,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
 };
 const KNOBS = {
@@ -94,6 +96,7 @@ function wired() {
   };
   const actions = {
     talk: vi.fn(),
+    things: vi.fn(),
     rest: vi.fn(),
     stepAside: vi.fn(),
     clickThrough: vi.fn(),
@@ -103,9 +106,14 @@ function wired() {
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
+    letters: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(),
+    take: vi.fn(),
+    putBack: vi.fn(),
+    hover: vi.fn(),
   };
   teardowns.push(
     wireCharacterMenu({
@@ -131,9 +139,12 @@ function wired() {
       } as unknown as Deps["bridge"],
       ports: { read: () => state, actions },
       subscribeRest: () => () => {},
+      subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
+      subscribeThings: () => () => {},
+      subscribeLetters: () => () => {},
       isTauri: () => true,
-    }),
+    }).dispose,
   );
   const rightClick = () => {
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });

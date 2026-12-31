@@ -1,6 +1,7 @@
 //! One running MCP server: start under a deadline, its stderr, its exit, and stop.
 
 use super::client::HostClient;
+use super::error::ErrorCode;
 use super::launch;
 use super::manifest::ServerSpec;
 use super::orphans::{ProcessGroup, ProcessGroups};
@@ -135,6 +136,7 @@ impl Serialize for Phase {
 pub struct Failure {
     pub phase: Phase,
     pub reason: String,
+    pub code: Option<ErrorCode>,
 }
 
 pub struct Server {
@@ -227,7 +229,7 @@ pub fn spawn(
 ) -> Result<Spawned, Failure> {
     let (mut child, tree) = launch::command(spec, root, data, secrets, login_path)
         .and_then(Tree::start)
-        .map_err(|e| failed(&log, &spec.name, Phase::Spawn, e.to_string()))?;
+        .map_err(|e| failed(&log, &spec.name, Phase::Spawn, e.to_string(), None))?;
     if let Some(stderr) = child.stderr().take() {
         tokio::spawn(read_stderr(stderr, spec.name.clone(), log.clone()));
     }
@@ -254,15 +256,16 @@ pub async fn connect(
         log,
         stopped,
     } = spawned;
-    let end = |phase: Phase, reason: String| {
+    let end = |phase: Phase, reason: String, code: Option<ErrorCode>| {
         if stopped.load(Ordering::SeqCst) {
             log.stopped(&name);
             Failure {
                 phase,
                 reason: log.redact(&reason),
+                code: None,
             }
         } else {
-            failed(&log, &name, phase, reason)
+            failed(&log, &name, phase, reason, code)
         }
     };
     let until = tokio::time::Instant::now() + deadline;
@@ -271,18 +274,18 @@ pub async fn connect(
     let serving = tokio::time::timeout_at(until, handler.serve((stdout, stdin))).await;
     let mut client = match within(serving, deadline) {
         Ok(client) => client,
-        Err(reason) => {
+        Err((reason, code)) => {
             kill_tree(&group, child);
-            return Err(end(Phase::Initialize, reason));
+            return Err(end(Phase::Initialize, reason, code));
         }
     };
     let listing = tokio::time::timeout_at(until, client.peer().list_all_tools()).await;
     let tools = match within(listing, deadline) {
         Ok(tools) => tools,
-        Err(reason) => {
+        Err((reason, code)) => {
             let _ = client.close().await;
             kill_tree(&group, child);
-            return Err(end(Phase::List, reason));
+            return Err(end(Phase::List, reason, code));
         }
     };
     log.line(&name, "started");
@@ -321,7 +324,13 @@ pub async fn connect(
     })
 }
 
-fn failed(log: &PluginLog, server: &str, phase: Phase, reason: String) -> Failure {
+fn failed(
+    log: &PluginLog,
+    server: &str,
+    phase: Phase,
+    reason: String,
+    code: Option<ErrorCode>,
+) -> Failure {
     let reason = log.redact(&reason);
     log.line(server, &format!("failed ({}): {reason}", phase.as_str()));
     log::error!(
@@ -329,17 +338,24 @@ fn failed(log: &PluginLog, server: &str, phase: Phase, reason: String) -> Failur
         log.plugin_id,
         phase.as_str()
     );
-    Failure { phase, reason }
+    Failure {
+        phase,
+        reason,
+        code,
+    }
 }
 
 fn within<T, E: Display>(
     outcome: Result<Result<T, E>, tokio::time::error::Elapsed>,
     deadline: Duration,
-) -> Result<T, String> {
+) -> Result<T, (String, Option<ErrorCode>)> {
     match outcome {
         Ok(Ok(value)) => Ok(value),
-        Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err(format!("timed out after {} ms", deadline.as_millis())),
+        Ok(Err(e)) => Err((e.to_string(), None)),
+        Err(_) => Err((
+            format!("timed out after {} ms", deadline.as_millis()),
+            Some(ErrorCode::StartTimeout),
+        )),
     }
 }
 
@@ -587,8 +603,8 @@ mod tests {
         require_python();
         let started = start_fixture(Some("hang"), None, Duration::from_millis(300)).await;
         assert_eq!(
-            started.result.err().map(|f| f.phase),
-            Some(Phase::Initialize)
+            started.result.as_ref().err().map(|f| (f.phase, f.code)),
+            Some((Phase::Initialize, Some(ErrorCode::StartTimeout)))
         );
         let pid_line = |log: &PluginLog| {
             log.tail().iter().find_map(|l| {

@@ -16,7 +16,7 @@ import { createLogger } from "../../../logger";
 
 const log = createLogger("addressed-producer");
 
-/** Turns whose recipients are kept, so overlapping push turns stay apart. */
+/** Turns whose recipients are kept, so overlapping WebSocket turns stay apart. */
 const TARGETS_KEPT = 8;
 
 export function createAddressedProducer(deps: {

@@ -148,7 +148,7 @@ describe("recordSentTurn", () => {
     expect(b.log.info).not.toHaveBeenCalled();
   });
 
-  it("records only the user half and logs nothing for a push-style turn on a matching token", () => {
+  it("records only the user half and logs nothing for a WebSocket-style turn on a matching token", () => {
     const a = setup();
     recordSentTurn(a.deps, a.log, turnOf({ userHalfOnly: true, spokeText: false }));
     expect(a.entries.map((e) => e.role)).toEqual(["user"]);
@@ -206,7 +206,7 @@ describe("recordSentTurn", () => {
     ]);
   });
 
-  it("a push send records its groups though its half is the user's only", () => {
+  it("a WebSocket send records its groups though its half is the user's only", () => {
     const a = setup();
     recordSentTurn(a.deps, a.log, signalsTurn({ userHalfOnly: true }));
 
@@ -236,5 +236,129 @@ describe("recordSentTurn", () => {
     recordSentTurn(a.deps, a.log, turnOf({ assistantText: "[SILENT]", spokeText: false }));
 
     expect(a.entries.map((e) => e.role)).toEqual(["user"]);
+  });
+});
+
+describe("recordSentTurn — window titles leave the plain-text files", () => {
+  it("writes the context without frontmost titles and noticed windows to both history and the turn record", () => {
+    const a = setup();
+    const clientContext = {
+      env: {
+        timestamp: "2026-12-23T10:00:00+09:00",
+        timezone: "Asia/Seoul",
+        frontmost: { app: "Safari", window_title: "Error 500", since: 10 },
+      },
+      body_state: {
+        posture: {
+          state: "sitting",
+          perched_on: { app: "Cursor", window_title: "contract.md", edge: "top" },
+        },
+        since: 1,
+        for_min: 2,
+        place: "desktop",
+        holding: null,
+        mouth: null,
+        away: null,
+      },
+      screenshot: {
+        enabled: true,
+        source: { kind: "window", app: "Cursor", window_title: "contract.md" },
+      },
+      trigger: {
+        kind: "noticed",
+        landing: { surface: "window", app: "Cursor", window_title: "contract.md" },
+        noticed: {
+          reason: "stuck",
+          label: "Stuck",
+          applies: "The same error comes back.",
+          moment: "settle",
+          window: { app: "Safari", title: "Error 500" },
+          earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+        },
+        waited: [
+          {
+            kind: "noticed",
+            at: 9,
+            noticed: {
+              reason: "stuck",
+              label: "Stuck",
+              applies: "The same error comes back.",
+              moment: "settle",
+              window: { app: "Safari", title: "Error 500" },
+            },
+          },
+        ],
+      },
+    } as SentTurn["clientContext"];
+    const expected = {
+      env: {
+        timestamp: "2026-12-23T10:00:00+09:00",
+        timezone: "Asia/Seoul",
+        frontmost: { app: "Safari", since: 10 },
+      },
+      body_state: {
+        posture: {
+          state: "sitting",
+          perched_on: { app: "Cursor", edge: "top" },
+        },
+        since: 1,
+        for_min: 2,
+        place: "desktop",
+        holding: null,
+        mouth: null,
+        away: null,
+      },
+      screenshot: {
+        enabled: true,
+        source: { kind: "window", app: "Cursor" },
+      },
+      trigger: {
+        kind: "noticed",
+        landing: { surface: "window", app: "Cursor" },
+        noticed: {
+          reason: "stuck",
+          label: "Stuck",
+          applies: "The same error comes back.",
+          moment: "settle",
+        },
+        waited: [
+          {
+            kind: "noticed",
+            at: 9,
+            noticed: {
+              reason: "stuck",
+              label: "Stuck",
+              applies: "The same error comes back.",
+              moment: "settle",
+            },
+          },
+        ],
+      },
+    };
+
+    recordSentTurn(
+      a.deps,
+      a.log,
+      turnOf({ eventName: "proactive.noticed", userText: undefined, clientContext }),
+    );
+
+    expect(a.deps.contextHistory.append).toHaveBeenCalledWith({
+      ts: expect.any(Number),
+      event_name: "proactive.noticed",
+      trigger_kind: "noticed",
+      client_context: expected,
+    });
+    expect(a.deps.appendTurnRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ client_context: expected }),
+    );
+    expect(clientContext.env.frontmost?.window_title).toBe("Error 500");
+    expect(clientContext.trigger.noticed?.window).toEqual({ app: "Safari", title: "Error 500" });
+    expect(clientContext.body_state?.posture.perched_on?.window_title).toBe("contract.md");
+    expect(clientContext.screenshot?.source).toEqual({
+      kind: "window",
+      app: "Cursor",
+      window_title: "contract.md",
+    });
+    expect(clientContext.trigger.landing?.window_title).toBe("contract.md");
   });
 });

@@ -72,7 +72,7 @@ it("restores signals after a failed milestone turn is dropped", async () => {
   const paced = composePacedPipelineBusy({ pipelineBusy, hold: pacer });
   signalsSource = createSignalsSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
@@ -90,7 +90,7 @@ it("restores signals after a failed milestone turn is dropped", async () => {
   acceptSignals?.({ signals: group.items, envelope: group.envelope, ts: NOW });
   const milestone = createMilestoneSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     drainSignals: signalsSource.drain,
     lastTogether: { get: () => ({ at: null }), record: () => {} },
@@ -152,14 +152,14 @@ it("sends the batched groups with the turn that takes the free slot, and keeps t
   const paced = composePacedPipelineBusy({ pipelineBusy, hold: pacer });
   const proactive = createProactiveSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     getCues: () => [{ id: "mid_check", label: "mid", context: "", idle_min: 1, enabled: true }],
     isEnabled: () => true,
     listen,
   });
   signalsSource = createSignalsSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
@@ -217,7 +217,7 @@ function setupRestore() {
         return true;
       },
     },
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
@@ -269,7 +269,7 @@ it("restores groups ahead of existing groups by delivery and keeps newer duplica
   const thirdBatched = { envelope: envelopeOf(5), items: [{ id: 5 }] };
   s.src.restore({
     source: "timer_scheduler",
-    event_name: "signals.catchup",
+    event_name: "signals.batch",
     ts: NOW,
     payload: {
       signals: [urgent, restoredBatch, thirdBatched, { ...firstBatched, items: [{ id: 99 }] }],
@@ -296,7 +296,7 @@ it("drops a restored batched group while the same plugin's same-id group waits i
   const stale = { envelope: envelopeOf(1), items: [{ id: 99 }], plugin: "p" };
   s.src.restore({
     source: "timer_scheduler",
-    event_name: "signals.catchup",
+    event_name: "signals.batch",
     ts: NOW,
     payload: { signals: [stale] },
   });
@@ -323,6 +323,8 @@ it("restoring a batched group into an empty buffer arms delivery", async () => {
     payload: { signals: [group] },
   });
   await vi.advanceTimersByTimeAsync(300_000);
+  expect(s.pushed).toEqual([]);
+  await vi.advanceTimersByTimeAsync(30 * 60_000 - 300_000);
   expect(s.pushed.map((env) => [env.event_name, env.payload?.signals])).toEqual([
     ["signals.batch", [group]],
   ]);

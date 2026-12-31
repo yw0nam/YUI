@@ -20,7 +20,7 @@ pnpm install
 pnpm tauri dev    # transparent desktop-pet window
 ```
 
-A coding agent can walk the setup from
+A coding agent can walk through the setup from
 [`docs/guide/install.md`](docs/guide/install.md). A default VRM ships in the
 repo; the backend agent, TTS and STT are separate and optional: see
 [`docs/guide/connect-a-backend.md`](docs/guide/connect-a-backend.md) and
@@ -29,7 +29,7 @@ repo; the backend agent, TTS and STT are separate and optional: see
 ## What to send
 
 - **A fix** (a bug, a typo, a doc correction): open the PR directly.
-- **A feature, or anything the user sees change**: start it in
+- **A feature, or any user-visible change**: start it in
   [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas); once it
   is agreed there, a maintainer opens the issue you build from. Issues labelled
   [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted) are
@@ -48,12 +48,14 @@ within 14 days; after that a maintainer may unassign it so anyone can take it.
   title becomes the squash-merge subject, and the `pr-title` CI job checks it,
   along with a body free of AI attribution lines (`Co-Authored-By`,
   `Generated with`).
-  Issues, comments and PR bodies are in English too; chat in any language.
+  Issues, comments and PR bodies are in English too; Discussions can be in any language.
 - **A test for changed behaviour.** The `test-guard` CI job asks for one when a
   PR adds more than 20 source lines. [`docs/agent-guide/testing.md`](docs/agent-guide/testing.md)
   says what a good test looks like here.
 - **Green CI.** Locally, `pnpm test`, `pnpm lint` and `pnpm typecheck:test`
-  catch most failures; `pnpm gates` runs every app check CI runs. A Python
+  catch most failures; `pnpm gates` runs the same app checks as CI, except the
+  screenshot tests (`pnpm test:vrt`) and the Windows, plugin and OpenClaw
+  channel jobs. A Python
   project under `integrations/` that the PR touches adds its own
   `uv run pytest`.
 - **"Allow edits by maintainers"** left on.

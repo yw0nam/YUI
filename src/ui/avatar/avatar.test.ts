@@ -8,7 +8,7 @@ describe("avatarEl", () => {
     const img = el.querySelector("img")!;
 
     expect(el.tagName).toBe("SPAN");
-    expect(el.className).toBe("yui-uc__avatar");
+    expect(el.classList.contains("yui-uc__avatar")).toBe(true);
     expect(el.style.background).toBe("oklch(var(--yui-avatar-l) var(--yui-avatar-c) 293)");
     expect(el.children).toHaveLength(1);
     expect(img.getAttribute("src")).toBe("asset://p.png");
@@ -32,11 +32,23 @@ describe("avatarEl", () => {
     expect(plain.style.getPropertyValue("--yui-crop-size")).toBe("");
   });
 
+  it("draws the photo over the portrait, and the portrait over the dot", () => {
+    const both = avatarEl(
+      { id: "p", name: "P", thumbnail: "asset://p.png", portrait: "asset://head.png" },
+      20,
+    );
+    expect(both.querySelector("img")?.getAttribute("src")).toBe("asset://p.png");
+
+    const only = avatarEl({ id: "p", name: "P", portrait: "asset://head.png" }, 20);
+    expect(only.classList.contains("yui-uc__avatar")).toBe(true);
+    expect(only.querySelector("img")?.getAttribute("src")).toBe("asset://head.png");
+  });
+
   it("falls back to a dot in a hue that depends only on the id", () => {
     const el = avatarEl({ id: "perlica", name: "Perlica" }, 20);
 
     expect(el.tagName).toBe("SPAN");
-    expect(el.className).toBe("yui-uc__dot");
+    expect(el.classList.contains("yui-uc__dot")).toBe(true);
     expect(el.style.background).not.toBe("");
     expect(avatarEl({ id: "natsume", name: "Natsume" }, 12).style.background).not.toBe(
       el.style.background,

@@ -21,6 +21,8 @@ interface FrameStepper {
 
 interface FrameLoopDeps {
   participants: readonly VrmParticipant[];
+  /** Writes the lid expressions over what the mixer left, and puts that back after the frame. */
+  faceBlink: { step(): void; restore(): void };
   motion: FrameStepper & { step(ctx: TickContext): void };
   rig: FrameStepper & { step(dt: number): void };
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
@@ -43,6 +45,8 @@ export interface FrameLoop {
   suspend(): void;
   /** Restarts the loop, or waits for the document to be visible when it is hidden. */
   resume(): void;
+  /** Draws the cut frame now: no tick hooks, no clock delta, springs reset, whatever the suspend state. */
+  drawCut(): void;
   /** Time accumulated by frames stepped with a VRM loaded, in ms. */
   elapsedMs(): number;
 }
@@ -50,6 +54,7 @@ export interface FrameLoop {
 export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   const {
     participants,
+    faceBlink,
     motion,
     rig,
     rootYaw,
@@ -77,6 +82,60 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let disposed = false;
   let idleThrottleEnabled = true;
 
+  /** Steps and draws one frame; `cut` skips tick hooks and resets the springs after the pose lands. */
+  function drawFrame(dt: number, cut: boolean): void {
+    // Ease the orbit polar toward its target (free, or perched-clamped) and re-fit.
+    // Independent of the VRM — rig.fit no-ops without a model — so the camera settles
+    // even between loads. Cheap when already settled (no re-fit).
+    rig.step(dt);
+    const currentVrm = getVrm();
+    try {
+      if (currentVrm) {
+        elapsed += dt;
+        const ctx: TickContext = { vrm: currentVrm, dt, elapsed };
+        // Tick hooks run before the mixer — expression changes and anything the mixer must see go here.
+        if (!cut && tickHooks.size > 0) {
+          for (const fn of tickHooks) {
+            try {
+              fn(ctx);
+            } catch (err) {
+              log.error("tick_hook_error", { error: String(err) });
+            }
+          }
+        }
+        // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
+        motion.step(ctx);
+        // After the mixer, so a clip's lid track is one of the inputs the lids take the most closed of.
+        try {
+          faceBlink.step();
+        } catch (err) {
+          log.error("face_blink_error", { error: String(err) });
+        }
+        rootYaw.step(ctx);
+        for (const fn of offsetHooks) {
+          try {
+            fn(ctx, boneOffsets.add);
+          } catch (err) {
+            log.error("offset_hook_error", { error: String(err) });
+          }
+        }
+        // pins/gaze (bones) then emotion/mouth (expression weights) — all before
+        // vrm.update so expressionManager.update()/spring bones see this frame's writes.
+        stepParticipants(participants, ctx);
+        currentVrm.update(dt);
+        // Reset after the pose reaches the raw bones and their world matrices, before the draw.
+        if (cut) currentVrm.springBoneManager?.reset();
+      }
+      render();
+      drawn += 1;
+    } finally {
+      // The mixer skips a bone whose clip value is unchanged, so the rotation must be back before the next frame.
+      boneOffsets.restore();
+      // The same holds for a lid, and a clip that starts between frames returns to the weight it finds.
+      faceBlink.restore();
+    }
+  }
+
   function animate(): void {
     if (suspended) return;
     rafId = requestAnimationFrame(animate);
@@ -95,47 +154,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     if (!shouldRenderFrame(now, lastRenderMs, active, IDLE_FPS, idleThrottleEnabled)) return;
     lastRenderMs = now;
 
-    const dt = clock.getDelta();
-    // Ease the orbit polar toward its target (free, or perched-clamped) and re-fit.
-    // Independent of the VRM — rig.fit no-ops without a model — so the camera settles
-    // even between loads. Cheap when already settled (no re-fit).
-    rig.step(dt);
-    const currentVrm = getVrm();
-    try {
-      if (currentVrm) {
-        elapsed += dt;
-        const ctx: TickContext = { vrm: currentVrm, dt, elapsed };
-        // Tick hooks run before the mixer — expression changes and anything the mixer must see go here.
-        if (tickHooks.size > 0) {
-          for (const fn of tickHooks) {
-            try {
-              fn(ctx);
-            } catch (err) {
-              log.error("tick_hook_error", { error: String(err) });
-            }
-          }
-        }
-        // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
-        motion.step(ctx);
-        rootYaw.step(ctx);
-        for (const fn of offsetHooks) {
-          try {
-            fn(ctx, boneOffsets.add);
-          } catch (err) {
-            log.error("offset_hook_error", { error: String(err) });
-          }
-        }
-        // pins/gaze (bones) then emotion/mouth (expression weights) — all before
-        // vrm.update so expressionManager.update()/spring bones see this frame's writes.
-        stepParticipants(participants, ctx);
-        currentVrm.update(dt);
-      }
-      render();
-      drawn += 1;
-    } finally {
-      // The mixer skips a bone whose clip value is unchanged, so the rotation must be back before the next frame.
-      boneOffsets.restore();
-    }
+    drawFrame(clock.getDelta(), false);
   }
 
   // Pause the rAF loop entirely while the document is hidden/minimized; resume the
@@ -194,6 +213,9 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       clock.getDelta();
       lastRenderMs = null;
       animate();
+    },
+    drawCut() {
+      drawFrame(0, true);
     },
     elapsedMs: () => elapsed * 1000,
   };

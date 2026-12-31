@@ -2,10 +2,14 @@
 
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
 import type { ScreenRect } from "../../../contract";
-import type { CharacterMenu, CharacterMenuAction } from "../../../io/bridge/settings-bridge";
+import type {
+  CharacterMenu,
+  CharacterMenuAction,
+  MenuState,
+} from "../../../io/bridge/settings-bridge";
 import { overSelectors } from "../../../io/window/pet/over-selectors";
 import { createLogger } from "../../../logger";
-import { createCharacterMenu, MENU_PILLS, type MenuActions } from "../ui/character-menu";
+import { createCharacterMenu, MENU_HELD, MENU_PILLS, type MenuActions } from "../ui/character-menu";
 import { planMenuWindow } from "../ui/layout";
 
 const log = createLogger("menu-window-session");
@@ -73,11 +77,12 @@ export function createMenuWindowSession(deps: {
   /** Sends a toggle's pick and draws it at once; the pet's state reply overwrites the guess. */
   const flip = (action: "listen" | "unified", on: boolean): void => {
     if (opening && opening.id === picksTo?.id)
-      opening = { ...opening, state: { ...opening.state, [action]: on } };
+      opening = { ...opening, state: { ...opening.state, [action]: on } as MenuState };
     send(action, on);
   };
   const actions: MenuActions = {
     talk: (open) => send("talk", open),
+    things: () => send("things"),
     rest: (choice) => send("rest", choice),
     stepAside: () => send("stepAside"),
     clickThrough: (on) => send("clickThrough", on),
@@ -87,13 +92,23 @@ export function createMenuWindowSession(deps: {
     voice: (id) => send("voice", id),
     pace: (pace) => send("pace", pace),
     threads: (tab) => send("threads", tab),
+    letters: () => send("letters"),
     unified: (on) => flip("unified", on),
     reset: () => send("reset"),
     turnOff: () => send("turnOff"),
+    quit: () => send("quit"),
+    take: (side) => send("take", side),
+    putBack: () => send("putBack"),
+    hover: (over) => send("hover", over),
+    row: (id) => send("row", id),
+    resisted: (action) => {
+      if (picksTo) deps.emit({ type: "resisted", id: picksTo.id, action });
+    },
   };
 
   const clickThrough = win.clickThrough({
-    isOverInteractive: (x, y, margin) => overSelectors(mount, [MENU_PILLS], x, y, margin),
+    isOverInteractive: (x, y, margin) =>
+      overSelectors(mount, [MENU_PILLS, MENU_HELD], x, y, margin),
     getConfig: () => picksTo!.hitTest,
   });
 
@@ -104,14 +119,14 @@ export function createMenuWindowSession(deps: {
     kind: () => opening!.kind,
     name: () => opening!.name,
     read: () => opening!.state,
-    async place(widths) {
+    async place(sizes) {
       const open = opening!;
       const plan = planMenuWindow({
         frame: open.frame,
         workArea: open.workArea,
         head: open.head,
         nameTop: open.nameTop,
-        widths,
+        sizes,
       });
       try {
         await win.setFrame(plan.rect);
@@ -142,7 +157,8 @@ export function createMenuWindowSession(deps: {
           if (misplaced) log.warn("menu_misplaced", fields);
           else log.info("menu_placed", fields);
         });
-      return { fold: plan.fold, top: plan.top, chest: open.chest, head: open.nameTop };
+      const { fold, columns, top, crowded } = plan;
+      return { fold, columns, top, crowded, chest: open.chest, head: open.nameTop };
     },
     async restore(opts) {
       const ending = placed;

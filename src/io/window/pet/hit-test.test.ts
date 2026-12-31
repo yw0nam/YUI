@@ -443,6 +443,126 @@ describe("createHitTestController — setPassthrough", () => {
   });
 });
 
+describe("createHitTestController — holdPassthrough", () => {
+  beforeEach(() => {
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+  });
+  afterEach(() => {
+    delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  });
+
+  it("holds the window in passthrough while a holder holds and returns to cursor toggling once released", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    const release = s.c.holdPassthrough("entrance");
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    expect(s.cursor.subscribers).toBe(0);
+
+    // An interactive character under the cursor changes nothing while the hold is on.
+    s.move(40, 50);
+    s.move(40, 50);
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    release();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(1);
+    s.cursor.send({ x: 40, y: 50 });
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true], [false]]);
+    s.c.stop();
+  });
+
+  // Entrance holds the window click-through while she walks in; the user's own click-through
+  // must outlive that hold, so a release drops only its own holder.
+  it("keeps the user's click-through on when an entrance hold releases", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    const release = s.c.holdPassthrough("entrance");
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    s.c.setPassthrough(true);
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    release();
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    expect(s.cursor.subscribers).toBe(0);
+
+    s.c.setPassthrough(false);
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(1);
+    s.cursor.send({ x: 40, y: 50 });
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true], [false]]);
+    s.c.stop();
+  });
+
+  it("stays in passthrough until the last holder releases, and a repeated release is a no-op", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    const entrance = s.c.holdPassthrough("entrance");
+    const stepAside = s.c.holdPassthrough("step-aside");
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    entrance();
+    entrance();
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    expect(s.cursor.subscribers).toBe(0);
+
+    stepAside();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(1);
+    s.cursor.send({ x: 40, y: 50 });
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true], [false]]);
+    s.c.stop();
+  });
+
+  it("keeps duplicate holder names independent and ignores stale releases after stop()", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    const first = s.c.holdPassthrough("entrance");
+    const second = s.c.holdPassthrough("entrance");
+    await flushIpc();
+
+    first();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(0);
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    second();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(1);
+
+    const beforeStop = s.c.holdPassthrough("entrance");
+    s.c.stop();
+    await flushIpc();
+    s.win.setIgnoreCursorEvents.mockClear();
+
+    await startSynced(s.c, s.win);
+    s.c.holdPassthrough("entrance");
+    await flushIpc();
+    beforeStop();
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    s.c.stop();
+  });
+});
+
 // ─── createTauriHitTestWindow — IPC contract ──────────────────────────────────
 
 describe("createTauriHitTestWindow — routes setIgnoreCursorEvents through set_click_through", () => {

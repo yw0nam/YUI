@@ -30,15 +30,13 @@ A test is written at a seam: the public interface where a behaviour is observed 
 ## Assertions
 
 4. Call the public entry: the exported function, the `create*` factory, the DOM event. A test of the helper behind it stays green when the entry stops calling the helper.
-5. Expected values are literals. A value computed by the code under test, or read from a production constant, moves with that code.
+5. Expected values are literals a reader can work out from the test's own inputs or from a documented value. A value computed by the code under test, or read from a production constant, moves with that code. A number copied from a run does not say why it is right, and it breaks when a constant is tuned. Where no readable literal exists, assert the relation: after against before, left against right, a model 1.2 times as large against the first. A tuned constant leaves such a test green; a lost behaviour fails it.
 6. Assert the exact value. `toBeDefined()`, `toBeTruthy()` and a bare `toThrow()` also pass for a wrong value, so `toThrow` names the message or the error class.
 
 ## Red before green
 
-7. A new test fails without the change it covers: a bug fix's test fails without the fix. `CONTRIBUTING.md` § What a PR needs says which changes ship a test. Work in vertical slices: one failing test, then the least code that passes it, then the next test. Tests written ahead of the code in a batch test imagined behaviour.
+7. A new test fails without the change it covers: a bug fix's test fails without the fix. `CONTRIBUTING.md` § What a PR needs says which changes ship a test. Work in vertical slices: one failing test, then the least code that passes it, then the next test. Tests written ahead of the code in a batch test imagined behaviour. A failure before any assertion (a missing module or import, `TypeError`, a syntax error, a timeout) shows no red: the case reaches its assertion first, through a stub that returns nothing where one is needed.
 8. A test added to behaviour that already works is shown failing: change the production line its path takes in a throwaway worktree, watch the test fail, restore the line. The PR body names that line.
-
-`bash scripts/red-run.sh <test-commit>` runs the files a `test:` commit adds or changes at that commit, in a throwaway worktree, and prints one line per added case with its kind and the first line of its error: `red` (it failed on an assertion), `harness` (it failed before any assertion: a missing module or import, `ReferenceError`, `TypeError`, a syntax error, a timeout, a whole-file collection failure) or `passes` (it already passes); a title it cannot find in the run's results prints as `unmatched`. It exits 1 when any case passes, is `harness` or is `unmatched`, and 2 on a setup error or a commit that changes only Rust files (it runs vitest and pytest, not `cargo test`); a `passes` case needs rule 8, and a `harness` case shows no red until it reaches its assertion. A commit that changes test files but adds no case title it can name (new assertions inside existing cases) is judged by its files: the script lists their failing cases by the same kinds and exits 1 when none fails on an assertion, or any is `harness`; that commit needs rule 8 too.
 
 ## Existing tests
 
@@ -54,21 +52,21 @@ A test is written at a seam: the public interface where a behaviour is observed 
 
 ## React components
 
-A surface built with React keeps a plain `create*` facade (`createHistoryPage`), and its test calls the facade. The file is `x.test.tsx` and opens with `// @vitest-environment jsdom`; `unit` is the only project that picks `.test.tsx` up.
+A surface built with React keeps a plain `create*` facade (`createThreadsChip`), and its test calls the facade. The file is `x.test.tsx` and opens with `// @vitest-environment jsdom`; `unit` is the only project that picks `.test.tsx` up.
 
 - Set `IS_REACT_ACT_ENVIRONMENT = true` on `globalThis` at the top of the file. Without it `act()` warns and flushes nothing.
 - Query and fire through React Testing Library (`@testing-library/dom` `within`, `@testing-library/react` `fireEvent`). Wrap an action that changes React state, such as a store write or a subscription callback, in `act()`.
 - Dispose every root the test created in `afterEach`, inside `act()`, then clear `document.body`. A root left mounted keeps its subscriptions into the next test.
-- The facade renders with `flushSync` wherever a caller reads the DOM right after the call (`createHistoryPage`, `refresh()`). A store write or subscription callback renders through React's scheduler, so the test wraps it in `act()`.
+- The facade renders with `flushSync` wherever a caller reads the DOM right after the call (`createThreadsChip`, `update()`). A store write or subscription callback renders through React's scheduler, so the test wraps it in `act()`.
 
 ## Visual regression
 
-`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General settings page, speech bubble, and Threads window. The same project runs browser behavior and layout assertions without screenshot references.
+`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General tab, speech bubble, Threads window, and the sticker icon family. The same project runs browser behavior and layout assertions without screenshot references.
 
 `pnpm test` runs only the `unit` project. WebKit is not WKWebView, so native dock, drag, and focus stay with the verify bundle.
 
 References are Linux-only: `__screenshots__/<test file>/<name>-webkit-linux.png` beside each test. Fonts and anti-aliasing differ by platform, so a `-darwin.png` made by a local run is gitignored and never committed. A mismatch beyond 1% of pixels fails the `vrt` CI job, which uploads the actual and diff images as the `vrt-attachments` artifact.
 
-To refresh the references, run the `Refresh VRT references` workflow from the Actions tab, download its `vrt-references` artifact, run `tar -xzf vrt-references.tgz` at the repo root, review the images, and commit them.
+To refresh the references, delete the ones to refresh in a commit on the branch, because the workflow rewrites only an image that is missing or differs by more than 1% of pixels. Then run the `Refresh VRT references` workflow from the Actions tab, download its `vrt-references` artifact, run `tar -xzf vrt-references.tgz` at the repo root, review the images, and commit them.
 
 A surface with no reference fails the `vrt` job. Its new image is in that job's `vrt-attachments` artifact as `<name>-reference-webkit-linux.png`; to adopt it, drop `-reference` and place it under `__screenshots__/<test file>/`.

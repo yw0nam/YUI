@@ -4,6 +4,8 @@ import "../../../../../ui/controls/number-field/number-field.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../../settings/cues/cue-list-settings";
+import { Button } from "../../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../../ui/controls/confirm-row/confirm-row";
 import { Switch } from "../../../../../ui/controls/switch";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -33,7 +35,6 @@ export function CueRow<C extends Cue>({
   const [confirming, setConfirming] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const del = useRef<HTMLButtonElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
   const minutes = trigger.kind === "minutes";
 
   // Fields are uncontrolled: each render writes the entry onto every field the user is not typing in.
@@ -100,44 +101,33 @@ export function CueRow<C extends Cue>({
             store.updateCue(cue.id, { enabled } as Partial<Omit<C, "id">>)
           }
         />
-        <button
+        <Button
           ref={del}
-          type="button"
+          variant="quiet"
+          size="sm"
+          iconOnly
           className="yui-cue__delete"
           aria-label={t("cue.delete")}
           data-testid="cue-delete"
           hidden={confirming}
-          onClick={() => {
-            flushSync(() => setConfirming(true));
-            cancel.current?.focus();
-          }}
+          onClick={() => flushSync(() => setConfirming(true))}
         >
           <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-        </button>
+        </Button>
       </div>
-      <div className="yui-confirm" hidden={!confirming}>
-        <span className="yui-confirm__q">{t("cue.confirm_q")}</span>
-        <button
-          type="button"
-          className="yui-pill yui-pill--go"
-          data-testid="cue-delete-confirm"
-          onClick={() => store.removeCue(cue.id)}
-        >
-          {t("cue.confirm_go")}
-        </button>
-        <button
-          ref={cancel}
-          type="button"
-          className="yui-pill"
-          data-testid="cue-delete-cancel"
-          onClick={() => {
-            flushSync(() => setConfirming(false));
-            del.current?.focus();
-          }}
-        >
-          {t("cue.confirm_cancel")}
-        </button>
-      </div>
+      <ConfirmRow
+        hidden={!confirming}
+        question={t("cue.confirm_q")}
+        cancelLabel={t("cue.confirm_cancel")}
+        confirmLabel={t("cue.confirm_go")}
+        cancelTestId="cue-delete-cancel"
+        confirmTestId="cue-delete-confirm"
+        onCancel={() => {
+          flushSync(() => setConfirming(false));
+          del.current?.focus();
+        }}
+        onConfirm={() => store.removeCue(cue.id)}
+      />
       <div className="yui-cue__editor">
         <div className="yui-cue__ed-row">
           <span className="yui-cue__ed-label">{t("cue.name_label")}</span>

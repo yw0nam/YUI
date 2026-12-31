@@ -1,0 +1,155 @@
+/* Things to do popover above the text input, in the material of .yui-cmd-list. */
+.yui-things-pop-host {
+  display: contents;
+}
+
+.yui-things-pop {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: min(300px, 50vh);
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  transform-origin: bottom left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-things-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear 0s;
+}
+
+.yui-things-pop.is-instant {
+  transition: none;
+  transform: none;
+}
+
+.yui-things-pop__caption {
+  flex: none;
+  padding: 6px 10px 4px;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+
+.yui-things-pop__banner {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 2px 4px 6px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.38;
+}
+
+.yui-things-pop__banner > span {
+  flex: 1 1 10rem;
+  padding-left: 6px;
+}
+
+.yui-things-pop__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+.yui-things-pop__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--yui-radius-row);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-things-pop__row > svg:where(:not(.yui-icon)) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--yui-text-dim);
+}
+
+.yui-things-pop__row-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.yui-things-pop__row[aria-disabled="true"] {
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+
+.yui-things-pop__row[aria-disabled="true"] .yui-icon {
+  opacity: 0.4;
+}
+
+.yui-things-pop__row:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-things-pop__row:not([aria-disabled="true"]):hover {
+    background: var(--yui-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-things-pop,
+  .yui-things-pop.is-open {
+    transform: none;
+    transition-property: opacity, visibility;
+  }
+}
+
+/* Message window keeps the popover in flow so the window height tracks it. */
+.yui-ui--message .yui-things-pop {
+  position: static;
+  margin-bottom: 8px;
+  max-height: 300px;
+}
+
+.yui-ui--message .yui-things-pop:not(.is-open) {
+  display: none;
+}

@@ -41,7 +41,7 @@ TOOLS = [
     },
     {
         "name": "notify",
-        "description": "Sends its params as one signals notification.",
+        "description": "Sends its params as one signals notification, or under the method it names.",
         "inputSchema": {"type": "object"},
     },
 ]
@@ -94,7 +94,7 @@ def call(request_id, params):
     elif name == "notify":
         send({
             "jsonrpc": "2.0",
-            "method": "notifications/io.github.yw0nam.yui/signals",
+            "method": params.get("arguments", {}).get("method", "notifications/io.github.yw0nam.yui/signals"),
             "params": params.get("arguments", {}).get("params"),
         })
         result = text("sent")

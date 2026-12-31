@@ -13,6 +13,13 @@ export interface Footprint {
 
 export type ReadFootprint = () => Promise<Footprint | null>;
 
+/** Her feet in her window's client CSS px, or null when no VRM is loaded. */
+export function readCharacterAnchor(
+  renderer: Pick<Renderer, "getCharacterAnchor">,
+): ReturnType<Renderer["getCharacterAnchor"]> {
+  return renderer.getCharacterAnchor();
+}
+
 export function createFootprintReader(deps: {
   renderer: Pick<Renderer, "getCharacterAnchor" | "getCharacterWidthPx" | "getPerchProbe">;
   /** The real pet window's content origin in screen points. */

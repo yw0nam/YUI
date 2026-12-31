@@ -19,9 +19,21 @@ pub fn register<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     // Unauthenticated WebDriver server on 127.0.0.1:4445 that drives the verify bundle.
     #[cfg(all(feature = "verify", desktop))]
-    let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
+    let builder = builder.plugin(tauri_plugin_wdio_webdriver::init_with_port(
+        verify_webdriver_port(),
+    ));
     // Her floating windows join every macOS Space, fullscreen apps included.
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(crate::every_space::plugin());
     builder
+}
+
+/// The verify bundle's WebDriver port: `TAURI_WEBDRIVER_PORT` when it parses, else 4445.
+/// The plugin's own `init` (2.0) opens no port without the variable, so the default lives here.
+#[cfg(all(feature = "verify", desktop))]
+pub(crate) fn verify_webdriver_port() -> u16 {
+    std::env::var(tauri_plugin_wdio_webdriver::PORT_ENV_VAR)
+        .ok()
+        .and_then(|s| s.parse::<u16>().ok())
+        .unwrap_or(4445)
 }

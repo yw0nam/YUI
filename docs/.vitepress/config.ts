@@ -41,6 +41,7 @@ const USE: DocGroup = {
     { text: 'Settings', link: '/guide/settings' },
     { text: 'Cards', link: '/guide/cards' },
     { text: 'Plugins', link: '/guide/plugins' },
+    { text: 'Privacy', link: '/guide/privacy' },
   ],
 }
 
@@ -80,9 +81,10 @@ const BACKEND_CONTRACT: DocGroup = {
   items: [
     { text: 'Client Context', link: '/reference/client-context' },
     { text: 'Client Tools', link: '/reference/client-tools' },
-    { text: 'Push transport', link: '/reference/push-transport' },
+    { text: 'WebSocket transport', link: '/reference/websocket-transport' },
     { text: 'Signals Ingress', link: '/reference/signals-ingress' },
     { text: 'Threads', link: '/reference/threads' },
+    { text: 'Noticing', link: '/reference/noticing' },
   ],
 }
 
@@ -90,7 +92,7 @@ const DIAGNOSTICS: DocGroup = {
   text: 'Diagnostics',
   items: [
     { text: 'Logging', link: '/reference/logging' },
-    { text: 'Witness Log', link: '/reference/witness-log' },
+    { text: 'Activity Record', link: '/reference/activity-record' },
   ],
 }
 
@@ -110,6 +112,8 @@ const LONG_READ = [
   'guide/signals-producer.md',
   'guide/whats-new.md',
 ]
+
+const SITE = 'https://yw0nam.github.io/YUI/'
 
 export default defineConfig({
   title: 'YUI',
@@ -132,14 +136,24 @@ export default defineConfig({
     ['meta', { property: 'og:title', content: 'YUI: AI agent companion' }],
     ['meta', { property: 'og:description', content: 'AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.' }],
     ['meta', { property: 'og:image', content: 'https://yw0nam.github.io/YUI/og-card.png' }],
-    ['meta', { property: 'og:url', content: 'https://yw0nam.github.io/YUI/' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:title', content: 'YUI: AI agent companion' }],
-    ['meta', { name: 'twitter:description', content: 'AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.' }],
     ['meta', { name: 'twitter:image', content: 'https://yw0nam.github.io/YUI/og-card.png' }],
   ],
   srcExclude: ['agent-guide/**', 'agents/**', 'landing/**'],
+  // The landing page is built by its own Vite config, so it is added by hand.
+  sitemap: { hostname: SITE, transformItems: (items) => [{ url: '' }, ...items] },
   transformPageData(pageData) {
+    const url = SITE + pageData.relativePath.replace(/(index)?\.md$/, '')
+    pageData.frontmatter.head = [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ...(pageData.description
+        ? [
+            ['meta', { property: 'og:title', content: `${pageData.title} | YUI` }],
+            ['meta', { property: 'og:description', content: pageData.description }],
+          ]
+        : []),
+    ]
     if (LONG_READ.includes(pageData.relativePath)) {
       pageData.frontmatter.pageClass = 'yui-read'
     }

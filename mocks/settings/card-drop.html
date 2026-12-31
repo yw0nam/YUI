@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/persona/card/card-section.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/quick-start/quick-start.css">
@@ -81,8 +82,8 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
 .veil.is-refused .yui-check__err { opacity: 1; }
 
 /* Variant B: only the Card section takes an outline while a file is over the window. */
-.yui-sec.yui-card { border-radius: var(--yui-radius-group); outline: 1.5px dashed transparent; outline-offset: 8px; transition: outline-color var(--yui-dur-fast) var(--yui-ease); }
-.yui-sec.yui-card.is-dragover { outline-color: var(--yui-accent); }
+.yui-card { border-radius: var(--yui-radius-group); outline: 1.5px dashed transparent; outline-offset: 8px; transition: outline-color var(--yui-dur-fast) var(--yui-ease); }
+.yui-card.is-dragover { outline-color: var(--yui-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .veil__in, .veil.is-on .veil__in { transform: none; }
@@ -173,8 +174,8 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
               <div class="yui-tabpanel" id="pagePersona">
                 <p class="yui-tabpanel__scope" id="scopeLine">Yui에만 적용</p>
                 <h2 class="yui-tabpanel__title">페르소나</h2>
-                <div class="yui-sec yui-card" id="cardSec">
-                  <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-reset" type="button">기본값으로</button></div>
+                <div class="yui-card" id="cardSec">
+                  <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-btn" data-variant="link" type="button">기본값으로</button></div>
                   <div class="yui-group yui-group--switch">
                     <div class="yui-row">
                       <div class="yui-row__main"><span class="yui-row__label">카드 보내기</span><span class="yui-row__sub">캐릭터 페르소나가 시스템 프롬프트로 백엔드에 가요</span></div>
@@ -184,9 +185,9 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
                   </div>
                   <p class="yui-sec__foot">매크로: {{char}} = 그녀의 이름 · {{user}} = 내 이름</p>
                   <div class="yui-row yui-row--action yui-card__io">
-                    <button class="yui-link-btn yui-card-import" type="button" id="importBtn">가져오기…</button>
-                    <button class="yui-link-btn yui-card-export-preset" type="button">프리셋 내보내기 (.yui)</button>
-                    <button class="yui-link-btn yui-card-export-png" type="button">카드만 내보내기 (PNG)…</button>
+                    <button class="yui-btn yui-card-import" data-variant="link" type="button" id="importBtn">가져오기…</button>
+                    <button class="yui-btn yui-card-export-preset" data-variant="link" type="button">프리셋 내보내기 (.yui)</button>
+                    <button class="yui-btn yui-card-export-png" data-variant="link" type="button">카드만 내보내기 (PNG)…</button>
                   </div>
                   <p class="yui-row__sub yui-card__io-note">프리셋 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 프리셋 파일이나 PNG 카드로 해요</p>
                   <p class="yui-card__io-notice" id="cardNotice" hidden>음성을 내 TTS에 등록하지 못해서 새 프리셋은 기본 음성을 써요</p>
@@ -198,7 +199,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
               <div class="yui-tabpanel" id="pageGeneral" hidden>
                 <p class="yui-tabpanel__scope">모든 캐릭터에 적용</p>
                 <h2 class="yui-tabpanel__title">일반</h2>
-                <div class="yui-sec">
+                <div>
                   <div class="yui-group">
                     <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">언어</span><span class="yui-row__sub">이 앱의 표시 언어</span></div>
                       <div class="yui-seg" role="radiogroup" aria-label="표시 언어"><button class="yui-seg__btn" type="button" role="radio" aria-checked="false">日本語</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="false">English</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="true">한국어</button></div></div>

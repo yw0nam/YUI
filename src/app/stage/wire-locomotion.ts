@@ -1,6 +1,7 @@
 /** Composes the travel frame, the five locomotion loops and the window sources into one handle. */
 import { wireClimber } from "../../ambient/locomotion/climb/wire-climb";
 import { createDragState, type DragState } from "../../ambient/locomotion/drag/drag-state";
+import type { DropOptions } from "../../ambient/locomotion/fall/faller";
 import { wireFaller } from "../../ambient/locomotion/fall/wire-fall";
 import { createHolds, type HoldOptions } from "../../ambient/locomotion/hold/holds";
 import { wirePercher } from "../../ambient/locomotion/perch/wire-perch";
@@ -9,10 +10,9 @@ import { wireTravelFrame } from "../../ambient/locomotion/travel/wire-travel-fra
 import { wireStrollInstantReplyCancel, wireWalker } from "../../ambient/locomotion/walk/wire-walk";
 import type { AppConfig } from "../../config/load";
 import type { DescendConfig, FallConfig } from "../../config/validators/avatar/types";
-import type { WindowRect } from "../../contract";
+import type { StateReader, WindowRect } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
-import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type {
@@ -65,8 +65,13 @@ export function wireLocomotion(deps: {
   climbSettings: FlagSettingsStore;
   /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
   isFree: () => boolean;
+  /** The launch Entrance owns the boot placement when set, so the faller must not place her. */
+  skipInitialPlace?: boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
-  vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
+  /** The window's StateSnapshot reader, for the avatar RPC state answer. */
+  state: Pick<StateReader, "read">;
   onStrollEnd: (bodyReleased: boolean) => void;
   /** The window-geometry wiring, once boot has applied the saved record; absent outside Tauri. */
   windowGeometry?: {
@@ -76,7 +81,11 @@ export function wireLocomotion(deps: {
   register: (teardown: () => void) => void;
   log: Logger;
 }): {
-  walker: { isStrolling(): boolean; cancel(): void };
+  walker: {
+    walkTo(toX: number, onAccepted?: () => void, holdClip?: boolean): Promise<"arrived" | "lost">;
+    isStrolling(): boolean;
+    cancel(): void;
+  };
   sitter: Sitter;
   dropSource: { noteUserDrag(): void; noteUserDragEnd(): void };
   setDragging(dragging: boolean): void;
@@ -95,9 +104,9 @@ export function wireLocomotion(deps: {
   held: () => boolean;
   /** Parks the real window over her position and `end`'s frame, where she then ends. */
   widen(end: { x: number; y: number; width: number; height: number }): Promise<Travel>;
-  /** Leaves her seat on a window, as an agent move does. */
+  /** Leaves her seat on a window or in the armchair, as an agent move does. */
   release(): void;
-  drop(opts: { landOnSeam: true }): Promise<void>;
+  drop(opts: DropOptions): Promise<void>;
   /** Settles once the real window is wired. */
   ready: Promise<void>;
   /** Whether a travel parks her real window right now. */
@@ -132,7 +141,7 @@ export function wireLocomotion(deps: {
     fallSettings,
     climbSettings,
     agentNotifySettings,
-    vrmSelection,
+    state,
     onStrollEnd,
     register,
     log,
@@ -198,6 +207,8 @@ export function wireLocomotion(deps: {
     getGestureCues: () => getConfig().avatar.gesture_cues,
     setHitTestMoving: (moving) => hitTest.setMoving(moving),
     onWindowLand: (target) => percherRef?.landOn(target),
+    holds,
+    skipInitialPlace: deps.skipInitialPlace,
     log,
   });
   register(faller.dispose);
@@ -211,14 +222,12 @@ export function wireLocomotion(deps: {
     peekActive: () => peekActive(),
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,
+    hiddenApp: deps.hiddenApp,
     agentNotifySettings,
-    getPosture: () => dispatcher.getPosture(),
-    getVrm: () => {
-      const active = vrmSelection.getActive();
-      return { id: active.id, label: active.label ?? active.id };
-    },
+    state,
     noteAvatarMoved: () => dispatcher.noteAvatarMoved(),
     noteAgentMove: () => {
+      renderer.cutArmchair();
       walker.cancel();
       faller.cancel();
       climberRef?.cancel();
@@ -294,9 +303,9 @@ export function wireLocomotion(deps: {
   register(climbSettings.subscribe((state) => climber.setEnabled(state.enabled)));
   register(climber.dispose);
 
-  const cancel = (): void => {
+  const cancel = (by?: "hold"): void => {
     walker.cancel();
-    faller.cancel();
+    faller.cancel(by);
     climber.cancel();
     percher.cancel();
     sitter.cancel();
@@ -311,7 +320,7 @@ export function wireLocomotion(deps: {
       if (next) void holds.abort("drag");
     },
     drag,
-    cancel,
+    cancel: () => cancel(),
     async abortTravel() {
       await Promise.all([travelFrame.abort(), windowSources.resizeSettled()]);
       await holds.lettingGo();
@@ -321,7 +330,7 @@ export function wireLocomotion(deps: {
         holds.release(holder);
         return;
       }
-      cancel();
+      cancel("hold");
       holds.take(holder, opts);
     },
     held,
@@ -334,7 +343,10 @@ export function wireLocomotion(deps: {
       frameWindow: travelFrame.frameWindow,
       listMonitors: travelFrame.listMonitors,
     },
-    release: () => windowSources.release(),
+    release() {
+      renderer.cutArmchair();
+      windowSources.release();
+    },
     drop: (opts) => faller.drop(opts),
     ready: travelFrame.ready,
     isTravelling: () => travelFrame.travel.current() !== null,

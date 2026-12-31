@@ -1,0 +1,58 @@
+/* The card's rows: a text field, why the fields are held, the file row's lines, the import notice. */
+.yui-card-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.yui-card-field .yui-textarea {
+  min-height: 0;
+  margin-top: 0.5rem;
+}
+
+.yui-card-field > .yui-row__sub {
+  margin: 0.375rem 0 0;
+}
+
+.yui-greetings__list > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-card-lock {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+}
+
+.yui-card-lock > .yui-row__sub {
+  margin: 0;
+}
+
+/* The export panel and the last action's line take the row's full width under its buttons. */
+.yui-card-file > .yui-preset-export,
+.yui-card-file__line {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.yui-card-file__line {
+  margin: 0;
+  color: var(--yui-ok);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.4;
+}
+
+.yui-card-file__line[hidden] {
+  display: none;
+}
+
+.yui-card-file__line.is-error {
+  color: var(--yui-danger);
+}
+
+.yui-card-notice {
+  margin: 0.25rem 0.25rem 0.75rem;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}

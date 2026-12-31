@@ -4,8 +4,8 @@ import { createLogger } from "../../../logger";
 import type {
   PageRequest,
   SettingsFocus,
-  SettingsPage,
-} from "../../../settings/panels/settings-pages";
+  SettingsTab,
+} from "../../../settings/panels/settings-tabs";
 import { windowLabel } from "../../../settings/preset/pet-windows";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge } from "../../bridge/settings-bridge";
@@ -15,13 +15,18 @@ const log = createLogger("settings-window");
 
 const SETTINGS_LABEL = "settings";
 const SETTINGS_URL = "settings.html";
+
+/** The settings window's Tauri label for `boundId`, main's when null. */
+export function settingsWindowLabel(boundId: string | null | undefined): string {
+  return boundId == null ? SETTINGS_LABEL : windowLabel("settings", boundId);
+}
 const SETTINGS_TITLE = "YUI Settings";
 /** The macOS title bar inside the native window's inner size, measured at 32px in the verify bundle. */
 const TITLE_BAR = 32;
 
 /** `--yui-panel-bg` (src/ui/tokens.css) in sRGB: the window's native background until its page paints. */
 function panelBackground(theme: string | undefined): [number, number, number] {
-  return theme === "hearth" ? [17, 12, 7] : [249, 246, 242];
+  return theme === "hearth" ? [42, 33, 54] : [255, 247, 242];
 }
 
 type EmitSettingsPage = SettingsBridge["emitSettingsPage"];
@@ -59,7 +64,7 @@ async function openTauriSettingsWindow(
   request: PageRequest | undefined,
   emitSettingsPage: EmitSettingsPage,
 ): Promise<void> {
-  const label = boundId == null ? SETTINGS_LABEL : windowLabel("settings", boundId);
+  const label = settingsWindowLabel(boundId);
   const url = settingsUrl(boundId, request);
   try {
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
@@ -144,7 +149,7 @@ export function closeSettingsWindow(): void {
 export function createSettingsWindowOpener(
   boundId: string | null | undefined,
   emitSettingsPage: EmitSettingsPage,
-): (page?: SettingsPage, focus?: SettingsFocus) => void {
+): (page?: SettingsTab, focus?: SettingsFocus) => void {
   return (page, focus) => {
     const request = page && { page, ...(focus ? { focus } : {}) };
     openSettingsWindow({

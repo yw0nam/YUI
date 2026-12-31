@@ -7,19 +7,20 @@ import logging
 import uuid
 from typing import Any
 
-from ..turns import session, state
+from ..turns import background, session, state
 from . import pending
 from .image_result import ImageResult, model_result
 
 logger = logging.getLogger(__name__)
 
-# The client bounds its own execution (15 s body_action and yui_look_screen, 2 s
-# rate_relation, set_mood and address_character, 70 s yui_read_file, yui_search_files,
+# The client bounds its own execution (15 s body_action and show_artifact, 2 s rate_relation,
+# set_mood and address_character, 75 s yui_look_screen, 70 s yui_read_file, yui_search_files,
 # yui_write_file and yui_edit_file, 130 s yui_exec, 121 s yui_run); the Hermes
 # platform plugin waits 5 s past each declared tool's bound and 4 s past yui_run's.
 WAITS_S = {
     "body_action": 20.0,
-    "yui_look_screen": 20.0,
+    "yui_look_screen": 80.0,
+    "show_artifact": 20.0,
     "rate_relation": 7.0,
     "set_mood": 7.0,
     "address_character": 7.0,
@@ -56,7 +57,7 @@ def _call(name: str, args: object) -> str | dict:
         return pending.DISCONNECTED
     call_id = uuid.uuid4().hex
     # Entered before the lock, so a stop or a close reaches a call still waiting its turn on it.
-    turn_id = state.turn_id(chat_id) or ""
+    turn_id = state.turn_id(chat_id) or background.active_turn_for_chat(chat_id) or ""
     future = pending.register(chat_id, call_id, turn_id)
     try:
         with pending.chat_lock(chat_id):

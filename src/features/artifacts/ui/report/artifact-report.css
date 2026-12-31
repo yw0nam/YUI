@@ -1,0 +1,412 @@
+/* The class kit of an HTML artifact: `artifact-html.ts` keeps its classes and the `artifact-html` guide names them. */
+
+.yui-report {
+  --color-text-primary: var(--yui-text);
+  --color-text-secondary: var(--yui-text-dim);
+  --color-text-tertiary: var(--yui-text-mute);
+  --color-text-success: var(--yui-ok);
+  --color-text-danger: var(--yui-danger);
+  --color-background-primary: var(--yui-artifact-sheet);
+  --color-background-secondary: var(--yui-artifact-table-head);
+  --color-border-primary: var(--yui-edge-strong);
+  --color-border-secondary: var(--yui-edge);
+  --font-sans: var(--yui-font);
+  --font-mono: var(--yui-font-mono);
+  --border-radius-md: var(--yui-radius-row);
+  --accent: var(--yui-accent-ink);
+  --accent-fill: var(--yui-accent);
+  --accent-faint: var(--yui-accent-faint);
+  contain: layout;
+  font: var(--yui-fs-body) / 1.56 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+[data-theme="hearth"] .yui-report {
+  --accent: var(--yui-accent);
+}
+.yui-report {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  pre {
+    white-space: pre-wrap;
+    font: var(--yui-fs-sub) / 1.5 var(--font-mono);
+  }
+
+  h1 {
+    margin: 0 0 4px;
+    font: 600 var(--yui-fs-head) / 1.3 var(--font-sans);
+  }
+  h2 {
+    margin: 16px 0 8px;
+    padding-top: 11px;
+    border-top: 1px solid var(--color-border-secondary);
+    font: 600 var(--yui-fs-head) / 1.35 var(--font-sans);
+  }
+  h3 {
+    margin: 12px 0 6px;
+    font: 600 var(--yui-fs-body) / 1.4 var(--font-sans);
+  }
+  & > h2:first-child,
+  .callout > h2:first-child,
+  .stats + h2,
+  .yui-artifact__table-wrap + h2,
+  hr + h2 {
+    border-top: 0;
+    padding-top: 0;
+  }
+  p {
+    margin: 0 0 9px;
+  }
+  hr {
+    margin: 1.15em 0;
+    border: 0;
+    border-top: 1px solid var(--color-border-secondary);
+  }
+  small {
+    display: inline-block;
+    font-size: var(--yui-fs-sub);
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+  }
+  strong {
+    font-weight: 600;
+  }
+  code {
+    font: var(--yui-fs-sub) var(--font-mono);
+    padding: 1px 5px;
+    border-radius: var(--yui-radius-link);
+    background: var(--color-background-secondary);
+  }
+  ul,
+  ol {
+    margin: 0 0 10px;
+    padding-left: 1.2em;
+  }
+  li {
+    margin: 4px 0;
+  }
+  li::marker {
+    color: var(--color-text-tertiary);
+  }
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  svg:not([fill]) {
+    fill: currentColor;
+  }
+
+  table,
+  .stats,
+  .bars,
+  .cols,
+  .timeline time {
+    font-variant-numeric: tabular-nums;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: var(--yui-fs-sub);
+    line-height: 1.42;
+    /* Let .yui-artifact__table-wrap scroll sideways instead of crushing cells to one character. */
+    overflow-wrap: normal;
+    border-block: 1px solid var(--color-border-secondary);
+  }
+  /* The scroll wrapper carries the table's own frame. */
+  .yui-artifact__table-wrap > table {
+    margin: 0;
+    border-block: 0;
+  }
+  th,
+  td {
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-border-secondary);
+  }
+  th {
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    background: var(--color-background-secondary);
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 18px;
+    margin: 8px 0 10px;
+    padding: 7px 0;
+    border-block: 1px solid var(--color-border-secondary);
+  }
+  .stats > * {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+  .stats strong {
+    display: block;
+    font-size: calc(21px * var(--yui-text-scale, 1));
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .stats small {
+    display: block;
+    margin-top: 2px;
+  }
+
+  .callout {
+    margin: 10px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-secondary);
+  }
+
+  .timeline,
+  .list {
+    list-style: none;
+    padding: 0;
+  }
+  .timeline {
+    margin: 8px 0 12px;
+  }
+  .timeline > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(24px, max-content) 14px minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border-radius: var(--border-radius-md);
+  }
+  .timeline > li::before {
+    content: "";
+    grid-area: 1 / 2;
+    justify-self: center;
+    width: 7px;
+    height: 7px;
+    margin-top: 6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-border-primary);
+    background: var(--color-background-primary);
+    position: relative;
+    z-index: 1;
+  }
+  .timeline time {
+    font: var(--yui-fs-sub) / 1.55 var(--font-mono);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+  .timeline > li > div,
+  .split > * {
+    min-width: 0;
+  }
+
+  .bars,
+  .cols {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 12px;
+    font-size: var(--yui-fs-sub);
+  }
+  .bars {
+    grid-template-columns: fit-content(8em) minmax(64px, 1fr) auto;
+    column-gap: 8px;
+  }
+  .bars > * {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .bars span {
+    min-width: 0;
+    color: var(--color-text-secondary);
+  }
+  .bars i {
+    display: block;
+    height: 8px;
+    border-radius: var(--yui-radius-link);
+    background: var(--color-background-secondary);
+    overflow: hidden;
+  }
+  .bars i::after,
+  .cols i::after {
+    content: "";
+    display: block;
+    background: color-mix(in oklch, var(--color-text-primary) 30%, transparent);
+  }
+  .bars i::after {
+    height: 100%;
+    width: calc(var(--v, 0) * 1%);
+    min-width: 3px;
+    border-radius: inherit;
+  }
+  .bars b {
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .cols {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
+    align-items: end;
+    /* Room for a link's focus ring, which the scroll box would cut. */
+    padding-block: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-primary) transparent;
+  }
+  .cols > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .cols b {
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+  .cols i {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    min-width: 16px;
+    max-width: 24px;
+    height: 48px;
+    border-bottom: 1px solid var(--color-border-secondary);
+  }
+  .cols i::after {
+    width: 100%;
+    height: calc(var(--v, 0) * 1%);
+    min-height: 3px;
+    border-radius: 3px 3px 1px 1px;
+  }
+  .cols span {
+    line-height: 1.1;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 2px 7px;
+    border-radius: var(--yui-radius-pill);
+    background: var(--color-background-secondary);
+    color: var(--color-text-secondary);
+    font: 600 var(--yui-fs-sub) / 1.25 var(--font-sans);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 8px 0 12px;
+  }
+  .split > * {
+    margin: 0;
+  }
+
+  .list {
+    margin: 6px 0 12px;
+  }
+  .list > li {
+    margin: 0;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--color-border-secondary);
+  }
+  .list > li:first-child {
+    padding-top: 2px;
+  }
+  .list > li:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
+
+  .muted {
+    color: var(--color-text-secondary);
+    font-size: var(--yui-fs-sub);
+  }
+  .hi,
+  th.hi,
+  .cols > .hi b,
+  .bars > .hi b {
+    color: var(--accent);
+  }
+  .ok {
+    color: var(--color-text-success);
+  }
+  .danger {
+    color: var(--color-text-danger);
+  }
+
+  .callout.hi,
+  .timeline > li.hi {
+    color: var(--color-text-primary);
+    background: var(--accent-faint);
+  }
+  td.hi {
+    color: var(--color-text-primary);
+    background: color-mix(in oklch, var(--accent) 8%, transparent);
+  }
+  .callout.danger,
+  .timeline > li.danger {
+    color: var(--color-text-primary);
+    background: color-mix(in oklch, var(--color-text-danger) 9%, var(--color-background-primary));
+  }
+  .callout.hi {
+    border-color: color-mix(in oklch, var(--accent) 36%, transparent);
+  }
+  .callout.danger {
+    border-color: color-mix(in oklch, var(--color-text-danger) 36%, transparent);
+  }
+  .tag.hi,
+  th.hi {
+    background: var(--accent-faint);
+  }
+  .tag.ok,
+  .tag.danger {
+    background: color-mix(in oklch, currentColor 13%, transparent);
+  }
+
+  .timeline > li.hi::before,
+  .bars > .hi i::after,
+  .cols > .hi i::after {
+    background: var(--accent-fill);
+    border-color: var(--accent-fill);
+  }
+  .timeline > li.danger::before,
+  .bars > .danger i::after,
+  .cols > .danger i::after {
+    background: var(--color-text-danger);
+    border-color: var(--color-text-danger);
+  }
+  .bars > .ok i::after,
+  .cols > .ok i::after {
+    background: var(--color-text-success);
+  }
+  .cols > .hi b {
+    font-weight: 600;
+  }
+
+  & > :first-child,
+  .callout > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child,
+  .callout > :last-child {
+    margin-bottom: 0;
+  }
+}

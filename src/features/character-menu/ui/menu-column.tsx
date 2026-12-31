@@ -17,6 +17,8 @@ export function MenuColumn({ column, phase }: MenuColumnProps) {
       className={clsx(
         "yui-cmenu__col",
         `yui-cmenu__col--${column.side}`,
+        `is-on-${column.stands}`,
+        column.rows && "is-rows",
         phase === "leaving" && "is-leaving",
         phase === "out" && "is-out",
       )}
@@ -35,6 +37,15 @@ export function MenuColumn({ column, phase }: MenuColumnProps) {
           key={item.id}
           item={item}
           variant={item.id === column.confirm ? "confirm" : "pill"}
+          state={
+            column.taken
+              ? item.id === "quit"
+                ? "slot"
+                : "dim"
+              : item.id === column.resistedPill
+                ? "resisted"
+                : undefined
+          }
         />
       ))}
     </div>

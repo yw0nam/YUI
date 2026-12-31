@@ -5,7 +5,7 @@
  * assertions count the synth requests the wiring actually puts on the network per thinking window.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
@@ -25,14 +25,12 @@ const mocks = vi.hoisted(() => {
     sink,
     fetchImpl,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -59,13 +57,20 @@ function setup(): VoicePipeline {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces: {
       beginSpeech: vi.fn(),
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
+      speechPlayback: vi.fn(),
     },
     turnLog: createTurnLog(),
     getEndpoints: () => ({
@@ -92,27 +97,40 @@ function setup(): VoicePipeline {
         enabled: true,
         language: "ja" as const,
         customPools: { ja: { first: [PHRASE], repeat: [PHRASE] } },
+        customEmotions: {},
       }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   return voice;
 }
 
 describe("filler scheduling after a synth failure", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
+    vi.unstubAllGlobals();
   });
 
   it("attempts synthesis once per thinking window while the server is unreachable", async () => {

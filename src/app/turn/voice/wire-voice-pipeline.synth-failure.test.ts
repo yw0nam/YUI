@@ -5,7 +5,7 @@
  * tts-pipeline runs unmocked: a real rejection reaches the subscriber once, a silent skip never.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const state = { serverErrors: false };
@@ -29,16 +29,12 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -48,6 +44,8 @@ const surfaces = {
   pushSpeech: vi.fn(),
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
+  restoreSpeech: vi.fn(),
+  speechPlayback: vi.fn(),
 };
 
 const IDENTITY = { turn_id: "7", event_name: "user.text_submitted" };
@@ -67,7 +65,12 @@ function setup(over: { ttsEnabled?: () => boolean } = {}): VoicePipeline {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),
@@ -90,28 +93,45 @@ function setup(over: { ttsEnabled?: () => boolean } = {}): VoicePipeline {
     oneVoiceSettings: { get: () => ({ enabled: false }) },
     lipsyncSettings: { get: () => ({ gain: 1 }) },
     fillerSettings: {
-      get: () => ({ enabled: true, language: "ja" as const, customPools: {} }),
+      get: () => ({
+        enabled: true,
+        language: "ja" as const,
+        customPools: {},
+        customEmotions: {},
+      }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   return voice;
 }
 
 describe("wireVoicePipeline synth-failure listeners", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.state.serverErrors = false;
+    vi.unstubAllGlobals();
   });
 
   it("a real synth rejection calls the subscribed listener once per failed sentence", async () => {
@@ -133,7 +153,7 @@ describe("wireVoicePipeline synth-failure listeners", () => {
     voice.onSynthFailure(cb);
 
     mocks.state.serverErrors = true;
-    voice.speechPlayback.speakAside("ちょっと待ってね。");
+    voice.speechPlayback.speakAside("ちょっと待ってね。", "first");
 
     await vi.waitFor(() => expect(surfaces.finishSpeech).toHaveBeenCalledOnce());
     expect(mocks.fetchImpl).toHaveBeenCalledWith(

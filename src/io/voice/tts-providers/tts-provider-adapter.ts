@@ -1,10 +1,10 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
 import { joinUrl } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import type { EmotionId, VoiceSchema } from "../../../contract";
 import { shortHash, voiceIdFromName } from "../../assets/safe-id";
-import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
-import { createDeadlineSignal, untilAborted } from "../deadline";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
+import type { ServerCheck, ServerFailure } from "../../http/server-check";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import { validVoice } from "./voice-schema";
 
@@ -16,11 +16,11 @@ export interface TtsSynthCallOptions {
   voice_spec_id?: string;
 }
 
-/** The provider-shaped wire request: URL path under the base URL, extra headers, JSON body. */
+/** The provider's path (including any query), extra headers and optional JSON body. */
 export interface SpeechRequest {
   path: string;
   headers?: Record<string, string>;
-  body: Record<string, unknown>;
+  body?: Record<string, unknown>;
 }
 
 /** One tunable synthesis parameter. */
@@ -40,11 +40,12 @@ export interface TtsParamsSpec {
 
 export type TtsParamValues = Record<string, number>;
 
-/** `VoicesRequestOptions` plus the model, voice and parameters of one synthesis. */
+/** `VoicesRequestOptions` plus the voice and parameters of one synthesis. */
 export type TtsSynthesisTarget = VoicesRequestOptions & {
-  model?: string;
   voice?: string;
   params?: TtsParamValues;
+  /** The selected model's voice schema as last fetched from the server. */
+  serverVoiceSchema?: VoiceSchema;
 };
 
 /** The TTS request got no answer: the fetch rejected, or the deadline fired before a response. */
@@ -78,6 +79,12 @@ export abstract class TtsProviderAdapter {
   /** true: an upload keeps the caller's voice id. */
   readonly keepsVoiceId: boolean = false;
   readonly requiresConsentId: boolean = false;
+  /** The voice list depends on the selected model even when the endpoint stays the same. */
+  readonly voicesByModel: boolean = false;
+  /** This provider's voice for each emotion a filler line can carry; null: none. */
+  protected readonly emotionVoices: Readonly<
+    Record<EmotionId, Record<string, unknown> | null>
+  > | null = null;
   readonly importIdFromName = voiceIdFromName;
   get canReuploadVoice(): boolean {
     return this.keepsVoiceId && !this.requiresConsentId;
@@ -86,7 +93,7 @@ export abstract class TtsProviderAdapter {
   voiceIdEndpoint(_baseUrl: string | undefined): string | undefined {
     return undefined;
   }
-  /** Whether the Voice page offers the paste-a-voice-id field at this URL. */
+  /** Whether the Voice tab offers the paste-a-voice-id field at this URL. */
   takesPastedVoiceId(baseUrl: string | undefined): boolean {
     return this.voiceIdEndpoint(baseUrl) !== undefined;
   }
@@ -98,12 +105,18 @@ export abstract class TtsProviderAdapter {
   ): SpeechRequest;
 
   /** The voice direction this provider and model declare; absent when they take none. */
-  protected voiceSchema(_snapshot: { model?: string }): VoiceSchema | null {
-    return null;
+  protected voiceSchema(snapshot: {
+    model?: string;
+    serverVoiceSchema?: VoiceSchema;
+  }): VoiceSchema | null {
+    return snapshot.serverVoiceSchema ?? null;
   }
 
   /** The published voice schema plus the id a backend echoes back with a voice. */
-  voiceSpec(snapshot: { model?: string }): { schema: VoiceSchema; id: string } | null {
+  voiceSpec(snapshot: {
+    model?: string;
+    serverVoiceSchema?: VoiceSchema;
+  }): { schema: VoiceSchema; id: string } | null {
     const schema = this.voiceSchema(snapshot);
     if (schema === null) return null;
     return { schema, id: shortHash(`${this.displayName}\n${JSON.stringify(schema)}`) };
@@ -126,13 +139,23 @@ export abstract class TtsProviderAdapter {
   /** The call's voice when its id and shape fit the live spec; otherwise undefined. */
   private acceptedVoice(
     model: string | undefined,
+    serverVoiceSchema: VoiceSchema | undefined,
     call: TtsSynthCallOptions | undefined,
   ): Record<string, unknown> | undefined {
     if (call?.voice === undefined) return undefined;
-    const spec = this.voiceSpec({ model });
+    const spec = this.voiceSpec({ model, serverVoiceSchema });
     if (spec === null) return undefined;
     if (call.voice_spec_id !== undefined && call.voice_spec_id !== spec.id) return undefined;
     return validVoice(spec.schema, call.voice);
+  }
+
+  /** The voice this emotion carries for a filler line, if this provider's model accepts it. */
+  voiceForEmotion(
+    emotion: EmotionId,
+    snapshot: { model?: string; serverVoiceSchema?: VoiceSchema },
+  ): Record<string, unknown> | undefined {
+    const voice = this.emotionVoices?.[emotion] ?? undefined;
+    return this.acceptedVoice(snapshot.model, snapshot.serverVoiceSchema, { voice });
   }
 
   async synthesize(
@@ -142,7 +165,7 @@ export abstract class TtsProviderAdapter {
     call?: TtsSynthCallOptions,
   ): Promise<ArrayBuffer> {
     const fetchImpl = target.fetch ?? globalThis.fetch;
-    const voice = this.acceptedVoice(target.model, call);
+    const voice = this.acceptedVoice(target.model, target.serverVoiceSchema, call);
     const request = this.buildRequest(input, voice, {
       model: target.model,
       voice: target.voice,
@@ -158,11 +181,11 @@ export abstract class TtsProviderAdapter {
         fetchImpl(url, {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            ...(request.body !== undefined ? { "Content-Type": "application/json" } : {}),
             ...request.headers,
             ...(key ? { Authorization: `Bearer ${key}` } : {}),
           },
-          body: JSON.stringify(request.body),
+          ...(request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
           signal: requestSignal,
         }),
         requestSignal,
@@ -192,7 +215,7 @@ export abstract class TtsProviderAdapter {
 
   abstract listVoices(
     conn: VoicesRequestOptions,
-  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure>;
+  ): Promise<{ kind: "ok"; voices: VoiceEntry[]; voiceSchema?: VoiceSchema } | ServerFailure>;
   /** Absent: the provider takes no uploaded voices. */
   upsertVoice?(opts: UpsertVoiceOptions): Promise<string | undefined>;
   removeVoice?(opts: VoicesRequestOptions & { id: string }): Promise<void>;

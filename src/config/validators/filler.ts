@@ -1,14 +1,42 @@
 /** The filler.json phrase-pool and loop-timing types and their validation. */
+import type { EmotionId } from "../../contract";
+import { EMOTION_IDS } from "./emotion-registry";
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /** TTFT filler language — closed union, never crosses the backend wire. */
 export const FILLER_LANGS = ["ja", "en", "ko"] as const;
 export type FillerLang = (typeof FILLER_LANGS)[number];
 
+/** The tiers that hold one list of phrases; `tool` holds one list per tool. */
+export const LIST_TIERS = [
+  "first",
+  "sleep_talk",
+  "wake_light",
+  "wake_deep",
+  "repeat",
+  "long_wait",
+  "timeout",
+  "unreachable",
+  "threads_open",
+  "threads_raise",
+  "ask_allow",
+  "ask_choose",
+  "ask_allow_interject",
+  "ask_choose_interject",
+  "resume",
+  "quit_confirm",
+] as const;
+
 /** Per-language filler phrase pool, one list per waiting tier. */
 export interface FillerPool {
   /** Phrases for the first filler utterance (immediate acknowledgment). */
   first: string[];
+  /** Phrases for a doze loop's start and a turn that finds her dozing. */
+  sleep_talk: string[];
+  /** Phrases spoken once her eyes open, after a turn woke her from the light doze. */
+  wake_light: string[];
+  /** Phrases spoken once her eyes open, after a turn woke her from the deep doze. */
+  wake_deep: string[];
   /** Phrases for subsequent filler utterances (still-thinking backchannels). */
   repeat: string[];
   /** Phrase for the single utterance once repeats are exhausted and the wait keeps going. */
@@ -27,7 +55,18 @@ export interface FillerPool {
   ask_allow: string[];
   /** Phrases spoken before an Ask that asks the user to choose. */
   ask_choose: string[];
+  /** Phrases spoken when she breaks off mid-speech to ask for permission. */
+  ask_allow_interject: string[];
+  /** Phrases spoken when she breaks off mid-speech to ask the user to choose. */
+  ask_choose_interject: string[];
+  /** Phrases spoken when she returns to the line a break-off interrupted. */
+  resume: string[];
+  /** Phrases spoken while she holds the Quit pill and asks before YUI quits. */
+  quit_confirm: string[];
 }
+
+/** One kind of filler line. */
+export type FillerTier = keyof FillerPool;
 
 /** configs/filler.json — TTFT filler phrases + loop timing. */
 export interface FillerConfig {
@@ -42,11 +81,13 @@ export interface FillerConfig {
   /** Silence (ms) after the last spoken filler/tool utterance or activity event before the
    * single long_wait phrase fires — once per turn, un-jittered. */
   long_wait_ms: number;
+  /** The emotion each kind of line is spoken with; a kind with no entry has none. */
+  emotions?: Partial<Record<FillerTier, EmotionId>>;
   /** Per-language filler phrase pools. */
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
 
-/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose). Returns cleaned array or records issues. */
+/** Validates a string[] filler tier (first, sleep_talk, wake_light, wake_deep, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume, quit_confirm). Returns cleaned array or records issues. */
 function validateFillerTier(issues: string[], tier: unknown, path: string): string[] {
   if (!Array.isArray(tier)) {
     issues.push(`${path} must be an array (got: ${JSON.stringify(tier)})`);
@@ -84,6 +125,28 @@ function validateFillerToolTier(
     else out[key] = list;
   }
   return clean ? out : {};
+}
+
+/** Validates the emotion of each kind of line — an object of tier to emotion id. */
+function validateFillerEmotions(
+  issues: string[],
+  raw: unknown,
+): Partial<Record<FillerTier, EmotionId>> {
+  const out: Partial<Record<FillerTier, EmotionId>> = {};
+  if (!isObject(raw)) {
+    issues.push(`emotions must be an object (got: ${JSON.stringify(raw)})`);
+    return out;
+  }
+  for (const [key, value] of Object.entries(raw)) {
+    if (key !== "tool" && !(LIST_TIERS as readonly string[]).includes(key)) {
+      issues.push(`emotions.${key} is an unknown key (allowed: tool | ${LIST_TIERS.join(" | ")})`);
+    } else if (!EMOTION_IDS.has(value as EmotionId)) {
+      issues.push(`emotions.${key} must be an emotion id (got: ${JSON.stringify(value)})`);
+    } else {
+      out[key as FillerTier] = value as EmotionId;
+    }
+  }
+  return out;
 }
 
 export function validateFiller(file: string, raw: unknown): FillerConfig {
@@ -129,6 +192,9 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
 
   const long_wait_ms = nonNegNum("long_wait_ms");
 
+  const emotions =
+    raw.emotions === undefined ? undefined : validateFillerEmotions(issues, raw.emotions);
+
   // pools: object whose keys are restricted to FillerLang; each value is a full FillerPool —
   // every tier required (config is ours, no "old data" concern the way user settings have).
   const rawPools = raw.pools;
@@ -150,6 +216,9 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         continue;
       }
       const first = validateFillerTier(issues, entry.first, `pools.${lang}.first`);
+      const sleep_talk = validateFillerTier(issues, entry.sleep_talk, `pools.${lang}.sleep_talk`);
+      const wake_light = validateFillerTier(issues, entry.wake_light, `pools.${lang}.wake_light`);
+      const wake_deep = validateFillerTier(issues, entry.wake_deep, `pools.${lang}.wake_deep`);
       const repeat = validateFillerTier(issues, entry.repeat, `pools.${lang}.repeat`);
       const long_wait = validateFillerTier(issues, entry.long_wait, `pools.${lang}.long_wait`);
       const timeout = validateFillerTier(issues, entry.timeout, `pools.${lang}.timeout`);
@@ -170,9 +239,28 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
       );
       const ask_allow = validateFillerTier(issues, entry.ask_allow, `pools.${lang}.ask_allow`);
       const ask_choose = validateFillerTier(issues, entry.ask_choose, `pools.${lang}.ask_choose`);
+      const ask_allow_interject = validateFillerTier(
+        issues,
+        entry.ask_allow_interject,
+        `pools.${lang}.ask_allow_interject`,
+      );
+      const ask_choose_interject = validateFillerTier(
+        issues,
+        entry.ask_choose_interject,
+        `pools.${lang}.ask_choose_interject`,
+      );
+      const resume = validateFillerTier(issues, entry.resume, `pools.${lang}.resume`);
+      const quit_confirm = validateFillerTier(
+        issues,
+        entry.quit_confirm,
+        `pools.${lang}.quit_confirm`,
+      );
       const tool = validateFillerToolTier(issues, entry.tool, `pools.${lang}.tool`);
       pools[lang] = {
         first,
+        sleep_talk,
+        wake_light,
+        wake_deep,
         repeat,
         long_wait,
         tool,
@@ -182,10 +270,22 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         threads_raise,
         ask_allow,
         ask_choose,
+        ask_allow_interject,
+        ask_choose_interject,
+        resume,
+        quit_confirm,
       };
     }
   }
 
   assertValid(file, issues);
-  return { gap_ms, gap_jitter_ms, max_repeats, gap_growth, long_wait_ms, pools };
+  return {
+    gap_ms,
+    gap_jitter_ms,
+    max_repeats,
+    gap_growth,
+    long_wait_ms,
+    ...(emotions && { emotions }),
+    pools,
+  };
 }

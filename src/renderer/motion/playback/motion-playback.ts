@@ -9,7 +9,7 @@ import type { VrmParticipant } from "../../vrm-participant";
 import type { ClipLibrary } from "../clip/clip-library";
 import { playbackClip } from "../clip/self-crossfade";
 import { createCycleDwell } from "./cycle-dwell";
-import { resolveFallback } from "./fallback";
+import { resolveDefaultClip, resolveFallback } from "./fallback";
 import { createKeptMotion } from "./kept-motion";
 import {
   createMotionController,
@@ -20,7 +20,7 @@ import {
   shouldRestartIdle,
 } from "./motion-controller";
 import { createMotionStartGeneration } from "./motion-start-generation";
-import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
+import { baselineWhileHeld, type HeldPosture, suppressWhileHeld } from "./perch-hold";
 
 /** Ambient baseline pool id — the only pool whose variants the user selects. */
 const IDLE_POOL_ID = "idle";
@@ -54,6 +54,10 @@ export interface MotionPlayback extends VrmParticipant {
   onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
+  /** Ends a state motion: back to baseline (over `fadeMs`, else its own fade) where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string, fadeMs?: number): void;
+  /** Cuts to the baseline at once: no crossfade; resolves once the baseline clip has started. */
+  cutToBaseline(): Promise<void>;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -64,10 +68,10 @@ export interface MotionPlayback extends VrmParticipant {
 }
 
 export function createMotionPlayback(deps: {
-  clips: Pick<ClipLibrary, "load">;
+  clips: Pick<ClipLibrary, "load" | "isDead">;
   registry: MotionRegistry | undefined;
-  /** "sitting" | "peeking" while a pin holds the posture, else null. */
-  heldPosture: () => "sitting" | "peeking" | null;
+  /** The posture a holder keeps her in, else null. */
+  heldPosture: () => HeldPosture | null;
   log: Pick<Logger, "debug" | "info" | "warn" | "error">;
 }): MotionPlayback {
   const { log } = deps;
@@ -75,12 +79,15 @@ export function createMotionPlayback(deps: {
   let motionRegistry: MotionRegistry | undefined = deps.registry;
   /** User-selected ambient idle variants; null until the settings overlay is applied. */
   let idleVariants: readonly string[] | null = null;
+  /** The pool a resolve may pick from: the ambient selection where there is one, and no dead clip. */
+  function liveVariants(id: string, variants: readonly string[]): readonly string[] {
+    // A supplied list is the whole pool: the caller already picked it from the catalog.
+    const pool = id === IDLE_POOL_ID && idleVariants ? idleVariants : variants;
+    return pool.filter((path) => !deps.clips.isDead(path));
+  }
   /** Every controller resolves the ambient pool through the live selection. */
   function newMotionController(registry: MotionRegistry): MotionController {
-    return createMotionController(registry, {
-      // A supplied list is the whole pool: the caller already picked it from the catalog.
-      variantFilter: (id, variants) => (id === IDLE_POOL_ID && idleVariants) || variants,
-    });
+    return createMotionController(registry, { variantFilter: liveVariants });
   }
   let controller: MotionController | undefined = motionRegistry
     ? newMotionController(motionRegistry)
@@ -108,6 +115,8 @@ export function createMotionPlayback(deps: {
   const kept = createKeptMotion();
   /** The claim of the clip a `playMotion` started and nothing has replaced since. */
   let activeClaim: MotionClaim | null = null;
+  /** The latest motion start, so a cut can wait for it. */
+  let lastStart: Promise<void> = Promise.resolve();
 
   function mintClaim(id: string): MotionClaim {
     const claim: MotionClaim = {
@@ -136,16 +145,17 @@ export function createMotionPlayback(deps: {
   /** Completes `id` via controller.finish, notifies listeners, and plays the next motion unless replaced. */
   function completeMotion(id: string, fadeMs?: number): void {
     if (!controller) return;
+    const finishing = controller.current();
     const decision = controller.finish(id);
     controller.commit(decision);
     if (decision.action !== "play") return;
-    // A cycle rotation keeps its clip; any other finish hands the body to something else.
-    if (decision.motion.id !== id) activeClaim = null;
+    // A cycle rotation keeps its clip; a transient override's claim ends with its clip.
+    if (decision.motion.id !== id || finishing?.transient) activeClaim = null;
     const next = fadeMs !== undefined ? { ...decision.motion, fade_ms: fadeMs } : decision.motion;
     emitMotionChange({ type: "ended", id, reason: "finished" });
     if (controller.current() !== decision.motion) return;
     kept.start(next.id, false);
-    void startMotion(next);
+    lastStart = startMotion(next);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -178,12 +188,13 @@ export function createMotionPlayback(deps: {
         motion.root_lock_y,
         motion.root_keep_xz,
         motion.mirror,
+        motion.root_at,
       );
       if (!motionStartGeneration.isCurrent(startToken)) return;
       if (!clip) {
         // Real load failure (clip missing/invalid for the live VRM) → play the fallback chain.
         // A hotswap/teardown drop (no vrm / no mixer) just returns silently.
-        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback, motion.mirror);
+        if (vrm && mixer) recoverFailedMotion(motion, canFallback);
         return;
       }
       if (!mixer) return;
@@ -224,6 +235,8 @@ export function createMotionPlayback(deps: {
       if (prev && prev !== action) actionToId.delete(prev);
 
       const fade = fadeMs / 1000;
+      // three sets weights only in update(): a clip started since the last frame reads 1 though it drew nothing.
+      if (fade > 0) mixer.update(0);
       action.reset();
       action.enabled = true;
       action.setEffectiveWeight(1);
@@ -236,30 +249,47 @@ export function createMotionPlayback(deps: {
           other.stop();
         }
       }
-      if (fade > 0) action.fadeIn(fade);
+      if (fade > 0) {
+        action.fadeIn(fade);
+      } else {
+        // A hard cut drops every binding's useCount to 0, so play() saves the weights it finds as the
+        // state stop() restores later. Zero the clip's own expression tracks first, so that state is neutral.
+        for (const track of clip.tracks) {
+          const written = /^VRMExpression_(.+)\.weight$/.exec(track.name);
+          if (written) vrm?.expressionManager?.setValue(written[1], 0);
+        }
+      }
       action.play();
       currentAction = action;
       currentActionId = motion.id;
-      if (motion.kind === "state") lastStateMotion = { id: motion.id, mirror: motion.mirror };
+      if (motion.kind === "state" && !motion.transient) {
+        lastStateMotion = { id: motion.id, mirror: motion.mirror };
+      }
     } catch (err) {
       log.error("start_motion", { error: String(err) });
       // Loader threw for the live VRM → play the fallback chain. Drops (hotswap/teardown) return silently.
       if (motionStartGeneration.isCurrent(startToken) && vrm && mixer) {
-        recoverFailedMotion(motion.id, canFallback, motion.mirror);
+        recoverFailedMotion(motion, canFallback);
       }
     }
   }
 
-  /** Recovers a failed clip: its motion's fallback once, else idle. */
-  function recoverFailedMotion(failedId: string, canFallback: boolean, mirror: boolean): void {
+  /** Recovers a failed clip: the entry's authored clip under an override, its fallback, else idle. */
+  function recoverFailedMotion(failed: ResolvedMotion, canFallback: boolean): void {
     if (!controller) return;
-    const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
-    log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
-    const next = resolveFallback(controller, failedId, fallbackId, mirror);
-    if (!(fallbackId !== undefined && next?.id === fallbackId)) activeClaim = null;
-    emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
+    const entry = motionRegistry?.[failed.id];
+    const fallbackId = canFallback ? entry?.fallback : undefined;
+    log.warn("motion_fallback", { failed_id: failed.id, fallback_id: fallbackId ?? null });
+    const defaultPath = canFallback ? entry?.default_vrma_path : undefined;
+    const fromDefault =
+      defaultPath !== undefined ? resolveDefaultClip(controller, failed, defaultPath) : null;
+    const next = fromDefault ?? resolveFallback(controller, failed.id, fallbackId, failed.mirror);
+    // The same place playing on (its authored clip, or its configured fallback) keeps the claim.
+    const keepsClaim = next !== null && (next.id === failed.id || next.id === fallbackId);
+    if (!keepsClaim) activeClaim = null;
+    emitMotionChange({ type: "ended", id: failed.id, reason: "replaced" });
     if (!next || controller.current() !== next) return;
-    void startMotion(next, false);
+    lastStart = startMotion(next, false);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -271,26 +301,36 @@ export function createMotionPlayback(deps: {
   }
 
   /** playMotion implementation — request → (play/queue/ignore) → commit + actual playback. */
-  function playMotion(motion: RenderMotionSignal | null): MotionClaim | null {
+  function playMotion(
+    motion: RenderMotionSignal | null,
+    returnFadeMs?: number,
+  ): MotionClaim | null {
     if (!controller) {
       log.warn("play_motion_no_registry");
       return null;
     }
     if (!vrm || !mixer) return null; // Playback not possible if VRM not loaded.
     if (motion === null && kept.deferReturn()) return null;
-    const posture = deps.heldPosture();
-    if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
+    const held = deps.heldPosture();
+    const kindOf = (id: string) => motionRegistry?.[id]?.kind;
+    if (suppressWhileHeld(motion, held !== null, kindOf, held?.admitted ?? new Set())) {
       if (motion) {
         log.info("motion_dropped_held_posture", {
           id: motion.id,
-          posture,
+          posture: held?.posture,
         });
       }
       return null;
     }
     try {
       const prevId = controller.current()?.id;
-      const decision = controller.request(motion);
+      let decision = controller.request(motion);
+      if (decision.action === "play") {
+        const next = { ...decision.motion };
+        if (returnFadeMs !== undefined) next.fade_ms = returnFadeMs;
+        if (held?.rootAt) next.root_at = held.rootAt;
+        decision = { action: "play", motion: next };
+      }
       controller.commit(decision);
       // "ignore" starts no clip, so the held claim stays.
       if (decision.action !== "play") return null;
@@ -298,7 +338,7 @@ export function createMotionPlayback(deps: {
       // Set before the start events, so a listener that plays again replaces this claim.
       activeClaim = claim;
       kept.start(decision.motion.id, motion?.keep === true);
-      void startMotion(decision.motion);
+      lastStart = startMotion(decision.motion);
       if (prevId !== undefined) emitMotionChange({ type: "ended", id: prevId, reason: "replaced" });
       emitMotionChange({ type: "started", motion: decision.motion });
       return claim !== null && activeClaim === claim ? claim : null;
@@ -317,12 +357,29 @@ export function createMotionPlayback(deps: {
     completeMotion(id, fadeMs);
   }
 
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a covering clip. */
+  function endStateMotion(id: string, fadeMs?: number): void {
+    if (!controller) return;
+    const fallback = motionRegistry?.[id]?.fallback;
+    const ids = fallback === undefined ? [id] : [id, fallback];
+    const currentId = controller.current()?.id;
+    if (currentId !== undefined && ids.includes(currentId)) {
+      playMotion(null, fadeMs);
+      return;
+    }
+    // A covering clip hands the body to its own return target when it ends, never back to this state.
+    for (const each of ids) controller.invalidatePool(each);
+  }
+
   function setRegistry(registry: MotionRegistry): void {
+    const cutId = controller?.current()?.id;
     motionRegistry = registry;
     controller = newMotionController(registry);
     activeClaim = null;
     // If VRM is already loaded, immediately start idle baseline.
-    if (vrm && mixer) playIdleBaseline();
+    if (!vrm || !mixer) return;
+    if (cutId !== undefined) emitMotionChange({ type: "ended", id: cutId, reason: "replaced" });
+    playIdleBaseline();
   }
 
   function setIdleVariants(paths: readonly string[]): void {
@@ -393,6 +450,15 @@ export function createMotionPlayback(deps: {
       };
     },
     releaseKept: () => kept.release(() => playMotion(null)),
+    endStateMotion,
+    /** Cuts any crossfade to the baseline at once: no fade, even from a return already in flight. */
+    cutToBaseline() {
+      if (!controller) return Promise.resolve();
+      if (controller.current()?.id !== controller.baseline()) return lastStart;
+      lastStart = Promise.resolve();
+      playMotion({ id: controller.baseline(), fade_ms: 0 });
+      return lastStart;
+    },
     current() {
       return controller?.current() ?? null;
     },

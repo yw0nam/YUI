@@ -1,3 +1,7 @@
 .yui-voice-step__form[hidden] {
   display: none;
 }
+
+.yui-voice-step__form > * + * {
+  border-top: 1px solid var(--yui-edge);
+}

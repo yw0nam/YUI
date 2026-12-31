@@ -11,9 +11,10 @@ import { createAskChip } from "../../ui/chip/ask-chip";
 import { type AskQueue, createAskQueue } from "../requests/ask-queue";
 
 /** The window's Ask queue, shown on her own surfaces and in her Ask window. */
-/** Her Ask performance, told the open cards after every change. */
+/** Her Ask performance, told the open cards after every change and the window's hide. */
 interface AskPerformancePort {
   cardsChanged(frames: AskWindowFrame[]): void;
+  windowHidden(): void;
 }
 
 export function wirePetAskWindow({
@@ -60,6 +61,7 @@ export function wirePetAskWindow({
         break;
       case "later":
         window.hide();
+        performance?.windowHidden();
         break;
       case "height":
         window.resize(op.px);

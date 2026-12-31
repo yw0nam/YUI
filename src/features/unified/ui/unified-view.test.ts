@@ -303,13 +303,12 @@ describe("unified view — sending", () => {
 describe("unified view — attached Threads", () => {
   const A = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
   const B = { id: "codex:7", source: "codex", title: "Fix the flaky test" };
-  const HINT =
-    "Attached Threads go to Perlica, the character who can read them. Remove them to pick someone else.";
+  const HINT = "Attached Threads go to Perlica only.";
   const disabled = () => castRadios().map((r) => (r as HTMLButtonElement).disabled);
   const hint = () => document.querySelector<HTMLElement>(".yui-uc__threads-hint");
   const error = () => document.querySelector(".yui-uc__dock .yui-input__error")?.textContent;
 
-  it("while main's Threads are attached, offers only main, refuses a typed @name for anyone else, and sends voice to main; free again once none are", () => {
+  it("while main's Threads are attached, offers only main with one line saying so, refuses a typed @name for anyone else, and sends voice to main; free again once none are", () => {
     mount();
     stream("perlica", { op: "threads", threads: [A] });
 
@@ -531,9 +530,9 @@ describe("unified view — running replies", () => {
     mount();
 
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "First." });
+    stream("perlica", { op: "push", text: "First." });
     stream("natsume", { op: "begin" });
-    stream("natsume", { op: "push", delta: "Second." });
+    stream("natsume", { op: "push", text: "Second." });
 
     expect(boxText()).toBe("First.");
     expect(document.querySelector(".yui-plate__name")?.textContent).toBe("Perlica");
@@ -549,7 +548,7 @@ describe("unified view — running replies", () => {
   it("drags the window from the box's name plate", () => {
     mount();
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "First." });
+    stream("perlica", { op: "push", text: "First." });
 
     document
       .querySelector(".yui-plate")!
@@ -637,7 +636,7 @@ describe("unified view — the backlog", () => {
     };
     mount();
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "Now." });
+    stream("perlica", { op: "push", text: "Now." });
 
     document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
 
@@ -666,7 +665,7 @@ describe("unified view — the backlog", () => {
     };
     mount();
     stream("default", { op: "begin" });
-    stream("default", { op: "push", delta: "Now." });
+    stream("default", { op: "push", text: "Now." });
 
     document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
 
@@ -778,13 +777,19 @@ describe("unified Backend commands", () => {
     type("/status");
     press("Enter");
     expect(controls).toEqual(
-      busy ? [] : [{ preset: "perlica", op: { op: "command", name: "status", args: "" } }],
+      busy
+        ? [{ preset: "perlica", op: { op: "composing", composing: true } }]
+        : [
+            { preset: "perlica", op: { op: "composing", composing: true } },
+            { preset: "perlica", op: { op: "command", name: "status", args: "" } },
+            { preset: "perlica", op: { op: "composing", composing: false } },
+          ],
     );
     expect(field().value).toBe(busy ? "/status" : "");
     expect(routed).toEqual([]);
     if (busy)
       expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe(
-        "Perlica is replying. Try again when they finish.",
+        "Perlica is replying. Try again when she finishes.",
       );
   });
   it("keeps a typed leading @name command as text", () => {
@@ -850,7 +855,7 @@ it.each([
   stream("perlica", { op: "command-reply", reply: { kind: "pending", name: "status" } });
   type("/status");
   press("Enter");
-  expect(controls).toEqual([]);
+  expect(controls).toEqual([{ preset: "perlica", op: { op: "composing", composing: true } }]);
   expect(field().value).toBe("/status");
   expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe(
     "Perlica is still running /status.",
@@ -861,7 +866,9 @@ it.each([
   });
   press("Enter");
   expect(controls).toEqual([
+    { preset: "perlica", op: { op: "composing", composing: true } },
     { preset: "perlica", op: { op: "command", name: "status", args: "" } },
+    { preset: "perlica", op: { op: "composing", composing: false } },
   ]);
   expect(field().value).toBe("");
   expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe("");
@@ -896,5 +903,40 @@ describe("unified view — Skill commands", () => {
         skill: { name: "herdr", pluginId: "herdr", args: "watch the build" },
       },
     ]);
+  });
+});
+
+describe("unified view — composing attention", () => {
+  it("sends composing to the shown recipient, moves it on a pick, and reaches the cast for everyone", () => {
+    mount();
+    const controls: unknown[] = [];
+    view.onCommandControl((event) => controls.push(event));
+
+    type("hi");
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: true } }]);
+
+    controls.length = 0;
+    pick(0);
+    expect(controls).toEqual([
+      { preset: "natsume", op: { op: "composing", composing: false } },
+      { preset: "perlica", op: { op: "composing", composing: true } },
+    ]);
+
+    controls.length = 0;
+    pick(2);
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: true } }]);
+  });
+
+  it("clears every target when the window disposes", () => {
+    mount();
+    const controls: unknown[] = [];
+    view.onCommandControl((event) => controls.push(event));
+    type("hi");
+    controls.length = 0;
+
+    view.dispose();
+    view = undefined as never;
+
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: false } }]);
   });
 });

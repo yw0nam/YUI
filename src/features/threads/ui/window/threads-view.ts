@@ -59,7 +59,8 @@ export interface ThreadsView {
 function backButton(): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "yui-threads-pane__back yui-threads-button";
+  el.className = "yui-btn yui-threads-pane__back";
+  el.dataset.size = "sm";
   return el;
 }
 

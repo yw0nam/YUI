@@ -24,6 +24,7 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
     let (log_dir, log_offset) = app_log::init(app)?;
     crate::threads::setup(app, log_offset)?;
+    crate::activity_record::setup(app, log_offset)?;
     #[cfg(desktop)]
     let login_path = std::sync::Arc::new(crate::process::shell_path::LoginPath::platform());
     #[cfg(desktop)]
@@ -35,16 +36,14 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(all(feature = "verify", desktop))]
     log::warn!(
         "verify_webdriver_enabled port={}",
-        std::env::var(tauri_plugin_wdio_webdriver::PORT_ENV_VAR)
-            .ok()
-            .and_then(|s| s.parse::<u16>().ok())
-            .unwrap_or(tauri_plugin_wdio_webdriver::DEFAULT_PORT)
+        crate::plugins::verify_webdriver_port()
     );
 
     // Discard any `.{id}.import-tmp` left by a process death mid-import, before the voice
     // picker can read the references dir. Best-effort: an unresolvable app-data dir must not
     // block launch.
     if let Ok(dir) = app.path().app_data_dir() {
+        crate::activity_record::remove_witness_dir(&dir);
         voice_import::sweep_stale_import_artifacts(&dir.join("references"));
     }
 

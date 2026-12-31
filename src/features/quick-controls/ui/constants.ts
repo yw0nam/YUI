@@ -10,14 +10,15 @@ import {
   type SttServerOverrides,
 } from "../../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../../settings/capture/screen-settings";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
+import { FILL_ICON_ATTRS, PLAY_PATHS } from "../../../ui/glyph/glyph-markup";
 import type { Locale } from "../../../ui/i18n";
 
-export const DEFAULT_PAGE: SettingsPage = "persona";
+export const DEFAULT_TAB: SettingsTab = "talk";
 
-/** The page the panel opens on: Connection while chat is unconfigured. */
-export const initialPageOf = (openOnConnection: boolean): SettingsPage =>
-  openOnConnection ? "conn" : DEFAULT_PAGE;
+/** The tab the panel opens on: Connection while chat is unconfigured. */
+export const initialTabOf = (openOnConnection: boolean): SettingsTab =>
+  openOnConnection ? "connection" : DEFAULT_TAB;
 
 // Language picker display order (Japanese / English / Korean). Fixed independently of LOCALES.
 export const LANG_PICKER_ORDER: readonly Locale[] = ["ja", "en", "ko"];
@@ -32,8 +33,8 @@ export const SEG_LABEL_KEYS: Record<ReasoningEffort, string> = {
 };
 
 // Endpoints section: text-input fields, derived from the endpoint and STT server field tables
-// (url/string-kind rows only — enum/posInt-kind fields render as a dropdown or devtools input
-// elsewhere, not as a labeled text row here). If url=true, live validation with isValidEndpointUrl.
+// (url/string-kind rows only — enum-kind fields have their own select and posInt-kind fields their
+// own NumberRow, not a labeled text row here). If url=true, live validation with isValidEndpointUrl.
 interface EndpointFieldDef {
   key: keyof EndpointOverrides | keyof SttServerOverrides;
   labelKey: string;
@@ -49,46 +50,35 @@ export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = FIELD_SPECS.filter(i
   (s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }),
 );
 
-// Proactive and Together pages: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
+// Talk first tab: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
 // Each row renders as a numeric input; an empty field means "no override, use the config default".
 export interface RateLimitFieldDef {
   key: keyof RateLimitOverrides;
   id: string;
   labelKey: string;
-  subKey: string;
 }
 
-/** The caps on the Proactive page, speaking up first. */
+/** The caps on the Talk first tab, speaking up first. */
 export const PROACTIVE_CAP_FIELDS: readonly RateLimitFieldDef[] = [
   {
     key: "tier2_max",
     id: "yui-rate-tier2",
     labelKey: "reactions.rate_tier2_label",
-    subKey: "reactions.rate_tier2_sub",
   },
   {
     key: "urgent_max",
     id: "yui-rate-urgent",
     labelKey: "reactions.rate_urgent_label",
-    subKey: "reactions.rate_urgent_sub",
   },
 ];
 
-/** The chain cap governs characters addressing each other, so it sits on the Together page. */
-export const CHAIN_CAP_FIELD: RateLimitFieldDef = {
-  key: "addressed_chain_max",
-  id: "yui-rate-addressed",
-  labelKey: "reactions.rate_addressed_label",
-  subKey: "reactions.rate_addressed_sub",
-};
-
-/** The Proactive page's wait after a conversation, shown in minutes. */
+/** The Talk first tab's wait after a conversation, shown in minutes. */
 export const PROACTIVE_GAP_UNIT = {
   unitMs: 60_000,
   suffixKey: "reactions.minutes_suffix",
 } as const;
 
-// Proactive tab, screen-watch section: the editable configs/screen.json thresholds
+// Talk first tab, screen-watch section: the editable configs/screen.json thresholds
 // (io/screen-settings's ScreenOverrides). Each renders as a numeric row in its own display unit.
 // Clearing a field clears the override,
 // and the row then shows the config default. min/max bound both the spinner and the commit.
@@ -96,7 +86,6 @@ export interface ScreenKnobFieldDef {
   key: keyof ScreenOverrides;
   id: string;
   labelKey: string;
-  subKey: string;
   suffixKey: string;
   /** Display unit → milliseconds. */
   unitMs: number;
@@ -109,7 +98,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "prev_dwell_ms",
     id: "yui-screen-prev-dwell",
     labelKey: "screen.prev_dwell_label",
-    subKey: "screen.prev_dwell_sub",
     suffixKey: "screen.minutes_suffix",
     unitMs: 60_000,
     min: 1,
@@ -119,7 +107,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "settle_ms",
     id: "yui-screen-settle",
     labelKey: "screen.settle_label",
-    subKey: "screen.settle_sub",
     suffixKey: "screen.seconds_suffix",
     unitMs: 1_000,
     min: 5,
@@ -129,7 +116,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "long_session_ms",
     id: "yui-screen-long-session",
     labelKey: "screen.long_session_label",
-    subKey: "screen.long_session_sub",
     suffixKey: "screen.minutes_suffix",
     unitMs: 60_000,
     min: 5,
@@ -140,12 +126,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
 const QC_LINE_GLYPH_ATTRS = {
   viewBox: "0 0 24 24",
   fill: "none",
-  "aria-hidden": "true",
-} as const;
-
-const QC_FILL_GLYPH_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "currentColor",
   "aria-hidden": "true",
 } as const;
 
@@ -164,12 +144,12 @@ export const CHATKEY_EYE_OFF_GLYPH = {
 
 // Speaker row audition and refresh glyphs.
 export const SPK_PLAY_GLYPH = {
-  attrs: QC_FILL_GLYPH_ATTRS,
-  paths: '<path d="M8 5v14l11-7z"/>',
+  attrs: FILL_ICON_ATTRS,
+  paths: PLAY_PATHS,
 } as const;
 
 export const SPK_PAUSE_GLYPH = {
-  attrs: QC_FILL_GLYPH_ATTRS,
+  attrs: FILL_ICON_ATTRS,
   paths:
     '<rect x="7" y="6" width="3.4" height="12" rx="0.8"/><rect x="13.6" y="6" width="3.4" height="12" rx="0.8"/>',
 } as const;
@@ -186,13 +166,8 @@ export const SPK_CHECK_GLYPH = {
     '<path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
 } as const;
 
-// Option order of the chat type list.
-export const CHAT_APIS = ["chat_completions", "responses", "push"] as const;
-export type ChatApi = (typeof CHAT_APIS)[number];
-
 // The cards guide the Card section's ? button opens. The settings window's opener grant names the same URL.
 export const CARD_GUIDE_URL = "https://yw0nam.github.io/YUI/guide/cards";
-export const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
 // The voice step's key page. The settings window's opener grant names the same URL.
 export const FISH_KEY_URL = "https://fish.audio/app/api-keys/";
 // The VRM section's VRoid Hub link. The settings window's opener grant names the same URL.

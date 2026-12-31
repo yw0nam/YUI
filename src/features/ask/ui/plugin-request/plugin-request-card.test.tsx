@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-/** plugin-request-card.test.tsx — the Plugin request card's scroll fades follow its scroll boxes as they scroll and as the page resizes. */
+/** plugin-request-card.test.tsx — the Plugin request card in the Ask window: what it reads in which order, and the key the user types. */
 
 import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../../../io/chat/tools/run/plugin-request-frame";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../../../../ui/i18n";
 import { buildAskWindow, disposeAskWindows } from "../window/ask-window-test-helpers";
 
@@ -36,45 +36,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A scroll box whose content is 200px tall and whose visible height the test sets. */
-function measured(box: HTMLElement, visible: number): void {
-  Object.defineProperties(box, {
-    scrollHeight: { configurable: true, value: 200 },
-    clientHeight: { configurable: true, value: visible },
-  });
-}
-
-const fades = (box: HTMLElement) => [
-  box.classList.contains("is-clipped-above"),
-  box.classList.contains("is-clipped"),
-];
-
-it("fades each scroll box's edges as it scrolls and on each tick after the page resizes", () => {
-  const w = buildAskWindow([frame]);
-  const fixed = w.mount.querySelector<HTMLElement>(".yui-plugin-card__fixed")!;
-  const body = w.mount.querySelector<HTMLElement>(".yui-plugin-card__body")!;
-  measured(body, 100);
-  const scrollTo = (top: number) => {
-    body.scrollTop = top;
-    body.dispatchEvent(new Event("scroll"));
-    return fades(body);
-  };
-  expect([scrollTo(50), scrollTo(0)]).toEqual([
-    [true, true],
-    [false, true],
-  ]);
-
-  // The page grows, then shrinks the fixed part, while the card shows.
-  measured(body, 200);
-  measured(fixed, 120);
-  w.advance(1_000);
-
-  expect([fades(body), fades(fixed)]).toEqual([
-    [false, false],
-    [false, true],
-  ]);
-});
-
 const ASK: AskFrame = {
   type: "ask",
   ask: {
@@ -97,6 +58,9 @@ it("sends the typed key on Allow after the time left ticks", () => {
   const w = withKey();
   w.type("ghp_1");
   w.advance(1_000);
+  const variant = (name: string) =>
+    w.screen.getByRole<HTMLButtonElement>("button", { name }).dataset.variant;
+  expect([variant("Deny"), variant("Allow")]).toEqual(["soft", "outline"]);
   w.click(w.screen.getByRole("button", { name: "Allow" }));
   expect(w.answers.mock.calls).toEqual([
     [{ type: "plugin_request", request_id: "r1", allow: true, secrets: { GITHUB_TOKEN: "ghp_1" } }],
@@ -117,4 +81,78 @@ it("empties the key field when its card leaves", () => {
   w.type("ghp_1");
   w.set([ASK]);
   expect([field.isConnected, field.value]).toEqual([false, ""]);
+});
+
+it("reads as the risk, the plugin's facts, the key and what is missing, then Deny and Allow", () => {
+  const w = withKey();
+  expect(w.card()?.textContent).toBe(
+    [
+      "Runs a program on this computer. It can read your files and use the internet.",
+      "github-prs",
+      "“Watches pull requests.”",
+      "Launch command",
+      "node server.mjs",
+      "Files",
+      "None",
+      "Env",
+      "None",
+      "Skills",
+      "None",
+      "Written by Yui",
+      "GITHUB_TOKEN",
+      "Saved on this computer and given only to this plugin. What the plugin returns can reach Yui.",
+      "Enter the GITHUB_TOKEN value first",
+      "Deny",
+      "Allow",
+    ].join(""),
+  );
+});
+
+it("draws the warn and key icons on the risk line and a key label", () => {
+  const w = withKey();
+  const icon = (selector: string) =>
+    w.mount.querySelector(`${selector} [data-icon]`)?.getAttribute("data-icon") ?? null;
+  expect([icon(".yui-ask-card__risk"), icon(".yui-plugin-card__key")]).toEqual(["warn", "key"]);
+});
+
+it("shows a failure's first line, and the rest on a click", () => {
+  const w = buildAskWindow([
+    { ...frame, phase: "failed", expires_at: undefined, reason: "spawn npx ENOENT\n  at onexit" },
+  ]);
+  const text = () => w.card()?.textContent;
+  const closed = text();
+  w.click(w.button("Show details"));
+  expect([closed, text()]).toEqual([
+    "Couldn't start the pluginspawn npx ENOENTShow detailsCopy errorClose",
+    "Couldn't start the pluginspawn npx ENOENTShow details  at onexitCopy errorClose",
+  ]);
+});
+
+it("shows a start_timeout failure's ask sentence, reveals the reason behind Details, and copies the reason", async () => {
+  const writes: string[] = [];
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (text: string) => void writes.push(text) },
+  });
+  const reason = "github initialize: timed out after 30000 ms";
+  const w = buildAskWindow([
+    { ...frame, phase: "failed", expires_at: undefined, reason, code: "start_timeout" },
+  ]);
+  const scope = within(w.card()!);
+
+  expect(
+    scope.queryByText(
+      "The plugin's server didn't start in time. You can start it again in Settings › Connection › Plugins.",
+    ),
+  ).not.toBeNull();
+  expect(scope.queryByText(reason)).toBeNull();
+
+  w.click(w.button("Details"));
+  expect(scope.getByText(reason).textContent).toBe(reason);
+  expect(scope.getAllByRole("button", { name: "Copy error" })).toHaveLength(1);
+
+  await act(async () => {
+    fireEvent.click(scope.getByRole("button", { name: "Copy error" }));
+  });
+  expect(writes).toEqual([reason]);
 });

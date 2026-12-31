@@ -12,6 +12,7 @@ import type { BridgeTransport } from "../core/bridge-core";
 import { createMessageBridge, type MessageControlOp } from "./message-bridge";
 import { createRemoteSurfaces } from "./message-remote";
 import type { MessageSurfaceOp } from "./surface-ops";
+import type { ThingsPick } from "./things";
 
 function createFakeTransport(): BridgeTransport {
   const listeners = new Map<string, Set<(p: unknown) => void>>();
@@ -170,6 +171,52 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
+  it("sends actions for one line only while that line is the one it sent, or the one an aside covers", () => {
+    const { pet, message } = pair();
+    const remote = createRemoteSurfaces(pet);
+    const sent: string[][] = [];
+    message.onSurface((op) => {
+      if (op.op === "speech-actions") sent.push(op.actions.map((action) => action.label));
+    });
+    const line = { turn_id: "t1", event_name: "backend.time_sensitive" };
+    // A turn can carry a reminder and its own reply.
+    const other = { turn_id: "t1", event_name: "user.text_submitted" };
+    const gotIt = vi.fn();
+    const show = (): void =>
+      remote.showSpeechActions([{ label: "Got it", onClick: gotIt }], { for: line });
+
+    remote.beginSpeech(line);
+    show();
+    remote.beginSpeech(undefined, { aside: true, parks: "new" });
+    show();
+    remote.restoreSpeech();
+    show();
+    // Another line's withdrawal leaves these buttons and their clicks alone.
+    remote.showSpeechActions([], { for: other });
+    message.emitControl({ op: "speech-action", index: 0 });
+    remote.hideSpeech();
+    show();
+    remote.beginSpeech(other);
+    show();
+    remote.showSpeechActions([], { for: other });
+
+    expect(sent).toEqual([["Got it"], ["Got it"], ["Got it"], []]);
+    expect(gotIt).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends an expiry with the actions it belongs to", () => {
+    const { pet, message } = pair();
+    const remote = createRemoteSurfaces(pet);
+    const seen: MessageSurfaceOp[] = [];
+    message.onSurface((op) => seen.push(op));
+
+    remote.showSpeechActions([{ label: "Reconnect", onClick: () => {} }], { expiresMs: 60_000 });
+
+    expect(seen).toEqual([
+      { op: "speech-actions", actions: [{ label: "Reconnect" }], expiresMs: 60_000 },
+    ]);
+  });
+
   it("mirrors the input-open state reported by the message window", () => {
     const { pet, message } = pair();
     const remote = createRemoteSurfaces(pet);
@@ -229,4 +276,49 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     message.emitControl({ op: "open-settings" });
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
+});
+
+it.each([
+  { kind: "request", text: "Set up a morning briefing for me." },
+  { kind: "focus", choice: "focus_25" },
+  { kind: "focus", choice: "focus_50" },
+  { kind: "connect" },
+] as ThingsPick[])("round-trips a Things to do pick: %j", (pick) => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+
+  message.emitControl({ op: "things", pick });
+
+  expect(cb).toHaveBeenCalledExactlyOnceWith({ op: "things", pick });
+});
+
+it.each([
+  { kind: "request" },
+  { kind: "focus", choice: "hour" },
+  { kind: "nope" },
+  null,
+  undefined,
+])("drops a malformed Things to do pick: %j", (pick) => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+
+  message.emitControl({ op: "things", pick } as never);
+
+  expect(cb).not.toHaveBeenCalled();
+});
+
+it("delivers a composing control op with a boolean and drops one whose composing is not a boolean", () => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+  message.emitControl({ op: "composing", composing: true });
+  message.emitControl({ op: "composing", composing: false, text: "secret" } as never);
+  message.emitControl({ op: "composing", composing: "yes" } as never);
+  message.emitControl({ op: "composing" } as never);
+  expect(cb.mock.calls).toEqual([
+    [{ op: "composing", composing: true }],
+    [{ op: "composing", composing: false }],
+  ]);
 });

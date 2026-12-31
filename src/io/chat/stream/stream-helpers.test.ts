@@ -45,6 +45,12 @@ describe("stream-helpers", () => {
       voice: { tags: ["👂"] },
     });
   });
+
+  it("normalizeExpressIntoEnvelope carries strength beside the emotion", () => {
+    const envelope: ControlEnvelope = { speech_text: "hi" };
+    normalizeExpressIntoEnvelope(envelope, { emotion_id: "happy", strength: "low" });
+    expect(envelope.emotion).toEqual({ id: "happy", strength: "low" });
+  });
 });
 
 describe("boundarySeparator", () => {

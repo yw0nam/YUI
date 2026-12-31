@@ -1,4 +1,5 @@
 /** One character's first meeting under yui.<id>.together, and its calendar day count. */
+import { localDay, localDayNumber } from "../local-day";
 import {
   createPersistedStore,
   isPlainObject,
@@ -32,20 +33,6 @@ function dayNumberOf(date: string): number | null {
   return real ? utc / DAY : null;
 }
 
-/** The local date `ms` falls on, as `YYYY-MM-DD`. */
-function localDate(ms: number): string {
-  const d = new Date(ms);
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
-
-/** The local day number `ms` falls on; the calendar difference of two of them counts days. */
-function localDayOf(ms: number): number {
-  const d = new Date(ms);
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
-}
-
 function parse(raw: unknown): TogetherRecord | null {
   if (!isPlainObject(raw)) return null;
   const { first_met_on } = raw as Record<string, unknown>;
@@ -67,7 +54,7 @@ export function createTogetherStore(opts?: { storage?: TogetherStorage }) {
     /** Writes the first meeting; a valid stored one keeps its day. */
     meet(nowMs: number): void {
       if (core.current()) return;
-      core.commit({ first_met_on: localDate(nowMs) });
+      core.commit({ first_met_on: localDay(nowMs) });
     },
     read(nowMs: number): TogetherReading | null {
       const record = core.current();
@@ -76,7 +63,7 @@ export function createTogetherStore(opts?: { storage?: TogetherStorage }) {
       if (met === null) return null;
       return {
         first_met_on: record.first_met_on,
-        day: Math.max(1, localDayOf(nowMs) - met + 1),
+        day: Math.max(1, localDayNumber(nowMs) - met + 1),
       };
     },
     reloadFromStorage: core.reloadFromStorage,

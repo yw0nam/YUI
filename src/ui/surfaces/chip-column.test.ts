@@ -254,6 +254,22 @@ describe("attachChipColumn", () => {
     ]).toEqual(["", 0]);
   });
 
+  it("a chip that names a lost connection stays while the rows around it fold", async () => {
+    layout(40, [
+      [40, 28],
+      [74, 28, 3],
+      [108, 28, 2],
+    ]);
+    rows[2]!.classList.add("yui-deleg", "is-lost");
+    attach();
+    bubble.style.top = "94px";
+
+    bubble.classList.add("is-visible");
+    await settle();
+
+    expect(rows.map((r) => r.classList.contains("is-capped"))).toEqual([true, true, false]);
+  });
+
   it("with no bubble, rows that pass the window's bottom move the column up", async () => {
     vi.stubGlobal("innerHeight", 300);
     layout(180, [

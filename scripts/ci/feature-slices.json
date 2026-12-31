@@ -10,10 +10,13 @@
     "src/dispatcher/sources"
   ],
   "stay": [
+    "src/io/activity",
     "src/io/assets",
     "src/io/bridge",
     "src/io/chat",
+    "src/io/decision",
     "src/io/guide",
+    "src/io/http",
     "src/io/image",
     "src/io/locks",
     "src/io/mcp-host",
@@ -29,7 +32,7 @@
     "src/io/bridge/delegations",
     "src/io/bridge/inbox",
     "src/io/bridge/message",
-    "src/io/bridge/push",
+    "src/io/bridge/websocket",
     "src/io/bridge/reasoning",
     "src/dispatcher/backend",
     "src/dispatcher/core",

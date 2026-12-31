@@ -1,18 +1,36 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
+import { invoke } from "@tauri-apps/api/core";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
 import {
   createLocalAccessSection,
   createPresetNameResolver,
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
-import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import {
+  createMirroredRefusedShortcut,
+  createPushToTalkRow,
+} from "../../features/push-to-talk/settings-window";
+import {
+  createQuickControls,
+  createSettingsStage,
+  listOpenApps,
+} from "../../features/quick-controls/settings-window";
+import {
+  createLoginItem,
+  createStartAtLoginRow,
+} from "../../features/start-at-login/settings-window";
+import { createStepAsideClient } from "../../features/step-aside";
+import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
+import { createActivityClient } from "../../io/activity/activity-client";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
+import { importVrmaFiles, removeUserVrma } from "../../io/assets/vrma-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
-import { selectFetch } from "../../io/chat/stream/chat-client";
+import { selectFetch } from "../../io/http/select-fetch";
 import { createMcpHost, mcpHostManage } from "../../io/mcp-host/mcp-host";
 import { createSttServerCheck } from "../../io/voice/stt-server-check";
+import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
 import { subscribeFileDrop } from "../../io/window/file-drop/file-drop";
 import { sendStageSpot } from "../../io/window/geometry/stage-spot";
@@ -21,14 +39,17 @@ import {
   titleSettingsWindow,
   wireStorageSync,
 } from "../../io/window/openers/settings-window";
+import { createWindowMovePermission } from "../../io/window/window-move-permission";
 import { createLogger } from "../../logger";
 import { createStageMood } from "../../settings/mood/stage-mood";
-import type { PageRequest } from "../../settings/panels/settings-pages";
+import type { PageRequest } from "../../settings/panels/settings-tabs";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
-import { isTauri, isWindows } from "../../tauri-env";
+import { createVoiceOutput } from "../../settings/voice/output/voice-output";
+import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
+import { currentOs, isMacOS, isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
 import { createImportGate } from "../card-io/import-gate";
@@ -90,7 +111,7 @@ export async function wireSettingsWindow(deps: {
     config,
     vrmSelection,
     swapVrm,
-    pushSocket,
+    webSocketClient,
     sessionReset,
   } = shared;
   const {
@@ -112,6 +133,10 @@ export async function wireSettingsWindow(deps: {
     screenshotSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
+    playfulReactionsSettings,
+    windowPushOtherAppsSettings,
+    mouthTapeSettings,
+    excludedAppsSettings,
     proactiveSettings,
     scheduleSettings,
     workflowSettings,
@@ -131,7 +156,6 @@ export async function wireSettingsWindow(deps: {
     activeHoursSettings,
     basePaceSettings,
     readingsSettings,
-    ttsSettings,
     agentSettings,
     userNameSettings,
     themeSettings,
@@ -144,22 +168,29 @@ export async function wireSettingsWindow(deps: {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
+    entranceSettings,
     bubbleDisplaySettings,
     oneVoiceSettings,
     messageWindowSettings,
-    idleMotionSettings,
-    expressMotionSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
+    pushToTalkSettings,
+    noticingSettings,
+    decisionKeySettings,
+    decisionHealthSettings,
+    speakingReasonsSettings,
   } = settingsStores;
-  // Quick Controls' session reset and History tab read the same instances the sync reloads.
-  const { sessionStore, sessionDiagnostics, chatHistoryStore, signalHistoryStore } =
-    conversationStores;
+  // Quick Controls' session reset and General tab read the same instances the sync reloads.
+  const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
+  const voiceOutput = createVoiceOutput(settingsStores);
   const sourceProvider = resolveScreenSourceProvider();
 
   // BYO-VRM import (settings window) — no renderer, delegate load/metadata to pet window. Copy file,
@@ -191,17 +222,32 @@ export async function wireSettingsWindow(deps: {
     moodSwitch,
   });
 
+  const refusedShortcut =
+    boundId === null && isTauri() ? createMirroredRefusedShortcut({ bridge }) : undefined;
+  if (refusedShortcut) register(refusedShortcut.dispose);
+
   const onWindowFocus = (): void => {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
     stageMood.reload();
-    quickControls.windowFocused();
+    refusedShortcut?.refresh();
   };
   window.addEventListener("focus", onWindowFocus);
 
-  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins page.
+  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins group.
   const mcpHost = isTauri() ? createMcpHost() : undefined;
   if (mcpHost) register(mcpHost.dispose);
+
+  // One object across the panel's re-mounts.
+  const noticing = {
+    settings: noticingSettings,
+    keys: decisionKeySettings,
+    health: decisionHealthSettings,
+    reasons: speakingReasonsSettings,
+    activity: createActivityClient(),
+    getFetch: selectFetch,
+    openScreenSettings: privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() }),
+  };
 
   const cardImportGate = createImportGate();
 
@@ -216,6 +262,43 @@ export async function wireSettingsWindow(deps: {
       getPersona: quickControlsConfigDefaults(config).getPersona,
     }),
   });
+  const stepAside = createStepAsideClient();
+  register(stepAside.dispose);
+  const motionsSection =
+    userMotions && motionSettings
+      ? createSettingsMotionsSection({
+          config,
+          userMotions,
+          motionSettings,
+          agentSettings,
+          presetRegistry,
+          petWindows,
+          editedPresetId: presetIdForWindow(),
+          importVrmaFiles,
+          removeUserVrma,
+          onPreview: bridge.emitMotionPreview,
+          stepAside,
+        })
+      : undefined;
+  const pushToTalkRow = refusedShortcut
+    ? createPushToTalkRow({
+        store: pushToTalkSettings,
+        getEffective: () =>
+          mergePushToTalk(
+            quickControlsConfigDefaults(config).getPushToTalkDefault(),
+            pushToTalkSettings.get(),
+          ),
+        refused: refusedShortcut,
+        getEndpoints: shared.getEndpoints,
+        subscribeSttServer: sttServerSettings.subscribe,
+        os: currentOs(),
+        log,
+      })
+    : undefined;
+  const startAtLoginRow = isTauri()
+    ? createStartAtLoginRow({ loginItem: createLoginItem(), os: currentOs() })
+    : undefined;
+  const windowMovePermission = createWindowMovePermission();
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -235,7 +318,7 @@ export async function wireSettingsWindow(deps: {
     titleSettingsWindow(t("settings.title"));
     return makeQuickControls({
       mount: panelHost,
-      pushSocket,
+      webSocketClient,
       announceSessionReset: sessionReset.announce,
       delegations: {
         get: delegationHistory.get,
@@ -251,12 +334,20 @@ export async function wireSettingsWindow(deps: {
       settings: screenshotSettings,
       idleThrottleSettings,
       stepAsidePresentationsSettings,
+      playfulReactionsSettings,
+      windowPushOtherAppsSettings,
+      windowMovePermission,
+      mouthTapeSettings,
+      excludedAppsSettings,
+      listOpenApps: () => listOpenApps({ isTauri, invoke }),
       windows: isTauri() && isWindows(),
       gazeSettings,
       toolPanelsSettings,
+      reactionMarksSettings,
       dominantHandSettings,
       climbSettings,
       fallSettings,
+      entranceSettings,
       proactiveSettings,
       scheduleSettings,
       workflowSettings,
@@ -264,6 +355,7 @@ export async function wireSettingsWindow(deps: {
       threadTurnsSettings,
       threadReactionsSettings,
       threadReactionThresholdsSettings,
+      noticing,
       presenceSettings,
       proactiveGapSettings,
       rateLimitSettings: guardrailsSettings,
@@ -274,11 +366,17 @@ export async function wireSettingsWindow(deps: {
       lipsync: lipsyncSettings,
       vad: vadSettings,
       fillerSettings,
+      fillerTry: {
+        send: bridge.emitFillerPreview,
+        stop: bridge.emitFillerPreviewStop,
+        onReceived: bridge.onFillerPreviewReceived,
+        onEnded: bridge.onFillerPreviewEnded,
+      },
       ttsParamsSettings,
       activeHoursSettings,
       basePaceSettings,
       readingsSettings,
-      ttsSettings,
+      voiceOutput,
       vrmSelection,
       swapVrm,
       importVrm,
@@ -325,11 +423,8 @@ export async function wireSettingsWindow(deps: {
       sttKeySettings,
       ttsKeySettings,
       ...quickControlsConfigDefaults(config),
-      idleMotionSettings,
-      expressMotionSettings,
       plugins: mcpHost && { host: mcpHost, manage: mcpHostManage },
       sessionDiagnostics,
-      sessionStore,
       transcript: chatHistoryStore,
       signalHistory: signalHistoryStore,
       bubbleDisplaySettings,
@@ -350,6 +445,9 @@ export async function wireSettingsWindow(deps: {
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,
       localAccessSection,
+      motionsSection,
+      pushToTalkRow,
+      startAtLoginRow,
       clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };

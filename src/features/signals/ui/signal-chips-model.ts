@@ -4,6 +4,7 @@ import type { SignalGroup } from "../../../contract";
 import { DELEGATION_DONE_TTL_MS } from "../../../io/bridge/delegations/delegations-store";
 import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
 import { DELEGATION_REFRESH_MS } from "../../../ui/chips/delegation-rows";
+import { sameGroup, updateFor } from "../dispatcher/sent-group";
 
 export interface SignalChipItem {
   group: SignalGroup;
@@ -53,15 +54,18 @@ export function createSignalChipsModel({
     emit();
   }
 
-  /** Whether a turn said something about `group`'s state: the same event id and occurred time. */
-  const spoken = ({ envelope }: SignalGroup): boolean =>
-    history
-      .records()
-      .some(
-        (r) => r.said && r.event_id === envelope.event_id && r.occurred_at === envelope.occurred_at,
-      );
+  /** A state's name: its event id and occurred time. */
+  const stateOf = ({ event_id, occurred_at }: { event_id: string; occurred_at: number }): string =>
+    `${occurred_at} ${event_id}`;
+  /** The states a line began about since the window opened; a cut line leaves no record of its own. */
+  const begun = new Set<string>();
 
-  // A chip leaves once its state is spoken about.
+  /** Whether a line began about `group`'s state, in this window or on a recorded turn. */
+  const spoken = ({ envelope }: SignalGroup): boolean =>
+    begun.has(stateOf(envelope)) ||
+    history.records().some((r) => r.said && stateOf(r) === stateOf(envelope));
+
+  // The record also reaches a reply that came after a newer turn had begun.
   function dropSpoken(): void {
     held = held.filter((h) => !spoken(h.group));
     syncTimer();
@@ -82,6 +86,24 @@ export function createSignalChipsModel({
       else held = [{ group, received_at: now() }, ...held.filter((h) => h !== old)];
       syncTimer();
       emit();
+    },
+
+    /** A plugin's update of a group it sent: its chip changes in place, and leaves with no items. */
+    update(group: SignalGroup): void {
+      const at = held.findIndex((h) => sameGroup(h.group, group));
+      const old = held[at];
+      if (!old) return;
+      if (group.items.length === 0) held = held.filter((h) => h !== old);
+      else held[at] = { group: updateFor(old.group, group), received_at: old.received_at };
+      syncTimer();
+      emit();
+    },
+
+    /** A line of a turn that ran with `groups` began: the chips of their states leave. */
+    lineBegan(groups: readonly SignalGroup[]): void {
+      if (groups.length === 0) return;
+      for (const { envelope } of groups) begun.add(stateOf(envelope));
+      dropSpoken();
     },
 
     dismiss(eventId: string): void {

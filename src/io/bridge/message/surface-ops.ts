@@ -68,17 +68,39 @@ export const surfaceOps = {
   ),
   begin: entry(
     "beginSpeech",
+    (_, opts) =>
+      opts?.parks !== undefined
+        ? { aside: opts.aside === true, parks: opts.parks }
+        : opts?.aside === true
+          ? { aside: true }
+          : {},
+    (p, s) =>
+      "parks" in p
+        ? s.beginSpeech(undefined, { aside: p.aside === true, parks: p.parks })
+        : "aside" in p && p.aside === true
+          ? s.beginSpeech(undefined, { aside: true })
+          : s.beginSpeech(),
+    { bubble: true },
+  ),
+  restore: entry(
+    "restoreSpeech",
     () => ({}),
-    (_, s) => s.beginSpeech(),
+    (_, s) => s.restoreSpeech(),
     { bubble: true },
   ),
   push: entry(
     "pushSpeech",
-    (delta) => ({ delta }),
-    (p, s) => s.pushSpeech(p.delta),
+    (text, _identity, sentence) => (sentence === undefined ? { text } : { text, sentence }),
+    (p, s) => s.pushSpeech(p.text, undefined, p.sentence),
     {
       bubble: true,
     },
+  ),
+  playback: entry(
+    "speechPlayback",
+    (event) => ({ event }),
+    (p, s) => s.speechPlayback(p.event),
+    { bubble: true },
   ),
   end: entry(
     "endSpeech",
@@ -175,8 +197,10 @@ export const surfaceOps = {
   ),
   "speech-actions": entry(
     "showSpeechActions",
-    (actions) => ({
+    (actions, opts) => ({
       actions: actions.map(({ label, busy }) => (busy ? { label, busy } : { label })),
+      ...(opts?.for === undefined ? {} : { tied: true }),
+      ...(opts?.expiresMs === undefined ? {} : { expiresMs: opts.expiresMs }),
     }),
     (p, s, control) =>
       s.showSpeechActions(
@@ -185,6 +209,7 @@ export const surfaceOps = {
           busy,
           onClick: () => control({ op: "speech-action", index }),
         })),
+        ...(p.tied || p.expiresMs !== undefined ? [{ tied: p.tied, expiresMs: p.expiresMs }] : []),
       ),
   ),
   "restore-input": entry(
@@ -203,6 +228,17 @@ export const surfaceOps = {
     (items) => ({ items }),
     (p, s) => s.setFilePills(p.items),
     { replay: true },
+  ),
+  "things-availability": entry(
+    "setThingsAvailability",
+    (value) => ({ value }),
+    (p, s) => s.setThingsAvailability(p.value),
+    { replay: true },
+  ),
+  "open-things": entry(
+    "openThings",
+    () => ({}),
+    (_, s) => s.openThings(),
   ),
 };
 

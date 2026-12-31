@@ -340,7 +340,11 @@ def page_check(spool, date):
 
 def pending(spool):
     spoken = load_ledger(spool, set_aside=False)
-    for relative in briefings(spool):
+    paths = briefings(spool)
+    today = datetime.datetime.now().astimezone().date()
+    if not any(path.startswith(day_folder(today) + "/") for path in paths):
+        print(f"no briefing written for {today.isoformat()}", file=sys.stderr)
+    for relative in paths:
         if relative in spoken:
             continue
         with open(os.path.join(spool, relative), encoding="utf-8", errors="replace") as file:

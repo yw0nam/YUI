@@ -1,18 +1,15 @@
 /** The History session accordion over the persisted transcript: newest first, the running session open by default. */
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import {
-  type ChatSession,
-  projectSessions,
-} from "../../../../io/chat/conversation/chat-history-store";
+import { useState } from "react";
+import type { ChatSession } from "../../../../io/chat/conversation/chat-history-store";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
 import "./history-section.css";
-import type { HistoryPorts } from "./history-ports";
-import { type HistoryRow, mergeSessionRows, tsOf } from "./history-rows";
+import { type HistoryRow, tsOf } from "./history-rows";
 import { formatSessionStart } from "./history-time";
 import { TurnRow } from "./turn-row";
+import type { SessionRows } from "./use-session-rows";
 
 const keyOf = (session: ChatSession, index: number): string =>
   session.startedAt === null ? `empty-${index}` : String(session.startedAt);
@@ -97,24 +94,17 @@ function SessionGroup({
   );
 }
 
-export function SessionList({
-  ports,
-  characterName,
-}: {
-  ports: Pick<HistoryPorts, "transcript" | "signals">;
-  /** The name the character's lines go under; read on every render. */
-  characterName(): string;
-}) {
-  const items = useSyncExternalStore(ports.transcript.subscribe, ports.transcript.current);
-  const records = useSyncExternalStore(ports.signals.subscribe, ports.signals.current);
-  const sessions = useMemo(() => projectSessions(items), [items]);
-  const rows = useMemo(() => mergeSessionRows(sessions, records), [sessions, records]);
+interface SessionListProps extends SessionRows {
+  /** The name the character's lines go under. */
+  name: string;
+}
+
+export function SessionList({ sessions, rows, name }: SessionListProps) {
   // Explicit user toggles; sessions without one follow the default (the running session open).
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const now = Date.now();
-  const name = characterName();
   return (
-    <div className="yui-group yui-hist">
+    <div className="yui-hist">
       {sessions.map((session, index) => {
         const key = keyOf(session, index);
         const open = toggled[key] ?? index === 0;

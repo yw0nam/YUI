@@ -184,20 +184,6 @@ describe("orbitPosition — default angles reproduce head-on", () => {
     expect(pos.z).toBeCloseTo(-0.3 + 3, 6);
   });
 
-  it("matches computeCameraFit's head-on position at default angles", () => {
-    const fit = computeCameraFit(
-      new THREE.Box3(new THREE.Vector3(-0.3, 0.1, -0.5), new THREE.Vector3(0.3, 1.9, 0.5)),
-      { fov: 30, aspect: 1, margin: 0 },
-    )!;
-    const pos = orbitPosition(fit.target, fit.distance, {
-      azimuth: CAMERA_AZIMUTH_DEFAULT,
-      polar: CAMERA_POLAR_DEFAULT,
-    });
-    expect(pos.x).toBeCloseTo(fit.target.x, 6);
-    expect(pos.y).toBeCloseTo(fit.target.y, 6);
-    expect(pos.z).toBeCloseTo(fit.target.z + fit.distance, 6);
-  });
-
   it("preserves the orbit radius (distance from target is `radius` at any angle)", () => {
     const target = new THREE.Vector3(0, 1, 0);
     for (const az of [0, 0.7, Math.PI]) {

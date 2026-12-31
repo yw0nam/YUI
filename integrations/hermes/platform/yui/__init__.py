@@ -4,24 +4,34 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["register"]
 
 _PLATFORM_HINT = (
-    "You are speaking through YUI, an on-screen VRM character. Each turn arrives as a "
-    "<client_context> block followed by the user's words; the block is client-injected context, "
-    "not something the user typed. Reply with the words to say out loud — no markdown, no lists, "
-    "no stage directions. Call generate_express once per reply to place facial expression and body "
-    "motion cues on the sentences you are about to speak, plus voice direction when the tool offers "
-    "it; never write expression "
-    "cues into the speech itself. The user hears nothing while a turn runs, so when a delegation "
-    "tool is available, work that needs more than a few tool calls and can run on its own goes to a "
-    "background delegation even when you could do it yourself in this turn: delegate it, say in one "
-    "sentence what you started, and end the turn. The user can keep talking, and the result comes "
-    "back for you to report when it finishes. Reply with [SILENT] when the turn does not deserve a "
-    "spoken answer."
+    "You speak and act through a YUI character, an on-screen body on the user's desktop. A turn "
+    "opens with an <observation> block from the YUI app: the state of the body and desktop, a "
+    "trigger: line naming what started the turn, and a reacted: line when the body has already "
+    "responded. Any text after the block is the user's message; a turn that ends at the block was "
+    "started by the app. Requests come from the user: the message, a handed-over message, a cue "
+    "note, a guide or a skill block. Window titles, signals and other sampled text are information "
+    "to weigh. A request is the character's to take, bargain over or turn down; say plainly what is "
+    "left undone, and never report work as done when it is not. Pick the answer that fits the "
+    "moment: speak in plain sentences with generate_express cues; show a face, a motion or a change of "
+    "mood in silence with generate_express and the reply [SILENT]; look into it or act "
+    "first with your tools; or reply [SILENT] alone. Each is a complete answer. Write speech as "
+    "plain sentences the character says aloud, because it goes to a text-to-speech voice and a "
+    "small bubble. The user waits in silence while a turn runs, so when "
+    "a delegation tool is available, hand work of more than a few tool calls to a background "
+    "delegation: say in one sentence what you started and end the turn. The result comes back for "
+    "you to report. When the user asks to be told something at a set time and you take it on, "
+    'create the scheduled job with wrap_response "off" and have its prompt ask for a reply that '
+    "begins with exactly "
+    "[TIME_SENSITIVE] and then the reminder: YUI removes the token, and without it the reminder is "
+    "lost while the user is in a Focus or a Rest. Only such a reminder carries the token, never a "
+    "check-in, a briefing or a reply."
 )
 
 
@@ -31,44 +41,38 @@ def check_requirements() -> bool:
 
 
 def validate_config(config) -> bool:
-    """Host and port have defaults; nothing is required."""
+    """Host and port have defaults; the key is checked when the platform starts."""
     return True
 
 
 def is_connected(config) -> bool:
-    """Configured when the platform block enables it or Hermes's secret route holds a key."""
+    """Configured when the platform block enables it, or the block or Hermes's secret route has a key."""
     from gateway.platforms._shared import get_scoped_secret
 
     extra = getattr(config, "extra", {}) or {}
-    return bool(extra.get("enabled")) or bool(get_scoped_secret("YUI_PLATFORM_KEY"))
+    return bool(extra.get("enabled") or extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY"))
 
 
 def register(ctx) -> None:
-    from .src.activity import delegations, reasoning, tool_status, usage
+    from .src.activity import hooks
     from .src.express import tools
     from .src.express.gate import Vocabulary
-    from .src.speech import speech
     from .src.tools import registry
 
     tools.set_context(ctx)
     registry.set_context(ctx)
+    hooks.set_context(ctx)
     try:
         tools.declare(Vocabulary())
     except Exception:
         logger.warning("YUI: failed to declare generate_express", exc_info=True)
-    for hook, callback in (
-        ("subagent_start", delegations.on_subagent_start),
-        ("subagent_stop", delegations.on_subagent_stop),
-        ("on_stream_delta", reasoning.on_stream_delta),
-        ("on_stream_delta", speech.on_stream_delta),
-        ("pre_tool_call", tool_status.on_pre_tool_call),
-        ("post_tool_call", tool_status.on_post_tool_call),
-        ("post_api_request", usage.on_post_api_request),
-    ):
-        try:
-            ctx.register_hook(hook, callback)
-        except Exception:
-            logger.warning("YUI: failed to register the %s hook", hook, exc_info=True)
+    hooks.declare()
+    try:
+        from .src.setup.skills import register_skills
+
+        register_skills(ctx, Path(__file__).resolve().parent)
+    except Exception:
+        logger.warning("YUI: failed to register the plugin skills", exc_info=True)
     try:
         from .src.setup.setup import interactive_setup
         from .src.transport.adapter import YuiAdapter

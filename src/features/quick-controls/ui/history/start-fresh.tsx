@@ -1,46 +1,52 @@
-/** The History page's start-fresh row: a link that arms a confirm, whose go button runs the reset. */
+/** Starts a new conversation: a button that arms a confirm, whose go button runs the reset. */
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../ui/controls/confirm-row/confirm-row";
+import { Row } from "../../../../ui/controls/row/row";
 import { t } from "../../../../ui/i18n";
 
-export function StartFresh({ onReset }: { onReset(): void }) {
+interface StartFreshProps {
+  onReset(): void;
+}
+
+export function StartFresh({ onReset }: StartFreshProps) {
   const [confirming, setConfirming] = useState(false);
+  const wasConfirming = useRef(false);
+  const resetBtn = useRef<HTMLButtonElement>(null);
+
+  // The confirm takes the focus while it is open, and hands it back to the button when it closes.
+  useLayoutEffect(() => {
+    if (!confirming && wasConfirming.current) resetBtn.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+
   return (
-    <div className="yui-group yui-hist__action">
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-session__action-label">{t("session.action_label")}</span>
-          <span className="yui-session__action-sub">{t("session.action_sub")}</span>
-        </div>
-        <button
-          className="yui-link-btn yui-session__reset"
-          type="button"
+    <div className="yui-hist__action">
+      <Row label={t("session.action_label")}>
+        <Button
+          ref={resetBtn}
+          size="sm"
+          className="yui-session__reset"
           hidden={confirming}
           onClick={() => setConfirming(true)}
         >
           {t("session.reset")}
-        </button>
-      </div>
-      <div className="yui-confirm" hidden={!confirming}>
-        <span className="yui-confirm__q">{t("session.confirm_q")}</span>
-        <button
-          className="yui-pill yui-pill--go yui-session__confirm"
-          type="button"
-          onClick={() => {
-            onReset();
-            setConfirming(false);
-          }}
-        >
-          {t("session.confirm_go")}
-        </button>
-        <button
-          className="yui-pill yui-session__cancel"
-          type="button"
-          onClick={() => setConfirming(false)}
-        >
-          {t("session.confirm_cancel")}
-        </button>
-      </div>
+        </Button>
+      </Row>
+      <ConfirmRow
+        hidden={!confirming}
+        question={t("session.confirm_q")}
+        cancelLabel={t("session.confirm_cancel")}
+        confirmLabel={t("session.confirm_go")}
+        cancelClassName="yui-session__cancel"
+        confirmClassName="yui-session__confirm"
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          onReset();
+          setConfirming(false);
+        }}
+      />
     </div>
   );
 }

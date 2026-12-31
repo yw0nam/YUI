@@ -1,11 +1,13 @@
 /** One-at-a-time disclosure state for status-label icon segments: hover, focus, click, auto-fold and Escape. */
 
 export type StatusSegmentKey =
+  | "noticing"
   | "allCommands"
   | "screen"
   | "capture"
   | "voice"
   | "tool"
+  | "voiceOff"
   | "rest"
   | "passthrough"
   | "failure"

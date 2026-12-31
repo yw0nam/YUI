@@ -1,5 +1,5 @@
 /**
- * tts-pipeline.test.ts — orchestration: segment → synth (concurrent) → ordered playback.
+ * tts-pipeline.test.ts — orchestration: synth (concurrent) → ordered playback of submitted sentences.
  *
  * Core guarantees:
  *  - synths run concurrently, but playback stays strictly in submission-index order even when responses arrive out of order.
@@ -10,6 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import type { ExpressArgs, SentencePlayback } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
@@ -67,12 +68,13 @@ function deferredSynth() {
 }
 
 /** A fake sink that records playback order. play stays pending until finished externally. */
-function recordingSink() {
+function recordingSink(durationMs = 1000) {
   const playedOrder: number[] = [];
   let finishCurrent: (() => void) | null = null;
   const sink: AudioSink = {
-    play(wav: ArrayBuffer) {
+    play(wav: ArrayBuffer, _onAmplitude, onStart) {
       playedOrder.push(bufId(wav));
+      onStart?.(durationMs);
       return new Promise<void>((resolve) => {
         finishCurrent = resolve;
       });
@@ -95,7 +97,10 @@ describe("createTtsPipeline — ordered playback", () => {
     const { sink, playedOrder, finish } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.pushSentence("Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
 
@@ -125,7 +130,10 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.pushSentence("Third.", true);
+    pipe.end();
     await tick();
     // Only synth #1 is dispatched; #2/#3 wait in the queue.
     expect(resolvers).toHaveLength(1);
@@ -149,7 +157,10 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.pushSentence("Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
     expect(peakConcurrency()).toBe(3);
@@ -163,7 +174,10 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink, playedOrder, finish } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.pushSentence("Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(1);
 
@@ -190,7 +204,8 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 0 });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     await tick();
     expect(resolvers).toHaveLength(1);
     expect(peakConcurrency()).toBe(1);
@@ -212,7 +227,8 @@ describe("createTtsPipeline — synth concurrency cap", () => {
       maxInflight: () => NaN,
     });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     pipe.end();
     await tick();
     // Buggy impl dispatches nothing here → this fails fast (no hang).
@@ -237,7 +253,8 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: NaN });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     await tick();
     expect(resolvers).toHaveLength(1);
     expect(peakConcurrency()).toBe(1);
@@ -251,7 +268,8 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: () => Infinity });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     await tick();
     expect(resolvers).toHaveLength(1);
     expect(peakConcurrency()).toBe(1);
@@ -263,7 +281,10 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: () => 3 });
 
-    pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.pushSentence("Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
     expect(peakConcurrency()).toBe(3);
@@ -279,7 +300,9 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: () => cap });
 
     // First batch with cap 1: only one synth dispatches.
-    pipe.pushTextDelta("One. Two.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(1);
     expect(peakConcurrency()).toBe(1);
@@ -297,7 +320,10 @@ describe("createTtsPipeline — synth concurrency cap", () => {
 
     // Raise the cap, then submit a second batch — the new value is honored.
     cap = 3;
-    pipe.pushTextDelta("Three. Four. Five.", true);
+    pipe.pushSentence("Three.", true);
+    pipe.pushSentence("Four.", true);
+    pipe.pushSentence("Five.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(5); // 2 from batch one + 3 from batch two
     expect(peakConcurrency()).toBe(3);
@@ -314,7 +340,7 @@ describe("createTtsPipeline — voice direction", () => {
     const pipe = createTtsPipeline({ synth, sink });
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" }, voice_spec_id: "3fa9c1" });
-    pipe.pushTextDelta("Can you hear me?", true);
+    pipe.pushSentence("Can you hear me?", true);
     await tick();
     expect(inputs).toEqual(["Can you hear me?"]);
     expect(synthOpts[0]).toEqual({
@@ -330,8 +356,8 @@ describe("createTtsPipeline — voice direction", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
-    pipe.pushTextDelta("One. ", true);
-    pipe.pushTextDelta("Two. ", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
     await tick();
 
     expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
@@ -344,13 +370,32 @@ describe("createTtsPipeline — voice direction", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.setCue({ voice: { caption: "明るく弾んだ声で。" } });
-    pipe.pushTextDelta("One. ", true);
+    pipe.pushSentence("One.", true);
     pipe.setCue({ voice: { tags: ["👂"] } });
-    pipe.pushTextDelta("Two. ", true);
+    pipe.pushSentence("Two.", true);
     await tick();
 
     expect(synthOpts[0]?.voice).toEqual({ caption: "明るく弾んだ声で。" });
     expect(synthOpts[1]?.voice).toEqual({ tags: ["👂"] });
+  });
+
+  it("merges an untaken pending cue into the next cue, dropping the earlier voice", async () => {
+    const { synth, resolvers, synthOpts } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", voice: { caption: "明るく弾んだ声で。" } });
+    pipe.setCue({ motion_id: "wave" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+
+    expect(synthOpts[0]).toBeUndefined();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    expect(cuePlays).toEqual([{ emotion_id: "happy", motion_id: "wave" }]);
+    finish();
+    await tick();
   });
 
   // setCue drops a cue with nothing renderable in it; a voice alone is renderable.
@@ -361,7 +406,7 @@ describe("createTtsPipeline — voice direction", () => {
     const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
-    pipe.pushTextDelta("Hello.", true);
+    pipe.pushSentence("Hello.", true);
     await tick();
     expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
 
@@ -373,18 +418,116 @@ describe("createTtsPipeline — voice direction", () => {
   });
 });
 
-describe("createTtsPipeline — end() flush", () => {
-  it("flushes the segmenter remainder as a final segment (maxInflight: 3)", async () => {
+describe("createTtsPipeline — pushSentence", () => {
+  it("submits one sentence per call and returns the index it gave it", async () => {
     const { synth, inputs } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    expect(pipe.pushSentence("First.", true)).toBe(0);
+    expect(pipe.pushSentence("Second.", true)).toBe(1);
     await tick();
-    expect(inputs).toEqual(["Complete."]);
-    pipe.end();
+
+    expect(inputs).toEqual(["First.", "Second."]);
+  });
+});
+
+describe("createTtsPipeline — sentence playback", () => {
+  it("reports a sentence's start with its clip's duration, then its end, in order", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink(1200);
+    const events: SentencePlayback[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      maxInflight: 2,
+      onSentencePlayback: (event) => events.push(event),
+    });
+
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
     await tick();
-    expect(inputs).toEqual(["Complete.", "trailing remainder"]);
+    resolvers[0].resolve(bufFor(0));
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+    finish();
+    await tick();
+    finish();
+    await tick();
+
+    expect(events).toEqual([
+      { sentence: 0, type: "start", durationMs: 1200 },
+      { sentence: 0, type: "end" },
+      { sentence: 1, type: "start", durationMs: 1200 },
+      { sentence: 1, type: "end" },
+    ]);
+  });
+
+  it("reports skip, and no start, for a sentence whose synthesis failed", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink } = recordingSink();
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const events: SentencePlayback[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      onSentencePlayback: (event) => events.push(event),
+    });
+
+    pipe.pushSentence("Will fail.", true);
+    await tick();
+    resolvers[0].reject(new Error("synth down"));
+    await tick();
+
+    expect(events).toEqual([{ sentence: 0, type: "skip" }]);
+    errSpy.mockRestore();
+  });
+
+  it("reports skip when the sink returns without starting the clip", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const sink: AudioSink = { async play() {}, stop: vi.fn() };
+    const events: SentencePlayback[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      onSentencePlayback: (event) => events.push(event),
+    });
+
+    pipe.pushSentence("Silent.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(events).toEqual([{ sentence: 0, type: "skip" }]);
+  });
+
+  it("reports end for a clip that started and then threw", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sink: AudioSink = {
+      async play(_wav, _onAmplitude, onStart) {
+        onStart?.(800);
+        throw new Error("decode failed");
+      },
+      stop: vi.fn(),
+    };
+    const events: SentencePlayback[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      onSentencePlayback: (event) => events.push(event),
+    });
+
+    pipe.pushSentence("Broken.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(events).toEqual([
+      { sentence: 0, type: "start", durationMs: 800 },
+      { sentence: 0, type: "end" },
+    ]);
+    errSpy.mockRestore();
   });
 });
 
@@ -395,7 +538,10 @@ describe("createTtsPipeline — error resilience", () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("A. B. C.", true);
+    pipe.pushSentence("A.", true);
+    pipe.pushSentence("B.", true);
+    pipe.pushSentence("C.", true);
+    pipe.end();
     await tick();
 
     resolvers[0].reject(new Error("synth boom"));
@@ -418,7 +564,7 @@ describe("createTtsPipeline — empty input", () => {
     const { synth, inputs } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
-    pipe.pushTextDelta("   \n  ", true);
+    expect(pipe.pushSentence("   \n  ", true)).toBe(-1);
     pipe.end();
     await tick();
     expect(inputs).toEqual([]);
@@ -432,7 +578,8 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     pipe.end();
     await tick();
     // synths resolved, chunks queued → still playing, not done yet.
@@ -456,7 +603,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd });
 
-    pipe.pushTextDelta("Only one. ", true);
+    pipe.pushSentence("Only one.", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -476,7 +623,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd });
 
-    pipe.pushTextDelta("   \n  ", true);
+    pipe.pushSentence("   \n", true);
     pipe.end();
     await tick();
     expect(onPlaybackEnd).toHaveBeenCalledTimes(1);
@@ -489,7 +636,8 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
 
-    pipe.pushTextDelta("A. B.", true);
+    pipe.pushSentence("A.", true);
+    pipe.pushSentence("B.", true);
     pipe.end();
     await tick();
     resolvers[0].reject(new Error("boom 0"));
@@ -507,7 +655,9 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
 
-    pipe.pushTextDelta("A. B. C.", true);
+    pipe.pushSentence("A.", true);
+    pipe.pushSentence("B.", true);
+    pipe.pushSentence("C.", true);
     pipe.end();
     await tick();
     resolvers[0].reject(new Error("boom 0"));
@@ -539,7 +689,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     });
 
     pipe.setCue({ emotion_id: "happy" });
-    pipe.pushTextDelta("First.", true);
+    pipe.pushSentence("First.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -548,7 +698,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
 
     // The second utterance is synthesized while the first one still plays.
     pipe.setCue({ emotion_id: "angry" });
-    pipe.pushTextDelta("Second.", true);
+    pipe.pushSentence("Second.", true);
     pipe.end();
     await tick();
     resolvers[1].resolve(bufFor(1));
@@ -571,7 +721,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd });
 
     // Turn N: one sentence, end() called while its only chunk is still playing.
-    pipe.pushTextDelta("First.", true);
+    pipe.pushSentence("First.", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -581,7 +731,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     expect(onPlaybackEnd).not.toHaveBeenCalled();
 
     // Turn N+1's first delta arrives before turn N's chunk finishes playing.
-    pipe.pushTextDelta("Second.", true);
+    pipe.pushSentence("Second.", true);
     await tick();
 
     // Turn N's chunk finishes — its onPlaybackEnd must fire now, not be dropped.
@@ -604,7 +754,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     [
       string,
       {
-        text: string;
+        sentences: string[];
         results: Array<"ok" | "skip" | "synth-error">;
         sinkMode: "play" | "noop" | "throw";
       },
@@ -613,32 +763,32 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
   >([
     [
       "clip played on sink",
-      { text: "Hello.", results: ["ok"], sinkMode: "play" },
+      { sentences: ["Hello."], results: ["ok"], sinkMode: "play" },
       { played: true, failed: false, boundary: 1 },
     ],
     [
       "all sentences skipped silently",
-      { text: "Hello.", results: ["skip"], sinkMode: "play" },
+      { sentences: ["Hello."], results: ["skip"], sinkMode: "play" },
       { played: false, failed: false, boundary: 1 },
     ],
     [
       "all sentences failed synth",
-      { text: "Hello.", results: ["synth-error"], sinkMode: "play" },
+      { sentences: ["Hello."], results: ["synth-error"], sinkMode: "play" },
       { played: false, failed: true, boundary: 1 },
     ],
     [
       "one sentence failed synth and another played",
-      { text: "First. Second.", results: ["synth-error", "ok"], sinkMode: "play" },
+      { sentences: ["First.", "Second."], results: ["synth-error", "ok"], sinkMode: "play" },
       { played: true, failed: true, boundary: 2 },
     ],
     [
       "sink threw during playback",
-      { text: "Hello.", results: ["ok"], sinkMode: "throw" },
+      { sentences: ["Hello."], results: ["ok"], sinkMode: "throw" },
       { played: false, failed: true, boundary: 1 },
     ],
     [
       "no-op sink never started audio",
-      { text: "Hello.", results: ["ok"], sinkMode: "noop" },
+      { sentences: ["Hello."], results: ["ok"], sinkMode: "noop" },
       { played: false, failed: false, boundary: 1 },
     ],
   ])("reports playback outcome on onPlaybackEnd when %s", async (_label, scenario, expected) => {
@@ -647,14 +797,14 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const sink: AudioSink = {
       async play(_wav, _onAmp, onStart) {
         if (scenario.sinkMode === "throw") throw new Error("decode failed");
-        if (scenario.sinkMode === "play") onStart?.();
+        if (scenario.sinkMode === "play") onStart?.(500);
       },
       stop: vi.fn(),
     };
     const onPlaybackEnd = vi.fn();
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
 
-    pipe.pushTextDelta(scenario.text, true);
+    for (const sentence of scenario.sentences) pipe.pushSentence(sentence, true);
     pipe.end();
     await tick();
     scenario.results.forEach((outcome, i) => {
@@ -683,9 +833,9 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     });
 
     pipe.setCue({ emotion_id: "happy", motion_id: "dance", voice: { tags: ["😆"] } });
-    pipe.pushTextDelta("Hello.", true);
+    pipe.pushSentence("Hello.", true);
     pipe.setCue({ emotion_id: "curious", voice: { caption: "wondering" } });
-    pipe.pushTextDelta("World.", true);
+    pipe.pushSentence("World.", true);
     await tick();
     expect(resolvers).toHaveLength(2);
 
@@ -721,7 +871,8 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
       onCuePlay: (cue) => cuePlays.push(cue),
     });
 
-    pipe.pushTextDelta("No cue here.", true);
+    pipe.pushSentence("No cue here.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -743,8 +894,8 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     });
 
     pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
-    pipe.pushTextDelta("First.", true);
-    pipe.pushTextDelta(" Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     await tick();
     expect(resolvers).toHaveLength(2);
 
@@ -767,13 +918,49 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2 });
 
     pipe.setCue({ voice: { tags: ["😆"] } });
-    pipe.pushTextDelta("Cued.", true);
-    pipe.pushTextDelta(" Uncued.", true);
+    pipe.pushSentence("Cued.", true);
+    pipe.pushSentence("Uncued.", true);
     await tick();
     expect(synthOpts[0]?.voice).toEqual({ tags: ["😆"] });
     expect(synthOpts[1]).toBeUndefined();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].resolve(bufFor(1));
+  });
+
+  it("carries a pending cue's strength beside its emotion when a later cue adds a motion", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", strength: "low" });
+    pipe.setCue({ motion_id: "wave" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(cuePlays).toEqual([{ emotion_id: "happy", strength: "low", motion_id: "wave" }]);
+    finish();
+    await tick();
+  });
+
+  it("drops an earlier strength when a later cue sets a new emotion without one", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", strength: "low" });
+    pipe.setCue({ emotion_id: "sad" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(cuePlays).toEqual([{ emotion_id: "sad" }]);
+    finish();
+    await tick();
   });
 
   it("failed synth still triggers onCuePlay for its index (failed-skip path)", async () => {
@@ -789,8 +976,8 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     });
 
     pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
-    pipe.pushTextDelta("Will fail.", true);
-    pipe.pushTextDelta(" Will play.", true);
+    pipe.pushSentence("Will fail.", true);
+    pipe.pushSentence("Will play.", true);
     await tick();
 
     resolvers[0].reject(new Error("synth boom"));
@@ -813,7 +1000,9 @@ describe("createTtsPipeline — dispose()", () => {
     const { sink, playedOrder, stopMock } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("One. Two.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
+    pipe.end();
     await tick();
     expect(signals[0]).toBeInstanceOf(AbortSignal);
 
@@ -831,11 +1020,30 @@ describe("createTtsPipeline — dispose()", () => {
 
 /** A gate whose acquire stays pending until grant() resolves the oldest call. */
 function stubGate() {
-  const grants: Array<() => void> = [];
-  const acquire = vi.fn((_signal: AbortSignal) => new Promise<void>((r) => grants.push(r)));
+  const waiting: Array<() => void> = [];
+  const acquire = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise<void>((resolve) => {
+        if (signal.aborted) {
+          resolve();
+          return;
+        }
+        const onAbort = () => {
+          const at = waiting.indexOf(grant);
+          if (at >= 0) waiting.splice(at, 1);
+          resolve();
+        };
+        const grant = () => {
+          signal.removeEventListener("abort", onAbort);
+          resolve();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        waiting.push(grant);
+      }),
+  );
   const release = vi.fn();
   const gate: VoiceGate = { acquire, release };
-  return { gate, acquire, release, grant: () => grants.shift()?.() };
+  return { gate, acquire, release, grant: () => waiting.shift()?.() };
 }
 
 describe("createTtsPipeline — one voice gate", () => {
@@ -845,7 +1053,8 @@ describe("createTtsPipeline — one voice gate", () => {
     const { gate, grant } = stubGate();
     const pipe = createTtsPipeline({ synth, sink, gate, maxInflight: 2 });
 
-    pipe.pushTextDelta("One. Two.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -869,7 +1078,8 @@ describe("createTtsPipeline — one voice gate", () => {
     const onPlaybackEnd = vi.fn(() => releasedBeforeEnd.push(release.mock.calls.length));
     const pipe = createTtsPipeline({ synth, sink, gate, onPlaybackEnd, maxInflight: 2 });
 
-    pipe.pushTextDelta("One. Two.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -908,7 +1118,7 @@ describe("createTtsPipeline — one voice gate", () => {
     });
 
     pipe.setCue({ emotion_id: "happy" });
-    pipe.pushTextDelta("First.", true);
+    pipe.pushSentence("First.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -917,7 +1127,7 @@ describe("createTtsPipeline — one voice gate", () => {
     await tick();
 
     pipe.setCue({ emotion_id: "angry" });
-    pipe.pushTextDelta("Second.", true);
+    pipe.pushSentence("Second.", true);
     pipe.end();
     await tick();
     resolvers[1].resolve(bufFor(1));
@@ -943,7 +1153,7 @@ describe("createTtsPipeline — one voice gate", () => {
     const { gate, acquire, release, grant } = stubGate();
     const pipe = createTtsPipeline({ synth, sink, gate });
 
-    pipe.pushTextDelta("One.", true);
+    pipe.pushSentence("One.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -964,7 +1174,8 @@ describe("createTtsPipeline — one voice gate", () => {
     const { gate, release, grant } = stubGate();
     const pipe = createTtsPipeline({ synth, sink, gate, maxInflight: 2 });
 
-    pipe.pushTextDelta("One. Two.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -977,6 +1188,79 @@ describe("createTtsPipeline — one voice gate", () => {
     pipe.dispose();
     await tick();
     expect(release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createTtsPipeline — a hold at a sentence boundary", () => {
+  it("keeps the voice gate while held, and gives it back once the queue idles after the release", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, playedOrder, finish } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate, maxInflight: 2 });
+
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+    grant();
+    await tick();
+    expect(playedOrder).toEqual([0]);
+
+    const hold = pipe.hold();
+    finish();
+    expect(await hold).toBe("held");
+    await tick();
+    expect(playedOrder).toEqual([0]);
+    expect(release).not.toHaveBeenCalled();
+
+    pipe.release();
+    await tick();
+    expect(playedOrder).toEqual([0, 1]);
+    finish();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("never gives the gate back on a boundary reached while held, and returns it at once when nothing is left", async () => {
+    const { synth } = deferredSynth();
+    const { sink } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate });
+
+    const hold = pipe.hold();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+    grant();
+    expect(await hold).toBe("held");
+
+    pipe.end();
+    await tick();
+    expect(release).not.toHaveBeenCalled();
+
+    pipe.release();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives nothing back for a hold whose gate wait was cancelled", async () => {
+    const { synth } = deferredSynth();
+    const { sink } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate });
+
+    const hold = pipe.hold();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+
+    pipe.release();
+    expect(await hold).toBe("cut");
+    grant();
+    await tick();
+
+    expect(release).not.toHaveBeenCalled();
   });
 });
 
@@ -1023,7 +1307,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Hello world.", true);
+    pipe.pushSentence("Hello world.", true);
+    pipe.end();
     await tick();
 
     expect(logger.debug).toHaveBeenCalledWith(
@@ -1039,7 +1324,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Sentence one.", true);
+    pipe.pushSentence("Sentence one.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1056,7 +1342,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Will fail.", true);
+    pipe.pushSentence("Will fail.", true);
+    pipe.end();
     await tick();
     resolvers[0].reject(new Error("network error"));
     await tick();
@@ -1073,7 +1360,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Will be disposed.", true);
+    pipe.pushSentence("Will be disposed.", true);
+    pipe.end();
     await tick();
     pipe.dispose();
     resolvers[0].reject(new Error("aborted"));
@@ -1088,7 +1376,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Play me.", true);
+    pipe.pushSentence("Play me.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1107,7 +1396,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const { sink, finish } = amplitudeSink([0.1, 0.5, 0.2]);
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Amplitude test.", true);
+    pipe.pushSentence("Amplitude test.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1126,7 +1416,8 @@ describe("createTtsPipeline — observability logging seam", () => {
     const logger = makeLogger();
     const pipe = createTtsPipeline({ synth, sink, logger });
 
-    pipe.pushTextDelta("Silent clip.", true);
+    pipe.pushSentence("Silent clip.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1152,7 +1443,8 @@ describe("createTtsPipeline — observability logging seam", () => {
       maxInflight: 3,
     });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -1198,7 +1490,7 @@ describe("createTtsPipeline — TTS_SKIP sentinel (silent skip)", () => {
     });
 
     pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
-    pipe.pushTextDelta("Skip me.", true);
+    pipe.pushSentence("Skip me.", true);
     pipe.end();
     await tick();
 
@@ -1234,7 +1526,8 @@ describe("createTtsPipeline — TTS_SKIP sentinel (silent skip)", () => {
       maxInflight: 2,
     });
 
-    pipe.pushTextDelta("Skip. Play.", true);
+    pipe.pushSentence("Skip.", true);
+    pipe.pushSentence("Play.", true);
     pipe.end();
     await tick();
 
@@ -1257,7 +1550,7 @@ describe("createTtsPipeline — hasOutstandingWork (audio still owed)", () => {
 
     expect(pipe.hasOutstandingWork()).toBe(false);
 
-    pipe.pushTextDelta("Hello.", true);
+    pipe.pushSentence("Hello.", true);
     pipe.end();
     await tick();
     // Stream done, synth in flight — no audio frame has fired yet.
@@ -1288,7 +1581,7 @@ describe("createTtsPipeline — hasOutstandingWork (audio still owed)", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Hello.", true);
+    pipe.pushSentence("Hello.", true);
     pipe.end();
     await tick();
     expect(pipe.hasOutstandingWork()).toBe(true);
@@ -1306,7 +1599,9 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("First. Second.", true);
+    pipe.pushSentence("First.", true);
+    pipe.pushSentence("Second.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1319,7 +1614,9 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2, logger: makeLogger() });
 
-    pipe.pushTextDelta("Will fail. Will play.", true);
+    pipe.pushSentence("Will fail.", true);
+    pipe.pushSentence("Will play.", true);
+    pipe.end();
     await tick();
     resolvers[0].reject(new Error("synth down"));
     resolvers[1].resolve(bufFor(1));
@@ -1333,7 +1630,9 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2, logger: makeLogger() });
 
-    pipe.pushTextDelta("Will play. Will fail.", true);
+    pipe.pushSentence("Will play.", true);
+    pipe.pushSentence("Will fail.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].reject(new Error("synth down"));
@@ -1347,7 +1646,11 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink, finish } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 4, logger: makeLogger() });
 
-    pipe.pushTextDelta("One. Two. Three. Four.", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
+    pipe.pushSentence("Three.", true);
+    pipe.pushSentence("Four.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].reject(new Error("synth down"));
@@ -1363,40 +1666,33 @@ describe("createTtsPipeline — spokenSplit", () => {
     expect(pipe.spokenSplit()).toEqual({ spoken: "One. Three. Four.", unspoken: "" });
   });
 
-  it("a backend tail still inside the segmenter is unspoken", async () => {
+  it("a submitted sentence that never played is unspoken", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    pipe.pushSentence("Complete.", true);
+    pipe.pushSentence("Trailing remainder", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
 
-    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "trailing remainder" });
+    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "Trailing remainder" });
   });
 
-  it("backend text that never closed a sentence is unspoken with nothing submitted at all", () => {
-    const { synth } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.pushTextDelta("no terminator yet", true);
-
-    expect(pipe.spokenSplit()).toEqual({ spoken: "", unspoken: "no terminator yet" });
-  });
-
-  it("unspoken sentences join with one space, the segmenter tail last", async () => {
+  it("unspoken sentences join with one space", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("One. Two. Three. tail", true);
+    pipe.pushSentence("One.", true);
+    pipe.pushSentence("Two.", true);
+    pipe.pushSentence("Three.", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
 
-    expect(pipe.spokenSplit()).toEqual({ spoken: "One.", unspoken: "Two. Three. tail" });
+    expect(pipe.spokenSplit()).toEqual({ spoken: "One.", unspoken: "Two. Three." });
   });
 
   it("an untracked tail is reported nowhere", () => {
@@ -1404,7 +1700,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("잠깐만", false);
+    pipe.pushSentence("잠깐만", false);
 
     expect(pipe.spokenSplit()).toEqual({ spoken: "", unspoken: "" });
   });
@@ -1414,7 +1710,8 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Filler sentence.", false);
+    pipe.pushSentence("Filler sentence.", false);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1427,7 +1724,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink, finish } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Done.", true);
+    pipe.pushSentence("Done.", true);
     pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
@@ -1437,7 +1734,7 @@ describe("createTtsPipeline — spokenSplit", () => {
 
     expect(pipe.spokenSplit()).toEqual({ spoken: "", unspoken: "" });
 
-    pipe.pushTextDelta("Next one.", true);
+    pipe.pushSentence("Next one.", true);
     expect(pipe.spokenSplit()).toEqual({ spoken: "", unspoken: "Next one." });
   });
 
@@ -1446,7 +1743,8 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Heard this. Not this.", true);
+    pipe.pushSentence("Heard this.", true);
+    pipe.pushSentence("Not this.", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1471,27 +1769,286 @@ describe("createTtsPipeline — Irodori request bodies", () => {
         tts_model: "irodori-tts",
       }),
       getActiveSpeaker: () => ({ id: "ナツメ" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
     const sink: AudioSink = { play: async () => {}, stop: vi.fn() };
     const pipe = createTtsPipeline({ synth: provider.synth, sink, maxInflight: 4 });
 
     pipe.setCue(null);
-    pipe.pushTextDelta("おはよう。", true);
-    pipe.setCue({ voice: { tags: ["😆", "😆"] } });
-    pipe.pushTextDelta("やったー！", true);
-    pipe.setCue({ voice: { caption: "囁くような小さな声で。" } });
-    pipe.pushTextDelta("おやすみ。", true);
-    pipe.setCue({ voice: { tags: ["👂"], caption: "落ち着いた低めの声で、丁寧に。" } });
-    pipe.pushTextDelta("ここにいるよ。", true);
+    pipe.pushSentence("おはよう。", true);
+    pipe.end();
+    pipe.setCue({ voice: { tags: "cheerful, playful" } });
+    pipe.pushSentence("やったー！", true);
+    pipe.end();
+    pipe.setCue({ voice: { style_caption: "囁くような小さな声で。" } });
+    pipe.pushSentence("おやすみ。", true);
+    pipe.end();
+    pipe.setCue({
+      voice: {
+        tags: "calm, gentle",
+        scope: "whisper",
+        style_caption: "落ち着いた低めの声で、丁寧に。",
+      },
+    });
+    pipe.pushSentence("ここにいるよ。", true);
     pipe.end();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
 
     expect(fetchMock.mock.calls.map(([, init]) => init.body)).toEqual([
       '{"input":"おはよう。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
-      '{"input":"😆😆 やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
-      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"囁くような小さな声で。"}}',
-      '{"input":"👂 ここにいるよ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"落ち着いた低めの声で、丁寧に。"}}',
+      '{"input":"[cheerful, playful]やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
+      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"囁くような小さな声で。"}}',
+      '{"input":"<whisper>[calm, gentle]ここにいるよ。</whisper>","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"落ち着いた低めの声で、丁寧に。"}}',
     ]);
+  });
+});
+
+describe("createTtsPipeline — cancelSentences", () => {
+  function cancelHarness(opts: { maxInflight?: number; gate?: boolean } = {}) {
+    const base = deferredSynth();
+    const events: string[] = [];
+    const gate = opts.gate === true ? stubGate() : undefined;
+    const synth = (
+      input: string,
+      signal?: AbortSignal,
+      synthOpts?: Parameters<typeof base.synth>[2],
+    ) => {
+      events.push(`synth:${input}`);
+      return base.synth(input, signal, synthOpts);
+    };
+    let finishCurrent: (() => void) | null = null;
+    const sink: AudioSink = {
+      play(_wav, _onAmplitude, onStart) {
+        onStart?.(1000);
+        return new Promise<void>((resolve) => {
+          finishCurrent = resolve;
+        });
+      },
+      stop: () => {
+        events.push("stop");
+        const finish = finishCurrent;
+        finishCurrent = null;
+        finish?.();
+      },
+    };
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      maxInflight: opts.maxInflight,
+      gate: gate?.gate,
+      onSentencePlayback: (event) => events.push(`${event.type}:${event.sentence}`),
+      onPlaybackEnd: (outcome) =>
+        events.push(`boundary:${outcome?.boundary}:${outcome?.played}:${outcome?.failed}`),
+    });
+    return {
+      pipe,
+      base,
+      events,
+      gate,
+      finish: () => {
+        const finish = finishCurrent;
+        finishCurrent = null;
+        finish?.();
+      },
+    };
+  }
+
+  it.each<{
+    name: string;
+    maxInflight: number;
+    gate?: true;
+    expected: string[];
+    run: (h: ReturnType<typeof cancelHarness>) => Promise<void>;
+  }>([
+    {
+      name: "waiting",
+      maxInflight: 1,
+      expected: [
+        "synth:Earlier.",
+        "synth:Next.",
+        "start:0",
+        "end:0",
+        "boundary:1:true:false",
+        "skip:1",
+        "boundary:2:false:false",
+        "start:2",
+        "end:2",
+        "boundary:3:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Earlier.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.pipe.cancelSentences([1]);
+        await tick();
+        expect(h.base.inputs).toEqual(["Earlier."]);
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.finish();
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(2));
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "synth in flight, so the next line's synth starts at once",
+      maxInflight: 1,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "skip:0",
+        "boundary:1:false:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        expect(h.base.inputs).toEqual(["Skip.", "Next."]);
+        expect(h.base.signals[0]?.aborted).toBe(true);
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "a clip already made",
+      maxInflight: 2,
+      expected: [
+        "synth:Earlier.",
+        "synth:Skip.",
+        "synth:Next.",
+        "start:0",
+        "end:0",
+        "boundary:1:true:false",
+        "skip:1",
+        "boundary:2:false:false",
+        "start:2",
+        "end:2",
+        "boundary:3:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Earlier.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        h.base.resolvers[2].resolve(bufFor(2));
+        await tick();
+
+        h.pipe.cancelSentences([1]);
+        await tick();
+        h.finish();
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "the one playing",
+      maxInflight: 2,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "start:0",
+        "stop",
+        "end:0",
+        "boundary:1:true:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+
+        h.base.resolvers[0].resolve(bufFor(0));
+        await tick();
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+    {
+      name: "waiting for the voice gate",
+      maxInflight: 2,
+      gate: true,
+      expected: [
+        "synth:Skip.",
+        "synth:Next.",
+        "skip:0",
+        "boundary:1:false:false",
+        "start:1",
+        "end:1",
+        "boundary:2:true:false",
+      ],
+      run: async (h) => {
+        h.pipe.pushSentence("Skip.", true);
+        h.pipe.end();
+        h.pipe.pushSentence("Next.", true);
+        h.pipe.end();
+        await tick();
+        h.base.resolvers[0].resolve(bufFor(0));
+        h.base.resolvers[1].resolve(bufFor(1));
+        await tick();
+
+        h.pipe.cancelSentences([0]);
+        await tick();
+        expect(h.events).toEqual([
+          "synth:Skip.",
+          "synth:Next.",
+          "skip:0",
+          "boundary:1:false:false",
+        ]);
+        expect(h.gate!.acquire).toHaveBeenCalledTimes(2);
+
+        h.gate!.grant();
+        await tick();
+        h.finish();
+        await tick();
+      },
+    },
+  ])("cancels a sentence $name, and the next line is said whole", async ({
+    expected,
+    maxInflight,
+    gate,
+    run,
+  }) => {
+    const h = cancelHarness({ maxInflight, gate });
+    await run(h);
+    expect(h.events).toEqual(expected);
   });
 });

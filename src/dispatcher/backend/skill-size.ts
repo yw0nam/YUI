@@ -2,7 +2,7 @@
 import type { Logger } from "../../logger";
 import type { TurnErrorDetail } from "./turn-outcome";
 
-/** The request transports' cap on a skill turn's items, the push frame's default. */
+/** The request transports' cap on a skill turn's items, the WebSocket frame's default. */
 export const REQUEST_TURN_MAX_BYTES = 256 * 1024;
 
 /** "skill_too_large", with the size reported, when the turn passes its cap; undefined when it fits. */

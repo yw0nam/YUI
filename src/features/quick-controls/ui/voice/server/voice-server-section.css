@@ -1,27 +1,37 @@
-/* The set server's stack (its row, the server line or the voice-is-on line, and the wait line) and the voice-is-on line's look. */
-.yui-voice-server__set {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+/* The server rows inside an opened disclosure: rows share the tinted fill and hairlines. */
+.yui-disclosure-row__body > .yui-svc > * + * {
+  border-top: 1px solid var(--yui-edge);
 }
 
-.yui-voice-server__set[hidden] {
-  display: none;
+.yui-disclosure-row__body > .yui-svc {
+  min-width: 0;
 }
 
-/* The voice-is-on line shares the Connection page's done line look: one calm sentence on the group background. */
+/* The voice-is-on line inside the opened voice row. */
 .yui-voice-server__is-on {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin: 0;
   padding: 0.625rem 0.875rem;
-  border-radius: var(--yui-radius-group);
-  background: var(--yui-group-bg);
   font-size: var(--yui-fs-body);
   font-weight: 500;
 }
 
 .yui-voice-server__is-on[hidden] {
+  display: none;
+}
+
+/* The brain line sits under the voice-is-on line in the same opened row. */
+.yui-disclosure-row__body > .yui-voice-server__brain {
+  margin: 0;
+  padding: 0.5rem 0.875rem 0.625rem;
+}
+
+.yui-tuning__reset {
+  padding: 0.25rem 0.875rem 0.625rem;
+}
+
+.yui-tuning__reset:has(> [hidden]) {
   display: none;
 }

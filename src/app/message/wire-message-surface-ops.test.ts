@@ -5,7 +5,7 @@
  * the way a webview event does.
  */
 
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
 import { createMessageBridge, type MessageControlOp } from "../../io/bridge/message/message-bridge";
@@ -15,8 +15,9 @@ import {
   type RemoteSurfaces,
 } from "../../io/bridge/message/message-remote";
 import type { MessageSurfaceOp, surfaceOps } from "../../io/bridge/message/surface-ops";
-import { focusWindow } from "../../io/window/geometry/companion-column";
+import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import { createSurfaces, type DraftSurfaces } from "../../ui/surfaces/surfaces";
+import { createSurfacesRouter } from "../../ui/surfaces/surfaces-router";
 import { noTool } from "../../ui/surfaces/test-helpers";
 import { wireMessageSurfaceOps } from "./wire-message-surface-ops";
 
@@ -24,7 +25,6 @@ const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock("../../logger", () => ({ createLogger: () => log }));
-vi.mock("../../io/window/geometry/companion-column", () => ({ focusWindow: vi.fn() }));
 
 const LIMITS = guardrailsFixture().attachments;
 const COMMANDS = [{ name: "status", description: "Info", args: "" }];
@@ -46,7 +46,9 @@ const RECEIVER_METHODS = [
   "setCommands",
   "showCommandReply",
   "beginSpeech",
+  "restoreSpeech",
   "pushSpeech",
+  "speechPlayback",
   "endSpeech",
   "finishSpeech",
   "hideSpeech",
@@ -109,12 +111,16 @@ function setup() {
     }),
   } as unknown as DraftSurfaces;
   const name = { set: vi.fn(record("name.set")) };
-  vi.mocked(focusWindow).mockImplementation(async (window) => {
+  const focus = vi.fn(async () => {
     await Promise.resolve();
-    received.push(["focusWindow", [window]]);
+    received.push(["focusWindow", ["message"]]);
   });
   const plate = { setWaiting: vi.fn(record("plate.setWaiting")) };
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name });
+  const things = {
+    setAvailability: vi.fn(record("things.setAvailability")),
+    open: vi.fn(record("things.open")),
+  };
+  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name, focus, things });
   sent.length = 0;
   return { sent, received, remote, petBridge, fake };
 }
@@ -177,12 +183,48 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setBusy", [true]]],
     },
   ],
-  begin: [{ send: (r) => r.beginSpeech(), wire: { op: "begin" }, received: [["beginSpeech", []]] }],
+  begin: [
+    { send: (r) => r.beginSpeech(), wire: { op: "begin" }, received: [["beginSpeech", []]] },
+    {
+      title: "begin a break-off line",
+      send: (r) => r.beginSpeech(undefined, { aside: true, parks: "new" }),
+      wire: { op: "begin", aside: true, parks: "new" },
+      received: [["beginSpeech", [undefined, { aside: true, parks: "new" }]]],
+    },
+  ],
+  restore: [
+    {
+      send: (r) => r.restoreSpeech(),
+      wire: { op: "restore" },
+      received: [["restoreSpeech", []]],
+    },
+  ],
   push: [
     {
+      title: "push a sentence",
+      send: (r) => r.pushSpeech("hello", undefined, 3),
+      wire: { op: "push", text: "hello", sentence: 3 },
+      received: [["pushSpeech", ["hello", undefined, 3]]],
+    },
+    {
+      title: "push text with no sentence number",
       send: (r) => r.pushSpeech("hello"),
-      wire: { op: "push", delta: "hello" },
-      received: [["pushSpeech", ["hello"]]],
+      wire: { op: "push", text: "hello" },
+      received: [["pushSpeech", ["hello", undefined, undefined]]],
+    },
+  ],
+  playback: [
+    {
+      title: "playback start",
+      send: (r) => r.speechPlayback({ sentence: 1, type: "start", durationMs: 1200 }),
+      wire: { op: "playback", event: { sentence: 1, type: "start", durationMs: 1200 } },
+      received: [["speechPlayback", [{ sentence: 1, type: "start", durationMs: 1200 }]]],
+    },
+    {
+      title: "playback end",
+      send: (r) => r.speechPlayback({ sentence: 1, type: "end" }),
+      wire: { op: "playback", event: { sentence: 1, type: "end" } },
+      received: [["speechPlayback", [{ sentence: 1, type: "end" }]]],
     },
   ],
   end: [
@@ -351,6 +393,16 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setFilePills", [DROPPED]]],
     },
   ],
+  "open-things": [
+    { send: (r) => r.openThings(), wire: { op: "open-things" }, received: [["things.open", []]] },
+  ],
+  "things-availability": [
+    {
+      send: (r) => r.setThingsAvailability("agent"),
+      wire: { op: "things-availability", value: "agent" },
+      received: [["things.setAvailability", ["agent"]]],
+    },
+  ],
 };
 
 it.each(
@@ -365,6 +417,21 @@ it.each(
 
   expect(sent).toStrictEqual(row.reply ? [row.wire, row.reply] : [row.wire]);
   expect(received).toStrictEqual(row.received);
+});
+
+it("opens the list once the summoned input is open in the message window", async () => {
+  const { received, remote, fake } = setup();
+  vi.mocked(fake.isInputOpen).mockReturnValue(false);
+
+  remote.summonInput();
+  remote.openThings();
+  await vi.advanceTimersByTimeAsync(40);
+
+  expect(received).toEqual([
+    ["focusWindow", ["message"]],
+    ["summonInput", [undefined]],
+    ["things.open", []],
+  ]);
 });
 
 it.each([
@@ -421,6 +488,7 @@ it("draws main's attached Threads in its popped composer only, sends them with a
       surfaces,
       plate: { setWaiting() {} },
       name: { set: () => {} },
+      things: null,
     });
     return surfaces;
   };
@@ -446,4 +514,202 @@ it("draws main's attached Threads in its popped composer only, sends them with a
 
   expect(submitted).toHaveBeenCalledExactlyOnceWith("", [], THREADS);
   expect(removed).toHaveBeenCalledExactlyOnceWith(THREADS[0]);
+});
+
+describe("buttons tied to one line, with her chat in the message window", () => {
+  const QUESTION = { turn_id: "7", event_name: "focus.break_ended" };
+  const EARLIER = { turn_id: "6", event_name: "backend" };
+
+  /** Her routed surfaces over both windows' real bubbles, with the message window popped out. */
+  function windows() {
+    const transport = createFakeTransport([]);
+    const open = () => {
+      const mount = document.body.appendChild(document.createElement("div"));
+      return createSurfaces({ tool: noTool, mount, compact: true });
+    };
+    const pet = open();
+    const message = open();
+    wireMessageSurfaceOps({
+      bridge: createMessageBridge(transport, { windowKind: "message" }),
+      surfaces: message,
+      plate: { setWaiting() {} },
+      name: { set() {} },
+      things: null,
+    });
+    let mode: MessageWindowMode = "popped";
+    const modeListeners = new Set<(mode: MessageWindowMode) => void>();
+    const her = createSurfacesRouter({
+      local: pet,
+      remote: createRemoteSurfaces(createMessageBridge(transport, { windowKind: "pet" })),
+      stream: createRemoteSurfaces(
+        createMessageBridge(createFakeTransport([]), { windowKind: "pet" }),
+      ),
+      getMode: () => mode,
+      subscribeMode(cb) {
+        modeListeners.add(cb);
+        return () => modeListeners.delete(cb);
+      },
+      shown: { get: () => false, subscribe: () => () => {} },
+    });
+    const buttons = (side: DraftSurfaces) =>
+      [...side.el.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
+    const again = vi.fn();
+    return {
+      her,
+      message,
+      again,
+      setMode(next: MessageWindowMode): void {
+        mode = next;
+        for (const cb of modeListeners) cb(next);
+      },
+      say(identity: typeof QUESTION): void {
+        her.beginSpeech(identity);
+        her.pushSpeech("Shall we go again?", identity);
+        her.endSpeech({ defer: true });
+        her.finishSpeech({ played: true, failed: false });
+      },
+      aside(): void {
+        her.beginSpeech(undefined, { aside: true });
+        her.pushSpeech("Hmm.");
+        her.endSpeech({ defer: true });
+        her.finishSpeech({ played: true, failed: false });
+      },
+      ask: (opts?: { expiresMs: number }): void =>
+        her.showSpeechActions(
+          [
+            { label: "Another 25 min", onClick: again },
+            { label: "Not now", onClick: () => her.hideSpeech() },
+          ],
+          { for: QUESTION, ...opts },
+        ),
+      /** The buttons on the pet window's bubble, then on the message window's. */
+      shown: () => [buttons(pet), buttons(message)],
+      press: (index: number): void =>
+        message.el
+          .querySelectorAll<HTMLButtonElement>(".yui-bubble__speech-action button")
+          [index]?.click(),
+      isUp: () => message.el.querySelector(".yui-bubble")!.classList.contains("is-visible"),
+    };
+  }
+
+  const PAIR = ["Another 25 min", "Not now"];
+
+  it("shows them under the line there, and a click reaches the pet window", () => {
+    const w = windows();
+    w.say(QUESTION);
+    w.ask();
+    vi.advanceTimersByTime(20);
+    const up = [w.shown(), w.isUp()];
+
+    w.press(0);
+    w.press(1);
+
+    expect(up).toEqual([[[], PAIR], true]);
+    expect(w.again).toHaveBeenCalledTimes(1);
+    expect([w.shown(), w.isUp()]).toEqual([[[], []], false]);
+  });
+
+  it("brings them back there after an aside, and a click still reaches the pet window", () => {
+    const w = windows();
+    w.say(QUESTION);
+    w.ask();
+    w.aside();
+    const over = w.shown();
+    vi.advanceTimersByTime(30_000);
+    const back = w.shown();
+    w.press(0);
+
+    w.aside();
+    w.her.showSpeechActions([], { for: QUESTION });
+    vi.advanceTimersByTime(30_000);
+
+    expect([over, back, w.shown()]).toEqual([
+      [[], []],
+      [[], PAIR],
+      [[], []],
+    ]);
+    expect(w.again).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    "popped",
+    "docked",
+  ] as const)("a new list for a line an aside covers is the one it comes back with (%s)", (mode) => {
+    const w = windows();
+    w.setMode(mode);
+    w.say(QUESTION);
+    w.ask();
+    w.aside();
+    w.her.showSpeechActions([{ label: "Reconnect", onClick: w.again }], { for: QUESTION });
+    const over = w.shown();
+    vi.advanceTimersByTime(30_000);
+    const back = w.shown();
+    w.her.showSpeechActions([{ label: "Connecting…", busy: true, onClick: () => {} }], {
+      for: QUESTION,
+    });
+
+    const at = (labels: string[]) => (mode === "popped" ? [[], labels] : [labels, []]);
+    expect([over, back, w.shown()]).toEqual([at([]), at(["Reconnect"]), at(["Connecting…"])]);
+  });
+
+  it("shows none for a line she has spoken past, or one the user closed there", () => {
+    const w = windows();
+    w.say(QUESTION);
+    w.say(EARLIER);
+    w.ask();
+    const past = w.shown();
+
+    w.say(QUESTION);
+    w.message.el.querySelector<HTMLButtonElement>(".yui-bubble__close")!.click();
+    w.ask();
+
+    expect([past, w.shown()]).toEqual([
+      [[], []],
+      [[], []],
+    ]);
+  });
+
+  it("takes them away once they expire or are withdrawn, and the bubble then leaves", () => {
+    const w = windows();
+    w.say(QUESTION);
+    w.ask({ expiresMs: 60_000 });
+    vi.advanceTimersByTime(59_999);
+    const before = w.shown();
+    vi.advanceTimersByTime(1);
+    const expired = w.shown();
+    // The withdrawal of a list that already expired leaves the bubble its dwell.
+    w.her.showSpeechActions([], { for: QUESTION });
+    vi.advanceTimersByTime(30_000);
+    const left = w.message.isOnScreen();
+
+    w.say(QUESTION);
+    w.ask();
+    w.her.showSpeechActions([], { for: EARLIER });
+    const kept = w.shown();
+    w.her.showSpeechActions([], { for: QUESTION });
+
+    expect([before, expired, left, kept, w.shown()]).toEqual([
+      [[], PAIR],
+      [[], []],
+      false,
+      [[], PAIR],
+      [[], []],
+    ]);
+  });
+
+  it.each([
+    ["docked", "popped"],
+    ["popped", "docked"],
+  ] as const)("leaves no button on either bubble when the chat goes from %s to %s", (from, to) => {
+    const w = windows();
+    w.setMode(from);
+    w.say(QUESTION);
+    w.ask();
+    const before = w.shown();
+
+    w.setMode(to);
+    w.ask();
+
+    expect([before, w.shown()]).toEqual([from === "docked" ? [PAIR, []] : [[], PAIR], [[], []]]);
+  });
 });

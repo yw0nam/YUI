@@ -33,13 +33,14 @@ afterEach(() => {
 });
 
 describe("action button", () => {
-  it("is send by default", () => {
+  it("is the filled send by default", () => {
     expect(ui.button().dataset.mode).toBe("send");
+    expect(ui.button().dataset.variant).toBe("primary");
     expect(ui.button().type).toBe("submit");
     expect(ui.button().getAttribute("aria-label")).toBe("Send");
   });
 
-  it("is stop while busy, and a click stops instead of submitting", () => {
+  it("is a soft stop while busy, and a click stops instead of submitting", () => {
     const onStop = vi.fn();
     const onSubmit = vi.fn();
     ui.s.onStop(onStop);
@@ -47,6 +48,7 @@ describe("action button", () => {
 
     ui.s.setBusy(true);
     expect(ui.button().dataset.mode).toBe("stop");
+    expect(ui.button().dataset.variant).toBe("soft");
     expect(ui.button().type).toBe("button");
     expect(ui.button().getAttribute("aria-label")).toBe("Stop");
     ui.button().click();

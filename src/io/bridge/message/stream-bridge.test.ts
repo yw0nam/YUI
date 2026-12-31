@@ -103,20 +103,26 @@ it("delivers command and close only to their named preset", () => {
   remote.dispose();
 });
 
-it("coalesces the deltas it sends to the unified chat window", () => {
-  vi.useFakeTimers();
-  try {
-    const { remote, emitted } = setup();
-    remote.pushSpeech("a");
-    vi.advanceTimersByTime(20);
-    remote.pushSpeech("b");
-    expect(emitted).toEqual([]);
+it("sends each sentence as it arrives, stamped with its preset and its number", () => {
+  const { remote, emitted } = setup();
+  remote.pushSpeech("One.", undefined, 0);
+  remote.pushSpeech(" Two.", undefined, 1);
 
-    vi.advanceTimersByTime(20);
+  expect(emitted).toEqual([
+    { preset: "yui", op: { op: "push", text: "One.", sentence: 0 } },
+    { preset: "yui", op: { op: "push", text: " Two.", sentence: 1 } },
+  ]);
+  remote.dispose();
+});
 
-    expect(emitted).toEqual([{ preset: "yui", op: { op: "push", delta: "ab" } }]);
-    remote.dispose();
-  } finally {
-    vi.useRealTimers();
-  }
+it("delivers composing only to the preset it names", () => {
+  const { remote, control } = setup();
+  const seen: boolean[] = [];
+  expect(typeof remote.onComposingChange).toBe("function");
+  remote.onComposingChange((on) => seen.push(on));
+  control({ preset: "other", op: { op: "composing", composing: true } });
+  control({ preset: "yui", op: { op: "composing", composing: true } });
+  control({ preset: "yui", op: { op: "composing", composing: false } });
+  expect(seen).toEqual([true, false]);
+  remote.dispose();
 });

@@ -36,6 +36,7 @@ impl LiveServer {
                 status: Status::Stopped,
                 phase: None,
                 reason: None,
+                code: None,
             },
             epoch: 0,
             running: None,
@@ -257,6 +258,7 @@ impl Host {
                             ls.entry.status = Status::Failed;
                             ls.entry.phase = Some(failure.phase);
                             ls.entry.reason = Some(failure.reason);
+                            ls.entry.code = failure.code;
                             None
                         }
                     };

@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::window_create::is_pet;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Listener, Manager, Runtime, WebviewWindow};
 
@@ -230,16 +231,20 @@ fn show_pet_windows(app: &AppHandle) {
     }
 }
 
-fn is_pet(label: &str) -> bool {
-    label == "main" || label.strip_prefix("pet-").is_some_and(|id| !id.is_empty())
-}
-
 fn is_companion(label: &str) -> bool {
     label == "message"
         || label.starts_with("message-")
         || label == "ask"
         || label.starts_with("ask-")
         || label == "character-menu"
+        || label == "artifact"
+        || label
+            .strip_prefix("artifact-")
+            .is_some_and(|id| !id.is_empty())
+        || label == "letters"
+        || label
+            .strip_prefix("letters-")
+            .is_some_and(|id| !id.is_empty())
 }
 
 #[cfg(test)]
@@ -269,6 +274,10 @@ mod tests {
             "ask",
             "ask-a",
             "character-menu",
+            "artifact",
+            "artifact-a",
+            "letters",
+            "letters-a",
             "settings",
             "settings-a",
             "threads",
@@ -283,7 +292,17 @@ mod tests {
 
     #[test]
     fn the_companion_matcher_takes_only_her_floating_windows() {
-        for label in ["message", "message-a", "ask", "ask-a", "character-menu"] {
+        for label in [
+            "message",
+            "message-a",
+            "ask",
+            "ask-a",
+            "character-menu",
+            "artifact",
+            "artifact-a",
+            "letters",
+            "letters-a",
+        ] {
             assert!(is_companion(label), "{label} is her companion");
         }
         for label in [
@@ -296,6 +315,8 @@ mod tests {
             "devtools",
             "petal",
             "pet-",
+            "artifact-",
+            "letters-",
         ] {
             assert!(!is_companion(label), "{label} is not her companion");
         }

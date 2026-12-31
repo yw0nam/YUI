@@ -1,16 +1,19 @@
 /** One endpoint field row: its label and sub line, the field or the caller's control in its place, and the URL error. */
 
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { clsx } from "clsx";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { isValidEndpointUrl } from "../../../../../settings/backend/endpoints-settings";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
+import { isImeComposing } from "../../../../../ui/ime/is-ime-composing";
 import { ENDPOINT_FIELDS } from "../../constants";
+import { registerSearchMatch } from "../../search/settings-search";
 import type { EndpointForm } from "./endpoint-form";
 import "./endpoints-section.css";
 
 /** Enter commits a changed field, as a native change would; an IME's Enter confirms its text instead. */
 export function isCommitEnter(e: { key: string; nativeEvent: KeyboardEvent }): boolean {
-  return e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229;
+  return e.key === "Enter" && !isImeComposing(e.nativeEvent);
 }
 
 export function EndpointRow<K extends string>({
@@ -40,17 +43,18 @@ export function EndpointRow<K extends string>({
   const def = ENDPOINT_FIELDS.find((f) => f.key === field)!;
   const value = form.value(field);
   const invalid = def.url && !isValidEndpointUrl(value);
+  const [matched, setMatched] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const listId = suggestions.length > 0 ? `yui-ep-list-${field}` : undefined;
 
-  // Set outside React's className so settings search's `.is-match` on the row survives a render.
   useLayoutEffect(() => {
-    row.current?.classList.toggle("is-invalid", invalid);
-  }, [invalid]);
+    const el = row.current;
+    return el ? registerSearchMatch(el, setMatched) : undefined;
+  }, []);
 
   return (
     <Row
-      className="yui-input-row"
+      className={clsx("yui-input-row", invalid && "is-invalid", matched && "is-match")}
       htmlFor={`yui-ep-${field}`}
       labelId={labelId}
       label={t(def.labelKey)}

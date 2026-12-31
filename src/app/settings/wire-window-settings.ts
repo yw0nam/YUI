@@ -3,8 +3,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
 import { createConfigStore } from "../../config/store";
-import { createMirroredPushSocket } from "../../io/bridge/push/push-socket-bridge";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
+import { createMirroredWebSocketClient } from "../../io/bridge/websocket/websocket-client-bridge";
 import { createSettingsSecretProvider } from "../../io/chat/secret-provider";
 import { wireVoiceListAutoRefresh } from "../../io/voice/voices/voice-list-refresh";
 import type { Logger } from "../../logger";
@@ -114,14 +114,14 @@ export async function wireWindowSettings(deps: {
   // VRM selection also signals cross-window → the pet window hot-swaps (backup for Tauri storage event instability).
   vrmSelection.subscribe(broadcastSettings);
 
-  // The push socket lives in the pet window; this window mirrors it and asks it to reset.
-  const pushSocket = createMirroredPushSocket({ bridge });
+  // The WebSocket client lives in the pet window; this window mirrors it and asks it to reset.
+  const webSocketClient = createMirroredWebSocketClient({ bridge });
   // This window runs no turn: the preset's pet window stops its reply and greets when it hears the reset.
   const sessionReset = createSessionResetAnnouncer(bridge.emitSessionReset, presetIdForWindow());
 
   const onWindowFocus = (): void => {
     reloadOnFocus();
-    pushSocket.refresh();
+    webSocketClient.refresh();
   };
   window.addEventListener("focus", onWindowFocus);
 
@@ -130,7 +130,7 @@ export async function wireWindowSettings(deps: {
   register(() => vrmSelection.dispose());
   register(() => window.removeEventListener("focus", onWindowFocus));
   register(() => disposeSync());
-  register(() => pushSocket.dispose());
+  register(() => webSocketClient.dispose());
   register(unsubscribeVoiceRefresh);
 
   return {
@@ -141,7 +141,7 @@ export async function wireWindowSettings(deps: {
     swapVrm,
     speaker,
     broadcastSettings,
-    pushSocket,
+    webSocketClient,
     sessionReset,
   };
 }

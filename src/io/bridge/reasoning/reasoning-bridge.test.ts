@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * reasoning-bridge.test.ts — the reasoning text lives in the pet window (it rides the push
+ * reasoning-bridge.test.ts — the reasoning text lives in the pet window (it rides the WebSocket
  * socket there), so the message window reads a mirror of it over the cross-window bridge.
  *
  * The whole state crosses on every change, so a missed event cannot corrupt the text; the

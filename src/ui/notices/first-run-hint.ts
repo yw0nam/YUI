@@ -9,18 +9,16 @@
  */
 
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../settings/panels/settings-tabs";
 import { formatAccel } from "../input/format-accel";
+import { type NoticeSurfaces, sayNotice } from "./say-notice";
 
 type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
 
 export interface FirstRunHintDeps {
   seen(): boolean;
   markSeen(): void;
-  surfaces: {
-    beginSpeech(): void;
-    pushSpeech(t: string): void;
-    endSpeech(): void;
+  surfaces: NoticeSurfaces & {
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
   };
@@ -29,14 +27,14 @@ export interface FirstRunHintDeps {
   /** Whether a chat backend address is set. False switches the hint to setup guidance. */
   chatConfigured: boolean;
   /** Opens the settings panel; the setup hint's button lands on Connection. */
-  openSettings(tab: SettingsPage): void;
+  openSettings(tab: SettingsTab): void;
   t: TranslateFn;
 }
 
 const MARKDOWN_SPECIAL = /([\\`*_{}[\]()#+\-.!|~>])/g;
 
 /** pushSpeech renders markdown; summon_global is arbitrary config text, not markdown. */
-function escapeMarkdown(s: string): string {
+export function escapeMarkdown(s: string): string {
   return s.replace(MARKDOWN_SPECIAL, "\\$1");
 }
 
@@ -52,15 +50,13 @@ export function maybeShowFirstRunHint(deps: FirstRunHintDeps): boolean {
     text = deps.t("hint.setup_backend");
   }
 
-  deps.surfaces.beginSpeech();
-  deps.surfaces.pushSpeech(text);
-  deps.surfaces.endSpeech();
+  sayNotice(deps.surfaces, text);
   if (!deps.chatConfigured) {
     deps.surfaces.showSpeechActions([
       {
         label: deps.t("hint.setup_action"),
         onClick: () => {
-          deps.openSettings("conn");
+          deps.openSettings("connection");
           deps.surfaces.hideSpeech();
         },
       },

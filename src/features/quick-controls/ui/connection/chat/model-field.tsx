@@ -13,7 +13,6 @@ import "./model-field.css";
 export function ModelField({
   value,
   ids,
-  disabled,
   placeholder,
   labelId,
   onType,
@@ -23,7 +22,6 @@ export function ModelField({
   value: string;
   /** The server's model ids; none keeps the popup shut. */
   ids: readonly string[];
-  disabled: boolean;
   placeholder?: string;
   /** The model row's label, which names the listbox too. */
   labelId: string;
@@ -53,7 +51,6 @@ export function ModelField({
       onItemHighlighted={(id) => {
         highlighted.current = id;
       }}
-      disabled={disabled}
     >
       <Autocomplete.Input
         className="yui-ep-input"

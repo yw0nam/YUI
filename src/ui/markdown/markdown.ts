@@ -110,6 +110,40 @@ export function markdownBlocks(
   });
 }
 
+const INLINE_SYNTAX = new Set(["link", "image", "strong", "em", "del", "codespan", "escape"]);
+// Conservative check beside the marked setup: false whenever Markdown could produce anything beyond a single plain paragraph.
+const MARKDOWN_OR_INDENTED =
+  /^(?: {4}|\t)|[*_`[\]<>~\\#\r\n|&]|^\s*(?:[-+=]|[0-9]+[.)])\s|^\s*-{3,}\s*$|https?:\/\/|www\.|@/i;
+
+/** True when `text` renders under `renderMarkdownInline` as a single plain paragraph with no inline or block Markdown. */
+export function isPlainProse(text: string): boolean {
+  return text !== "" && !MARKDOWN_OR_INDENTED.test(text);
+}
+
+/** True when `text` holds a fenced code block or a table under the bubble's Markdown grammar. */
+export function hasCodeOrTable(text: string): boolean {
+  const tokens = fullMarked.lexer(text);
+  let found = false;
+  fullMarked.walkTokens(tokens, (token) => {
+    if ((token.type === "code" && token.codeBlockStyle !== "indented") || token.type === "table") {
+      found = true;
+    }
+  });
+  return found;
+}
+
+/** Top-level `[start, end)` spans of inline Markdown syntax that a page cut must not split. */
+export function markdownInlineSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  let offset = 0;
+  for (const token of new fullMarked.Lexer(fullMarked.defaults).inlineTokens(text)) {
+    const end = offset + token.raw.length;
+    if (INLINE_SYNTAX.has(token.type)) spans.push([offset, end]);
+    offset = end;
+  }
+  return spans;
+}
+
 function sanitize(html: string): HTMLSpanElement {
   installHooks();
   const container = document.createElement("span");

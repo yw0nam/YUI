@@ -1,5 +1,5 @@
+export { threadEventId } from "../../io/threads/thread-event-id";
 export type { ThreadReactionDeps } from "./ambient/thread-reaction";
-export { threadEventId } from "./dispatcher/thread-turns";
 export { createTerminalApi } from "./io/terminal/terminal-api";
 export { createThreadsApi } from "./io/threads/threads-api";
 export { createThreadsChip } from "./ui/chip/threads-chip";

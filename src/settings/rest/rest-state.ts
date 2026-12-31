@@ -3,7 +3,7 @@
 import { minutesOffFrom, type Span } from "../active-hours/spans";
 import { isFocusChoice, type RestState } from "./rest-choices";
 import { MIN_MS, minutesLeft, restChoicesAt } from "./rest-end";
-import type { RunningRest } from "./rest-settings";
+import type { FocusBreak, RunningRest } from "./rest-settings";
 
 /** A running Rest or Focus, else an off span covering `now` with the minute it ends, else null. */
 export function restAt(
@@ -21,20 +21,36 @@ export function restAt(
   return { kind: "quiet", endsAt: end.getTime() };
 }
 
-/** The next instant anything drawn can change: the minute boundary, a Rest's end, or a Focus minute. */
-export function restWakeAt(running: RunningRest | null, now: number): number {
+/** The next instant anything drawn can change: the minute boundary, a Rest's end, or a Focus or break minute. */
+export function restWakeAt(
+  running: RunningRest | null,
+  focusBreak: FocusBreak | null,
+  now: number,
+): number {
   const d = new Date(now);
   let next = now + MIN_MS - (d.getSeconds() * 1000 + d.getMilliseconds());
   if (running?.endsAt !== undefined) next = Math.min(next, running.endsAt);
-  if (running && isFocusChoice(running.choice) && running.startedAt !== undefined) {
-    const elapsed = Math.floor((now - running.startedAt) / MIN_MS) + 1;
-    next = Math.min(next, running.startedAt + elapsed * MIN_MS);
-  }
+  const counted = running && isFocusChoice(running.choice) ? running : focusBreak;
+  if (counted?.endsAt !== undefined)
+    next = Math.min(next, counted.endsAt - (minutesLeft(counted.endsAt, now) - 1) * MIN_MS);
   return next;
 }
 
 /** What the Rest surfaces draw at `now`; a change of it is a notification. */
-export function restDrawnKey(state: RestState | null, now: number): string {
+export function restDrawnKey(
+  state: RestState | null,
+  focusBreak: FocusBreak | null,
+  now: number,
+): string {
   const left = state?.kind === "focus" && state.endsAt ? minutesLeft(state.endsAt, now) : "";
-  return [state?.kind, state?.choice, state?.endsAt, left, restChoicesAt(now).length].join("|");
+  const breakLeft = focusBreak && minutesLeft(focusBreak.endsAt, now);
+  return [
+    state?.kind,
+    state?.choice,
+    state?.endsAt,
+    left,
+    focusBreak?.endsAt,
+    breakLeft,
+    restChoicesAt(now).length,
+  ].join("|");
 }

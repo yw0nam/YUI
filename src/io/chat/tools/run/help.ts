@@ -2,6 +2,7 @@
 
 import { getIn } from "../../../../settings/agent-access/paths";
 import { ROWS, type SettingRow, union } from "../../../../settings/agent-access/rows";
+import { FILLER_EMOTION_CHOICES } from "../../../../settings/voice/filler-emotions";
 
 /** What help() prints per row; the io selection rows satisfy it too. */
 export type HelpRow = Pick<
@@ -31,16 +32,22 @@ const YUI_HEAD = `declare const yui: {
   settings: {
     /** This character's settings and the global ones, as one JSON document. */
     read(): Promise<SettingsDoc>;
-    /** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */
+    /** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours and voice.filler.emotions rows; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */
     write(patch: object, opts?: { why?: string }): Promise<Record<string, "ok" | "denied" | "no answer" | \`ok: \${string}\` | \`denied: \${string}\` | \`error: \${string}\`>>;
   };
-  state: { read(): Promise<{ running_since: string; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; permissions: { screen_recording: "granted" | "denied" | "unknown" }; mood: { emotion_id: string; intensity: "low" | "medium" | "high"; reason: string; for_min: number } | null; together: { first_met_on: string; day: number } | null }> };
+  state: { read(): Promise<{ time: string; timezone: string; body: { posture: { state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling"; seat?: "armchair"; perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" } }; since: number; for_min: number; place: "desktop" | "settings_stage"; holding: "quit_pill" | "notepad" | null; mouth: "taped" | null; away: "stepped_aside" | "presenting" | "screen_locked" | null; doze?: { for_min: number; woke_min_ago: number | null }; window_push?: { window: string; action: "push" | "kick"; ago_min: number }; position: { x: number; y: number; monitor: number | null } | null; moving: boolean; vrm_id: string | null; vrm_label: string | null }; output: { voice: "on" | "off" | "unreachable"; bubble: "always" | "voice_only" }; frontmost?: { app?: string; window_title?: string; since: number }; do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string; waiting?: number; replies?: "written" | "spoken" }; mood: { emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed"; intensity: "low" | "medium" | "high"; reason: string; updated_at: number; for_min: number } | null; relations: { target: string; attitude: "hostile" | "cold" | "neutral" | "warm" | "close"; delta: number; why: string; at: number; note?: string }[]; together: { first_met_on: string; day: number } | null; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; running_since: string; permissions: { screen_recording: "granted" | "denied" | "unknown" }; decision_model: "connected" | "off" | "refused" | "used_up" | "unreachable"; threads_waiting?: { total: number; by_source: { source: string; count: number }[] } }> };
   info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };
 `;
+
+/** The whole yui_run call ends after this wait. */
+export const RUN_WAIT_MS = 121_000;
 
 const YUI_TAIL = `};
 /** An image a yui call made; it reaches the model only when the returned value holds it. */
 type ImageHandle = { image: number };
+/** Waits count: the whole call ends after ${RUN_WAIT_MS / 1000} s, and its logs and answers are then lost. */
+declare function setTimeout(fn: (...a: any[]) => void, ms?: number, ...a: unknown[]): number;
+declare function clearTimeout(id?: number): void;
 declare function help(topic?: \`plugin:\${string}\`): Promise<string>;
 declare const console: { log(...a: unknown[]): void };
 `;
@@ -52,7 +59,7 @@ const RULES = `1. Await every yui call; the returned value is the tool result.
 2. Return a JSON value the model reads; no prose around it.
 3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.
 4. Rows marked allow wait for the user; denied or no answer changes nothing.
-5. The result lists the answers of every write that finished under writes, one entry per write.
+5. The result lists the answers of every write that finished under writes.
 6. After denied or no answer, tell the user in your own words and do not repeat the same write in this turn. Text after ok: or denied: is the user's note to you.
 7. Await one call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before you start another.
 8. A yui call that fails returns its error text; only a wrong argument throws.
@@ -134,5 +141,6 @@ export function helpText(
   declarations: readonly string[] = [],
 ): string {
   const blocks = declarations.map((block) => `${block}\n`).join("");
-  return `${YUI_HEAD}${blocks}${YUI_TAIL}${LEGEND}${settingsType(t, extra)}\n${RULES}`;
+  const fillerEmotion = `type FillerEmotion = ${union(FILLER_EMOTION_CHOICES)};\n`;
+  return `${YUI_HEAD}${blocks}${YUI_TAIL}${LEGEND}${fillerEmotion}${settingsType(t, extra)}\n${RULES}`;
 }

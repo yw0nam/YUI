@@ -59,18 +59,32 @@ describe("createSettingsStores", () => {
       "cameraSettings",
       "gazeSettings",
       "toolPanelsSettings",
+      "reactionMarksSettings",
+      "mouthTapeSettings",
       "dominantHandSettings",
       "climbSettings",
       "fallSettings",
+      "entranceSettings",
       "hintSettings",
+      "loginQuestionSettings",
+      "thingsPointerSettings",
       "guardrailsSettings",
-      "idleMotionSettings",
-      "expressMotionSettings",
+      "userMotions",
+      "motionSettings",
       "relationsSwitch",
       "moodSwitch",
       "unifiedChatSwitch",
       "lastTogetherSettings",
       "contextWordingSettings",
+      "playfulReactionsSettings",
+      "windowPushOtherAppsSettings",
+      "excludedAppsSettings",
+      "pushToTalkSettings",
+      "noticingSettings",
+      "decisionKeySettings",
+      "decisionHealthSettings",
+      "speakingReasonsSettings",
+      "noticingAskedSettings",
     ]);
   });
 
@@ -87,9 +101,14 @@ describe("createSettingsStores", () => {
     ["sttSettings", "yui.stt", false, true],
     ["gazeSettings", "yui.gaze", true, false],
     ["toolPanelsSettings", "yui.tool-panels", true, false],
+    ["reactionMarksSettings", "yui.reaction-marks", true, false],
+    ["mouthTapeSettings", "yui.mouth-tape", true, false],
     ["climbSettings", "yui.climb", true, false],
     ["fallSettings", "yui.fall", true, false],
+    ["entranceSettings", "yui.entrance", true, false],
     ["hintSettings", "yui.hint", false, true],
+    ["loginQuestionSettings", "yui.login-question", false, true],
+    ["thingsPointerSettings", "yui.things-pointer", false, true],
     ["idleThrottleSettings", "yui.idle-throttle", true, false],
     ["presenceSettings", "yui.presence", 180000, 200000],
     ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
@@ -134,6 +153,43 @@ describe("createSettingsStores", () => {
     expect(localStorage.getItem("yui.step-aside-presentations")).toBe(
       JSON.stringify({ enabled: false }),
     );
+    localStorage.clear();
+  });
+
+  it("binds playfulReactionsSettings to yui.playful-reactions, on by default", () => {
+    localStorage.clear();
+    const store = createSettingsStores().playfulReactionsSettings;
+
+    expect(store.get()).toEqual({ enabled: true });
+    store.setEnabled(false);
+    expect(localStorage.getItem("yui.playful-reactions")).toBe(JSON.stringify({ enabled: false }));
+    localStorage.clear();
+  });
+
+  it("binds excludedAppsSettings to yui.excluded-apps, empty by default", () => {
+    localStorage.clear();
+    const store = createSettingsStores().excludedAppsSettings;
+
+    expect(store.get()).toEqual([]);
+    store.add(" Slack ");
+    expect(store.get()).toEqual(["Slack"]);
+    expect(JSON.parse(localStorage.getItem("yui.excluded-apps") ?? "null")).toEqual(["Slack"]);
+    localStorage.clear();
+  });
+
+  it("broadcasts the playful reactions switch and excluded-apps list across windows", () => {
+    localStorage.clear();
+    const settingsWindow = createSettingsStores();
+    const otherWindow = createSettingsStores();
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.playfulReactionsSettings);
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.excludedAppsSettings);
+
+    otherWindow.playfulReactionsSettings.setEnabled(false);
+    otherWindow.excludedAppsSettings.add("Blender");
+    for (const store of reloadSyncStores(settingsWindow)) store.reloadFromStorage();
+
+    expect(settingsWindow.playfulReactionsSettings.get()).toEqual({ enabled: false });
+    expect(settingsWindow.excludedAppsSettings.get()).toEqual(["Blender"]);
     localStorage.clear();
   });
 
@@ -211,10 +267,12 @@ describe("createSettingsStores", () => {
     expect(broadcastSyncStores(stores)).toContain(stores.threadReactionsSettings);
   });
 
-  it("broadcasts the express-motion selection so both windows curate the same vocabulary", () => {
+  it("broadcasts the motion stores so every window shares the same catalog and settings", () => {
     const stores = createSettingsStores();
+    const broadcast = broadcastSyncStores(stores);
 
-    expect(broadcastSyncStores(stores)).toContain(stores.expressMotionSettings);
+    expect(broadcast).toContain(stores.motionSettings);
+    expect(broadcast).toContain(stores.userMotions);
   });
 
   it("broadcasts context-wording overrides so pet windows pick up DevTools edits", () => {
@@ -247,15 +305,33 @@ describe("createSettingsStores", () => {
     localStorage.clear();
   });
 
-  it("persists the express-motion selection under yui.express_motions", () => {
+  it("persists the per-character motion settings under yui.motion_settings", () => {
     localStorage.clear();
     const stores = createSettingsStores();
 
-    stores.expressMotionSettings.setEnabled("dance", false);
+    stores.motionSettings.setOverride("happy", "cli1");
 
-    expect(localStorage.getItem("yui.express_motions")).toBe(
-      JSON.stringify({ disabled: ["dance"] }),
+    expect(JSON.parse(localStorage.getItem("yui.motion_settings") ?? "null")).toEqual({
+      clipOverrides: { happy: "cli1" },
+      addedVariants: {},
+      disabledVariants: {},
+      agentDisabled: [],
+    });
+    localStorage.clear();
+  });
+
+  it("persists the custom motion library under yui.user_motions", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    stores.userMotions.add(
+      [{ clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" }],
+      [],
     );
+
+    expect(JSON.parse(localStorage.getItem("yui.user_motions") ?? "null")).toEqual({
+      clips: [{ clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" }],
+    });
     localStorage.clear();
   });
 
@@ -288,15 +364,40 @@ describe("createSettingsStores", () => {
     localStorage.clear();
   });
 
-  it("keeps STT intent and the first-run hint window-local", () => {
+  it("keeps STT intent, the first-run hint and the login question window-local", () => {
     const stores = createSettingsStores();
     const reloadStores = reloadSyncStores(stores);
     const broadcastStores = broadcastSyncStores(stores);
 
     expect(reloadStores).not.toContain(stores.sttSettings);
     expect(reloadStores).not.toContain(stores.hintSettings);
+    expect(reloadStores).not.toContain(stores.loginQuestionSettings);
     expect(broadcastStores).not.toContain(stores.sttSettings);
     expect(broadcastStores).not.toContain(stores.hintSettings);
+    expect(broadcastStores).not.toContain(stores.loginQuestionSettings);
+  });
+
+  it("broadcasts noticing, its decision keys, health and speaking reasons, and keeps the ask flag local", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.noticingSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionKeySettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionHealthSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.speakingReasonsSettings);
+    expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+    expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+  });
+
+  it("binds speakingReasonsSettings to yui.speaking-reasons", () => {
+    localStorage.clear();
+    const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+    store.updateReason("again", { label: "Next" });
+
+    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
+      entries?: { id: string; label: string }[];
+    } | null;
+    expect(stored?.entries?.find((r) => r.id === "again")?.label).toBe("Next");
+    localStorage.clear();
   });
 
   it("returns stores with the required sync interfaces", () => {

@@ -1,6 +1,6 @@
 /** Cursor tracking angles and damping. */
 import { isObject } from "../shared";
-import { num, type SectionContext } from "./helpers";
+import { num, requireOrder, type SectionContext } from "./helpers";
 import type { GazeKnobs } from "./types";
 
 // gaze — cursor tracking angles and damping.
@@ -14,7 +14,7 @@ export function validateGaze(
   if (!isObject(rawGaze)) {
     issues.push(`gaze must be an object (got: ${JSON.stringify(rawGaze)})`);
   } else {
-    /** Only deadDeg and headNeckSplit accept their lower bound; the other angles are above it. */
+    /** deadDeg, headNeckSplit and the saccade amplitudes accept their lower bound; the other angles are above it. */
     const ranged = (
       key: keyof GazeKnobs,
       min: number,
@@ -41,6 +41,14 @@ export function validateGaze(
     ranged("eyeMaxDeg", 0, 90, false);
     ranged("headNeckSplit", 0, 1, true);
     ranged("smooth", 0, 1000, false);
+    ranged("saccadeMinS", 0, 60, false);
+    ranged("saccadeMaxS", 0, 60, false);
+    ranged("saccadeYawDeg", 0, 90, true);
+    ranged("saccadePitchDeg", 0, 90, true);
+    ranged("saccadeTrackedDeg", 0, 90, true);
+    ranged("saccadeSmooth", 0, 1000, false);
+    ranged("shiftDeg", 0, 180, false);
+    requireOrder(issues, "gaze", "saccadeMinS", gaze.saccadeMinS, "saccadeMaxS", gaze.saccadeMaxS);
   }
   return gaze;
 }

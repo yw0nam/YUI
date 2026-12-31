@@ -1,6 +1,7 @@
 /**
  * Runs a backend script in a fresh QuickJS module: the code is the body of an async function, its
- * globals are the host's `yui` API, `help()` and `console.log`, and nothing else reaches the client.
+ * globals are the host's `yui` API, `help()`, `console.log`, `setTimeout` and `clearTimeout`, and
+ * nothing else reaches the client.
  */
 
 import releaseSync from "@jitl/quickjs-wasmfile-release-sync";
@@ -11,6 +12,7 @@ import {
   type QuickJSHandle,
   type QuickJSWASMModule,
 } from "quickjs-emscripten-core";
+import { createScriptTimers } from "./script-timers";
 
 export type RunResult =
   | { status: "completed"; result: unknown; note?: string; logs: string[] }
@@ -45,15 +47,18 @@ const NO_RETURN = "the script returned nothing; end it with return and a JSON va
 const TOO_LARGE = "result too large";
 const HOST_NOT_JSON = "a host function returned a value that is not JSON";
 
-// JSON, Error and AsyncFunction are captured before the script runs; a script that replaces String or Array methods only garbles its own output.
-const HELPERS = `((stringify, parse, Err, AsyncFunction) => ({
-  stringify,
+// JSON, Error, AsyncFunction and Promise are captured before the script runs; a script that replaces String or Array methods only garbles its own output.
+const HELPERS = `((stringify, parse, Err, AsyncFunction, Promise) => ({
+  stringify: (result) => stringify(result, (key, value) => {
+    if (value instanceof Promise) throw new Err('the returned value holds a Promise at "' + key + '"; await it');
+    return value;
+  }),
   parse,
   AsyncFunction,
   args: (...a) => stringify(a),
   line: (...a) => a.map((v) => (typeof v === "string" ? v : String(stringify(v)))).join(" "),
   describe: (e) => (e instanceof Err ? e.name + ": " + e.message : String(e)),
-}))(JSON.stringify, JSON.parse, Error, (async () => {}).constructor)`;
+}))(JSON.stringify, JSON.parse, Error, (async () => {}).constructor, Promise)`;
 const HELPER_NAMES = ["stringify", "parse", "AsyncFunction", "args", "line", "describe"] as const;
 
 export async function runScript(
@@ -92,6 +97,7 @@ export async function runScript(
 
   const helper = {} as Record<(typeof HELPER_NAMES)[number], QuickJSHandle>;
   const pending = new Set<QuickJSDeferredPromise>();
+  const timers = createScriptTimers(context);
   let outer: QuickJSHandle | undefined;
   let done = false;
 
@@ -123,6 +129,8 @@ export async function runScript(
     runtime.executePendingJobs().dispose();
     if (spent()) return { error: cpuError };
     if (tooLarge) return { error: TOO_LARGE };
+    const rejected = timers.takeRejection();
+    if (rejected) return fail(rejected);
     if (!outer) return undefined;
     const state = context.getPromiseState(outer);
     if (state.type === "rejected") return fail(state.error);
@@ -131,7 +139,7 @@ export async function runScript(
       if (!state.notAPromise) state.value.dispose();
       return outcome;
     }
-    return pending.size === 0 ? { error: NEVER_SETTLES } : undefined;
+    return pending.size === 0 && !timers.waiting() ? { error: NEVER_SETTLES } : undefined;
   };
 
   return new Promise<RunResult>((finish) => {
@@ -141,6 +149,7 @@ export async function runScript(
       signal.removeEventListener("abort", onAbort);
       let ended = outcome;
       try {
+        timers.dispose();
         for (const deferred of pending) deferred.dispose();
         outer?.dispose();
         for (const handle of Object.values(helper)) handle.dispose();
@@ -242,6 +251,12 @@ export async function runScript(
       const help = context.newFunction("help", (...args) => call(host.help, args));
       context.setProp(context.global, "help", help);
       help.dispose();
+      timers.install((due) =>
+        advance(() => {
+          const error = due();
+          return error ? fail(error) : check();
+        }),
+      );
       const consoleObject = context.newObject();
       const log = context.newFunction("log", (...args) => {
         const line = context.callFunction(helper.line, context.undefined, ...args);

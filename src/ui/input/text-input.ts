@@ -11,10 +11,13 @@ import type { AttachedThread, DroppedItem } from "../../contract";
 import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import type { IconName } from "../glyph/icon/icon-art";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
+import { isImeComposing } from "../ime/is-ime-composing";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
-import { downscaleToJpeg } from "./image-resize";
+import { createComposing } from "./composing";
+import { downscaleToJpeg as defaultDownscaleToJpeg } from "./image-resize";
 import { type InputDraw, TextInputView } from "./text-input-view";
 
 export type SubmitInterception = false | "accepted" | "refused";
@@ -33,8 +36,10 @@ export interface TextInput {
   onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void;
   /** Register a stop callback. Fires only when the send button is explicitly pressed while busy. */
   onStop(cb: () => void): void;
+  /** Register a callback for the content-free composing state; returns an unsubscribe function. */
+  onComposingChange(cb: (composing: boolean) => void): () => void;
   /**
-   * Toggle processing state. When busy, the send button becomes stop (is-running + amber),
+   * Toggle processing state. When busy, the send button becomes stop (is-running + accent),
    * and Enter/submit becomes a no-op. Stopping fires only via a button click.
    */
   setBusy(busy: boolean): void;
@@ -62,15 +67,21 @@ export interface TextInput {
 }
 
 /** Where the form goes and what its window's form offers. */
-interface TextInputOptions {
+export interface TextInputOptions {
   /** The form is appended here. */
   mount: HTMLElement;
   /** The paperclip and the image picker's image filter. */
   images: boolean;
   /** The pop-out button between the field and send. */
   pop: boolean;
+  /** A first button before Attach that opens the window's list beside the input. */
+  leadingButton?: { labelKey: string; icon: IconName };
   /** The composer is always visible — Escape must not close it or lose a draft. */
   keepOpen?: boolean;
+  /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
+  downscaleToJpeg?: (file: File) => Promise<string>;
+  /** Called once when the input closes. */
+  onDismiss?: () => void;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -79,6 +90,8 @@ export interface TextInputParts {
   readonly field: HTMLTextAreaElement;
   /** Null without the pop-out option. */
   readonly pop: HTMLButtonElement | null;
+  /** Null without the leading-button option. */
+  readonly leading: HTMLButtonElement | null;
 }
 
 /** The speech bubble's positioning hooks — the input lifts the bubble above itself while open. */
@@ -97,13 +110,25 @@ const BUBBLE_INPUT_GAP_PX = 12;
 const DISMISS_FALLBACK_MS = 400;
 
 export function createTextInput(
-  { mount, images, pop, keepOpen = false }: TextInputOptions,
+  {
+    mount,
+    images,
+    pop,
+    leadingButton,
+    keepOpen = false,
+    downscaleToJpeg = defaultDownscaleToJpeg,
+    onDismiss,
+  }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
 ): TextInput & TextInputParts {
   const submitHandlers: Array<(text: string, images: string[], threads: AttachedThread[]) => void> =
     [];
   const stopHandlers: Array<() => void> = [];
+  const composingHandlers: Array<(composing: boolean) => void> = [];
+  const composing = createComposing((value) => {
+    for (const cb of [...composingHandlers]) cb(value);
+  });
   const threadRemoveHandlers: Array<(thread: AttachedThread) => void> = [];
   const fileRemoveHandlers: Array<(token: string) => void> = [];
   let submitInterceptor: ((text: string, images: string[]) => SubmitInterception) | undefined;
@@ -149,6 +174,7 @@ export function createTextInput(
       store: draw,
       images,
       pop,
+      leading: leadingButton ?? null,
       onPaste: onFieldPaste,
       onFiles: addFiles,
       onRemoveAttachment: removeAttachment,
@@ -227,9 +253,12 @@ export function createTextInput(
   }
 
   function dismissInput(): void {
+    composing.clear();
     // The composer's field is always open; closing it would drop a draft restored during the fade.
     if (keepOpen) return;
+    const wasOpen = open;
     open = false;
+    if (wasOpen) onDismiss?.();
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
       cancelAnimationFrame(pendingReveal);
@@ -267,6 +296,7 @@ export function createTextInput(
   }
 
   function takeDraft(): InputDraft | null {
+    composing.clear();
     // Thread chips are main's, replayed to every composer, so they are no part of a draft.
     const text = field.value;
     const { attachments } = draw.get();
@@ -305,7 +335,8 @@ export function createTextInput(
     if (action) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "yui-input__error-action";
+      button.className = "yui-btn yui-input__error-action";
+      button.dataset.variant = "link";
       if (action === "retry") {
         button.textContent = t("input.action_retry");
         button.hidden = !hasDraft();
@@ -324,7 +355,10 @@ export function createTextInput(
     }
     const dismiss = document.createElement("button");
     dismiss.type = "button";
-    dismiss.className = "yui-input__error-dismiss";
+    dismiss.className = "yui-btn yui-floating-chip__cross yui-input__error-dismiss";
+    dismiss.dataset.variant = "quiet";
+    dismiss.dataset.size = "sm";
+    dismiss.dataset.iconOnly = "";
     dismiss.setAttribute("aria-label", t("aria.dismiss_error"));
     // Icon-only — a text glyph would land inside the alert's announced string.
     dismiss.innerHTML = glyph(SMALL_CROSS_PATHS, BOLD_ICON_ATTRS);
@@ -417,7 +451,15 @@ export function createTextInput(
     stopHandlers.push(cb);
   }
 
-  // When busy: swap send→stop icon + amber, dim the field, block submit.
+  function onComposingChange(cb: (composing: boolean) => void): () => void {
+    composingHandlers.push(cb);
+    return () => {
+      const index = composingHandlers.indexOf(cb);
+      if (index >= 0) composingHandlers.splice(index, 1);
+    };
+  }
+
+  // When busy: swap send→stop icon + accent, dim the field, block submit.
   function setBusy(value: boolean): void {
     // A turn reaching the backend falsifies a standing error, whatever source started it; a busy already on starts none.
     if (value && !draw.get().busy) clearInputError();
@@ -457,6 +499,7 @@ export function createTextInput(
     if (intercepted !== "accepted") for (const cb of submitHandlers) cb(text, images, shown);
     clearAttachments();
     field.value = "";
+    composing.clear();
     fitField();
   }
 
@@ -480,7 +523,7 @@ export function createTextInput(
       return;
     }
     // Textarea has no implicit submit; WebKit reports the IME-committing Enter as keyCode 229.
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    if (e.key === "Enter" && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       submitCurrent();
     }
@@ -492,6 +535,12 @@ export function createTextInput(
       if (conditionText) conditionText.nodeValue = "";
       retryButton.hidden = false;
     } else clearInputError();
+  }
+  function onFieldInput(): void {
+    composing.input(field.value);
+  }
+  function onFieldBlur(): void {
+    composing.clear();
   }
 
   function onFieldPaste(e: ClipboardEvent): void {
@@ -527,6 +576,8 @@ export function createTextInput(
   field.addEventListener("keydown", handleFieldKey);
   field.addEventListener("input", clearErrorOnInput);
   field.addEventListener("input", fitField);
+  field.addEventListener("input", onFieldInput);
+  field.addEventListener("blur", onFieldBlur);
   formEl.addEventListener("dragover", onDragOver);
   formEl.addEventListener("dragleave", onDragLeave);
   formEl.addEventListener("drop", onDrop);
@@ -538,17 +589,21 @@ export function createTextInput(
     }
     dropPendingDismiss();
     unsubscribeLocale();
+    composing.dispose();
     submitInterceptor = undefined;
     formEl.removeEventListener("submit", handleSubmit);
     field.removeEventListener("keydown", handleFieldKey);
     field.removeEventListener("input", clearErrorOnInput);
     field.removeEventListener("input", fitField);
+    field.removeEventListener("input", onFieldInput);
+    field.removeEventListener("blur", onFieldBlur);
     formEl.removeEventListener("dragover", onDragOver);
     formEl.removeEventListener("dragleave", onDragLeave);
     formEl.removeEventListener("drop", onDrop);
     view.unmount();
     submitHandlers.length = 0;
     stopHandlers.length = 0;
+    composingHandlers.length = 0;
     threadRemoveHandlers.length = 0;
     fileRemoveHandlers.length = 0;
   }
@@ -557,6 +612,7 @@ export function createTextInput(
     form: formEl,
     field,
     pop: formEl.querySelector<HTMLButtonElement>(".yui-input__pop"),
+    leading: formEl.querySelector<HTMLButtonElement>(".yui-input__leading"),
     summonInput,
     dismissInput,
     isInputOpen,
@@ -566,6 +622,7 @@ export function createTextInput(
       submitInterceptor = fn;
     },
     onStop,
+    onComposingChange,
     setBusy,
     showInputError,
     setAttachmentLimits,

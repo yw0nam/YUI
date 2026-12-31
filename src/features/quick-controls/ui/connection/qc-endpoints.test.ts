@@ -126,23 +126,20 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   // ── Endpoint section ─────────────────────────────────────────────────────
 
-  it("renders the per-service sections on their pages (chat on Connection, STT on Listening, TTS on Voice), each with a yui-select", () => {
+  it("renders the per-service sections on their tabs (chat on Connection, STT and TTS on Voice), each with its fields", () => {
     const qc = buildQc();
     qc.open();
 
-    const sections = ["conn", "listening", "voice"].flatMap((page) =>
-      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${page} .yui-svc`)),
+    const sections = ["connection", "voice"].flatMap((tab) =>
+      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${tab} .yui-svc`)),
     );
-    expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "stt", "tts"]);
-    // each leads with a type dropdown.
-    for (const s of sections) {
-      expect(s.querySelector(".yui-select")).not.toBeNull();
-    }
-    // Chat (chat_api) and TTS (tts_provider) lead with live dropdowns; STT is inert (--single).
-    const single = sections.map((s) =>
-      s.querySelector(".yui-select")!.classList.contains("yui-select--single"),
-    );
-    expect(single).toEqual([false, true, false]);
+    expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "tts", "stt"]);
+    // Chat (chat_api) and TTS (tts_provider) lead with live dropdowns; STT has one fixed type.
+    expect(sections.map((s) => s.querySelector(".yui-select") !== null)).toEqual([
+      true,
+      true,
+      false,
+    ]);
 
     // each section carries its own URL field(s) inside it.
     const fieldIn = (svc: string, key: string): boolean =>
@@ -175,7 +172,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       qc.el.querySelector<HTMLInputElement>(`.yui-input-row[data-ep-field="${key}"] .yui-ep-input`)!
         .placeholder;
     expect(ph("chat_base_url")).toBe("http://localhost:8643/v1");
-    expect(ph("stt_base_url")).toBe("http://localhost:5517/v1");
+    expect(ph("stt_base_url")).toBe("기본값");
     expect(ph("chat_model")).toBe("natsume");
 
     act(() => qc.dispose());
@@ -199,6 +196,52 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     fireEvent.input(input, { target: { value: "" } });
     expect(row.classList.contains("is-invalid")).toBe(false);
+
+    act(() => qc.dispose());
+  });
+
+  it("keeps search's is-match and the URL invalid state apart while the query is set", () => {
+    const qc = buildQc();
+    qc.open();
+    const searchInput = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
+    const field = qc.el.querySelector<HTMLInputElement>(
+      '.yui-input-row[data-ep-field="stt_base_url"] .yui-ep-input',
+    )!;
+    const row = field.closest<HTMLDivElement>(".yui-input-row")!;
+    const rowClasses = row.classList;
+    const listWrites = [
+      vi.spyOn(DOMTokenList.prototype, "add"),
+      vi.spyOn(DOMTokenList.prototype, "remove"),
+      vi.spyOn(DOMTokenList.prototype, "toggle"),
+    ];
+    const search = (q: string) => {
+      act(() => {
+        fireEvent.change(searchInput, { target: { value: q } });
+      });
+    };
+
+    search("stt");
+    expect(row.classList.contains("is-match")).toBe(true);
+    expect(row.classList.contains("is-invalid")).toBe(false);
+
+    fireEvent.input(field, { target: { value: "localhost:5517" } });
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    fireEvent.input(field, { target: { value: "https://localhost:5517/v1" } });
+    expect(row.classList.contains("is-invalid")).toBe(false);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    fireEvent.input(field, { target: { value: "localhost:5517" } });
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    search("");
+    expect(row.classList.contains("is-match")).toBe(false);
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(
+      listWrites.some((spy) => spy.mock.contexts.some((context) => context === rowClasses)),
+    ).toBe(false);
 
     act(() => qc.dispose());
   });
@@ -325,7 +368,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(input.getAttribute("spellcheck")).toBe("false");
     expect(input.hasAttribute("name")).toBe(false);
     // Lives in the connection tab, near the endpoint rows (chat credential).
-    const connPanel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
+    const connPanel = qc.el.querySelector<HTMLElement>("#yui-panel-connection")!;
     expect(connPanel.contains(input)).toBe(true);
 
     act(() => qc.dispose());
@@ -341,7 +384,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(input.value).toBe("");
     const row = input.closest<HTMLDivElement>(".yui-input-row")!;
     const sub = row.querySelector<HTMLElement>(".yui-row__sub")!;
-    expect(sub.textContent).toBe("저장된 키가 없어요. 필요 없으면 비워 두세요");
+    expect(sub.textContent).toBe("서버가 필요로 할 때만");
     // The field says so in copy, not by surfacing a secret.
     expect(input.placeholder).not.toContain("sk-");
 
@@ -505,7 +548,11 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc({ chatKeySettings });
     qc.open();
 
-    fireEvent.click(qc.el.querySelector<HTMLButtonElement>(".yui-chatkey__clear")!);
+    fireEvent.click(
+      chatKeyInput(qc)
+        .closest(".yui-input-row")!
+        .querySelector<HTMLButtonElement>(".yui-chatkey__clear")!,
+    );
     expect(chatKeySettings.get().apiKey).toBe("");
     expect(chatKeyInput(qc).value).toBe("");
 
@@ -603,7 +650,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const input = keyInput(qc, "sttkey");
     expect(input.type).toBe("password");
-    expect(qc.el.querySelector("#yui-panel-listening")!.contains(input)).toBe(true);
+    expect(qc.el.querySelector("#yui-panel-voice")!.contains(input)).toBe(true);
     expect(qc.el.querySelector('.yui-svc[data-svc="stt"]')!.contains(input)).toBe(false);
 
     act(() => sttKeySettings.setApiKey("sk-stt-elsewhere"));
@@ -713,21 +760,20 @@ describe("createQuickControls — endpoints + API keys", () => {
     return qc.el.querySelector<HTMLButtonElement>(".yui-chat-type")!;
   }
 
-  it("renders an interactive Chat-API dropdown (responses/chat_completions/push) in the Chat section", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+  it("renders an interactive Chat-API dropdown (chat_completions/websocket) in the Chat section", async () => {
+    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
     const sel = chatTypeSelect(qc);
     expect(sel).not.toBeNull();
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="chat"]')!.contains(sel)).toBe(
-      true,
-    );
+    expect(
+      qc.el.querySelector('#yui-panel-connection .yui-svc[data-svc="chat"]')!.contains(sel),
+    ).toBe(true);
     expect(sel.classList.contains("yui-select--single")).toBe(false);
     expect(sel.disabled).toBe(false);
     expect(await optionNames(sel)).toEqual([
       "Chat Completions · 기록을 YUI가 보냄",
-      "Responses · 기록을 서버가 보관",
-      "Push · 연결 유지",
+      "WebSocket · 연결 유지",
     ]);
 
     act(() => qc.dispose());
@@ -742,39 +788,27 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   it("reflects the effective chat_api on the dropdown: override wins over the default", () => {
     endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "websocket" });
     qc.open();
     expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
-  it("falls back to 'responses' when no override and no default is available", () => {
+  it("falls back to 'chat_completions' when no override and no default is available", () => {
     const qc = buildQc();
     qc.open();
-    expect(chatTypeSelect(qc).textContent).toBe("Responses");
+    expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
-  it("selecting 'chat_completions' persists the override and updates the summary hint", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+  it("selecting 'chat_completions' persists the override and shows on the closed select", async () => {
+    const qc = buildQc({ getDefaultChatApi: () => "websocket" });
     qc.open();
 
     await pickOption(chatTypeSelect(qc), "Chat Completions · 기록을 YUI가 보냄");
     expect(endpointsSettings.get().chat_api).toBe("chat_completions");
 
-    const hint = qc.el.querySelector<HTMLElement>(".yui-chat-summary-hint")!;
-    expect(hint.textContent).toBe("Chat Completions");
-
-    act(() => qc.dispose());
-  });
-
-  it("selecting 'responses' toggles back and persists the override", async () => {
-    endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
-    qc.open();
-
-    await pickOption(chatTypeSelect(qc), "Responses · 기록을 서버가 보관");
-    expect(endpointsSettings.get().chat_api).toBe("responses");
+    expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
 
     act(() => qc.dispose());
   });
@@ -787,84 +821,48 @@ describe("createQuickControls — endpoints + API keys", () => {
   function chatUrlInput(qc: { el: HTMLElement }): HTMLInputElement {
     return qc.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
   }
-  function chatModelInput(qc: { el: HTMLElement }): HTMLInputElement {
-    return qc.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
-  }
 
-  const PRESET_URLS: readonly [string, string][] = [
-    ["OpenAI", "https://api.openai.com/v1"],
-    ["Ollama", "http://localhost:11434/v1"],
-    ["LM Studio", "http://localhost:1234/v1"],
-    ["Groq", "https://api.groq.com/openai/v1"],
-    ["Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"],
-  ];
-
-  it("renders an interactive provider-preset dropdown in the Chat section", async () => {
+  it("lists the two agents and Custom in the provider-preset dropdown", async () => {
     const qc = buildQc();
     qc.open();
 
     const sel = chatPresetSelect(qc);
     expect(sel).not.toBeNull();
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="chat"]')!.contains(sel)).toBe(
-      true,
-    );
+    expect(
+      qc.el.querySelector('#yui-panel-connection .yui-svc[data-svc="chat"]')!.contains(sel),
+    ).toBe(true);
     expect(sel.classList.contains("yui-select")).toBe(true);
     expect(sel.disabled).toBe(false);
     // Brand names are not localized.
-    expect(await optionNames(sel)).toEqual([
-      "OpenAI",
-      "Ollama",
-      "LM Studio",
-      "Groq",
-      "Google Gemini",
-      "OpenClaw",
-      "Hermes Agent",
-      "직접 입력",
-    ]);
-
-    act(() => qc.dispose());
-  });
-
-  it.each(
-    PRESET_URLS,
-  )("selecting the %s preset fills the chat base URL field and commits the override", async (name, url) => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
-    const qc = buildQc();
-    qc.open();
-
-    await pickOption(chatPresetSelect(qc), name);
-
-    expect(chatUrlInput(qc).value).toBe(url);
-    expect(endpointsSettings.get().chat_base_url).toBe(url);
-    // A preset that names a model fills it; the others leave model and chat_api as configured.
-    expect(endpointsSettings.get().chat_model).toBe(
-      name === "Google Gemini" ? "models/gemini-3.5-flash-lite" : "",
-    );
-    expect(endpointsSettings.get().chat_api).toBe("");
-
-    act(() => qc.dispose());
-    qc.el.remove();
-  });
-
-  it("selecting OpenClaw fills its address and switches the chat type to push", async () => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
-    const qc = buildQc();
-    qc.open();
-
-    await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
-
-    expect(endpointsSettings.get()).toMatchObject({
-      chat_base_url: "http://127.0.0.1:18647",
-      chat_model: "",
-      chat_api: "push",
-    });
-    expect(chatPresetSelect(qc).textContent).toBe("OpenClaw");
+    expect(await optionNames(sel)).toEqual(["OpenClaw", "Hermes Agent", "직접 입력"]);
 
     act(() => qc.dispose());
   });
 
   it.each([
-    ["push", "OpenClaw"],
+    ["OpenClaw", "http://127.0.0.1:18647"],
+    ["Hermes Agent", "http://127.0.0.1:8646"],
+  ] as const)("selecting the %s preset fills its socket address and switches the chat type to WebSocket", async (name, url) => {
+    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
+    const qc = buildQc();
+    qc.open();
+
+    await pickOption(chatPresetSelect(qc), name);
+
+    expect(endpointsSettings.get()).toMatchObject({
+      chat_base_url: url,
+      chat_model: "",
+      chat_api: "websocket",
+    });
+    expect(chatUrlInput(qc).value).toBe(url);
+    expect(chatPresetSelect(qc).textContent).toBe(name);
+
+    act(() => qc.dispose());
+    qc.el.remove();
+  });
+
+  it.each([
+    ["websocket", "OpenClaw"],
     ["chat_completions", "직접 입력"],
   ])("the OpenClaw address on %s reads %s", (api, shown) => {
     endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: api });
@@ -876,27 +874,14 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("selecting the Google Gemini preset shows the model in the Chat model field", async () => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
-    const qc = buildQc();
-    qc.open();
-
-    await pickOption(chatPresetSelect(qc), "Google Gemini");
-
-    expect(chatModelInput(qc).value).toBe("models/gemini-3.5-flash-lite");
-
-    act(() => qc.dispose());
-  });
-
   it("selecting a preset without a model leaves the chat model unchanged", async () => {
     endpointsSettings.set({ chat_base_url: "", chat_model: "gpt-4o-mini", chat_api: "" });
     const qc = buildQc();
     qc.open();
 
-    await pickOption(chatPresetSelect(qc), "Groq");
+    await pickOption(chatPresetSelect(qc), "OpenClaw");
 
     expect(endpointsSettings.get().chat_model).toBe("gpt-4o-mini");
-    expect(chatModelInput(qc).value).toBe("gpt-4o-mini");
 
     act(() => qc.dispose());
   });
@@ -906,8 +891,8 @@ describe("createQuickControls — endpoints + API keys", () => {
     qc.open();
 
     const sel = chatPresetSelect(qc);
-    await pickOption(sel, "Ollama");
-    expect(sel.textContent).toBe("Ollama");
+    await pickOption(sel, "OpenClaw");
+    expect(sel.textContent).toBe("OpenClaw");
 
     const input = chatUrlInput(qc);
     fireEvent.input(input, { target: { value: "http://localhost:9999/v1" } });
@@ -919,11 +904,14 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("reflects the preset matching the stored chat base URL on open", () => {
-    endpointsSettings.set({ chat_base_url: "https://api.groq.com/openai/v1" });
+  it("shows Custom on open when the stored chat base URL is a former preset's", () => {
+    endpointsSettings.set({
+      chat_base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      chat_api: "chat_completions",
+    });
     const qc = buildQc();
     qc.open();
-    expect(chatPresetSelect(qc).textContent).toBe("Groq");
+    expect(chatPresetSelect(qc).textContent).toBe("직접 입력");
     act(() => qc.dispose());
   });
 
@@ -943,16 +931,16 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it("selecting Custom leaves the chat base URL untouched", async () => {
-    endpointsSettings.set({ chat_base_url: "https://api.openai.com/v1" });
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
 
     const sel = chatPresetSelect(qc);
-    expect(sel.textContent).toBe("OpenAI");
+    expect(sel.textContent).toBe("OpenClaw");
     await pickOption(sel, "직접 입력");
 
-    expect(endpointsSettings.get().chat_base_url).toBe("https://api.openai.com/v1");
-    expect(chatUrlInput(qc).value).toBe("https://api.openai.com/v1");
+    expect(endpointsSettings.get().chat_base_url).toBe("http://127.0.0.1:18647");
+    expect(chatUrlInput(qc).value).toBe("http://127.0.0.1:18647");
 
     act(() => qc.dispose());
   });
@@ -984,19 +972,9 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it.each([
-    [
-      "before the panel mounted: Set it by hand opens with the page, and entering reads",
-      true,
-      1,
-      1,
-    ],
-    [
-      "after the panel mounted: entering reads nothing, and opening Set it by hand reads",
-      false,
-      0,
-      1,
-    ],
-  ])("reads the model list for a server set by hand %s", async (_, before, onEntry, onOpen) => {
+    ["before the panel mounted", true],
+    ["after the panel mounted", false],
+  ])("reads the model list once on entry for a server set %s, with Advanced closed", async (_, before) => {
     const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
     const calls: string[] = [];
     const fetchImpl: typeof globalThis.fetch = (url) => {
@@ -1012,17 +990,20 @@ describe("createQuickControls — endpoints + API keys", () => {
     qc.open();
     if (!before) act(setServer);
 
-    fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!);
+    fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-connection")!);
     await tick();
     await tick();
-    expect(calls).toHaveLength(onEntry);
+    expect(calls).toEqual(["http://localhost:8080/v1/models"]);
 
+    const fold = qc.el.querySelector<HTMLDetailsElement>(
+      "#yui-panel-connection details.yui-tabadvanced__fold",
+    )!;
+    expect(fold.open).toBe(false);
     act(() => {
-      qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
+      fold.open = true;
     });
     await tick();
-    await tick();
-    expect(calls).toEqual(Array(onOpen).fill("http://localhost:8080/v1/models"));
+    expect(calls).toHaveLength(1);
 
     act(() => qc.dispose());
   });

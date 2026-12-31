@@ -23,7 +23,7 @@ export interface ColumnRow {
   count: number;
   /** When the row's newest chip arrived, in ms; 0 for a row with none. */
   age: number;
-  /** Whether the row holds an open list or details sheet, which keeps it from folding. */
+  /** Whether the row holds an open list or details sheet, or names a lost connection, which keeps it from folding. */
   pinned: boolean;
 }
 
@@ -116,8 +116,8 @@ function kindOf(row: HTMLElement): RowKind {
 /** What hangs below a row, which the open column's scroll would clip; one appearing folds the rows back. */
 const HANGING = ".yui-sigdetails, .yui-deleg__list.is-open";
 
-/** A row whose list or details sheet is open. */
-const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
+/** A row whose list or details sheet is open, and the one that names a lost connection. */
+const PINNED = '.is-lost, :has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
 
 /** Keeps the chip column of the surfaces at `root` inside the window and clear of their bubble; returns its dispose. */
 export function attachChipColumn(
@@ -151,7 +151,6 @@ export function attachChipColumn(
 
   /** How far the bubble's name plate rises above the bubble where the chips stand, else 0. */
   function plateOverhang(): number {
-    const plate = bubble.querySelector(".yui-plate");
     if (!plate || plate.getClientRects().length === 0) return 0;
     const box = plate.getBoundingClientRect();
     const style = getComputedStyle(column);
@@ -256,7 +255,9 @@ export function attachChipColumn(
   }
   mutations.observe(statusLabel, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
-  for (const el of [root, column, bubble, statusLabel]) resizes.observe(el);
+  // The name plate hides and grows with its words, and hangs over the bubble where a left column stands.
+  const plate = bubble.querySelector(".yui-plate");
+  for (const el of [root, column, bubble, statusLabel, plate]) if (el) resizes.observe(el);
   schedule();
 
   return () => {

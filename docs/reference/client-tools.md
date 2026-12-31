@@ -1,8 +1,12 @@
+---
+description: "The contract for the tools YUI runs when the backend calls them: arguments, results and transports."
+---
+
 # Client tools
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, letters, terminals, plugins, guides and, while noticing is on, the activity record.
 
 ```mermaid
 flowchart TB
@@ -18,18 +22,19 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 | Name | Purpose | Arguments and result | Transports | Panel | Schema built in | Call executed in |
 |---|---|---|---|---|---|---|
-| `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: the string `ok` | Responses and Chat Completions as a declared tool. Push as cues inside `render` and `speech` segments | `none` | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
-| `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `none` | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `none` | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `none` | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `none` | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index | Argument `monitor` (integer: the display index from `yui.info.read().monitors`; omit to capture the one she is on). Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, or an `error:` string such as `error: screen capture is off`, `error: screen recording permission is off`, `error: invalid field monitor` or `error: yui_look_screen: monitor must be an integer` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `terminal` (absent) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
-| `yui_read_file` | Reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image | Arguments `path` (absolute), optional `offset` and `limit`, and optional `why`. Result: numbered lines, directory rows, or text with an image data URL; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Responses, Chat Completions, and Push; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_read_file` in `src-tauri/src/local_access` |
-| `yui_write_file` | Creates or overwrites a UTF-8 text file | Arguments `path` (absolute) and `content`, and optional `why`. Result: `wrote <n> bytes to <path>`; refusals and the `Read & edit` Ask are in [yui_write_file](#yui_write_file) | Responses, Chat Completions, and Push; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_write_file` in `src-tauri/src/local_access` |
-| `yui_edit_file` | Replaces one exact, unique substring in a UTF-8 text file | Arguments `path` (absolute), `old_string` and `new_string`, and optional `why`. Result: `edited <path>`; refusals and the `Read & edit` Ask are in [yui_edit_file](#yui_edit_file) | Responses, Chat Completions, and Push; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_edit_file` in `src-tauri/src/local_access` |
-| `yui_search_files` | Searches file names and UTF-8 lines under a local folder | Arguments `path` (absolute directory), `query`, optional `regex` and `why`. Result: `F` and `L` rows, or `No matches.`; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Responses, Chat Completions, and Push; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_search_files` in `src-tauri/src/local_access` |
-| `yui_exec` | Runs one non-interactive shell command in a local folder | Arguments `command`, `cwd` (absolute folder), optional `timeout_ms` and `why`. Result: a JSON object with `exit_code`, `timed_out`, `stdout`, `stderr` and `truncated`; the four-answer Ask, Command allowance, All commands and waits are in [yui_exec](#yui_exec) | Responses, Chat Completions, and Push; every Tauri pet window | `terminal` | `src/features/local-access/io/local-tools.ts` | `local_exec` in `src-tauri/src/local_access` |
+| `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `strength`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: `ok`, or `partial: motion_id dropped, the body holds its <sitting\|peeking> pose` when a `motion_id` arrives under a held pose | Chat Completions as a declared tool. WebSocket as cues inside `render` and `speech` segments | `none` | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
+| `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument. `monitor` takes a display's index or a part of its name, and `not_found` lists the windows or displays there are ([details](#body_action)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `show_artifact` | Shows or updates one read-only Markdown, code, text or HTML sheet in a zero-privilege companion window beside the character | Arguments `title`, `kind` (`markdown`, `code`, `text`, `html`), `content` (max 16 KiB UTF-8), optional `language` (`code` only), `artifact_id` (alone it opens an offered sheet) and `open` (default true). Result: `ok: shown <id>`, `ok: updated <id>`, `ok: offered <id>`, or `error: ...` ([details](#show_artifact)) | Chat Completions and WebSocket; every Tauri pet window | `none` | `createShowArtifactTool` in `src/features/artifacts/io/show-artifact-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index or name | Optional arguments `monitor` (a display's index or a part of its name) and `why`. Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, a `denied` answer, or an `error:` string ([details](#yui_look_screen)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `terminal` (absent) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `yui_read_file` | Reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image | Arguments `path` (absolute), optional `offset` and `limit`, and optional `why`. Result: numbered lines, directory rows, or text with an image data URL; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_read_file` in `src-tauri/src/local_access` |
+| `yui_write_file` | Creates or overwrites a UTF-8 text file | Arguments `path` (absolute) and `content`, and optional `why`. Result: `wrote <n> bytes to <path>`; refusals and the `Read & edit` Ask are in [yui_write_file](#yui_write_file) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_write_file` in `src-tauri/src/local_access` |
+| `yui_edit_file` | Replaces one exact, unique substring in a UTF-8 text file | Arguments `path` (absolute), `old_string` and `new_string`, and optional `why`. Result: `edited <path>`; refusals and the `Read & edit` Ask are in [yui_edit_file](#yui_edit_file) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_edit_file` in `src-tauri/src/local_access` |
+| `yui_search_files` | Searches file names and UTF-8 lines under a local folder | Arguments `path` (absolute directory), `query`, optional `regex` and `why`. Result: `F` and `L` rows, or `No matches.`; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_search_files` in `src-tauri/src/local_access` |
+| `yui_exec` | Runs one non-interactive shell command in a local folder | Arguments `command`, `cwd` (absolute folder), optional `timeout_ms` and `why`. Result: a JSON object with `exit_code`, `timed_out`, `stdout`, `stderr` and `truncated`; the four-answer Ask, Command allowance, All commands and waits are in [yui_exec](#yui_exec) | Chat Completions and WebSocket; every Tauri pet window | `terminal` | `src/features/local-access/io/local-tools.ts` | `local_exec` in `src-tauri/src/local_access` |
 
 The Panel column names the tool panel a call raises: `none` for her own acts, which show no panel. A tool with no panel set shows the terminal panel. A backend's `tool_status` for a tool the client declared takes its panel from this column.
 
@@ -38,11 +43,10 @@ The Panel column names the tool panel a call raises: `none` for her own acts, wh
 | Transport | Who declares the tool | How a call reaches the client |
 |---|---|---|
 | Chat Completions | The client declares the window subset in `tools[]` of every request | `delta.tool_calls` fragments |
-| Responses | The client declares the window subset in `tools[]` of every request | `function_call` output items |
-| Push | The client, in `hello.tools` of the connection and in a `tools` frame whenever the declared tools change | `tool_call` frames ([push-transport.md](push-transport.md)). `generate_express` is not declared there: its cues arrive in `render` and `speech` segments |
+| WebSocket | The client, in `hello.tools` of the connection and in a `tools` frame whenever the declared tools change | `tool_call` frames ([websocket-transport.md](websocket-transport.md)). `generate_express` is not declared there: its cues arrive in `render` and `speech` segments |
 
 ::: tip
-`generate_express` is the one tool a push connection never declares. Its cues reach the client inside `render` and `speech` segments instead of a `tool_call` frame.
+`generate_express` is the one tool a WebSocket connection never declares. Its cues reach the client inside `render` and `speech` segments instead of a `tool_call` frame.
 :::
 
 ### Which window declares which tools
@@ -51,9 +55,9 @@ The Panel column names the tool panel a call raises: `none` for her own acts, wh
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
-| Every pet window | `rate_relation`, `set_mood` and `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| Every pet window | `rate_relation`, `set_mood` and `address_character`, and under Tauri `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
 | `main` | the tools of every pet window, plus `body_action` and `yui_look_screen` |
-| A bound pet window | `rate_relation`, `set_mood`, `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| A bound pet window | `rate_relation`, `set_mood`, `address_character`, and under Tauri `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
 | The browser build | `rate_relation`, `set_mood` and `address_character` |
 
 `main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
@@ -64,7 +68,7 @@ Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and 
 
 ### Switch states
 
-Every switchable in-app tool is declared in every switch state: the declared set (`tools[]` on Chat Completions and Responses, `hello.tools` on push) is identical whether the switch is on or off, so provider prompt caches keep matching the request prefix.
+Every switchable in-app tool is declared in every switch state: the declared set (`tools[]` on Chat Completions, `hello.tools` on WebSocket) is identical whether the switch is on or off, so provider prompt caches keep matching the request prefix.
 
 The switch is read when a call executes, so one turned off after the request went out still refuses the call. `rate_relation` answers `error: relations are off` while the Relations switch is off. `set_mood` answers `error: mood is off` while the Mood switch is off. `yui_look_screen` has no switch: it answers `error: screen capture is off` while `privacy.screen_requests` is off.
 
@@ -80,23 +84,26 @@ A switch never changes the declared set. The client reads it when the call runs,
 
 | Parameter | Schema |
 |---|---|
-| `emotion_id` | `string`, `enum` = the loaded emotion registry's ids |
+| `emotion_id` | `string`, `enum` = the registry ids the loaded VRM can resolve; `neutral` always, and every registry id before a VRM loads |
+| `strength` | `string`, `enum` `low`, `medium`, `high`, declared beside `emotion_id` |
 | `motion_id` | `string`, `enum` = the loaded motion registry's ids minus reactive, ambient and `broker_publish: false` motions, narrowed by the user's expression-motion selection |
 | `voice` | `object`. Its `properties`, `required` and bounds are the active TTS provider's voice schema ([cue contract](client-context.md#voice-schema)). The property is absent when the provider or model declares no voice schema |
 
 Every parameter is optional and `additionalProperties` is `false`.
 
+While the body holds a `sitting` or `peeking` pose, the schema stays byte-identical. A call that carries `motion_id` drops it and answers `partial: motion_id dropped, the body holds its <sitting|peeking> pose`.
+
 A `voice` is a voice direction: per-sentence direction for the TTS voice, in the active provider's own terms. The provider's voice schema declares its properties, their bounds and their allowed values, plus a `description` for each. The tool's `voice` property carries a description that says it directs the speech around the call and never holds the words to speak.
 
 ### Shape on each transport
 
-Chat Completions nests the schema: `{"type":"function","function":{"name","description","parameters"}}`. Responses flattens it: `{"type":"function","name","description","parameters","strict":false}`. A request with an empty registry carries no `tools` key.
+Chat Completions nests the schema: `{"type":"function","function":{"name","description","parameters"}}`. A request with an empty registry carries no `tools` key.
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares twelve tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares these tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `show_artifact`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
 
-The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
+The schema bytes change only when the vocabulary does: the emotion registry, the loaded VRM, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
 ### Motion selection
 
@@ -110,15 +117,15 @@ sequenceDiagram
   participant B as Backend
   Y->>B: request with tools[]
   B-->>Y: speech, then a call
-  Note over Y: Chat Completions holds the fragments until a finish_reason or the stream end. Responses runs the call on the first event that carries its arguments
-  Y->>Y: run the call, in index order on Chat Completions
+  Note over Y: Chat Completions holds the fragments until a finish_reason or the stream end
+  Y->>Y: run the call, in index order
   Note over Y: a generate_express cue plays here, before any round trip is sent
   Note over Y,B: only for a tool that answers a question, or cues with no text
   Y->>B: request with the speech, the call and its result
   B-->>Y: the spoken reply
 ```
 
-On push the call arrives on the open connection instead:
+On WebSocket the call arrives on the open connection instead:
 
 ```mermaid
 sequenceDiagram
@@ -139,11 +146,9 @@ On Chat Completions a call arrives as `chat.completion.chunk` tool-call deltas (
 
 It then executes the held calls in index order, and `generate_express` plays its cue at that point. A server that sends `finish_reason` once, on the last chunk of the response, delivers every cue of that response after that response's text.
 
-On Responses a call arrives as a `function_call` output item (`call_id`, `name`, `arguments`). The complete arguments are first known on one of `response.output_item.added`, `response.function_call_arguments.done` or `response.output_item.done`.
+The cue plays before any round trip is sent.
 
-The client executes the call once, on the first of those events that carries them, and the cue plays at that point in the stream.
-
-On both transports the cue plays before any round trip is sent.
+On Chat Completions the model sees a `partial:` result only on a multi-tool or follow-up round trip: the client sends it when another tool needs an answer or the model waited for the call (`shouldAnswer` in `src/io/chat/stream/client-tool-run.ts`).
 
 ### When results go back
 
@@ -188,62 +193,25 @@ On Chat Completions, every request of the turn carries the same `user` value.
 {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
 ```
 
-Responses sends another request whose `input` holds, in order (a message item carries `type: "message"`):
-
-1. the original input items
-2. an assistant message item carrying the response's spoken text (omitted when the response said nothing)
-3. the tool-calling response's `reasoning` items and each executed call as a `function_call` item, in the order the response produced them
-4. one `function_call_output` item per call
-
-The request keeps the turn's original `previous_response_id`, so the round trip works on a server that has dropped the tool-calling response. The `completed` event carries the id of the last response of the turn.
-
-```jsonc
-// request 1: input items + tools[]
-// response 1: a speech delta, then a function_call item
-{"type":"response.output_text.delta","delta":"Let me check."}
-{"type":"function_call","call_id":"call_1","name":"lookup","arguments":"{\"q\":\"answer\"}"}
-
-// request 2: the same tools[] and previous_response_id, input = the original items plus
-{"type":"message","role":"assistant","content":"Let me check."}
-{"type":"reasoning","id":"rs_1","summary":[]}
-{"type":"function_call","call_id":"call_1","name":"lookup","arguments":"{\"q\":\"answer\"}"}
-{"type":"function_call_output","call_id":"call_1","output":"42"}
-
-// response 2: the spoken text
-{"type":"response.output_text.delta","delta":"It is 42."}
-```
-
 ### Image results
 
 An image result carries its `text` in the Chat Completions tool message, with the note that the image follows in the next user message. One image-only user message with `image_url` parts follows all tool messages of that round.
 
-Responses carries an array in `function_call_output.output`: an `input_text` part followed by `input_image` parts with `image_url` and `detail: "auto"`. String results keep string output.
-
-Push carries the text in `tool_result.result` and the data URLs in `tool_result.images`.
+WebSocket carries the text in `tool_result.result` and the data URLs in `tool_result.images`.
 
 Under `yui_run`, an image reaches the model only when the script's returned value holds its handle ([Image handles](#image-handles)).
-
-### Calls left unanswered on Responses
-
-A Responses turn ends on a response with unanswered calls in two cases: a cue-only call beside speech, and the round-trip cap.
-
-The next turn chains on that response, and a server that checks tool pairing rejects a `function_call` that has no output. The `completed` event therefore carries a `function_call_output` item per unanswered call.
-
-The client stores them with the response id and sends them ahead of the next turn's user message whenever it sends that id; they are dropped with the id, on a session reset and on the retry that follows a 404.
 
 ### Tools the backend runs
 
 A tool outside the registry runs on the backend, and the client shows it as tool status and sends no result.
 
-Responses shows `running` when the call item is added and `done` when it completes. Chat Completions shows `done` alone, when the held call is released.
+Chat Completions shows `done` alone, when the held call is released.
 
 Only a tool whose name is exactly `generate_express` plays an expression cue, and only a registered tool receives an answer.
 
 ### What the next turn carries
 
 Tool traffic lives in the in-flight request, and the next Chat Completions turn is rebuilt from the stored transcript, which holds user and assistant speech text.
-
-A Responses turn chains on the id of the previous turn's last response. A 404 for a stored id resets the chain with one retry that sends no id.
 
 ## rate_relation
 
@@ -289,9 +257,9 @@ The result is the attitude after the change, so the model knows where it stands 
 
 ### The Relations switch
 
-The Relations switch (settings → Together → Relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
+The Build relations switch (settings → Character → Build relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
 
-In the same section the user sets a value by hand with a slider: the change is logged as one jump with the reason `set by the user`, spends none of the daily cap, and is held only by the range.
+In the **How she feels** row on **Character**, the user sets a value by hand with a slider: the change is logged as one jump with the reason `set by the user`, spends none of the daily cap, and is held only by the range.
 
 That reason is reserved for the user: a call whose `why` is `set by the user` answers `error: reserved reason` and changes nothing.
 
@@ -328,7 +296,7 @@ A refusal is one of these strings:
 
 ### The Mood switch
 
-The Mood switch (settings → Together → Mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
+The Show mood switch (settings → Character → Show mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
 
 ## address_character
 
@@ -360,9 +328,9 @@ The tool has no switch, so `tool switches:` does not list it, and it stays decla
 
 `yui_run` runs a script the backend writes against the `yui` API: the namespaces its window has, listed under [The yui API](#the-yui-api). `code` is the body of an async function, so the script uses `await` and returns a JSON value.
 
-The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.` It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
+The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: body, Threads, letters, terminals, add plugins, guides, settings.`, and adds `activity` after `letters` while noticing is on. It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
 
-The rest of the description tells the backend to call `help()` first, which returns the API as text.
+The rest of the description tells the backend to call `help()` first, which returns the API as text, and names the settings a user asks for most.
 
 ### Model requirements
 
@@ -374,35 +342,62 @@ Models weaker at tool calling and code lose their results more often. On the sam
 
 ### Sandbox
 
-The script reaches these host globals: `yui`, `help()` and `console.log`. The QuickJS built-ins such as `JSON`, `Math` and `Promise` remain ([`sandbox.ts`](../../src/io/chat/tools/run/sandbox.ts)). Each call runs in a fresh module with 1000 ms of CPU, a 256 KiB stack and a 64 MiB heap.
+The script reaches these host globals: `yui`, `help()`, `console.log`, `setTimeout` and `clearTimeout`. The QuickJS built-ins such as `JSON`, `Math` and `Promise` remain ([`sandbox.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/chat/tools/run/sandbox.ts)). Each call runs in a fresh module with 1000 ms of CPU, a 256 KiB stack and a 64 MiB heap.
+
+A script waits with `await new Promise((r) => setTimeout(r, 4000))`. The wait uses no CPU time and counts toward the call's 121 s. A timer still pending when the script returns or is stopped never fires. If a timer callback throws, or returns a promise that rejects before the run ends, the script ends with that error.
 
 The JSON of its logs and its result together may total 64 Ki (65 536) characters; a larger result answers `error`. The defaults are `DEFAULT_LIMITS` in `src/io/chat/tools/run/sandbox.ts`.
 
 ### The yui API
 
-Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, waiting (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
+Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, letters, waiting, activity (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
 
 | Namespace | Window |
 |---|---|
 | `settings`, `state`, `info` | every pet window under Tauri |
 | `guide`, `terminal`, `plugins` | every pet window under Tauri |
+| `letters` | every pet window under Tauri |
 | `waiting` | every pet window under Tauri |
+| `activity` | every pet window under Tauri while `privacy.noticing.enabled` is on |
 | `look`, `threads` | `main` only |
 
 The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
-- `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, `permissions.screen_recording`, and the `mood` and `together` readings.
-- `mood` is `{ emotion_id, intensity, reason, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
-- `together` is `{ first_met_on, day }`, or `null` before the first meeting.
+- A character's filler emotion rows are `voice.filler.emotions.<kind>` for the 16 lists and `tool`. Each reads the emotion in use (`"none"` when none); `null` goes back to the default, and the value holds for every filler language. Values are the ten emotions and `"none"`.
+
+#### The state snapshot
+
+- `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since`, `permissions` and `decision_model`, plus `threads_waiting` in `main` when a Thread waits.
+- `body` is `{ posture, since, for_min, place, holding, mouth, away, position, moving, vrm_id, vrm_label }`. `posture` carries the held posture, `seat` in the armchair, and any `perched_on` window and `edge`.
+- `place` is `desktop` or `settings_stage`, `holding` is `quit_pill`, `notepad` or `null`, `mouth` is `taped` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
+- `output` is `{ voice, bubble }`: `voice` is `on`, `off` or `unreachable`, and `bubble` is `always` or `voice_only`. `body.position` is the pet window's origin and monitor.
+- `mood` is `{ emotion_id, intensity, reason, updated_at, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
+- `together` is `{ first_met_on, day }`, or `null` before the first meeting. `characters` lists every preset with its `open` and `me` flags.
+- `permissions.screen_recording` is `granted`, `denied` or `unknown`.
 - `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
 
+##### Decision model
+
+- `decision_model` is `connected`, `off`, `refused`, `used_up` or `unreachable`; it is not sent in the per-turn client context.
+- It is `off` while the noticing switch is off or paused, or no accepted key is held for the chosen provider. Otherwise it is the recorded decision health, where `ok` reads `connected`; it carries no provider, address, key or reset time.
+
+#### The doze in the state snapshot
+
+`body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `for_min` is at least 1. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
+
+#### The window push in the state snapshot
+
+`body.window_push` is `{ window, action, ago_min }`, the last window she moved aside at idle. `window` is `Settings`, `Threads` or the other app's name; `action` is `push` or `kick`. The key is absent once the move is 30 minutes old, for a kick that gave a turn of its own, and while that app is on the Excluded apps list.
+
 ### Result
 
-A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`. A script that throws, runs past a limit or never settles gives `{ "status": "error", "error": "<text>", "logs": [...] }`.
+A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`.
+
+A script that throws, runs past a limit, never settles, or returns a value holding a Promise it did not await gives `{ "status": "error", "error": "<text>", "logs": [...] }`.
 
 An uncaught throw reads `Error: <message>`.
 
@@ -412,7 +407,7 @@ A `code` that is not a string answers the same error form with `code must be a s
 
 A call marks as failed when its result has `status` `error` or starts with `error:`, such as `error: timed out after 121 s`, the answer when the wait passes.
 
-The wait covers the whole script, including any Settings request inside it. The backend's wait is 125 s ([push-transport.md](push-transport.md#tool-call-waits)).
+The wait covers the whole script, including any Settings request inside it. The backend's wait is 125 s ([websocket-transport.md](websocket-transport.md#tool-call-waits)).
 
 A patch that is not an object answers `{ "*": "error: patch must be an object" }`. A `why` that is not a string answers `{ "*": "error: why must be a string" }`. Both are refused before any Settings request is raised.
 
@@ -426,13 +421,13 @@ The 64 Ki output cap covers the result and the logs, with each handle counted. I
 
 ### Status
 
-While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the status label names `name`.
+While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to the other namespaces leave the status label as it is. For `yui.plugins.call(name, …)` the status label names `name`.
 
 Before the first such call it shows `yui_run`, and it keeps the last name until the call ends. The labels are `tool.look` "Looking…", `tool.threads` "Reading Threads…", `tool.terminal` "Using a terminal…" and `tool.yui_run` "Running a script…".
 
-Each report reaches the status label while the call runs, on Responses, Chat Completions and Push (`src/io/chat/stream/client-tool-run.ts`; `src/io/chat/push/tool-calls.ts`). Reports stop when the call settles or aborts.
+Each report reaches the status label while the call runs, on Chat Completions and WebSocket (`src/io/chat/stream/client-tool-run.ts`; `src/io/chat/websocket/tool-calls.ts`). Reports stop when the call settles or aborts.
 
-On Push, `yui_run` is `localStatus`: unless the turn is stopped or held, a backend `tool_status` naming it leaves the status label alone and the client's own run reports the call's states under the calling turn with the call's id (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/push/wire-push.ts`).
+On WebSocket, `yui_run` is `localStatus`: unless the turn is stopped or suspended, a backend `tool_status` naming it leaves the status label alone and the client's own run reports the call's states under the calling turn with the call's id (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/websocket/wire-websocket.ts`).
 
 ### Direct and allow rows
 
@@ -459,13 +454,39 @@ A note rides every allow path of its request that answers `ok` or `denied`. An a
 
 Writing `off` ends the running Rest or Focus, and writing a choice starts it from now. From 00:00 to 07:59 local, `tonight` answers `error: invalid pace.rest`, as the menu does not offer it then. Writing the value the row already reads changes nothing, so it answers `ok` and raises no Settings request.
 
+#### Noticing and speaking reasons
+
+##### Speaking reason rows
+
+`character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, does, timing: "urgent" | "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", rest_until?: "YYYY-MM-DD", once?: true }`.
+
+`id` holds 1 to 64 characters; `label` holds up to 80, and `applies`, `skips` and `does` up to 500. An enabled row needs a non-blank `label` and `applies`, and a list holding a row whose `until` date is past is refused.
+
+`does` is what she does about it with her own tools before she speaks. `rest_until` is an ISO date; the row is not asked before that local day, and an agent sets it for a reason the user turned down. A stored `rest_until` of today or earlier is dropped when the list is read.
+
+##### Urgent timing
+
+`timing` is `urgent`, `now` or `break`. Only the user sets `urgent`: an agent write may leave a row urgent only when it was urgent under the same id and keeps `applies`, `skips` and `readiness` unchanged, and it does not switch the row on.
+
+It may change `label`, `does` and `rest_until`, switch the row off, or set another timing with any edit. Otherwise the write answers `error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on`.
+
+Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the store's `by`; a row the list leaves out is removed. A stored row whose `until` date passes, or one spent by its one use, is removed.
+
+##### Other noticing rows
+
+`privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
+
+Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; a list with an untrimmed, blank or repeated name, or more than 64 names, is refused.
+
+The decision model's provider, address, keys and acceptance have no row. A patch naming one answers `error: unknown <path>`, and the document holds none of them.
+
 ### Settings request
 
 An allow write raises one Settings request for all of its allow paths. The character's Ask window shows it on its own card, whose title names the character.
 
 Each allow path has a line with its label and the value it changes from and to. Then come the `why` text, up to 200 characters, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
 
-The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/features/ask/wire/requests/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/ui/settings-request/settings-request-card.tsx)).
+The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/wire/requests/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/ui/settings-request/settings-request-card.tsx)).
 
 #### Decision
 
@@ -481,22 +502,36 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 
 ### yui.guide
 
-`yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`). Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls" or "capabilities"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
+`yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`).
+
+`"artifact-html"` returns the class kit an `html` artifact is written with (`src/io/guide/artifact-html.md`).
+
+Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls", "capabilities" or "artifact-html"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
 
 ### yui_look_screen
 
-`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. `monitor` picks the display by index from `yui.info.read().monitors`; omitted, it captures the display under her feet or her window's centre. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
+`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
 
-- `error: screen capture is off` while `privacy.screen_requests` is off (`screen-query.ts`; `src/settings/agent-access/rows.ts`).
-- `error: invalid field monitor` for an index past the displays, and `error: yui_look_screen: monitor must be an integer` for a monitor that is not a non-negative integer.
-- When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
+- `monitor` names the display by its index or by its name in any case, a whole name before a part of one, as `yui.info.read().monitors` lists them (`src/io/chat/tools/displays.ts`). Digits alone are an index.
+- With no `monitor`, the call captures the display under her feet or her window's centre.
+- A `monitor` that names no display, or more than one, answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
+- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) for it, with the optional `why`, and looks once the user allows it. The setting stays on afterwards, and a note the user wrote follows the result's text as `; the user's note: <note>`.
+- Deny answers `denied` or `denied: <note>`, and no answer in 60 s answers `denied: no answer in 60 s`. Neither takes a screenshot.
+- When macOS denies Screen Recording permission, the call answers `error: screen recording permission is off`, and raises no request.
+
+The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The backend adapters wait 80 s.
+
+### body_action
+
+`monitor` of `move_to` names a display the way `yui_look_screen` takes it. A value that names none answers `not_found; displays: 0 "<name>", 1 "<name>"` and does not move her.
+
+`sit_on_window` matches `app` against the windows' app names in any case, a whole name before a part of one. With no match it answers `not_found; windows: "<app>", "<app>"`, the apps `yui.look.perch_targets()` lists.
 
 ### yui.look
 
-`yui.look` is in `main` only. It reads her body and her perch targets. Her moves stay with the `body_action` tool, and a screenshot with the `yui_look_screen` tool.
+`yui.look` is in `main` only. It reads her perch targets; her body state is `yui.state.read()`. Her moves stay with the `body_action` tool, and a screenshot with the `yui_look_screen` tool.
 
-- `body()` returns her body state: her position, posture, loaded body and whether a move runs. Without an executor it answers `error: unsupported`; a failed read answers `error: <message>`.
-- `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from.
+- `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from. Without an executor it answers `error: unsupported`; a failed read answers `error: <message>`.
 
 ### yui.threads
 
@@ -509,6 +544,27 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 A `state` other than `"waiting"` or `"all"`, a `source` or `id` that is not a non-empty string, an `opts` that is not an object, and a `search` query that is not a non-empty string all throw.
 
 A turn's [`threads attached:`](client-context.md#threads-attached) block names the ids of the Threads the user attached to the message.
+
+### yui.letters
+
+`yui.letters` holds this character's letters to the user, in every pet window under Tauri.
+
+- `list()` returns one line per open letter, newest first: `id | written YYYY-MM-DD HH:MM | unread | text`, with `read YYYY-MM-DD HH:MM` once read. The last line is `past letters: <count>`.
+- `write({ id?, text })` adds a letter, or rewrites the open letter `id` names, which makes it unread. It answers `ok: <id>`.
+- `write` refuses with `error: three letters are open; rewrite or close one`, `error: no open letter has this id`, `error: a letter needs text`, `error: text is longer than 800 characters` or `error: the letter could not be saved`.
+- `close(id)` moves an open letter to the past letters and answers `ok`, `error: no open letter has this id` or `error: the letter could not be saved`.
+
+An argument of another type throws. Letters are kept per character under the storage key `yui.letters` (`yui.<id>.letters` for a bound preset). The newest 500 past letters are kept.
+
+### yui.activity
+
+`yui.activity` is in every pet window under Tauri while `privacy.noticing.enabled` is on. The switch is read again at each call: off leaves the namespace out of `yui` and `help()`, and a bound call answers `error: the activity record is off`. Pause keeps it, so what was recorded can still be found.
+
+- `search(query)` returns the recorded windows whose app or title holds `query`, case-insensitively, newest first, at most 20 rows: `YYYY-MM-DD HH:MM | app | title`, in local time. An empty result answers `no activity matches "<query>"`.
+- The shell's `activity_search` command leaves out excluded apps and idle gaps, and returns the newest entries first. A failed command answers `error: <message>`, never an empty result.
+- A record switched on but not open, such as with no key store or a denied keychain key, answers `error: activity record is not open`.
+
+A `search` query that is not a non-empty string throws. A search result goes to the backend as the tool result, so the model reads the matched titles.
 
 ### yui.waiting
 
@@ -592,13 +648,13 @@ The `yui_run` description lists the enabled plugin tools and plugin skills, and 
 - A tool's summary is its non-empty `io.github.yw0nam.yui/summary` meta. Without one, it is the first sentence of its description's first paragraph. Every summary is cut at 100 characters.
 - A skill's description is cut at 1024 characters.
 
-The description is read once per turn, when the turn builds its declared tools, so a plugin turned on or off shows on the next turn. Push sends it in `hello.tools` and again in a `tools` frame on every snapshot change.
+The description is read once per turn, when the turn builds its declared tools, so a plugin turned on or off shows on the next turn. WebSocket sends it in `hello.tools` and again in a `tools` frame on every snapshot change.
 
 ### Which names resolve
 
 A plugin tool name resolves against the newest snapshot when the call runs (`plugins-api.ts`; `src/io/mcp-host/enabled-plugins.ts`).
 
-Twelve client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `yui_edit_file`, `yui_exec`, `yui_look_screen`, `yui_read_file`, `yui_run`, `yui_search_files` and `yui_write_file`, and the MCP host hides a plugin tool that takes one of them.
+Thirteen client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `show_artifact`, `yui_edit_file`, `yui_exec`, `yui_look_screen`, `yui_read_file`, `yui_run`, `yui_search_files` and `yui_write_file`, and the MCP host hides a plugin tool that takes one of them.
 
 The built-in skill holds `add-plugin`, so the host hides a plugin skill of that name (`src-tauri/src/mcp_host/snapshot.rs`). Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
 
@@ -651,7 +707,7 @@ Both texts lose their frontmatter. An inline link without a title whose target, 
 
 The Rust shell runs each Terminal in a PTY, and every pet window under Tauri reaches them through `yui.terminal`. Opening a Terminal and closing one the calling preset opened run without asking the user.
 
-- `open({ cwd? })` answers `opened <id> (<title>)`, or an error such as `error: too many terminals (16 open); close one first`.
+- `open({ cwd? })` starts in `cwd`, or in the home folder when `cwd` is absent or no folder, and answers `opened <id> (<title>)`, or an error such as `error: too many terminals (16 open); close one first`.
 - `list()` answers one line per terminal: `<id> | <owner> | <title> | running or exited <code> | access: <preset id or none>`, or `no terminals`.
 - `read(id, { lines? })` answers the untrusted-content line, then `<id> (<title>), <status>`, then the rendered screen: the last `lines` rows, 100 by default and 500 at most, with trailing blank rows dropped. The text is cut to 32 KiB, and `[cut]` comes first when it is cut.
 - `write(id, text, { enter? })` writes `text` as given, so `"\u0003"` sends Ctrl-C, and appends `\r` unless `enter` is false.
@@ -673,7 +729,7 @@ Reads a local file and returns its text to the model, lists a directory, or retu
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file or directory path |
+| `path` | A string: an absolute file or directory path, or one that starts with `~/` |
 | `offset` | An integer: the 1-based first line, or first directory entry. Defaults to 1 |
 | `limit` | An integer: the most lines or directory entries to return |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -695,6 +751,8 @@ A PNG or JPEG returns `Image (<mime>, <w>x<h>, <bytes> bytes)` as the text and t
 
 ### Refusals
 
+`~` and `~/…` name the user's home folder; the Ask card and the result show the full path (`src-tauri/src/home_path.rs`). `~user` is not a path here. The other file tools, `yui_exec`'s `cwd` and `yui.terminal.open` read `~` the same way.
+
 A path that is relative, empty, holds a NUL byte or holds a `..` component is refused with an `error: ` message. So is a missing path.
 
 A symlink as the last part of the path is followed while its target stays inside the folder the preset can read. It answers `error: refused to follow symlink` when the target leaves that folder.
@@ -715,13 +773,13 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file path |
+| `path` | A string: an absolute file path, or one that starts with `~/` |
 | `content` | A string: the UTF-8 text to write |
 | `why` | A string: why the call is made, shown on the Ask card |
 
 ### Result
 
-`wrote <n> bytes to <path>`. The parent folder must exist; otherwise the call answers `error: parent directory does not exist`.
+`wrote <n> bytes to <path>`. Folders of the path that do not exist are created before the file, once the access is granted, and stay when the file cannot be written. A path that runs through a file, or through a symlink whose target is missing, answers `error: parent is not a directory`.
 
 ### Limits and refusals
 
@@ -731,7 +789,7 @@ A path that is relative, empty, holds a NUL byte or holds a `..` component is re
 
 The write commits through a temporary file in the same folder and an atomic replace, and an existing file keeps its permissions.
 
-The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). A read grant alone never releases a write.
+The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). For a folder that does not exist yet, the Ask card names that folder, not the one above it, and nothing is created before Allow. A read grant alone never releases a write.
 
 ## yui_edit_file
 
@@ -741,7 +799,7 @@ Replaces one exact, unique substring in a local UTF-8 text file. Every Tauri pet
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file path |
+| `path` | A string: an absolute file path, or one that starts with `~/` |
 | `old_string` | A string: the exact text to replace |
 | `new_string` | A string: the text that replaces it |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -766,7 +824,7 @@ Searches file names and UTF-8 lines under a local folder and returns the hits. E
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute directory path |
+| `path` | A string: an absolute directory path, or one that starts with `~/` |
 | `query` | A string: the text or pattern to find. An empty query is refused |
 | `regex` | A boolean: treat `query` as a Rust regular expression. Literal text by default |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -777,9 +835,13 @@ A file-name hit is one row `F\t"<path>"`, the path relative to `path` and JSON-q
 
 No hit answers `No matches.`. A search cut at 5 000 files with no hit answers `No matches in first 5000 scanned files (search truncated).` Hits cut at 100 or 32 KiB end with `[results truncated; refine your query]`.
 
+When nothing was found and a hidden folder was left out, the answer goes on: `Hidden folders were left out; search one by giving it as path.`
+
 ### Limits
 
-The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It skips symlinks, FIFOs and other special files, the `.git`, `node_modules` and `target` folders, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It goes folder by folder, the nearest first, each in name order. It skips symlinks, FIFOs and other special files, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+
+It also skips hidden folders, `node_modules` and `target`. A hidden folder has a name that starts with `.`, or the system's own mark: Finder's hidden flag, as on `~/Library`, or the hidden attribute on Windows. The folder given as `path` is always searched, and a hidden file is searched like any other.
 
 An unreadable starting folder is an `error: ` message; an unreadable folder below it is skipped. An invalid pattern answers `error: invalid regex`. A folder the preset has no Folder access to asks the user, as `yui_read_file` does.
 
@@ -792,7 +854,7 @@ Runs one non-interactive shell command in a local folder. Every Tauri pet window
 | Argument | Shape |
 |---|---|
 | `command` | A string: the shell command line |
-| `cwd` | A string: the absolute folder to run in |
+| `cwd` | A string: the absolute folder to run in, or one that starts with `~/` |
 | `timeout_ms` | An integer: 1 to 60000, default 30000 |
 | `why` | A string: why the call is made, shown on the Ask card |
 
@@ -825,11 +887,11 @@ The model can see these errors:
 
 ### The four-answer Ask
 
-A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. The card shows the command in mono, the starting folder, the optional `why`, and the line "This command runs with your account's permissions. It can change files outside this folder and use the network."
+A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. It shows the starting folder, the command, the optional `why`, and the line "This command runs with your account's permissions. It can change or delete files outside this folder and use the network."
 
 - Deny answers `denied`, or `denied: <note>`, and runs nothing.
 - Run once runs the held call once and stores nothing.
-- Allow this command here for this session adds a Command allowance and runs the call.
+- Don't ask again for this command adds a Command allowance and runs the call.
 - Allow every command until I quit… opens an in-place warning step; confirming Allow until I quit YUI sends `allow_all`, turns on All commands for this preset, and runs the call.
 
 Run once is a one-shot bound to the request id, and only the tool's retry redeems it. A later matching call without an allowance asks again.
@@ -838,7 +900,7 @@ Run once is a one-shot bound to the request id, and only the tool's retry redeem
 
 A Command allowance is this preset's session right to run one exact command in one folder without the Ask. A later call skips the card only on an exact command and canonical cwd match; there is no prefix, regex or shell parsing. Take back, Take back all, Start fresh and quitting YUI end it, while a window close does not.
 
-Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · this exact command in <folder>`.
+Settings › Connection lists each allowance under Files and commands as the command over `<preset> · this exact command in <folder>`.
 
 ### All commands
 
@@ -846,7 +908,7 @@ All commands is one preset's session right to run any `yui_exec` command in any 
 
 Confirming `allow_all` also releases every other waiting `yui_exec` Ask for that preset whose deadline has not passed, each as a call-bound Run once so turning the mode off right after does not drop an already-approved command. Non-exec Asks and other presets' Asks stay pending.
 
-Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back stop asking from the next call and leave any running command running.
+Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Connection, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
 
 ### Stop and cancel
 
@@ -888,23 +950,55 @@ A retry that needs access again answers `error: access was not granted`. An `err
 
 ### Take back
 
-`Settings → Permissions` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
+`Settings → Connection` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
 
 ### Waits
 
-The four file tools run for 70 s on the client and 75 s on the backend adapter, and `yui_exec` for 130 s and 135 s. A client wait that passes answers `error: timed out after <n> s`; a backend wait that passes answers `error: no reply from the client within <n> s` ([push-transport.md](push-transport.md#tool-call-waits)).
+The four file tools run for 70 s on the client and 75 s on the backend adapter, and `yui_exec` for 130 s and 135 s. A client wait that passes answers `error: timed out after <n> s`; a backend wait that passes answers `error: no reply from the client within <n> s` ([websocket-transport.md](websocket-transport.md#tool-call-waits)).
+
+### show_artifact
+
+`show_artifact` renders one read-only sheet beside the owning pet window without taking OS focus. It runs with `panel: "none"`, `localStatus: true`, `waitMs: 15_000`, and `oneWay` unset so errors always return to the model.
+
+#### Arguments and results
+
+- Required fields: `title` (non-empty, max 120 chars), `kind` (`markdown`, `code`, `text`, or `html`) and `content` (non-empty, max 16,384 UTF-8 bytes), unless `artifact_id` alone opens an offered sheet.
+- Optional fields: `language` (only for `kind: "code"`, matching `/^[a-zA-Z0-9_+#.-]{1,32}$/`), `artifact_id` (non-empty, max 80 chars; updates an open sheet in place, and the same kind keeps the scroll position; alone, it opens a held offered sheet) and `open` (default true).
+- Unknown fields return `error: unknown field <key>`. Invalid fields return `error: invalid field <name>`. Oversized content returns `error: artifact exceeds 16 KiB limit (<n> bytes)`.
+- `html` takes a body fragment written with the kit that `yui.guide.read("artifact-html")` returns: 12 classes, theme variables, `--v` bar values, plain SVG shapes and plain elements (headings, lists, tables, links).
+- Scripts, `<style>`, free CSS, images, form controls and other classes are stripped from an `html` fragment (`sanitizeArtifactHtml` in `src/features/artifacts/io/artifact-html.ts`). The result names up to eight of them: `ok: shown <id> (stripped: <img>, class "card"; see yui.guide.read("artifact-html"))`. The same note follows `ok: offered <id>`.
+- An `html` fragment with nothing left opens no window and returns `error: nothing to show after stripping <names>; see yui.guide.read("artifact-html")`, or `error: nothing to show; see yui.guide.read("artifact-html")` when nothing was stripped.
+- Success waits for the page's `presented` acknowledgment for the active generation and version and returns `ok: shown <id>` or `ok: updated <id>`. Open or delivery failure cleans up the failed window and returns `error: couldn't open artifact window`.
+
+#### Offering a sheet
+
+On a `focus.ended` turn while its break runs, `open: false` holds the sheet closed and returns `ok: offered <id>`; the same `html` stripped note follows it. A wrong type returns `error: invalid field open`.
+
+A second offer in the same break is refused with `error: open false works once per break, on the reply to a Focus that ended`, unless a new `focus.ended` turn replaces one whose buttons never showed. Without a turn id, a break, or a `focus.ended` turn it is refused the same way.
+
+When her line ends, two actions show under it for 60 s. An interrupted line shows none, and the unified chat window shows none: the user says yes in words.
+
+After 60 s the buttons go; the sheet stays held until it is opened, declined, interrupted, reset, or the break stops.
+
+#### Opening the held sheet
+
+Show it opens the sheet with that id, without a turn, and Not now hides the bubble and drops it. A later `show_artifact` with only the offered `artifact_id` opens the held sheet too, before or after 60 s, and returns `ok: shown <id>`.
+
+A full call with the offered id shows what it carries and notes the offer opened. An id-only call with no such held sheet returns `error: no offered sheet has this id; send title, kind and content`.
+
+During a Focus, a `show_artifact` call from a turn YUI did not open over the WebSocket transport is refused whatever `open` says: `error: a Focus is running; keep the sheet and offer it when the Focus ends`.
 
 ## Backend capability
 
 A screenshot from `yui_look_screen` needs an image-capable model and provider on the backend.
 
-Cue delivery over a request transport needs an endpoint that serves the declared tool back as a call. A plain OpenAI-compatible server (e.g. vLLM) does this, on Chat Completions as `delta.tool_calls` fragments and on Responses as `function_call` output items.
+Cue delivery over a request transport needs an endpoint that serves the declared tool back as a call. A plain OpenAI-compatible server (e.g. vLLM) does this, on Chat Completions as `delta.tool_calls` fragments.
 
-On Chat Completions and Responses every declared schema rides every request, and the model reads it on every turn.
+On Chat Completions every declared schema rides every request, and the model reads it on every turn.
 
 ### Hermes api-server
 
-The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
+The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `set_mood`, `show_artifact`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run` on the WebSocket transport only. `generate_express` is not declared on WebSocket: its cues ride the `render` and `speech` segments.
 
 Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progress` telemetry event with name and status.
 
@@ -912,7 +1006,9 @@ Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progr
 
 ① Export a `create<Name>Tool` factory from `src/io/chat/tools/` that returns a `ClientTool`. `client-tools.ts` holds the registry and the `ClientTool` type, one file per tool otherwise. Set `oneWay: true` only on a tool whose result tells the model nothing, and `failed` on a tool whose failure results do not start with `error:`.
 
-② Add the tool to the list `createClientTools` returns in `src/io/chat/tools/client-tools.ts`. `src/app/turn/wire-dispatcher.ts` declares that list on every turn. A tool that needs a handle only one window owns joins the array that window hands to `createClientTools`, as the avatar tools do; the push socket declares that array in `hello.tools`.
+The description's first sentence says what the tool does or when to use it, within 80 characters, because a backend may list a tool by that sentence alone. A limit the model cannot see from a result, such as folders a search leaves out, is stated after it.
+
+② Add the tool to the list `createClientTools` returns in `src/io/chat/tools/client-tools.ts`. `src/app/turn/wire-dispatcher.ts` declares that list on every turn. A tool that needs a handle only one window owns joins the array that window hands to `createClientTools`, as the avatar tools do; the WebSocket declares that array in `hello.tools`.
 
 ③ Add its row to the catalog table at the top of this page. `src/io/chat/tools/client-tools.test.ts` fails while a tool in that list has no row.
 

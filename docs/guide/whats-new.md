@@ -1,6 +1,115 @@
+---
+description: "What changed in each YUI release, newest first."
+---
+
 # What's new
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).
+
+## v0.9.0
+
+### Highlights
+
+#### She speaks first, at a better moment
+
+- Turn on **Remembers what I'm doing** and she speaks up when your work matches one of her reasons, such as an error that keeps coming back. A Google or Alibaba Cloud model on your own key picks the moment, her backend writes the words, and the record stays encrypted on your computer. It is off by default ([Noticing](../reference/noticing.md), [#2790](https://github.com/yw0nam/YUI/pull/2790)).
+- News that can wait reaches her at a lull in your work, or after 30 minutes ([Signals ingress](../reference/signals-ingress.md), [#2780](https://github.com/yw0nam/YUI/pull/2780)).
+- A reminder you asked for reaches you during a Focus or a Rest too, and stays until you press **Got it** ([Everyday routines](capabilities.md#everyday-routines-and-local-help), [#2731](https://github.com/yw0nam/YUI/pull/2731)).
+- **Things to do**, beside the text input, starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings. The last two need a connected agent ([Features](features.md), [#2745](https://github.com/yw0nam/YUI/pull/2745)).
+- Ask her in one sentence for a morning briefing or a reminder before each meeting. She sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
+
+#### A Focus together
+
+- During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet ([#2809](https://github.com/yw0nam/YUI/pull/2809)).
+- Your agent is told that she dozed there and when she woke, so she can answer when you ask about it ([#2840](https://github.com/yw0nam/YUI/pull/2840)).
+- A Focus of 25 or 50 minutes ends in a short break, and she asks whether to start another. At the break she can offer you a sheet she prepared ([Features](features.md), [#2744](https://github.com/yw0nam/YUI/pull/2744)).
+
+#### She moves and reacts more
+
+- While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair ([#2546](https://github.com/yw0nam/YUI/pull/2546), [#2818](https://github.com/yw0nam/YUI/pull/2818), [#2825](https://github.com/yw0nam/YUI/pull/2825)).
+- When a tool fails or takes long, she looks puzzled at her panels. Comic marks show beside her head with some feelings, such as anger, and when you touch her. **Dominant hand** on **Character** makes her left-handed there ([#2578](https://github.com/yw0nam/YUI/pull/2578), [#2704](https://github.com/yw0nam/YUI/pull/2704), [#2550](https://github.com/yw0nam/YUI/pull/2550)).
+- She stands differently when she is still and when she speaks, gestures at some of her sentences, and plays a motion your agent picks to its end ([Motions](motions.md), [#2836](https://github.com/yw0nam/YUI/pull/2836)).
+- Her eyes, blinks and attention look more natural. She notices when you type or speak, and she looks thoughtful while you wait for a reply ([#2671](https://github.com/yw0nam/YUI/pull/2671), [#2676](https://github.com/yw0nam/YUI/pull/2676), [#2680](https://github.com/yw0nam/YUI/pull/2680), [#2691](https://github.com/yw0nam/YUI/pull/2691)).
+- Pick **Rest**, **Step aside**, **Turn off** or **Reset chat** and she may push the button away once, unless a full-screen app or one of your **Excluded apps** is in front ([#2673](https://github.com/yw0nam/YUI/pull/2673)).
+- Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off, along with the mouth tape below ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
+- She climbs up from the bottom of the screen when YUI starts ([#2613](https://github.com/yw0nam/YUI/pull/2613)).
+- Add your own `.vrma` clips on **Character**, under **Advanced** and **Motion files**. Under **Places by situation** they can replace a built-in clip, join her idle rotation, or become motions the agent picks ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
+
+#### Voice and replies
+
+- **Push to talk**: hold a shortcut in any app, speak, and let go to send. Set it on **Voice** ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
+- While her voice cannot speak, she wears tape on her mouth, holds a Notepad, and answers on a paper bubble. **Tape her mouth when muted** on **Movement** turns it off ([#2710](https://github.com/yw0nam/YUI/pull/2710), [#2715](https://github.com/yw0nam/YUI/pull/2715)).
+- A long reply turns its pages with her voice. A code block or a table is shown and not read aloud ([#2652](https://github.com/yw0nam/YUI/pull/2652), [#2672](https://github.com/yw0nam/YUI/pull/2672)).
+- When an Ask card arrives while she talks, she finishes her sentence, points at the card, and resumes afterwards ([#2612](https://github.com/yw0nam/YUI/pull/2612)).
+- Style-Bert-VITS2 joins the voice servers ([Voice](voice.md#use-style-bert-vits2), [#2633](https://github.com/yw0nam/YUI/pull/2633)).
+
+#### Settings and look
+
+- The settings window has six tabs beside her room: Talk first, Voice, Character, Movement, Connection and General ([Settings](settings.md), [#2759](https://github.com/yw0nam/YUI/pull/2759)).
+- The app has a rounder look in rose, with one family of icons ([#2754](https://github.com/yw0nam/YUI/pull/2754), [#2756](https://github.com/yw0nam/YUI/pull/2756)).
+- The Character menu opens with six items and keeps the rest under **More** ([Controls](controls.md), [#2772](https://github.com/yw0nam/YUI/pull/2772)).
+- A character with no photo shows a face drawn from her own model ([#2835](https://github.com/yw0nam/YUI/pull/2835)).
+- YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on **General** ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
+- Her backend can show you a visual report in a window beside her ([#2733](https://github.com/yw0nam/YUI/pull/2733)).
+
+#### For your agent
+
+- `generate_express` takes an optional `strength` for an emotion: `low`, `medium` or `high` ([Client Context](../reference/client-context.md), [#2678](https://github.com/yw0nam/YUI/pull/2678)).
+- A `yui_run` script can wait with `setTimeout`, and `yui_write_file` creates the missing folders of the file it writes ([Client Tools](../reference/client-tools.md), [#2779](https://github.com/yw0nam/YUI/pull/2779), [#2765](https://github.com/yw0nam/YUI/pull/2765)).
+
+### Breaking changes
+
+#### In the app
+
+| Change | What you do |
+| --- | --- |
+| The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are removed. A stored URL of one of them connects as Custom on Chat Completions, with its address and model kept. | To connect an agent, pick OpenClaw or Hermes Agent on **Connection**. For any other server, open **Advanced**, find **Set it by hand**, and keep Custom on Chat Completions. |
+| The free Gemini key under **No agent yet** is removed. | Install an agent from the guides that **No agent yet** links, or enter the address of a Chat Completions server there. |
+| A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on **Connection**. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
+| The switches for idle clips and agent motions are now set per character, and switches set before are not kept. | Turn off again any clip or motion you had turned off, on **Character**, under **Advanced** and **Places by situation**. |
+| The plain-text log of the apps and window titles you had in front (`witness/` in the app data folder) is deleted at the first start. A new record is written only while **Remembers what I'm doing** is on ([Activity record](../reference/activity-record.md), [#2790](https://github.com/yw0nam/YUI/pull/2790)). | Copy the folder before you update if you want to keep it. |
+
+#### In a backend, a script or a config file
+
+| Change | What you do |
+| --- | --- |
+| The Responses transport (`chat_api: "responses"`) is removed. A stored `responses` setting falls back to Chat Completions. | Connect an agent over WebSocket, or set a Chat Completions server by hand. |
+| The chat transport called Push is named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport. | Pick OpenClaw or Hermes Agent again on **Connection** once. Change `configs/endpoints.json` only if you set it by hand. |
+| The per-turn context is an `<observation>` block; it was `<client_context>`. The `yui` skill is retired ([Client Context](../reference/client-context.md), [#2698](https://github.com/yw0nam/YUI/pull/2698)). | Update your agent's YUI plugin with the app, and remove the installed `yui` skill. Update a parser of your own that reads the old tag. |
+| `idle_lively` is removed, and `calm` is no longer a motion the agent picks. `startled`, `flustered` and `shy` join ([Agent vocabulary](motions.md#agent-vocabulary), [#2836](https://github.com/yw0nam/YUI/pull/2836)). | Drop both names from your prompts and automations. |
+| `GET /avatar/state` answers `{body, output}`. In scripts, `yui.state.read()` carries the same `body` and `output`, and `yui.look.body()` is removed ([Client Tools](../reference/client-tools.md), [#2699](https://github.com/yw0nam/YUI/pull/2699)). | Read `body.position` and its neighbours, and call `yui.state.read()` for her body. |
+| The result of `generate_express` names `accepted` cues; it named `applied` ones ([#2697](https://github.com/yw0nam/YUI/pull/2697)). | Update anything that reads `applied`. |
+| Tool errors have new wording, and an adapter of an older release gives up on a tool that waits for your answer ([#2771](https://github.com/yw0nam/YUI/pull/2771)). | Update your agent's YUI plugin with the app. |
+| Batched signals wait for a lull, 30 minutes at most. The five-minute batch and `signals.catchup` are removed ([#2780](https://github.com/yw0nam/YUI/pull/2780)). | Send `urgent` for what must not wait. |
+| The herdr plugin 0.4.0 sends one signal group per window of time, with an `event_id` of `window:<ms>`; it was `<machine>:<pane>` ([#2688](https://github.com/yw0nam/YUI/pull/2688)). | Update rules that match the old id. |
+| The bundled WebSocket adapters answer 403 to a browser page that is neither the app nor on a loopback address ([#2592](https://github.com/yw0nam/YUI/pull/2592)). | Serve a web client of your own from a loopback address. |
+| `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a changed `emotion_registry.json` in the new shape. In `motions.json`, change `queue` to `replace` or `ignore`. |
+| The Irodori voice direction is `tags`, `scope` and `style_caption`; `caption` and the emoji `tags` are removed ([Voice direction](tts-emotion/irodori.md), [#2852](https://github.com/yw0nam/YUI/pull/2852)). | Run an Irodori server that serves a v5 checkpoint. Update the voice object your backend sends, or the prompt that lists the old emoji. |
+
+### Fixes and smaller changes
+
+#### Character and voice
+
+- Light skin and white clothes keep their colour. They used to wash out to white ([#2838](https://github.com/yw0nam/YUI/pull/2838)).
+- She no longer jumps when she leaves a window seat ([#2832](https://github.com/yw0nam/YUI/pull/2832)).
+- A sentence no longer breaks inside `3.14` or `config.json` ([#2651](https://github.com/yw0nam/YUI/pull/2651)).
+- A reply that carries only an emotion no longer ends the motion she is playing ([#2609](https://github.com/yw0nam/YUI/pull/2609)).
+- A sentence you stop while it loads stays silent ([#2800](https://github.com/yw0nam/YUI/pull/2800)).
+- YUI does less work while she idles, and asks the system less often while she sits on a still window ([#2799](https://github.com/yw0nam/YUI/pull/2799), [#2805](https://github.com/yw0nam/YUI/pull/2805)).
+
+#### App
+
+- **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
+- The [landing page](https://yw0nam.github.io/YUI/) is new: an agent in a terminal gets a body, right in your browser ([#2850](https://github.com/yw0nam/YUI/pull/2850)).
+- File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
+- With the herdr plugin, she is told to ask you before she answers a coding agent's approval ([#2781](https://github.com/yw0nam/YUI/pull/2781)). From 0.5.0, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
+
+#### OpenClaw and Hermes Agent
+
+- Hermes Agent: YUI's tools survive a plugin reload, and memory no longer grows with each turn ([#2786](https://github.com/yw0nam/YUI/pull/2786), [#2801](https://github.com/yw0nam/YUI/pull/2801)).
+- Hermes Agent: after **Reset chat** a new tool call no longer waits behind an old one, and reports held while YUI was closed no longer force a spoken reply ([#2812](https://github.com/yw0nam/YUI/pull/2812), [#2696](https://github.com/yw0nam/YUI/pull/2696)).
+- OpenClaw: a reply you missed is kept, and a dead connection is dropped so that later replies are held for you ([#2802](https://github.com/yw0nam/YUI/pull/2802), [#2814](https://github.com/yw0nam/YUI/pull/2814)).
+- OpenClaw: the background-work chip no longer keeps work that a gateway restart ended ([#2739](https://github.com/yw0nam/YUI/pull/2739)).
 
 ## v0.8.1
 
@@ -14,7 +123,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 #### Connection
 
-- The app and the backend's integration each name their release when they connect. When the two differ, the connection stays up and the status label shows a notice once, with **Open Connection** ([Push transport](../reference/push-transport.md), [#2541](https://github.com/yw0nam/YUI/pull/2541)).
+- The app and the backend's integration each name their release when they connect. When the two differ, the connection stays up and the status label shows a notice once, with **Open Connection** ([Push transport](../reference/websocket-transport.md), [#2541](https://github.com/yw0nam/YUI/pull/2541)).
 - The Connection page then names both releases. For OpenClaw or Hermes Agent, **Copy prompt** gives the agent the prompt that sets its side to the app's release ([#2541](https://github.com/yw0nam/YUI/pull/2541)).
 
 ### Breaking changes
@@ -92,7 +201,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | Without the macOS **Screen Recording** permission, a screenshot is refused, and no wallpaper-only picture is sent. The `screenshot source:` line ends with `(not attached: the macOS Screen Recording permission is off)`, and `yui_look_screen` returns `error: screen recording permission is off` ([#2313](https://github.com/yw0nam/YUI/pull/2313)). | Nothing, unless your backend reads the `screenshot source:` line or calls `yui_look_screen`. Then handle the new line and error, and grant **Screen Recording** to get a real capture. |
 | The OpenClaw preset's Responses route and its token setup path are removed. OpenClaw moves to the push transport on port 18647, through the `openclaw-yui` channel plugin, which needs OpenClaw 2026.11.12 or later. The preset field `tokenCommand` is renamed `keyCommand` ([#2213](https://github.com/yw0nam/YUI/pull/2213)). | Update `openclaw-yui` from npm. If you ran OpenClaw through the old Responses setup, also pick **OpenClaw** on the **Connection** page, choose **Copy prompt**, and give it to an agent with a shell on the gateway's computer. Then paste the key that `openclaw config get channels.yui.key` prints. |
 | The Hermes yui plugin's tools appear only on the yui platform, so Telegram, Discord and the CLI no longer see `generate_express` or the client tools. Hermes Agent older than v1.0.0 skips the plugin ([#2489](https://github.com/yw0nam/YUI/pull/2489)). | Update Hermes Agent to v1.0.0 or later with `hermes update`. Then reinstall the yui platform plugin from the v0.8.0 tag with the [install skill](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md) and restart the gateway. |
-| The top-level Ask fields `ask.prompt`, `ask.choices`, `ask.multiple`, `ask.text` and `ask.placeholder`, and the top-level `choice`, `choices` and `text` on `answer` frames, are removed. `ask.questions` (one to four) and `answer.answers` replace them ([#2321](https://github.com/yw0nam/YUI/pull/2321)). | Nothing, unless your push backend sends the top-level Ask fields or reads top-level `choice`, `choices` or `text` from an answer. Send `ask.questions` and read `answer.answers` instead ([Ask fields](../reference/push-transport.md#ask-fields)). |
+| The top-level Ask fields `ask.prompt`, `ask.choices`, `ask.multiple`, `ask.text` and `ask.placeholder`, and the top-level `choice`, `choices` and `text` on `answer` frames, are removed. `ask.questions` (one to four) and `answer.answers` replace them ([#2321](https://github.com/yw0nam/YUI/pull/2321)). | Nothing, unless your push backend sends the top-level Ask fields or reads top-level `choice`, `choices` or `text` from an answer. Send `ask.questions` and read `answer.answers` instead ([Ask fields](../reference/websocket-transport.md#ask-fields)). |
 | An `ask` with a question that has no choices and `text: false` is malformed, and the Ask is dropped ([#2325](https://github.com/yw0nam/YUI/pull/2325)). | Nothing, unless your backend sends such a question. Then give the question at least one choice, or `text: true`. |
 | On the Responses transport, a turn's images come before its text, the same order Chat Completions uses. Nothing replaces the old order, and there is no setting for it ([#2346](https://github.com/yw0nam/YUI/pull/2346)). | Nothing, unless your Responses backend reads the first content part as the text. The text is now the last part, so read that instead. |
 | The Express cue arguments `emotion_text` and `caption`, the vocabulary keys `emotion_text_mode` and `emotion_text_map`, and the file `configs/emotion_text/<provider>.json` are removed. A **voice** object, shaped by the active TTS provider's `voice_schema`, replaces them. A voice that fails the schema is dropped, and the sentence is spoken plain ([#2368](https://github.com/yw0nam/YUI/pull/2368)). | Nothing, unless your backend or a prompt names `emotion_text` or `caption`. Then update the app and the backend plugin together, and have the backend fill `voice` to the `voice_schema` it reads, echoing `voice_spec_id` on each Push cue that carries it ([Voice direction](tts-emotion/index.md)). |
@@ -330,7 +439,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - The **Waiting for you** chip opens the Threads window. **Mark read** takes a Thread off the Waiting tab; its open ask stays answerable from All ([Threads](../reference/threads.md)).
 - yui-notify posts Threads for coding agents. On macOS, a Codex permission request posts without an ask while Codex's host app is in front. It also ships the `/yui-notify:thread-producer` skill ([yui-notify](https://github.com/yw0nam/YUI/blob/main/coding-agents/yui-notify/README.md)).
 - A backend's approval or clarify question reaches you as an **Ask** card, which can take several choices ([Threads](../reference/threads.md)).
-- Type `/` in the text input to run the backend's commands, such as `/status`, over push ([Push transport](../reference/push-transport.md)).
+- Type `/` in the text input to run the backend's commands, such as `/status`, over push ([Push transport](../reference/websocket-transport.md)).
 - **Quick start** on the **Connection** page takes a free Gemini key to a first conversation. Voice is optional, and **Maybe later** skips it ([Connect a backend](connect-a-backend.md)).
 - The bundled character is VRoid's AvatarSample_A. The **Body** page links to VRoid Hub for free models ([Installation](installation.md)).
 
@@ -340,7 +449,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | --- | --- |
 | yui-notify removes `agent.*` signals, `events.*` configuration, and `test --delivery`. | Hooks post Threads without character turns, and Codex answers through synchronous hooks. Configure `endpoint`, `wait.stop`, and `wait.permission`, and use `test` to send a completed Thread ([yui-notify](https://github.com/yw0nam/YUI/blob/main/coding-agents/yui-notify/README.md)). |
 | The `briefing.py migrate` command, the daily briefing's one-time folder move, is removed ([#1652](https://github.com/yw0nam/YUI/pull/1652)). | Nothing, unless your spool holds day folders at its root: move them into `reports/` by hand. |
-| The Expression Broker connection is removed, and client-declared tools carry expression cues ([#1654](https://github.com/yw0nam/YUI/pull/1654)). | Nothing, unless you set `broker_base_url`: the key is ignored. A backend that does not pass a request's tools to its model carries expression cues only on Push, so set **Type** in the Chat section of the **Connection** page to **Push** ([Push transport](../reference/push-transport.md)). |
+| The Expression Broker connection is removed, and client-declared tools carry expression cues ([#1654](https://github.com/yw0nam/YUI/pull/1654)). | Nothing, unless you set `broker_base_url`: the key is ignored. A backend that does not pass a request's tools to its model carries expression cues only on Push, so set **Type** in the Chat section of the **Connection** page to **Push** ([Push transport](../reference/websocket-transport.md)). |
 | `POST /agent-event` is removed ([#1655](https://github.com/yw0nam/YUI/pull/1655)). | Nothing, unless a hook posts to `/agent-event`: post a signals envelope to [`/signals`](../reference/signals-ingress.md) instead. |
 | The `immediate` delivery class and a `/signals` request without an envelope are removed ([#1656](https://github.com/yw0nam/YUI/pull/1656)). | Nothing, unless a producer sends `immediate` or no envelope: send `urgent` or `batched` inside an envelope. |
 | The factorio server moves to `plugins/factorio`, and the avatar, desktop-control, shell-sandbox, browser-cdp and router servers under `Mods/` are removed ([#1674](https://github.com/yw0nam/YUI/pull/1674)). | Nothing, unless you run one of the removed servers or factorio from a checkout: the servers' folders are gone, and factorio runs from `plugins/factorio`. |

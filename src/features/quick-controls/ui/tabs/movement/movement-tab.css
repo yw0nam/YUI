@@ -1,0 +1,17 @@
+/* The Movement tab: its groups sit with the shared heading's own spacing; the unfinished climb row carries a badge. */
+.yui-tab-stack.yui-movement {
+  gap: 0;
+}
+
+.yui-badge {
+  flex: none;
+  margin-left: 0.35rem;
+  padding: 0.0625rem 0.4rem;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}

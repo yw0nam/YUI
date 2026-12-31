@@ -189,6 +189,7 @@ function harness(
       id: current,
       vrma_path: "",
       kind: current === "peek" ? ("state" as const) : ("oneshot" as const),
+      transient: false,
     }),
     getCurrentMotionTime: () => motionTime,
     setBodyYaw,
@@ -197,9 +198,6 @@ function harness(
       opts.charHpx === null
         ? null
         : { seatPx: { x: 200, y: 300 }, charHpx: charHpxAt(drawn, drawnK) },
-    // Projected with the last fit onto the page as it is now.
-    getCharacterAnchor: () =>
-      opts.feet === null ? null : { x: 200, y: feetShareAt(drawn, drawnK) * real.height },
     getFrameFit: (width: number, height: number, k: number) =>
       opts.feet === null
         ? null
@@ -216,6 +214,8 @@ function harness(
       events.push("appear");
     },
   };
+  const onAngryStay = vi.fn();
+  let mood = opts.mood ?? "neutral";
   const settingsVisit = createSettingsVisit({
     settingsLabel: "settings",
     storage: opts.storage ?? fakeStorage(),
@@ -224,6 +224,9 @@ function harness(
     locomotion,
     renderer,
     hitTest: { setMoving: vi.fn() },
+    // Projected with the last fit onto the page as it is now.
+    characterAnchor: () =>
+      opts.feet === null ? null : { x: 200, y: feetShareAt(drawn, drawnK) * real.height },
     dock,
     ...(opts.windows && { placeAtScale }),
     refitTo,
@@ -232,8 +235,9 @@ function harness(
       ...avatarFixture().stage,
       ...(opts.edgeEntries && { edge_entries: opts.edgeEntries }),
     }),
-    mood: () => opts.mood ?? "neutral",
+    mood: () => mood,
     random: () => opts.roll ?? 0,
+    onAngryStay,
   });
   // A hook added during a tick runs on that tick, as in the renderer's frame loop.
   const tick = (ms: number) => {
@@ -299,6 +303,10 @@ function harness(
     setTravelling: (on: boolean) => {
       travelling = on;
     },
+    setMood: (next: string) => {
+      mood = next;
+    },
+    onAngryStay,
   };
 }
 
@@ -325,6 +333,18 @@ async function docked(opts: Parameters<typeof harness>[0] = {}, rect: StageSpot 
 
 /** Lets every pending promise and timer-0 callback run. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("createSettingsVisit — place", () => {
+  it("reports the settings stage while the visit runs and desktop before and after it", async () => {
+    const h = harness();
+
+    expect(h.settingsVisit.placeOf?.()).toBe("desktop");
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    expect(h.settingsVisit.placeOf?.()).toBe("settings_stage");
+    await h.finish(h.settingsVisit.goHome());
+    expect(h.settingsVisit.placeOf?.()).toBe("desktop");
+  });
+});
 
 describe("createSettingsVisit", () => {
   it("picks her up, holds still, carries her slow, then fast, then slow facing front, and docks", async () => {
@@ -728,18 +748,104 @@ describe("createSettingsVisit", () => {
     expect(h.dock.detach).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ["angry", 0, { id: "sulk" }],
-    ["angry", 0.99, { id: "sulk" }],
-    ["happy", 0, { id: "excited" }],
-  ])("visits the stage with a %s Mood at roll %s and plays %o", async (mood, roll, expected) => {
-    const h = harness({ mood, roll });
+  it("visits the stage with a happy Mood at roll 0 and plays its entry clip", async () => {
+    const h = harness({ mood: "happy", roll: 0 });
 
     await h.finish(h.settingsVisit.onStage(stageSpot));
 
     expect(h.locomotion.widen).toHaveBeenCalled();
     expect(h.dock.attach).toHaveBeenCalledOnce();
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [expected]]);
+    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "excited" }]]);
+  });
+
+  it("stays on the desktop with an angry Mood and hands over once", async () => {
+    const h = harness({ mood: "angry" });
+
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    await h.finish(h.settingsVisit.onStage({ ...stageSpot, x: 200 }));
+
+    expect(h.onAngryStay).toHaveBeenCalledOnce();
+    expect(h.locomotion.widen).not.toHaveBeenCalled();
+    expect(h.dock.attach).not.toHaveBeenCalled();
+    expect(h.playMotion).not.toHaveBeenCalled();
+    expect(h.settingsVisit.placeOf()).toBe("desktop");
+  });
+
+  it.each<[string, () => unknown]>([
+    [
+      "throws",
+      () => {
+        throw new Error("no");
+      },
+    ],
+    ["rejects", () => Promise.reject(new Error("no"))],
+  ])("keeps the visit staying and working when onAngryStay %s", async (_label, fail) => {
+    const h = harness({ mood: "angry" });
+    h.onAngryStay.mockImplementationOnce(fail);
+
+    await expect(h.settingsVisit.onStage(stageSpot)).resolves.toBeUndefined();
+    expect(h.settingsVisit.placeOf()).toBe("desktop");
+
+    await h.settingsVisit.onStage(null);
+    h.setMood("neutral");
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    expect(h.dock.attach).toHaveBeenCalledOnce();
+    expect(h.settingsVisit.placeOf()).toBe("settings_stage");
+  });
+
+  it("waits for a trip home in progress before handing an angry reopen over", async () => {
+    const h = await docked();
+    const dropped = deferred<void>();
+    h.locomotion.drop.mockImplementationOnce(async () => {
+      await dropped.promise;
+    });
+    const home = h.settingsVisit.onStage(null);
+    await h.pickUp();
+    await vi.waitFor(() => expect(h.ticks.size).toBe(1));
+    for (const ms of [90, 360, 360, 90]) h.tick(ms);
+    await vi.waitFor(() => expect(h.locomotion.drop).toHaveBeenCalledOnce());
+
+    h.setMood("angry");
+    await h.settingsVisit.onStage(stageSpot);
+
+    expect(h.onAngryStay).not.toHaveBeenCalled();
+    dropped.resolve();
+    await h.finish(home);
+    await vi.waitFor(() => expect(h.onAngryStay).toHaveBeenCalledOnce());
+    expect(h.onAngryStay.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.locomotion.drop.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("drops the angry handover when Settings closes again or a move takes her during the trip", async () => {
+    {
+      const h = await docked();
+      const blocked = deferred<void>();
+      h.locomotion.abortTravel.mockReturnValueOnce(blocked.promise);
+      const trip = h.settingsVisit.onStage(null);
+      await vi.waitFor(() => expect(h.locomotion.abortTravel).toHaveBeenCalled());
+      h.setMood("angry");
+      await h.settingsVisit.onStage(stageSpot);
+      await h.settingsVisit.onStage(null);
+
+      blocked.resolve();
+      await h.finish(trip);
+      expect(h.onAngryStay).not.toHaveBeenCalled();
+    }
+    for (const by of ["drag", "agent"] as const) {
+      const h = await docked();
+      const blocked = deferred<void>();
+      h.locomotion.abortTravel.mockReturnValueOnce(blocked.promise);
+      const trip = h.settingsVisit.onStage(null);
+      await vi.waitFor(() => expect(h.locomotion.abortTravel).toHaveBeenCalled());
+      h.setMood("angry");
+      await h.settingsVisit.onStage(stageSpot);
+      await h.abort(by);
+
+      blocked.resolve();
+      await h.finish(trip);
+      expect(h.onAngryStay, by).not.toHaveBeenCalled();
+    }
   });
 
   it("plays one entry clip of her Mood's set once docked, never the set's last one", async () => {
@@ -783,6 +889,20 @@ describe("createSettingsVisit", () => {
 
     await reloaded.finish(reloaded.settingsVisit.onStage(null));
     expect([reloaded.real.x, reloaded.real.y]).toEqual([1300, 80]);
+  });
+
+  it("after a reload on the stage, docks again with an angry Mood", async () => {
+    const storage = fakeStorage();
+    await docked({ storage });
+    const reloaded = harness({ at: { x: 100, y: 80 }, storage, mood: "angry" });
+
+    await reloaded.settingsVisit.onStage(stageSpot);
+
+    expect(reloaded.onAngryStay).not.toHaveBeenCalled();
+    expect(reloaded.locomotion.widen).not.toHaveBeenCalled();
+    expect(reloaded.playMotion).not.toHaveBeenCalled();
+    expect(reloaded.dock.attach).toHaveBeenCalledOnce();
+    expect(reloaded.settingsVisit.placeOf()).toBe("settings_stage");
   });
 
   it("after a reload, still stays when a drag or agent command kept her at the open", async () => {

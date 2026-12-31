@@ -3,6 +3,7 @@ import type { FillerPool } from "../../../config/validators/filler";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import { createFaceLeases } from "../../../renderer/expression/face-leases";
 import { createSpeakTurn } from "./speak-turn";
 
 function createFakes() {
@@ -17,13 +18,23 @@ function createFakes() {
     onSpeechEnd: vi.fn(),
     speakAside: vi.fn(),
     speakAsideAndWait: vi.fn(),
+    startAside: vi.fn<SpeechPlayback["startAside"]>(() => ({
+      done: Promise.resolve("silent"),
+      cancel: () => {},
+    })),
     setCue: vi.fn(),
     silentCue: vi.fn(),
-    holdMotion: vi.fn(() => false),
+    holdMotion: vi.fn(),
     interrupt: vi.fn<SpeechPlayback["interrupt"]>(() => {
       speech.outstanding = false;
     }),
     hasOutstandingSpeech: vi.fn(() => speech.outstanding),
+    breakOff: vi.fn<SpeechPlayback["breakOff"]>(() => ({
+      held: Promise.resolve("cut"),
+      cut: Promise.resolve(),
+      say: () => Promise.resolve("cut"),
+      release: () => {},
+    })),
     abort: vi.fn(),
     dispose: vi.fn(),
     releaseMute: vi.fn(),
@@ -38,6 +49,8 @@ function createFakes() {
     onSynthFailure: vi.fn(),
     pause: vi.fn(),
     resume: vi.fn(),
+    wake: vi.fn(),
+    drawSleepTalk: vi.fn(() => undefined),
   } satisfies FillerLoop;
   return { speechPlayback, fillerLoop };
 }
@@ -46,26 +59,46 @@ beforeEach(() => {
   mocks = createFakes();
 });
 
-function setup(over: { isStrolling?: () => boolean } = {}) {
+function setup(
+  over: {
+    isStrolling?: () => boolean;
+    isDozing?: () => boolean;
+    faces?: ReturnType<typeof createFaceLeases>;
+  } = {},
+) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
   let bargeIn = false;
   const renderer = { playMotion: vi.fn() };
+  const endStateMotion = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
+  const lease = { release: vi.fn(), releaseAfterHold: vi.fn() };
+  const showFaceBeneath = vi.fn((signal: { id: "thinking" }) =>
+    over.faces ? over.faces.showBeneath(signal) : lease,
+  );
+  const setAttentionPhase = vi.fn();
   const voice = createSpeakTurn({
     ...mocks,
     getPools: () => pools,
     playMotion: renderer.playMotion,
+    endStateMotion,
+    isDozing: over.isDozing ?? (() => false),
     isStrolling: over.isStrolling ?? (() => false),
     bargeInEnabled: () => bargeIn,
     onBargeIn,
     onSpeechActive,
+    showFaceBeneath,
+    setAttentionPhase,
   });
   return {
     voice,
     renderer,
+    endStateMotion,
     onBargeIn,
     onSpeechActive,
+    lease,
+    showFaceBeneath,
+    setAttentionPhase,
     setPools: (next: FillerPool) => {
       pools = next;
     },
@@ -77,7 +110,7 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
 
 describe("speakTurn", () => {
   it("A's late thinkingEnd(idA) does not tear down B's thinking once B's thinkingStart(idB) has begun", () => {
-    const { voice, renderer } = setup();
+    const { voice, renderer, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1); // A starts
     voice.turnOutput.thinkingStart(2); // B starts before A's late end arrives
@@ -87,35 +120,36 @@ describe("speakTurn", () => {
     expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalled();
     expect(mocks.fillerLoop.stop).not.toHaveBeenCalled();
     expect(renderer.playMotion).not.toHaveBeenCalled();
+    expect(endStateMotion).not.toHaveBeenCalled();
 
     voice.turnOutput.thinkingEnd(2); // B's own end
     expect(mocks.speechPlayback.holdMotion).toHaveBeenCalledWith(false);
     expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
-  it("a turn's own thinkingEnd tears down its hold, filler and motion", () => {
-    const { voice, renderer } = setup();
+  it("a turn's own thinkingEnd tears down its hold, the filler and the thinking motion", () => {
+    const { voice, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.thinkingEnd(1);
 
     expect(mocks.speechPlayback.holdMotion).toHaveBeenCalledWith(false);
     expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
-  it("keeps the motion released by the hold, instead of returning the body to idle", () => {
-    const { voice, renderer } = setup();
+  it("ends the thinking state without playing a motion of its own after a silent cue under the hold", () => {
+    const { voice, renderer, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.silentCue({ motion_id: "wave" });
     renderer.playMotion.mockClear();
-    mocks.speechPlayback.holdMotion.mockReturnValueOnce(true);
     voice.turnOutput.thinkingEnd(1);
 
     expect(mocks.speechPlayback.silentCue).toHaveBeenCalledWith({ motion_id: "wave" });
     expect(renderer.playMotion).not.toHaveBeenCalled();
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
   it("holds motion before starting the thinking motion and filler", () => {
@@ -143,20 +177,18 @@ describe("speakTurn", () => {
     expect(mocks.fillerLoop.start).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the body to a running stroll when thinking ends, and returns to idle once the stroll is gone", () => {
+  it("ends the thinking motion on a thinking end, strolling or not", () => {
     let strolling = true;
-    const { voice, renderer } = setup({ isStrolling: () => strolling });
+    const { voice, endStateMotion } = setup({ isStrolling: () => strolling });
 
     voice.turnOutput.thinkingStart(1);
-    renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(1);
-    expect(renderer.playMotion).not.toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledTimes(1);
 
     strolling = false;
     voice.turnOutput.thinkingStart(2);
-    renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(2);
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledTimes(2);
   });
 
   it("replays the thinking clip when the stroll ends while the turn is still thinking", () => {
@@ -208,7 +240,7 @@ describe("speakTurn", () => {
     const state = setup();
     state.setPools(fillerPool({ timeout: ["少し待ってね"] }));
     state.voice.speakFailure("network_stall");
-    expect(mocks.speechPlayback.speakAside).toHaveBeenCalledWith("少し待ってね");
+    expect(mocks.speechPlayback.speakAside).toHaveBeenCalledWith("少し待ってね", "timeout");
     expect(mocks.speechPlayback.onSpeech).not.toHaveBeenCalled();
     expect(mocks.speechPlayback.onSpeechEnd).not.toHaveBeenCalled();
   });
@@ -292,6 +324,20 @@ describe("speakTurn", () => {
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
   });
 
+  it("bargeIn() interrupts active playback even when barge-in is disabled", () => {
+    const state = setup();
+    state.voice.turnOutput.delta("여기 있어.", { turn_id: "7", event_name: "user.text_submitted" });
+    state.voice.turnOutput.end();
+    expect(mocks.speechPlayback.hasOutstandingSpeech()).toBe(true);
+
+    state.voice.bargeIn();
+
+    expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+    expect(state.onBargeIn).toHaveBeenCalledOnce();
+    expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
+    expect(state.onSpeechActive).not.toHaveBeenCalled();
+  });
+
   it("reports the start of a voice turn even with barge-in off", () => {
     const state = setup();
 
@@ -355,5 +401,126 @@ describe("speakTurn", () => {
     ].map((fn) => fn.mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+  });
+});
+
+describe("speakTurn — waiting attention and the resting thinking face", () => {
+  function waitOf(voice: ReturnType<typeof setup>["voice"]) {
+    expect(typeof voice.turnOutput.waitingStart).toBe("function");
+    return {
+      start: (turnId: number) => voice.turnOutput.waitingStart(turnId),
+      end: (turnId: number) => voice.turnOutput.waitingEnd(turnId),
+    };
+  }
+
+  it("holds the waiting attention and leases one thinking face for the reply wait, giving both back on end", () => {
+    const { voice, showFaceBeneath, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceBeneath).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+
+    wait.end(1);
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the held face when a newer reply wait supersedes the current one", () => {
+    const { voice, showFaceBeneath, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    wait.start(2);
+
+    expect(showFaceBeneath).toHaveBeenCalledOnce();
+    wait.end(2);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("ignores a superseded reply wait's late end, keeping the face and waiting attention", () => {
+    const { voice, showFaceBeneath, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    wait.start(2);
+    expect(showFaceBeneath).toHaveBeenCalledOnce();
+    setAttentionPhase.mockClear();
+
+    wait.end(1);
+
+    expect(lease.release).not.toHaveBeenCalled();
+    expect(setAttentionPhase).not.toHaveBeenCalled();
+  });
+
+  it("releases the thinking face after holdMotion(false) when a filler turn ends", () => {
+    const { voice, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingEnd(1);
+    wait.end(1);
+
+    expect(lease.release).toHaveBeenCalledOnce();
+    const unheld =
+      mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
+        mocks.speechPlayback.holdMotion.mock.calls.findIndex((call) => call[0] === false)
+      ]!;
+    expect(unheld).toBeLessThan(lease.release.mock.invocationCallOrder[0]!);
+  });
+
+  it("shows the thinking face for the rest of a wait that started under a held face", () => {
+    const shown: string[] = [];
+    const faces = createFaceLeases({
+      crossfade: {
+        setEmotion: (signal) => {
+          shown.push(signal.id);
+          return "base";
+        },
+        step: () => {},
+        sampleAt: () => ({ nonLid: {}, lids: {}, gate: 1, comp: 0 }),
+        setRegistry: () => {},
+        canResolveEmotion: () => true,
+        onVrmLoaded: () => {},
+        reset: () => {},
+        isFading: () => false,
+      },
+    });
+    const { voice } = setup({ faces });
+    const wait = waitOf(voice);
+    const happy = faces.show({ id: "happy" });
+
+    wait.start(1);
+    expect(shown).toEqual(["happy"]);
+
+    happy.release();
+    expect(shown).toEqual(["happy", "thinking"]);
+
+    wait.end(1);
+    expect(shown).toEqual(["happy", "thinking", "neutral"]);
+  });
+
+  it("holds waiting attention and the face without filler lines or thinking body motion when no filler runs", () => {
+    const { voice, renderer, showFaceBeneath, setAttentionPhase, lease, setPools } = setup();
+    const wait = waitOf(voice);
+    setPools(fillerPool());
+
+    wait.start(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceBeneath).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+    expect(mocks.fillerLoop.start).not.toHaveBeenCalled();
+    expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalled();
+    expect(renderer.playMotion).not.toHaveBeenCalled();
+
+    wait.end(1);
+    expect(lease.release).toHaveBeenCalledOnce();
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
   });
 });

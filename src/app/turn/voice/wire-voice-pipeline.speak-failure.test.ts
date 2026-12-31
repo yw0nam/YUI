@@ -25,23 +25,28 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl as typeof globalThis.fetch,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool as pool } from "../../../io/voice/filler/filler-test-helpers";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
+
+// The pipeline takes the global fetch in browser/vitest, so one stub covers both describes.
+beforeEach(() => {
+  vi.stubGlobal("fetch", mocks.fetchImpl);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const TIMEOUT_PHRASE = "ごめん、諦めちゃった。";
 const UNREACHABLE_PHRASE = "今つながらないみたい。";
@@ -61,25 +66,34 @@ interface SetupSurfaces {
   pushSpeech: Mock<Surfaces["pushSpeech"]>;
   endSpeech: Mock<Surfaces["endSpeech"]>;
   finishSpeech: Mock<Surfaces["finishSpeech"]>;
+  restoreSpeech: Mock<Surfaces["restoreSpeech"]>;
+  speechPlayback: Mock<Surfaces["speechPlayback"]>;
 }
 
 function setup(
   getSettings: () => FillerSettings,
   subscribe?: (cb: (s: FillerSettings) => void) => () => void,
-  opts?: { ttsEnabled?: boolean },
+  opts?: { ttsEnabled?: boolean; emotions?: FillerConfig["emotions"] },
 ): { voice: VoicePipeline; surfaces: SetupSurfaces } {
   const surfaces: SetupSurfaces = {
     beginSpeech: vi.fn(),
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
+    restoreSpeech: vi.fn(),
+    speechPlayback: vi.fn(),
   };
   const voice = wireVoicePipeline({
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),
@@ -94,6 +108,7 @@ function setup(
       max_repeats: 3,
       gap_growth: 2,
       long_wait_ms: 40000,
+      emotions: opts?.emotions,
       pools: {},
     }),
     getTtsApiKey: vi.fn().mockResolvedValue(undefined),
@@ -106,20 +121,27 @@ function setup(
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   return { voice, surfaces };
 }
 
 function settingsOf(customPool: FillerPool): FillerSettings {
-  return { enabled: true, language: "ja", customPools: { ja: customPool } };
+  return { enabled: true, language: "ja", customPools: { ja: customPool }, customEmotions: {} };
 }
 
 describe("speakFailure", () => {
@@ -170,7 +192,7 @@ describe("speakFailure", () => {
     voice.speakFailure("network_stall");
     await vi.waitFor(() => expect(surfaces.finishSpeech).toHaveBeenCalled());
     expect(surfaces.beginSpeech).toHaveBeenCalled();
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith(TIMEOUT_PHRASE, undefined);
+    expect(surfaces.pushSpeech).toHaveBeenCalledWith(TIMEOUT_PHRASE, undefined, 0);
     expect(mocks.sink.play).not.toHaveBeenCalled();
   });
 });
@@ -204,6 +226,20 @@ describe("prewarmFailureLines", () => {
     await vi.advanceTimersByTimeAsync(0); // flushes the speak's own synth/playback microtasks
     expect(mocks.sink.play).toHaveBeenCalled();
     expect(synthCalls().length).toBe(before);
+  });
+
+  it("prepares each failure line with the emotion of its kind, and says it without a new synth call", async () => {
+    const { voice } = setup(
+      () => settingsOf(pool({ timeout: [TIMEOUT_PHRASE], unreachable: [UNREACHABLE_PHRASE] })),
+      undefined,
+      { emotions: { timeout: "angry", unreachable: "happy" } },
+    );
+    await vi.advanceTimersByTimeAsync(0); // the first prewarm runs immediately, no debounce
+    voice.speakFailure("network_drop");
+    await vi.advanceTimersByTimeAsync(0); // flushes the speak's own playback microtasks
+
+    expect(mocks.sink.play).toHaveBeenCalledOnce();
+    expect(synthInputs()).toEqual([`[angry]${TIMEOUT_PHRASE}`, `[happy]${UNREACHABLE_PHRASE}`]);
   });
 
   it("re-prewarms when filler settings notify a change, skipping what is already cached", async () => {

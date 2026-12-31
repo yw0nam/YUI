@@ -15,8 +15,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
 import { type ClientTool, createClientToolRegistry } from "../tools/client-tools";
-import { stubYuiRunPorts } from "../tools/run/yui-run-test-ports";
-import { createYuiRunTool } from "../tools/run/yui-run-tool";
 import type { ChatRequest, ChatStreamEvent } from "./chat-client";
 import { streamChatForTest as streamChat } from "./test-helpers";
 
@@ -25,7 +23,7 @@ const { log } = vi.hoisted(() => ({
 }));
 vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
-// ── openai SDK mock — chat.completions.create only (Responses branch untouched) ──
+// ── openai SDK mock — chat.completions.create only ──
 const ccCreateMock = vi.fn();
 vi.mock("openai", () => ({
   default: vi.fn(() => ({ chat: { completions: { create: ccCreateMock } } })),
@@ -54,7 +52,6 @@ const CONFIG: EndpointsConfig = {
 };
 
 const req = (over: Partial<ChatRequest> = {}): ChatRequest => ({
-  input: undefined,
   messages: [{ role: "user", content: "hi" }],
   ...over,
 });
@@ -134,7 +131,7 @@ describe("streamChat — Chat Completions text streaming", () => {
       { type: "speech_delta", text: "Hello" },
       { type: "speech_delta", text: " world" },
       { type: "speech_done", text: "Hello world" },
-      { type: "completed", envelope: { speech_text: "Hello world" }, responseId: "" },
+      { type: "completed", envelope: { speech_text: "Hello world" } },
     ]);
     expect(ccCreateMock).toHaveBeenCalledOnce();
   });
@@ -196,7 +193,7 @@ describe("streamChat — Chat Completions reasoning deltas", () => {
       { type: "reasoning", delta: "hmm" },
       { type: "speech_delta", text: "Hello" },
       { type: "speech_done", text: "Hello" },
-      { type: "completed", envelope: { speech_text: "Hello" }, responseId: "" },
+      { type: "completed", envelope: { speech_text: "Hello" } },
     ]);
   });
 
@@ -241,7 +238,6 @@ describe("streamChat — Chat Completions reasoning deltas", () => {
           motion: { id: "embarrassed" },
           voice: { tags: ["👂"] },
         },
-        responseId: "",
       },
     ]);
   });
@@ -282,7 +278,6 @@ describe("streamChat — Chat Completions generate_express capture", () => {
           motion: { id: "embarrassed" },
           voice: { tags: ["👂"] },
         },
-        responseId: "",
       },
     ]);
     expect(ccCreateMock).toHaveBeenCalledTimes(1);
@@ -412,7 +407,7 @@ describe("streamChat — Chat Completions client tool declaration", () => {
       { type: "speech_delta", text: "Hello" },
       { type: "speech_delta", text: " world" },
       { type: "speech_done", text: "Hello world" },
-      { type: "completed", envelope: { speech_text: "Hello world" }, responseId: "" },
+      { type: "completed", envelope: { speech_text: "Hello world" } },
     ]);
     expect(ccCreateMock).toHaveBeenCalledTimes(1);
   });
@@ -455,7 +450,6 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
           motion: { id: "embarrassed" },
           voice: { tags: ["👂"] },
         },
-        responseId: "",
       },
     ]);
     expect(ccCreateMock).toHaveBeenCalledTimes(2);
@@ -666,7 +660,6 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
         motion: { id: "embarrassed" },
         voice: { tags: ["👂"] },
       },
-      responseId: "",
     });
   });
 
@@ -1006,28 +999,6 @@ describe("streamChat — Chat Completions error handling", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// regression: Responses mode is untouched by the CC branch
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe("streamChat — Responses mode regression (chat_api unset/'responses')", () => {
-  it("never calls chat.completions.create when chat_api is absent (this mock only stubs chat.completions.create)", async () => {
-    const responsesConfig: EndpointsConfig = { ...CONFIG, chat_api: undefined };
-    const events = await collect(streamChat(responsesConfig, req({ input: [] })));
-    // client.responses is undefined on this mock -> the Responses branch's own
-    // try/catch surfaces it as an error event rather than silently falling
-    // through to the CC branch (which would have called ccCreateMock instead).
-    expect(events).toEqual([{ type: "error", message: expect.any(String) }]);
-    expect(ccCreateMock).not.toHaveBeenCalled();
-  });
-
-  it("never calls chat.completions.create when chat_api is explicitly 'responses'", async () => {
-    const responsesConfig: EndpointsConfig = { ...CONFIG, chat_api: "responses" };
-    await collect(streamChat(responsesConfig, req({ input: [] })));
-    expect(ccCreateMock).not.toHaveBeenCalled();
-  });
-});
-
 it("image results keep adjacent tool texts before a trailing user image message", async () => {
   const image = "data:image/jpeg;base64,YQ==";
   const screen = {
@@ -1058,26 +1029,4 @@ it("image results keep adjacent tool texts before a trailing user image message"
     { role: "tool", tool_call_id: "text_call", content: "42" },
     { role: "user", content: [{ type: "image_url", image_url: { url: image } }] },
   ]);
-});
-
-describe("streamChat — Chat Completions yui_run", () => {
-  it("sends the script's JSON result back as the call's tool message", async () => {
-    const registry = createClientToolRegistry([createYuiRunTool(stubYuiRunPorts())]);
-    ccCreateMock
-      .mockResolvedValueOnce(
-        streamOf([
-          toolCallStart(0, "call_1", "yui_run", '{"code":"return 1+1"}'),
-          finishChunk("tool_calls"),
-        ]),
-      )
-      .mockResolvedValueOnce(streamOf([textChunk("Two."), finishChunk("stop")]));
-
-    await collect(streamChat(CONFIG, req(), { tools: registry }));
-
-    expect(ccCreateMock.mock.calls[1][0].messages.at(-1)).toEqual({
-      role: "tool",
-      tool_call_id: "call_1",
-      content: '{"status":"completed","result":2,"logs":[]}',
-    });
-  });
 });

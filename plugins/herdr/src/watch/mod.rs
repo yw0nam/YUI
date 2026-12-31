@@ -1,5 +1,6 @@
 //! Watches herdr servers and signals agent state changes (unix only).
 
+pub mod batch;
 pub mod forward;
 pub mod machines;
 pub mod signal;
@@ -10,25 +11,26 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub const SIGNALS_METHOD: &str = "notifications/io.github.yw0nam.yui/signals";
+pub const SIGNALS_UPDATED_METHOD: &str = "notifications/io.github.yw0nam.yui/signals/updated";
 
-/// Delivers one signal group's params to the MCP peer.
-pub type Notify = Arc<dyn Fn(serde_json::Value) + Send + Sync>;
+/// Delivers one signal notification's method and params to the MCP peer.
+pub type Notify = Arc<dyn Fn(&'static str, serde_json::Value) + Send + Sync>;
 
 /// One sender task fed by a channel, so notifications go out in the order they were produced.
 pub fn notifier(peer: rmcp::Peer<rmcp::RoleServer>) -> Notify {
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<serde_json::Value>();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(&'static str, serde_json::Value)>();
     tokio::spawn(async move {
-        while let Some(params) = rx.recv().await {
+        while let Some((method, params)) = rx.recv().await {
             let notification = rmcp::model::ServerNotification::CustomNotification(
-                rmcp::model::CustomNotification::new(SIGNALS_METHOD, Some(params)),
+                rmcp::model::CustomNotification::new(method, Some(params)),
             );
             if let Err(e) = peer.send_notification(notification).await {
                 eprintln!("herdr_signal_failed error={}", one_line(&e.to_string()));
             }
         }
     });
-    Arc::new(move |params| {
-        let _ = tx.send(params);
+    Arc::new(move |method, params| {
+        let _ = tx.send((method, params));
     })
 }
 
@@ -43,6 +45,7 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
         let root = std::env::temp_dir();
         sweep_stale(&root);
         let watched = machines::watched(locate).await;
+        let reports = batch::spawn(batch::WINDOW, crate::pane::TAIL_DEADLINE, notify, locate);
         let dir = socket_dir(&root);
         let ssh = crate::locate::find_ssh();
         let mut remote_ok = true;
@@ -62,10 +65,10 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
             if !remote_ok && matches!(w.endpoint, machines::Endpoint::Remote { .. }) {
                 continue;
             }
-            let notify = Arc::clone(&notify);
+            let reports = reports.clone();
             let dir = dir.clone();
             let ssh = ssh.clone();
-            tokio::spawn(subscribe::run(w, ssh, dir, notify, subscribe::SETTLE));
+            tokio::spawn(subscribe::run(w, ssh, dir, reports, subscribe::SETTLE));
         }
     });
 }
@@ -115,6 +118,14 @@ fn alive(pid: libc::pid_t) -> bool {
 /// One stderr line per event, so an error's newlines never split it.
 pub(crate) fn one_line(text: &str) -> String {
     text.replace(['\n', '\r'], " ")
+}
+
+/// Milliseconds since the Unix epoch.
+pub(crate) fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 #[cfg(all(test, unix))]

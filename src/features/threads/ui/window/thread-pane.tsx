@@ -4,8 +4,9 @@ import "./thread-pane.css";
 import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread, Thread, ThreadEntry } from "../../../../contract";
 import { isWaiting } from "../../../../io/threads/threads-waiting";
+import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/threads-glyphs";
+import { CHECK_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
 import { entryMarkdown } from "../../../../ui/markdown/entry-markdown";
 import { RefMount } from "../../../../ui/ref-mount";
@@ -124,34 +125,32 @@ export function ThreadPane({
         <>
           <header className="yui-threads-pane__head">
             <div className="yui-threads-pane__line">
-              <button
-                type="button"
-                className="yui-threads-pane__back yui-threads-button"
-                onClick={onBack}
-              >
+              <Button className="yui-threads-pane__back" size="sm" onClick={onBack}>
                 {t("threads.back")}
-              </button>
+              </Button>
               <SourceLine source={thread.source} />
               <StateWord thread={thread} />
               {isWaiting(thread) && (
-                <button
-                  type="button"
+                <Button
                   className="yui-threads-pane__read"
+                  variant="quiet"
+                  size="sm"
                   onClick={() => onRead(thread.id)}
                 >
-                  <Glyph attrs={GLYPH_ATTRS} paths={CHECK_PATHS} />
+                  <Glyph attrs={ICON_ATTRS} paths={CHECK_PATHS} />
                   {t("threads.mark_read")}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className={`yui-threads-pane__attach${isAttached ? " is-attached" : ""}`}
+              <Button
+                className="yui-threads-pane__attach"
+                variant={isAttached ? "soft" : "outline"}
+                size="sm"
                 onClick={() =>
                   onAttach({ id: thread.id, source: thread.source, title: thread.title })
                 }
               >
                 {t(isAttached ? "threads.attached" : "threads.attach")}
-              </button>
+              </Button>
             </div>
             <h2 tabIndex={-1}>{thread.title}</h2>
             {thread.label && <p className="yui-threads-pane__label">{thread.label}</p>}

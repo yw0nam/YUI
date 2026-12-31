@@ -9,7 +9,7 @@ export interface Channel {
   scope: "shared" | "preset";
   /** Calls `deliver` with the callback's arguments, or not at all to drop the payload; without it the callback gets none. */
   read?(payload: unknown, deliver: (...value: unknown[]) => void, from: WindowKind): void;
-  /** The wire payload for the emit's arguments; without it the emit sends its one argument, or nothing. */
+  /** The wire payload for the emit's arguments; without it the emit sends its one argument when `read` is set, else nothing. */
   encode?(...args: unknown[]): unknown;
   /** The emit returns the send's promise. */
   settled?: true;
@@ -39,7 +39,9 @@ export function createChannelMethods<T extends Record<string, Channel>>(
   const methods: Record<string, unknown> = {};
   for (const [key, channel] of Object.entries(table)) {
     methods[`emit${key}`] = (...args: unknown[]) => {
-      const sent = core.emit(channel.name, channel.encode ? channel.encode(...args) : args[0]);
+      // A channel with no `read` carries nothing, so an emit used as a click handler drops its event.
+      const payload = channel.encode ? channel.encode(...args) : channel.read ? args[0] : undefined;
+      const sent = core.emit(channel.name, payload);
       return channel.settled ? sent : undefined;
     };
     methods[`on${key}`] = (cb: (...value: unknown[]) => void) =>

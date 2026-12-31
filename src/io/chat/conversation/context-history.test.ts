@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  CONTEXT_HISTORY_CAP,
   type ContextHistoryEntry,
   type ContextHistoryStorage,
   createContextHistory,
@@ -21,9 +20,9 @@ function entry(ts: number): ContextHistoryEntry {
 describe("context history", () => {
   it("keeps only the newest 20 entries", () => {
     const store = createContextHistory();
-    for (let index = 0; index < CONTEXT_HISTORY_CAP + 3; index++) store.append(entry(index));
+    for (let index = 0; index < 23; index++) store.append(entry(index));
 
-    expect(store.get()).toHaveLength(CONTEXT_HISTORY_CAP);
+    expect(store.get()).toHaveLength(20);
     expect(store.get()[0]?.ts).toBe(3);
   });
 

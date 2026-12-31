@@ -11,9 +11,12 @@ vi.mock("./status-label.css", () => ({}));
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
+import { createRestSettings } from "../../settings/rest/rest-settings";
+import { createVoiceOutput, type VoiceOutput } from "../../settings/voice/output/voice-output";
 import { setLocale, t } from "../i18n";
 import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
+import type { NoticingTell } from "./noticing-tell";
 import { applyToolStatus, createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
 import { createVoiceInputStatus } from "./voice-input-status";
@@ -52,17 +55,22 @@ function fakeNotice() {
   };
 }
 
-function fakeRest(initial: RestState | null) {
+type FakeBreak = { endsAt: number };
+
+function fakeRest(initial: RestState | null, initialBreak: FakeBreak | null = null) {
   let current = initial;
+  let focusBreak = initialBreak;
   const listeners = new Set<() => void>();
   return {
     rest: () => current,
+    focusBreak: () => focusBreak,
     subscribeRest: (cb: () => void) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    set(next: RestState | null) {
+    set(next: RestState | null, nextBreak: FakeBreak | null = null) {
       current = next;
+      focusBreak = nextBreak;
       for (const cb of listeners) cb();
     },
   };
@@ -97,6 +105,7 @@ function setup(
     rest?: ReturnType<typeof fakeRest>;
     clickThrough?: ReturnType<typeof createFlagSettings>;
     allCommands?: ReturnType<typeof fakeAllCommands>;
+    voiceOutput?: VoiceOutput;
   } = {},
 ) {
   const rest = opts.rest;
@@ -130,6 +139,7 @@ function setup(
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
     ...(allCommands ? { allCommands } : {}),
+    ...(opts.voiceOutput ? { voiceOutput: opts.voiceOutput } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -253,6 +263,162 @@ describe("status label — Rest", () => {
     opacityTransitionEnd(p.root());
     expect(p.root().hidden).toBe(true);
   });
+
+  it("reads a break over a quiet span, with End now, and draws it with its own icon", () => {
+    const onEndRest = vi.fn();
+    const rest = fakeRest({ kind: "quiet" });
+    const p = setup({ rest, onEndRest });
+    const moon = p.btn("rest")!.innerHTML;
+
+    rest.set({ kind: "quiet" }, { endsAt: Date.now() + 180_000 });
+    p.btn("rest")!.click();
+    const read = [p.label()?.textContent, p.action()?.textContent];
+    p.action()?.click();
+
+    expect(read).toEqual(["Break · 3 min left", "End now"]);
+    expect(p.btn("rest")!.innerHTML).not.toBe(moon);
+    expect(onEndRest).toHaveBeenCalledOnce();
+  });
+
+  it("reveals a Focus start and a break start once each, folding after --yui-dwell", () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const focus: RestState = {
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: start,
+      endsAt: start + 1_500_000,
+    };
+    const rest = fakeRest(null);
+    const p = setup({ rest });
+    const shown = () => p.label()?.textContent ?? null;
+    const reads: (string | null)[] = [];
+
+    rest.set(focus);
+    reads.push(shown());
+    vi.advanceTimersByTime(5000);
+    reads.push(shown());
+    vi.advanceTimersByTime(55_000);
+    rest.set(focus);
+    reads.push(shown());
+    vi.setSystemTime(start + 1_500_000);
+    rest.set(null, { endsAt: start + 1_800_000 });
+    reads.push(shown());
+    vi.advanceTimersByTime(5000);
+    reads.push(shown());
+
+    expect(reads).toEqual(["Focus · 25 min left", null, null, "Break · 5 min left", null]);
+  });
+
+  it("ends the Focus alone on a double-click of End now, though the break draws the same button", () => {
+    const rest = fakeRest({
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: now,
+      endsAt: now + 60_000,
+    });
+    const onEndRest = vi.fn(() => rest.set(null, { endsAt: now + 300_000 }));
+    const p = setup({ rest, onEndRest });
+    p.btn("rest")!.click();
+
+    for (const detail of [1, 2])
+      p.action()!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+
+    expect(onEndRest).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the slot to a failure still in its dwell when a break starts", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const rest = fakeRest({
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: now,
+      endsAt: now + 60_000,
+    });
+    const p = setup({ rest });
+    p.notice.set({ message: "Auth failed · check API key" });
+    vi.advanceTimersByTime(4000);
+
+    rest.set(null, { endsAt: now + 300_000 });
+    const during = p.label()?.textContent;
+    vi.advanceTimersByTime(1000);
+
+    expect([during, p.detail()]).toEqual(["Auth failed · check API key", null]);
+  });
+
+  it.each([
+    [
+      "a Focus",
+      { kind: "focus", choice: "focus_25", startedAt: now - 60_000, endsAt: now + 1_440_000 },
+      null,
+    ],
+    ["a break", null, { endsAt: now + 180_000 }],
+  ] as const)("rests as an icon when the window opens in the middle of %s", (_name, state, focusBreak) => {
+    const p = setup({ rest: fakeRest(state, focusBreak) });
+
+    expect(p.btn("rest")?.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("status label — her voice off in a Focus", () => {
+  const focus = (): RestState => ({
+    kind: "focus",
+    choice: "focus_25",
+    startedAt: Date.now(),
+    endsAt: Date.now() + 1_500_000,
+  });
+  const icons = (p: StatusLabelHarness) =>
+    [...p.root().querySelectorAll<HTMLElement>("[data-status-seg]")].map(
+      (seg) => seg.dataset.statusSeg,
+    );
+
+  it("shows the muted speaker before the moon only while a Focus runs with her voice off", () => {
+    const rest = fakeRest({ kind: "rest", choice: "until_off", startedAt: Date.now() });
+    const voiceOutput = createVoiceOutput({
+      ttsSettings: createFlagSettings(false),
+      restSettings: createRestSettings(),
+    });
+    const p = setup({ rest, voiceOutput });
+    const seen = [icons(p)];
+
+    rest.set(focus());
+    seen.push(icons(p));
+    // The Focus opens its own detail; the muted speaker stays an icon beside it.
+    expect(p.label()?.textContent).toBe("Focus · 25 min left");
+
+    voiceOutput.setEnabled(true);
+    seen.push(icons(p));
+    voiceOutput.setEnabled(false);
+    seen.push(icons(p));
+    rest.set({ kind: "quiet" });
+    seen.push(icons(p));
+
+    expect(seen).toEqual([
+      ["rest"],
+      ["voiceOff", "rest"],
+      ["rest"],
+      ["voiceOff", "rest"],
+      ["rest"],
+    ]);
+  });
+
+  it("turns her voice on from the muted speaker's detail, which leaves with it", () => {
+    const restSettings = createRestSettings();
+    restSettings.start("focus_25");
+    restSettings.setVoiceOff(true);
+    const voiceOutput = createVoiceOutput({
+      ttsSettings: createFlagSettings(true),
+      restSettings,
+    });
+    const p = setup({ rest: fakeRest(focus()), voiceOutput });
+
+    p.btn("voiceOff")?.click();
+    expect([p.label()?.textContent, p.action()?.textContent]).toEqual(["Voice off", "Turn on"]);
+
+    p.action()!.click();
+    expect(voiceOutput.get().enabled).toBe(true);
+    expect(icons(p)).toEqual(["rest"]);
+  });
 });
 
 describe("status label — capture only", () => {
@@ -269,10 +435,17 @@ describe("status label — capture only", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("opens settings from the capture button", () => {
+  it("reveals the capture detail on click, with an action that opens Connection", () => {
     const p = setup({ capture: true });
+
     p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(p.onOpenSettings).not.toHaveBeenCalled();
+    expect(p.capture()!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Watching your screen");
+    expect(p.action()?.textContent).toBe("Open Connection");
+
+    p.action()!.click();
+    expect(p.onOpenSettings.mock.calls).toEqual([["connection", "permissions"]]);
   });
 
   it("takes OS clicks on the capture button only while capture is on, from the start of the fade", () => {
@@ -315,18 +488,17 @@ describe("status label — screen watch", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("opens Proactive settings from the screen button and default settings from capture", () => {
-    const p = setup({ screen: true, capture: true });
-    const screenBtn = p.screen();
-    expect(screenBtn).not.toBeNull();
+  it("reveals the screen-watch detail on click, with an action that opens Talk first", () => {
+    const p = setup({ screen: true });
 
-    screenBtn!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
-    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
+    p.screen()!.click();
+    expect(p.onOpenSettings).not.toHaveBeenCalled();
+    expect(p.screen()!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Watching screen changes");
+    expect(p.action()?.textContent).toBe("Open Talk first");
 
-    p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
-    expect(p.onOpenSettings.mock.calls[1]).toEqual([]);
+    p.action()!.click();
+    expect(p.onOpenSettings.mock.calls).toEqual([["talk"]]);
   });
 
   it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {
@@ -406,6 +578,16 @@ describe("status label — voice", () => {
       p.hover("voice");
       expect(p.label()?.textContent).toBe(t(`voice.state.${state}`));
     }
+  });
+
+  it("draws mic-off with the error dot when the voice fails, and mic otherwise", () => {
+    const p = setup();
+    p.voice.set("listening");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic");
+
+    p.voice.set("error", "network_drop");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic-off");
+    expect(p.dot("voice")?.dataset.voice).toBe("error");
   });
 
   it("re-renders its labels when the locale changes without a remount", () => {
@@ -605,6 +787,14 @@ describe("status label — neutral notice", () => {
     p.action()!.click();
     expect(onClick).toHaveBeenCalledOnce();
     expect(p.info.get()).toBeNull();
+  });
+
+  it("draws the neutral notice as the connection icon, not the warning", () => {
+    const p = setup();
+    p.info.set({ message: "Hermes Agent is on another release" });
+    flushFrames();
+
+    expect(p.btn("info")?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("conn");
   });
 
   it("draws the failure segment and not the neutral one while a failure notice shows", () => {
@@ -928,38 +1118,6 @@ describe("status label — tool done", () => {
 
     expect(p.root().classList.contains("is-visible")).toBe(false);
     expect(p.root().hidden).toBe(true);
-  });
-});
-
-describe("status label — tool segment hidden while tool panels show", () => {
-  it("keeps its tool state while hidden and shows the running tool again", () => {
-    const p = setup({ capture: true });
-    p.statusLabel.showTool("web_search");
-    flushFrames();
-    expect(p.dot("tool")?.dataset.tool).toBe("running");
-
-    p.statusLabel.setToolHidden(true);
-    expect(p.tool()).toBeNull();
-    expect(p.capture()).not.toBeNull();
-
-    p.statusLabel.setToolHidden(false);
-    expect(p.dot("tool")?.dataset.tool).toBe("running");
-    expect(p.tool()?.getAttribute("aria-label")).toBe("Searching…");
-  });
-
-  it("shows a done that arrived while hidden as done when it is shown again within the hold", () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const p = setup({ capture: true });
-    p.statusLabel.showTool("web_search");
-    flushFrames();
-    p.statusLabel.setToolHidden(true);
-
-    p.statusLabel.finishTool();
-    expect(p.tool()).toBeNull();
-
-    vi.advanceTimersByTime(1000);
-    p.statusLabel.setToolHidden(false);
-    expect(p.dot("tool")?.dataset.tool).toBe("done");
   });
 });
 
@@ -1307,7 +1465,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail")).toBeNull();
   });
 
-  it("reveals Rest on click and ends Rest early through End now, while keeping screen watch, capture and voice click actions", () => {
+  it("reveals Rest on click and ends Rest early through End now, while keeping the voice click action", () => {
     const onEndRest = vi.fn();
     const rest = fakeRest({
       kind: "rest",
@@ -1322,11 +1480,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     const restBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="rest"]');
     expect(restBtn).not.toBeNull();
 
-    // Screen watch, capture and voice keep their own click actions and overlay hit targets.
-    p.screen()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
-    p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
+    // Voice keeps its own click action and overlay hit target.
     expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.mic()!.matches(sel))).toBe(true);
     p.mic()!.click();
     expect(p.onToggleVoice).toHaveBeenCalledTimes(1);
@@ -1377,6 +1531,10 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
       "Change key",
     );
+    expect(
+      p.mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")?.dataset
+        .variant,
+    ).toBe("link");
 
     // Unrelated renders mid-dwell must not reset the arrival fold timer.
     vi.advanceTimersByTime(3000);
@@ -1414,7 +1572,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     // All-commands renders an unlocked padlock rather than the old warning triangle.
     const allBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="allCommands"]');
     expect(allBtn).not.toBeNull();
-    expect(allBtn!.innerHTML).toContain('x="5" y="11" width="14" height="10"');
+    expect(allBtn!.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("padlock");
 
     // Blocked mic arrives as a Danger failure segment with Open mic settings and folds after dwell.
     p.voice.set("error", "mic_denied");
@@ -1476,6 +1634,20 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     );
     expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
     expect(p.root().classList.contains("is-truncate-passthrough")).toBe(false);
+  });
+
+  it("shows a closed notice as its icon alone until it is pressed", () => {
+    const p = setup();
+    p.notice.set({ message: "Voice server unreachable", closed: true });
+    flushFrames();
+
+    const icon = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(icon?.getAttribute("aria-expanded")).toBe("false");
+    icon?.click();
+    flushFrames();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Voice server unreachable",
+    );
   });
 
   it("does not steal the open slot from a hovered or focused segment when a failure arrives, and keeps it open past --yui-dwell", () => {
@@ -1587,5 +1759,134 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     setLocale("ja");
     expect(failBtn!.getAttribute("aria-label")).toBe("問題が起きました");
     expect(failBtn!.getAttribute("title")).toBe("問題が起きました");
+  });
+});
+
+describe("the notebook of the noticing feature", () => {
+  const ON: NoticingTell = {
+    look: "on",
+    text: "Remembering apps and windows",
+    danger: false,
+    menuOpen: false,
+    coversScreen: true,
+  };
+  const REFUSED = {
+    ...ON,
+    look: "trouble",
+    text: "The Google key was refused",
+    danger: true,
+    coversScreen: false,
+  } as const;
+
+  function noticing(first: NoticingTell | null, opts: Parameters<typeof setup>[0] = {}) {
+    const p = setup(opts);
+    let tell = first;
+    let changed = (): void => {};
+    const presses: string[] = [];
+    p.statusLabel.setNoticing({
+      get: () => tell,
+      subscribe(cb) {
+        changed = cb;
+        return () => {};
+      },
+      onPress: (button) => void presses.push(button.dataset.statusBtn ?? ""),
+    });
+    flushFrames();
+    const icon = () => p.btn("noticing")?.querySelector("svg")?.getAttribute("data-icon") ?? null;
+    return {
+      ...p,
+      presses,
+      icon,
+      tell(next: NoticingTell | null) {
+        tell = next;
+        changed();
+      },
+    };
+  }
+
+  it("shows while noticing is on, reveals its words on hover, and leaves when it is switched off", () => {
+    const p = noticing(ON);
+    expect([p.icon(), p.detail(), p.btn("noticing")?.getAttribute("aria-label")]).toEqual([
+      "note",
+      null,
+      "Remembering apps and windows",
+    ]);
+
+    p.hover("noticing");
+    expect(p.label()?.textContent).toBe("Remembering apps and windows");
+
+    p.tell(null);
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+  });
+
+  it.each([
+    [
+      "the paused notebook",
+      { ...ON, look: "paused", text: "Paused", coversScreen: false },
+      ["note-paused", "Paused", false],
+    ],
+    [
+      "the plain edge of a trouble that only waits",
+      { ...REFUSED, danger: false, text: "Today's free quota is used up" },
+      ["note-fail", "Needs attention", false],
+    ],
+  ] as const)("draws %s", (_name, tell, expected) => {
+    const p = noticing(tell);
+    expect([
+      p.icon(),
+      p.btn("noticing")?.getAttribute("aria-label"),
+      p.root().classList.contains("has-failure"),
+    ]).toEqual(expected);
+  });
+
+  it("opens a new trouble with its fix, on the failure edge, then folds to the icon", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const onClick = vi.fn();
+    const p = noticing(ON);
+
+    p.tell({ ...REFUSED, action: { label: "Change key", onClick } });
+
+    expect([
+      p.icon(),
+      p.btn("noticing")?.getAttribute("aria-label"),
+      p.label()?.textContent,
+      p.action()?.textContent,
+      p.root().classList.contains("has-failure"),
+      p.root().dataset.wrap,
+    ]).toEqual([
+      "note-fail",
+      "Needs attention",
+      "The Google key was refused",
+      "Change key",
+      true,
+      "true",
+    ]);
+    p.action()?.click();
+    expect(onClick).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(5000);
+    expect([p.detail(), p.icon()]).toEqual([null, "note-fail"]);
+  });
+
+  it("opens its menu on a press, and shows no words while the menu is open", () => {
+    const p = noticing(ON);
+    const popup = () =>
+      ["aria-haspopup", "aria-expanded"].map((name) => p.btn("noticing")?.getAttribute(name));
+    expect(popup()).toEqual(["menu", "false"]);
+
+    p.btn("noticing")?.click();
+    p.tell({ ...ON, menuOpen: true });
+    p.hover("noticing");
+
+    expect([p.presses, popup(), p.detail()]).toEqual([["noticing"], ["menu", "true"], null]);
+  });
+
+  it("hides the eye only while noticing stands in for the screen changes", () => {
+    const p = noticing(ON, { screen: true });
+    const covered = p.screen();
+    p.tell({ ...ON, look: "paused", coversScreen: false });
+    expect([covered, p.screen()?.getAttribute("aria-label")]).toEqual([
+      null,
+      "Watching screen changes",
+    ]);
   });
 });

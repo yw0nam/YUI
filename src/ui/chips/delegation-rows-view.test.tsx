@@ -7,7 +7,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DelegationItem } from "../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../i18n";
 import { DelegationRows } from "./delegation-rows-view";
 
@@ -103,7 +103,7 @@ describe("DelegationRows — the row DOM", () => {
 
     const row = rows()[0]!;
     expect(row.dataset.status).toBe("unknown");
-    within(row).getByText("Outcome unverified · 9m ago");
+    within(row).getByText("Result unknown · 9m ago");
   });
 
   describe("with a summary disclosure", () => {

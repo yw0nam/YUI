@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { EmotionId } from "../../../../contract";
 import type { FaceLease, RenderEmotionSignal } from "../../../../renderer";
+import { Button } from "../../../../ui/controls/button/button";
 import type { MotionPreview } from "./motion-preview";
 import { PreviewRow } from "./preview-row";
 import { RailSliderRow } from "./rail-row";
@@ -48,15 +49,16 @@ export function EmotionPanel({
       {preview && (
         <ul className="motion-list">
           {EMOTION_ORDER.map((id) => {
-            // The registry's mapping, not the key the renderer resolves.
-            const expression = preview.emotions[id]?.vrm_expression;
+            // The base candidate's key map, not the face the renderer may pick.
+            const base = preview.emotions[id]?.candidates[0]?.keys;
+            const expression = base ? Object.keys(base).join(" + ") : undefined;
             return (
               <li key={id}>
                 <PreviewRow
                   name={id}
                   playing={active === id}
                   onPlay={() => {
-                    show({ id, intensity, transition_ms: transition });
+                    show({ id, intensity, transition_ms: transition, variant: "base" });
                     onActive(id);
                   }}
                 >
@@ -86,16 +88,16 @@ export function EmotionPanel({
         onChange={setTransition}
       />
       <div className="btn-row">
-        <button
-          type="button"
-          className="yui-pill yui-pill--ok"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => {
             show({ id: "neutral" });
             onActive("neutral");
           }}
         >
           → neutral
-        </button>
+        </Button>
       </div>
     </>
   );

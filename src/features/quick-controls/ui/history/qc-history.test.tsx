@@ -7,14 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_CARD, type PersonaConfig } from "../../../../config/validators/persona/types";
 import { createChatHistoryStore } from "../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../../io/chat/conversation/session-store";
 import {
   createSignalHistoryStore,
   type SignalRecord,
 } from "../../../../io/chat/conversation/signal-history-store";
 import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
-import { defaultQcArgs, keyboardFocus, shownTip } from "../test-helpers";
+import { defaultQcArgs } from "../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -88,33 +87,34 @@ describe("createQuickControls — history tab", () => {
     return track(createQuickControls({ ...defaultQcArgs(mount), ...extra }));
   }
 
-  it("closes the character's pages with a history tab, wired to its own panel, when a transcript is injected", () => {
+  it("shows the history page inside the general tab's panel when a transcript is injected", () => {
     const qc = buildQc({ transcript: seedStore() });
     act(() => qc.open());
 
     const tabs = Array.from(qc.el.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs).toHaveLength(11);
-    expect(qc.el.querySelectorAll('[role="tabpanel"]')).toHaveLength(11);
-
-    const histTab = tabs[4];
-    expect(histTab.id).toBe("yui-tab-hist");
-    expect(histTab.getAttribute("aria-label")).toBe("History");
-    keyboardFocus(histTab);
-    expect(shownTip()).toBe("History");
-    expect(histTab.hasAttribute("title")).toBe(false);
-    const panel = qc.el.querySelector<HTMLElement>(`#${histTab.getAttribute("aria-controls")}`)!;
-    expect(panel.getAttribute("aria-labelledby")).toBe(histTab.id);
+    expect(tabs.map((tab) => tab.id)).toEqual([
+      "yui-tab-talk",
+      "yui-tab-voice",
+      "yui-tab-character",
+      "yui-tab-movement",
+      "yui-tab-connection",
+      "yui-tab-general",
+    ]);
+    expect(qc.el.querySelectorAll('[role="tabpanel"]')).toHaveLength(6);
+    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-general")!;
+    expect(panel.getAttribute("aria-labelledby")).toBe("yui-tab-general");
+    expect(panel.querySelector(".yui-hist")).not.toBeNull();
   });
 
-  it("omits the history tab when no transcript is injected", () => {
+  it("renders no history page when no transcript is injected", () => {
     const qc = buildQc();
     act(() => qc.open());
 
-    expect(qc.el.querySelectorAll('[role="tab"]')).toHaveLength(10);
+    expect(qc.el.querySelectorAll('[role="tab"]')).toHaveLength(6);
     expect(qc.el.querySelector(".yui-hist")).toBeNull();
   });
 
-  it("End key selects the general tab, which closes the rail after history", async () => {
+  it("End key selects the general tab", async () => {
     const qc = buildQc({ transcript: seedStore() });
     act(() => qc.open());
 
@@ -125,7 +125,7 @@ describe("createQuickControls — history tab", () => {
     });
 
     expect(tabs.map((tab) => tab.id).at(-1)).toBe("yui-tab-general");
-    expect(tabs[10].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[5].getAttribute("aria-selected")).toBe("true");
   });
 
   it("renders one row per session, newest first, with message counts", () => {
@@ -363,7 +363,6 @@ describe("createQuickControls — history tab", () => {
 
 describe("createQuickControls — start fresh action in the History tab", () => {
   let mount: HTMLElement;
-  let sessionStore: ReturnType<typeof createSessionStore>;
   let sessionDiagnostics: ReturnType<typeof createSessionDiagnosticsStore>;
 
   beforeEach(() => {
@@ -375,7 +374,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
     mount = document.createElement("div");
     document.body.appendChild(mount);
-    sessionStore = createSessionStore();
     sessionDiagnostics = createSessionDiagnosticsStore();
     setLocale("en");
   });
@@ -388,7 +386,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     return track(
       createQuickControls({
         ...defaultQcArgs(mount),
-        sessionStore,
         sessionDiagnostics,
         transcript: seedStore(),
         ...extra,
@@ -396,17 +393,14 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     );
   }
 
-  it("renders the action under the session list", () => {
+  it("renders the action under the past conversations", () => {
     const qc = buildQc();
     act(() => qc.open());
 
-    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-hist")!;
+    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-general")!;
     const action = panel.querySelector<HTMLElement>(".yui-hist__action")!;
     expect(action).not.toBeNull();
-    expect(action.querySelector(".yui-session__action-label")!.textContent).toBe("Start fresh");
-    expect(action.querySelector(".yui-session__action-sub")!.textContent).toBe(
-      "Start a new conversation. Everything so far stays in the list above.",
-    );
+    expect(action.querySelector(".yui-row__label")!.textContent).toBe("New conversation");
     expect(action.querySelector(".yui-session__reset")).not.toBeNull();
     expect(action.querySelector<HTMLElement>(".yui-confirm")!.hidden).toBe(true);
     // it sits after the session list, not before it
@@ -420,15 +414,13 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     const qc = track(createQuickControls({ ...defaultQcArgs(mount), transcript: seedStore() }));
     act(() => qc.open());
 
-    expect(qc.el.querySelector("#yui-panel-hist")).not.toBeNull();
+    expect(qc.el.querySelector("#yui-panel-general")).not.toBeNull();
     expect(qc.el.querySelector(".yui-hist__action")).toBeNull();
     expect(qc.el.querySelector(".yui-session__reset")).toBeNull();
   });
 
-  it("confirming runs the one reset path: session id, diagnostics, transcript boundary", () => {
-    sessionStore.set("resp_x"); // populate so clear() actually fires
+  it("confirming runs the one reset path: diagnostics, transcript boundary", () => {
     sessionDiagnostics.setUsage(50000, 200000);
-    const clearSession = vi.spyOn(sessionStore, "clear");
     const clearDiag = vi.spyOn(sessionDiagnostics, "clear");
     const transcript = seedStore();
     const startNewSession = vi.spyOn(transcript, "startNewSession");
@@ -448,7 +440,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
       qc.el.querySelector<HTMLButtonElement>(".yui-hist__action .yui-session__confirm")!.click(),
     );
 
-    expect(clearSession).toHaveBeenCalledTimes(1);
     expect(clearDiag).toHaveBeenCalledTimes(1);
     expect(startNewSession).toHaveBeenCalledTimes(1);
     expect(qc.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
@@ -473,8 +464,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
   });
 
   it("cancelling dismisses the confirm without resetting anything", () => {
-    sessionStore.set("resp_y");
-    const clearSession = vi.spyOn(sessionStore, "clear");
     const transcript = seedStore();
     const startNewSession = vi.spyOn(transcript, "startNewSession");
 
@@ -488,7 +477,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
       qc.el.querySelector<HTMLButtonElement>(".yui-hist__action .yui-session__cancel")!.click(),
     );
 
-    expect(clearSession).not.toHaveBeenCalled();
     expect(startNewSession).not.toHaveBeenCalled();
     expect(qc.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
   });
@@ -540,7 +528,6 @@ describe("createQuickControls — start fresh keeps the transcript", () => {
     const qc = track(
       createQuickControls({
         ...defaultQcArgs(mount),
-        sessionStore: createSessionStore(),
         sessionDiagnostics: createSessionDiagnosticsStore(),
         transcript: store,
       }),

@@ -6,11 +6,12 @@ import {
   createPreviousTurn,
   type PreviousTurnSlot,
 } from "../../../dispatcher/backend/previous-turn";
-import { createPushTurns, type PushTurns } from "../../../dispatcher/turn/push-turn";
 import { createQuotedTurn, type QuotedTurn } from "../../../dispatcher/turn/quoted-turn";
 import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
+import { createWebSocketTurns, type WebSocketTurns } from "../../../dispatcher/turn/websocket-turn";
+import type { ServerCheck } from "../../../io/http/server-check";
 import type { SttVad } from "../../../io/voice/stt-vad";
+import type { ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
@@ -37,8 +38,10 @@ export interface VoiceHost {
 
 /** The voice pipeline as the bootstrap holds it, with the utterance starts and ends a caller can follow. */
 export interface TurnVoice extends VoicePipeline {
-  onUtteranceStart(cb: () => void): () => void;
-  onUtteranceEnd(cb: (identity: UtteranceIdentity) => void): () => void;
+  onUtteranceStart(cb: (identity: UtteranceIdentity) => void): () => void;
+  onUtteranceEnd(
+    cb: (identity: UtteranceIdentity, ended: "complete" | "interrupted") => void,
+  ): () => void;
 }
 
 export function wireTurnVoice(deps: {
@@ -50,6 +53,8 @@ export function wireTurnVoice(deps: {
     | "pushSpeech"
     | "endSpeech"
     | "finishSpeech"
+    | "restoreSpeech"
+    | "speechPlayback"
     | "quoteUser"
     | "quoteSignals"
     | "quoteTrigger"
@@ -68,18 +73,26 @@ export function wireTurnVoice(deps: {
   ttsParamsSettings: SettingsStores["ttsParamsSettings"];
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
+  /** The window's server-discovered voice schema for the live provider and model. */
+  getServerVoiceSchema: ServerVoiceSchemaReader;
+  /** Builds the voice pipeline; tests substitute it. */
+  wireVoicePipeline?: typeof wireVoicePipeline;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
-  /** Whether an active hold drops unsolicited push playback. */
+  /** Whether the line opening now is only written in the bubble; a client-side phrase has no identity. */
+  isWritten: (identity?: UtteranceIdentity) => boolean;
+  /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
+  /** Whether she is away or the screen is locked: a reminder the user asked for waits. */
+  isSuspended?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
   onVoiceTurnStart?: () => void;
-  /** Accepted speech text, on every transport: she puts a held tool panel back. */
-  onSpeech?: () => void;
+  /** Whether speech is still owed, after each playback change. */
+  onAudioOwed?: (owed: boolean) => void;
   /** Puts a failed turn's attached Threads back on the chat input; main's window only. */
   restoreThreads?: (threads: AttachedThread[]) => void;
   register: (teardown: () => void) => void;
@@ -90,9 +103,11 @@ export function wireTurnVoice(deps: {
   turnLog: TurnLog;
   previousTurn: PreviousTurnSlot;
   quotedTurn: QuotedTurn;
-  pushTurns: PushTurns;
+  webSocketTurns: WebSocketTurns;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds whether the Focus armchair has her dozing, which picks the filler opening. */
+  bindDozing(get: () => boolean): void;
 } {
   const {
     renderer,
@@ -137,14 +152,21 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  const pushTurns = createPushTurns({ isHeld: deps.isHeld });
-  const utteranceStartListeners = new Set<() => void>();
-  const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
-  const voice = wireVoicePipeline({
+  let dozingRef: (() => boolean) | null = null;
+  const webSocketTurns = createWebSocketTurns({
+    isHeld: deps.isHeld,
+    isSuspended: deps.isSuspended,
+  });
+  const utteranceStartListeners = new Set<Parameters<TurnVoice["onUtteranceStart"]>[0]>();
+  const utteranceEndListeners = new Set<Parameters<TurnVoice["onUtteranceEnd"]>[0]>();
+  const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
+  const voice = createPipeline({
     renderer,
     surfaces,
     turnLog,
     isStrolling: () => strollingRef?.isStrolling() ?? false,
+    isDozing: () => dozingRef?.() ?? false,
+    isWritten: deps.isWritten,
     getEndpoints,
     getFillerConfig: () => getConfig().filler,
     getTtsApiKey: () => getSecret(TTS_API_KEY_SECRET),
@@ -157,6 +179,7 @@ export function wireTurnVoice(deps: {
     ttsParamsSettings: deps.ttsParamsSettings,
     vadSettings,
     speakerSelection,
+    getServerVoiceSchema: deps.getServerVoiceSchema,
     refreshVoiceList: deps.refreshVoiceList,
     checkTtsServer: deps.checkTtsServer,
     voiceInputStatus,
@@ -167,14 +190,14 @@ export function wireTurnVoice(deps: {
     onUtteranceStart: (identity) => {
       previousTurn.utteranceStart(identity);
       quotedTurn.utteranceStart();
-      for (const cb of utteranceStartListeners) cb();
+      for (const cb of utteranceStartListeners) cb(identity);
     },
     onUtteranceEnd: (ended, split, identity) => {
       previousTurn.utteranceEnd(ended, split, identity);
-      for (const cb of utteranceEndListeners) cb(identity);
+      for (const cb of utteranceEndListeners) cb(identity, ended);
     },
-    onBargeIn: () => pushTurns.cut(),
-    onSpeech: deps.onSpeech,
+    onBargeIn: () => webSocketTurns.cut({ includeBackgroundTools: false }),
+    onAudioOwed: deps.onAudioOwed,
     onSpeechActive: deps.onVoiceTurnStart,
   });
   register(voice.dispose);
@@ -196,12 +219,15 @@ export function wireTurnVoice(deps: {
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
+    webSocketTurns,
     setProactiveSource(source) {
       proactiveSourceRef = source;
     },
     setStrolling(walker) {
       strollingRef = walker;
+    },
+    bindDozing(get) {
+      dozingRef = get;
     },
   };
 }

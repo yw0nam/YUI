@@ -84,6 +84,18 @@ describe("NumberField", () => {
     expect(onCommit.mock.calls).toEqual([[25]]);
   });
 
+  it("does not commit on Enter while an IME composes", () => {
+    const { input, onCommit } = renderCaller({ initial: 30 });
+    expect(input).not.toBeNull();
+    if (!input) return;
+
+    focus(input);
+    type(input, "25");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+
+    expect(onCommit.mock.calls).toEqual([]);
+  });
+
   it("snaps a value the caller rejects back after the commit", () => {
     const { input, onCommit } = renderCaller({ initial: 30 });
     expect(input).not.toBeNull();

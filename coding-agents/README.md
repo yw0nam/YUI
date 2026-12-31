@@ -29,8 +29,8 @@ A coding agent can also read a `yui-dev` skill by its raw URL without installing
 
 ## Read your coding agent's Threads
 
-The [yui-notify](yui-notify/README.md) plugin posts Claude Code and Codex conversations as Threads. A Thread does not make a character speak, and Threads are view-only: you answer the agent at its own terminal.
+The [yui-notify](yui-notify/README.md) plugin posts Claude Code and Codex conversations as Threads. A new or updated Thread gives the main character a turn only while **Tell her about Threads** is on; it is off by default. Threads are view-only: you answer the agent at its own terminal.
 
 Running your agents inside herdr? Use YUI's [herdr plugin](../plugins/herdr/README.md) instead and leave yui-notify uninstalled: both would report the same session.
 
-Turn on **External signals** in **Settings → Proactive → What she reacts to → External signals**, then restart YUI.
+Turn on **Signals from other programs** in **Settings → Talk first → Advanced → Signals from other programs**, then restart YUI.

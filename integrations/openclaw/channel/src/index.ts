@@ -8,7 +8,7 @@ import { registerClientTools } from "./tools/register.js";
 export default defineChannelPluginEntry({
   id: "yui",
   name: "YUI",
-  description: "Serves YUI's push transport: a YUI desktop character talks to the agent over a local WebSocket.",
+  description: "Serves YUI's WebSocket transport: a YUI desktop character talks to the agent over a local WebSocket.",
   plugin: yuiPlugin,
   registerFull(api) {
     registerClientTools(api, (accountId) => runningAccount(accountId)?.tools);

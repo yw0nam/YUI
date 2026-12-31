@@ -12,7 +12,7 @@ import { ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
 import type { Logger } from "../../../logger";
 import { removeOrphanImport } from "../../assets/user-asset-import";
-import { selectFetch } from "../../chat/stream/chat-client";
+import { selectFetch } from "../../http/select-fetch";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../tts-providers/tts-provider-adapter";
 import { nextRevision, type SpeakerOption, type UserSpeakerOption } from "./speaker-selection";
@@ -23,6 +23,27 @@ import {
   renameUserVoice,
   takeDroppedVoiceFile,
 } from "./voice-import";
+
+/** The file operations and provider adapters the import flow composes; absent uses the real ones. */
+export interface VoiceImportIo {
+  pickVoiceFile: typeof pickVoiceFile;
+  takeDroppedVoiceFile: typeof takeDroppedVoiceFile;
+  removeUserVoice: typeof removeUserVoiceFile;
+  renameUserVoice: typeof renameUserVoice;
+  removeOrphanImport: typeof removeOrphanImport;
+  adapters: typeof TTS_ADAPTERS;
+  /** Environment fetch selection for voice requests; absent uses the shared selectFetch. */
+  selectFetch?: typeof selectFetch;
+}
+
+const defaultIo: VoiceImportIo = {
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice: removeUserVoiceFile,
+  renameUserVoice,
+  removeOrphanImport,
+  adapters: TTS_ADAPTERS,
+};
 
 export type VoiceImportDetails = Pick<UpsertVoiceOptions, "consent" | "refText">;
 
@@ -51,6 +72,7 @@ export function createVoiceImportFlow(deps: {
   /** Resolves the TTS server key (Bearer). Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
   speakerSelection: SpeakerImportTarget;
+  io?: VoiceImportIo;
   log: Logger;
 }): {
   pickVoiceImport: () => Promise<PickedVoiceImport | null>;
@@ -63,6 +85,8 @@ export function createVoiceImportFlow(deps: {
   registerCopiedVoice: (copied: UserSpeakerOption, label: string) => Promise<string>;
 } {
   const { getEndpoints, getApiKey, speakerSelection, log } = deps;
+  const io = deps.io ?? defaultIo;
+  const adapterMap = io.adapters;
 
   // Staged copies keyed by staging id, alive between the pick step and the commit step.
   const staged = new Map<
@@ -85,7 +109,7 @@ export function createVoiceImportFlow(deps: {
     const stagingId = `import-${crypto.randomUUID()}`;
     const eps = getEndpoints();
     const provider = ttsProviderOf(eps ?? {});
-    const adapter = TTS_ADAPTERS[provider];
+    const adapter = adapterMap[provider];
     const baseUrl = eps?.tts_base_url;
     const picked = await pick(stagingId);
     if (picked === null) return null; // cancelled at the OS picker
@@ -99,20 +123,20 @@ export function createVoiceImportFlow(deps: {
         adapter.keepsVoiceId && idHeldElsewhere(id, provider, adapter.voiceIdEndpoint(baseUrl)),
       discard: () => {
         staged.delete(stagingId);
-        return removeUserVoiceFile(stagingId);
+        return io.removeUserVoice(stagingId);
       },
     };
   };
 
   const pickVoiceImport = (): Promise<PickedVoiceImport | null> =>
-    stageImport((stagingId) => pickVoiceFile(stagingId));
+    stageImport((stagingId) => io.pickVoiceFile(stagingId));
 
   const dropVoiceImport = (): Promise<PickedVoiceImport | null> =>
-    stageImport((stagingId) => takeDroppedVoiceFile(stagingId));
+    stageImport((stagingId) => io.takeDroppedVoiceFile(stagingId));
 
   // Surfaces a cleanup failure as a warning rather than swallowing it.
   const cleanFolder = (folder: string): Promise<void> =>
-    removeOrphanImport(folder, removeUserVoiceFile, (e) =>
+    io.removeOrphanImport(folder, io.removeUserVoice, (e) =>
       log.warn("orphan_voice_cleanup_failed", { error: String(e) }),
     );
 
@@ -151,14 +175,14 @@ export function createVoiceImportFlow(deps: {
       if (!eps?.tts_base_url) throw new Error("voice import requires tts_base_url");
       const baseUrl = eps.tts_base_url;
       const provider = ttsProviderOf(eps);
-      const adapter = TTS_ADAPTERS[provider];
+      const adapter = adapterMap[provider];
       const upsert = adapter.upsertVoice;
       if (!upsert) throw new Error(`TTS provider "${provider}" takes no imported voices`);
       const superseded = (): boolean => {
         const live = getEndpoints();
         return !live || ttsProviderOf(live) !== provider || live.tts_base_url !== baseUrl;
       };
-      const f = await selectFetch();
+      const f = await (io.selectFetch ?? selectFetch)();
       const finalId = await chooseId(adapter, provider, { baseUrl, fetch: f });
 
       // A same-name re-import keeps the id but replaces the clip — bump the persisted revision so
@@ -188,8 +212,8 @@ export function createVoiceImportFlow(deps: {
       const target = finalId ?? serverVoice;
       if (target && target !== copied.id && !superseded()) {
         // The native rename refuses an existing destination, so a same-name voice's folder goes first.
-        if (finalId) await removeUserVoiceFile(finalId);
-        option = { ...option, id: target, ref_url: await renameUserVoice(copied.id, target) };
+        if (finalId) await io.removeUserVoice(finalId);
+        option = { ...option, id: target, ref_url: await io.renameUserVoice(copied.id, target) };
         folder = target;
       }
       if (superseded()) {

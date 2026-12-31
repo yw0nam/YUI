@@ -410,6 +410,14 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_cwd_under_the_home_folder_asks_with_its_full_path() {
+        let store = LocalAccessStore::new(Duration::from_secs(5), |_| {});
+        let home = std::fs::canonicalize(std::env::home_dir().unwrap()).unwrap();
+        let request = needs_access(run(&store, "c1", "echo hi", Path::new("~"), None).await);
+        assert_eq!(request.folder_path, display_path(&home));
+    }
+
+    #[tokio::test]
     async fn a_pipe_at_eof_is_read_without_a_drain_cut_after_the_bound() {
         use tokio::io::{duplex, AsyncWriteExt};
 

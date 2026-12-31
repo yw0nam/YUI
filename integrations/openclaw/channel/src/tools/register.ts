@@ -69,9 +69,10 @@ export function registerClientTools(api: OpenClawPluginApi, portOf: (accountId: 
     // The Claude CLI runtime omits nativeChannelId (openclaw/openclaw#200186); once it is fixed, delete chatOfSession and its test.
     const chatId = ctx.nativeChannelId ?? port?.chatOfSession(ctx.sessionKey);
     if (!chatId || !port) return null;
-    const { vocabulary, tools } = port.declared(chatId);
+    const { tools } = port.declared(chatId);
+    const getVocabulary = () => vocabularyOf(port.declared(chatId).vocabulary);
     return [
-      expressTool(vocabularyOf(vocabulary), (placements) => port.record(chatId, placements)),
+      expressTool(getVocabulary, (placements) => port.record(chatId, placements)),
       ...declaredTools(tools, forwarded).map((tool) => forwardedTool(port, chatId, tool)),
     ];
   };

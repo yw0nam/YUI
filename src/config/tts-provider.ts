@@ -7,6 +7,7 @@ export const TTS_PROVIDERS = [
   "openai",
   "fish",
   "qwen3-tts",
+  "style-bert-vits2",
 ] as const satisfies readonly TtsProviderName[];
 
 /** The TTS engine the endpoints select — Irodori when they name none. */

@@ -20,7 +20,8 @@ describe("SourceLine", () => {
     );
     const el = container.firstElementChild as HTMLElement;
 
-    expect(el.className).toBe(`yui-signal-line ${cls}`);
+    expect(el.classList.contains("yui-signal-line")).toBe(true);
+    expect(el.classList.contains(cls)).toBe(true);
     expect(el.querySelector(".yui-signal-line__dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(el.querySelector(".yui-signal-line__class")!.textContent).toBe(spoken);
     expect(el.querySelector(".yui-signal-line__src")!.textContent).toBe("gh");

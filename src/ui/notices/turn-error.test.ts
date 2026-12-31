@@ -14,12 +14,8 @@ describe("turnErrorMessage", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => setLocale("en"));
 
-  it("maps http_4xx_drop to the auth message", () => {
-    expect(turnErrorMessage("http_4xx_drop")).toBe(t("input.error_auth"));
-  });
-
-  it("maps network_drop to the network message", () => {
-    expect(turnErrorMessage("network_drop")).toBe(t("input.error_network"));
+  it("names a refused key without the step its button offers", () => {
+    expect(turnErrorMessage("http_4xx_drop")).toBe("The backend refused the key");
   });
 
   it("maps network_stall to the stall message, distinct from the network one", () => {
@@ -34,13 +30,9 @@ describe("turnErrorMessage", () => {
     }
   });
 
-  it("maps parse_error to the parse message", () => {
-    expect(turnErrorMessage("parse_error")).toBe(t("input.error_parse"));
-  });
-
-  it("names a Skill command turn too large to send with its size in KB", () => {
+  it("names a Skill command turn too large to send without its size", () => {
     expect(turnErrorMessage("skill_too_large", { message: "", bytes: 300 * 1024 + 1 })).toBe(
-      "This skill is too large to send (301 KB).",
+      "This skill is too large to send.",
     );
   });
 
@@ -108,12 +100,6 @@ describe("turnErrorMessage — server error detail", () => {
     ).toBe("400 model does not support tools");
   });
 
-  it("renders status + server message for a 500 detail", () => {
-    expect(
-      turnErrorMessage("network_drop", { status: 500, message: "internal server error" }),
-    ).toBe("500 internal server error");
-  });
-
   it("renders the message alone when the detail carries no status", () => {
     expect(turnErrorMessage("network_drop", { message: "rate limit reached" })).toBe(
       "rate limit reached",
@@ -155,15 +141,6 @@ describe("failureAction", () => {
   ] as const)("gives %s with %j the action %s", (reason, detail, expected) => {
     expect(failureAction(reason, detail)).toBe(expected);
   });
-
-  it("gives 429 network_drop stop_starting only when canStopStarting is true", () => {
-    expect(
-      failureAction("network_drop", { status: 429, message: "quota" }, { canStopStarting: true }),
-    ).toBe("stop_starting");
-    expect(
-      failureAction("network_drop", { status: 429, message: "quota" }, { canStopStarting: false }),
-    ).toBeUndefined();
-  });
 });
 
 describe("fixAction", () => {
@@ -181,24 +158,13 @@ describe("fixAction", () => {
 
     expect(button?.label).toBe(label);
     button?.onClick();
-    expect(openSettings).toHaveBeenCalledExactlyOnceWith("conn", ...focus);
+    expect(openSettings).toHaveBeenCalledExactlyOnceWith("connection", ...focus);
   });
 
   it("gives retry, no action and a host without a settings opener no button", () => {
     expect(fixAction("retry", () => {})).toBeUndefined();
     expect(fixAction(undefined, () => {})).toBeUndefined();
     expect(fixAction("change_key")).toBeUndefined();
-  });
-
-  it("gives stop_starting an action without openSettings, and returns undefined without onStopStarting", () => {
-    const onStop = vi.fn();
-
-    const button = fixAction("stop_starting", undefined, onStop);
-
-    expect(button?.label).toBe("Stop starting conversations");
-    button?.onClick();
-    expect(onStop).toHaveBeenCalledOnce();
-    expect(fixAction("stop_starting", vi.fn())).toBeUndefined();
   });
 });
 

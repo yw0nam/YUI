@@ -1,6 +1,7 @@
 //! The Catalog: what `plugins/catalog.json` lists for this platform and where a plugin's release
 //! asset is.
 
+use super::error::{ErrorCode, HostError};
 use super::manifest::{self, PluginJson};
 use super::store::Source;
 use serde::{Deserialize, Serialize};
@@ -53,6 +54,8 @@ pub struct CatalogEntry {
     pub version: Option<String>,
     pub summary: Option<String>,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<ErrorCode>,
 }
 
 /// Where a plugin's release asset is and the sha256 it must have.
@@ -110,7 +113,10 @@ pub fn client() -> reqwest::Client {
 }
 
 /// This platform's plugins; a community plugin with an unreadable `plugin.json` carries its error.
-pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<CatalogEntry>, String> {
+pub async fn list(
+    client: &reqwest::Client,
+    config: &Config,
+) -> Result<Vec<CatalogEntry>, HostError> {
     let Some(platform) = config.platform else {
         return Ok(Vec::new());
     };
@@ -122,10 +128,10 @@ pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<Catal
         .map(|c| {
             let (client, raw) = (client.clone(), config.raw.clone());
             tokio::spawn(async move {
-                let (version, summary, error) =
+                let (version, summary, error, code) =
                     match plugin_json(&client, &raw, &c.repo, c.path.as_deref()).await {
-                        Ok((version, summary)) => (Some(version), summary, None),
-                        Err(e) => (None, None, Some(e)),
+                        Ok((version, summary)) => (Some(version), summary, None, None),
+                        Err(e) => (None, None, Some(e.message), e.code),
                     };
                 CatalogEntry {
                     id: c.id,
@@ -133,6 +139,7 @@ pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<Catal
                     version,
                     summary,
                     error,
+                    code,
                 }
             })
         })
@@ -147,6 +154,7 @@ pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<Catal
             version: Some(o.version),
             summary: Some(o.summary),
             error: None,
+            code: None,
         })
         .collect();
     for task in community {
@@ -160,12 +168,15 @@ pub async fn resolve(
     client: &reqwest::Client,
     config: &Config,
     id: &str,
-) -> Result<Release, String> {
+) -> Result<Release, HostError> {
     if !manifest::valid_id(id) {
-        return Err(format!("invalid plugin name: {id}"));
+        return Err(format!("invalid plugin name: {id}").into());
     }
     let catalog = fetch(client, config).await?;
-    let no_build = || format!("no plugin build for this platform: {id}");
+    let no_build = || HostError {
+        code: Some(ErrorCode::IncompatiblePlatform),
+        message: format!("no plugin build for this platform: {id}"),
+    };
     if let Some(official) = catalog.official.into_iter().find(|o| o.id == id) {
         let asset = config
             .platform
@@ -219,17 +230,30 @@ pub async fn resolve(
     })
 }
 
-pub async fn download(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
-    get(client, url)
-        .await
-        .map_err(|e| format!("plugin download failed: {e}"))
+pub async fn download(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, HostError> {
+    get(client, url).await.map_err(|e| HostError {
+        code: network_code(&e),
+        message: format!("plugin download failed: {e}"),
+    })
 }
 
-async fn fetch(client: &reqwest::Client, config: &Config) -> Result<Catalog, String> {
+async fn fetch(client: &reqwest::Client, config: &Config) -> Result<Catalog, HostError> {
     let bytes = get(client, &config.catalog_url)
         .await
-        .map_err(unavailable)?;
-    parse(&bytes)
+        .map_err(|e| HostError {
+            code: network_code(&e),
+            message: unavailable(&e),
+        })?;
+    parse(&bytes).map_err(HostError::from)
+}
+
+/// An HTTP status, a bad URL or a redirect is not a connection problem; the rest is network_error.
+fn network_code(e: &reqwest::Error) -> Option<ErrorCode> {
+    if e.is_status() || e.is_builder() || e.is_redirect() {
+        None
+    } else {
+        Some(ErrorCode::NetworkError)
+    }
 }
 
 /// The catalog `bytes` hold; a schema other than 1 is refused.
@@ -254,7 +278,7 @@ async fn plugin_json(
     raw: &str,
     repo: &str,
     path: Option<&str>,
-) -> Result<(String, Option<String>), String> {
+) -> Result<(String, Option<String>), HostError> {
     if let Some(path) = path {
         // The path is joined into a URL, so a `..` segment would reach another repo.
         let valid = path.split('/').all(|segment| {
@@ -264,7 +288,7 @@ async fn plugin_json(
                     .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
         });
         if !valid {
-            return Err(format!("invalid plugin path: {path}"));
+            return Err(format!("invalid plugin path: {path}").into());
         }
     }
     let valid_repo = repo.split_once('/').is_some_and(|(owner, name)| {
@@ -277,7 +301,7 @@ async fn plugin_json(
         })
     });
     if !valid_repo {
-        return Err(format!("invalid plugin repo: {repo}"));
+        return Err(format!("invalid plugin repo: {repo}").into());
     }
     let folder = path.map(|path| format!("{path}/")).unwrap_or_default();
     let url = format!("{raw}/{repo}/HEAD/{folder}.claude-plugin/plugin.json");

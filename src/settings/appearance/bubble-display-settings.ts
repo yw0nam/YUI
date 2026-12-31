@@ -1,4 +1,5 @@
 /** The persisted bubble display mode setting and its store. */
+import type { OutputState } from "../../contract";
 import {
   createPersistedStore,
   isPlainObject,
@@ -8,9 +9,16 @@ import {
 
 export const BUBBLE_DISPLAYS = ["recede", "keep", "voice_only"] as const;
 export type BubbleDisplay = (typeof BUBBLE_DISPLAYS)[number];
+
 export interface BubbleDisplaySettings {
   mode: BubbleDisplay;
 }
+
+/** The snapshot's bubble output: every mode but Voice only shows the reply bubble. */
+export function bubbleOutputOf(mode: BubbleDisplay): OutputState["bubble"] {
+  return mode === "voice_only" ? "voice_only" : "always";
+}
+
 export type BubbleDisplayStorage = PersistedStorage<BubbleDisplaySettings>;
 
 export function createBubbleDisplaySettings(opts?: { storage?: BubbleDisplayStorage }) {

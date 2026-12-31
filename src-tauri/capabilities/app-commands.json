@@ -31,6 +31,7 @@
     "allow-retain-card-thumbnail",
     "allow-pick-preset-photo",
     "allow-remove-card-thumbnail",
+    "allow-store-portrait",
     "allow-inspect-preset-vrm",
     "allow-export-preset-file",
     "allow-export-card-png",

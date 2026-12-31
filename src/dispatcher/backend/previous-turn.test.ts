@@ -125,6 +125,7 @@ describe("createPreviousTurn — a failure after the turn already spoke", () => 
     slot.utteranceStart(identity);
     slot.utteranceEnd("interrupted", undefined, identity);
     slot.utteranceStart({ turn_id: "hermes-1", event_name: "backend" });
+    slot.utteranceStart({ turn_id: "hermes-2", event_name: "backend.time_sensitive" });
     slot.callFailed(spoken, "network_stall");
 
     expect(slot.get()).toEqual({
@@ -268,7 +269,7 @@ describe("createPreviousTurn — what the user heard of a cut-off reply", () => 
   });
 
   it("records the interruption of the second utterance after the first completed", () => {
-    const identity = identityOf(turnOf(14, "push.render"));
+    const identity = identityOf(turnOf(14, "websocket.render"));
     const { slot, storage } = makeSlot();
 
     slot.utteranceStart(identity);
@@ -278,7 +279,7 @@ describe("createPreviousTurn — what the user heard of a cut-off reply", () => 
 
     expect(storage.saved.at(-1)).toEqual({
       turn_id: identity.turn_id,
-      event_name: "push.render",
+      event_name: "websocket.render",
       ended: "interrupted",
       ts: NOW,
       spoken: "heard this",

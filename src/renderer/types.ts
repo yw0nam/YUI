@@ -1,28 +1,36 @@
 /** Public types of the renderer: its options, the per-frame tick context, and the Renderer surface. */
 import type { VRM } from "@pixiv/three-vrm";
-import type { FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
+import type { AttentionKnobs, FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
 import type {
   ControlEnvelope,
   EmotionId,
   EmotionRegistry,
   MotionKind,
   MotionRegistry,
+  ReactionMarkId,
 } from "../contract";
+import type { ArmchairEvent, ArmchairPresentation } from "./armchair/presentation";
 import type { OrbitAngles } from "./camera/camera-fit";
+import type { ViewWindow } from "./camera/view-window";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { FaceLease } from "./expression/face-leases";
+import type { AttentionPhase } from "./expression/gaze/attention";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
+import type { HeldPillEvent, HeldPillPresentation } from "./held-pill/presentation";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
-import type { MotionClaim } from "./motion/playback/motion-playback";
+import type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 import type { PeekTarget } from "./pin-controller";
 import type {
+  Hand,
   ToolKind,
   ToolPanelOutcome,
   ToolPanelsPresentation,
 } from "./tool-panels/presentation";
 
-export type { FaceLease, MotionClaim };
+export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
+export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
+export type { FaceLease, HeldPillEvent, HeldPillPresentation, MotionChangeEvent, MotionClaim };
 
 export interface RendererOptions {
   /** Canvas element to mount the VRM render. */
@@ -33,8 +41,9 @@ export interface RendererOptions {
    */
   motionRegistry?: MotionRegistry;
   /**
-   * emotion registry (configs/emotion_registry.json). When injected, a face resolves
-   * through it; if absent, showFace warns then no-ops. Can be injected later via setEmotionRegistry.
+   * emotion registry (configs/emotion_registry.json). When injected, a face resolves through
+   * its candidates and variants; if absent, showFace warns then no-ops. Can be injected later
+   * via setEmotionRegistry.
    */
   emotionRegistry?: EmotionRegistry;
   /** Fit-to-bounds framing; live path is setFraming. Absent until the config arrives. */
@@ -61,26 +70,35 @@ export type TickFn = (ctx: TickContext) => void;
 /** Frame hook that adds bone rotations on top of what the motion wrote through `add`. */
 export type BoneOffsetFn = (ctx: TickContext, add: BoneOffsets["add"]) => void;
 
-/** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent). */
+/** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent), and the portrait when asked. */
 export interface VrmLoadResult {
   metaName: string | null;
+  /** A PNG data URL of her head drawn from this model; absent when not asked for, null when it failed. */
+  portrait?: string | null;
 }
 
 export interface Renderer {
-  /** Load or hotswap VRM. If an existing model exists, prepare new model, dispose old, then replace. Returns meta name. */
-  loadVRM(url: string): Promise<VrmLoadResult>;
+  /** Load or hotswap VRM. If an existing model exists, prepare new model, dispose old, then replace. Returns the meta name and, when asked, her portrait. */
+  loadVRM(url: string, opts?: { portrait?: boolean }): Promise<VrmLoadResult>;
   /**
    * Register frame hook. Called **before the mixer step and vrm.update(dt)**;
    * fires only when currentVrm exists. The mixer overwrites a bone rotation written here;
    * use `onBoneOffsets` for one. Returns unregister function.
    */
   onTick(fn: TickFn): () => void;
+  /**
+   * Register a listener called inside the gaze step, after the tick hooks of that frame,
+   * when the shaped gaze target jumps by at least shiftDeg. Returns unregister function.
+   */
+  onGazeShift(fn: () => void): () => void;
+  /** Register a listener called once for each listening nod signal. Returns unregister function. */
+  onAttentionNod(fn: () => void): () => void;
   /** Adds rotations on top of what the motion wrote each frame, after the mixer and before cursor gaze. */
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
    * Apply render directive per render contract and return the lease of the face it showed
-   * (null when the envelope carries no emotion), motion → playMotion (if absent or null,
-   * return to idle). Pure routing is handled by ./apply-directive routeDirective.
+   * (null when the envelope carries no emotion), motion → playMotion (null returns to idle,
+   * absent leaves the current motion). Pure routing is handled by ./apply-directive routeDirective.
    */
   applyDirective(env: ControlEnvelope): FaceLease | null;
   /**
@@ -88,6 +106,13 @@ export interface Renderer {
    * Operates only when registry is injected and VRM is loaded; the newest face shows.
    */
   showFace(emotion: RenderEmotionSignal): FaceLease;
+  /** Show a face only while no other face but one beneath is held; null when one is. */
+  showFaceIfResting(emotion: RenderEmotionSignal): FaceLease | null;
+  /**
+   * Show a face beneath every held face: at once when none is held, else when they are
+   * given back. Any other face shown meanwhile covers it.
+   */
+  showFaceBeneath(emotion: RenderEmotionSignal): FaceLease;
   /**
    * The expression her face rests on while no face is held: the Mood's emotion at its resting
    * weight, or null for neutral. Shown at once when no face is held.
@@ -100,6 +125,8 @@ export interface Renderer {
    * relative to current VRM and (re)generates EmotionResolver.
    */
   setEmotionRegistry(registry: EmotionRegistry): void;
+  /** Whether the loaded body (or, before one loads, the registry) can show this emotion id. */
+  canResolveEmotion(id: string): boolean;
   /**
    * Set lipsync mouth-open target (amplitude-only). Value is clamped to [0,1] and
    * smoothly (lerp) applied each frame via `aa` preset. Does not touch blink/lookAt/emotion keys.
@@ -107,12 +134,23 @@ export interface Renderer {
   setMouthOpen(value: number): void;
   /** Stop lipsync — ease mouth to 0 (closed). */
   stopMouth(): void;
+  /** Feed Tier 1's ambient blink pulse (0..1) to face-blink, which writes the lids each frame. */
+  setAmbientBlink(weight: number): void;
   /** Lookup motion registry and play VRMA. Registry must be injected to operate. Returns the claim of the clip it started, or null when none started. */
   playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */
   releaseKeptMotion(): void;
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string): void;
+  /** Subscribes to motion start and end events; returns an unsubscribe function. */
+  onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
-  getCurrentMotion(): { id: string; vrma_path: string; kind: MotionKind } | null;
+  getCurrentMotion(): {
+    id: string;
+    vrma_path: string;
+    kind: MotionKind;
+    transient: boolean;
+  } | null;
   /**
    * Inject (or replace) motion registry. When injected, (re)generates MotionController; if
    * VRM is already loaded, plays the idle baseline.
@@ -133,6 +171,18 @@ export interface Renderer {
    * while she moves inside the parked canvas.
    */
   setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
+  /** Applies this view window and, when given, the stage framing with the new canvas size, drawing her, and again when `resizeWindow` settles; a newer call replaces it. */
+  resizeWith(
+    framing: { viewWindow: ViewWindow | null; stageFraming?: number },
+    resizeWindow: () => Promise<void>,
+  ): Promise<void>;
+  /** Cuts everything below this world y out of the render; null (or a non-finite value) clears the cut. */
+  setFloorClipY(y: number | null): void;
+  /**
+   * While enabled during `entrance_peek`, arm the bottom-edge IK that pins her hands to the
+   * canvas bottom edge; it steps out on its own for "shh" and for a drop. Disabling releases it.
+   */
+  setBottomEdgeGrip(enabled: boolean): void;
   /**
    * Set mouse-wheel zoom multiplier. Factor multiplied by fit distance (>1 ⇒ closer ⇒ larger).
    * Non-finite or identical values are no-ops. Clamping and persistence are caller's responsibility (src/io + main.ts).
@@ -155,6 +205,13 @@ export interface Renderer {
     height: number,
     k: number,
   ): { feetShare: number; scale: number } | null;
+  /**
+   * In a `width` × `height` window at stage framing `k`: how far down the canvas the floor
+   * plane's centre line sits at world height `worldY`, as a share of its height; null with no
+   * VRM or camera. The torso seam probe: `getFrameFit` projects the box corner nearest the
+   * camera, this the mid-plane the entrance cuts its seam along.
+   */
+  getFloorSeamShare(width: number, height: number, k: number, worldY: number): number | null;
   /** Eases her framing from her own (0) to the stage's (1: her height alone, head-on, no zoom); non-finite ignored, others clamped. */
   setStageFraming(k: number): void;
   /**
@@ -222,8 +279,12 @@ export interface Renderer {
   setPerchTarget(target: { edgeLocalYpx: number } | null): void;
   /** Current perch active state — used by occlusion poll to detect perch end. */
   isPerched(): boolean;
+  /** Whether a seat or a window sit holds her: the armchair or a perched sit. */
+  isSeated(): boolean;
   /** Sets or clears the side-peek pin, easing a clear over `release`; false if a perch refuses. */
   setPeekTarget(target: PeekTarget | null, release?: { easeMs: number }): boolean;
+  /** Cuts every pose transition at once — the perch and peek pins, the armchair, the camera and the motion crossfade — and resolves once a frame of the standing pose is drawn, for a pose changed while her canvas is hidden. */
+  cutPose(): Promise<void>;
   /**
    * Ease the character's root yaw (radians, 0 = camera-facing) to `rad` over `easeMs`.
    * The ambient stroll turns the body toward its travel direction through this.
@@ -276,10 +337,29 @@ export interface Renderer {
   /** Replace the cursor-gaze tracking thresholds; applies from the next frame. */
   setGaze(gaze: GazeKnobs): void;
   /**
+   * Turn her eyes, head and neck this far from the front (yaw positive to screen right, pitch
+   * positive up), whether or not she follows the cursor; null eases them back. A tool panel and a
+   * conversation phase keep her gaze.
+   */
+  setGazeAversion(turn: { yawDeg: number; pitchDeg: number } | null): void;
+  /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
+  setAttentionPhase(phase: AttentionPhase, held: boolean): void;
+  /** Replace the conversation attention tunables; applies from the next frame. */
+  setAttention(knobs: AttentionKnobs): void;
+  /** Stops attention aversions, the head roll and nods while the OS asks for reduced motion. */
+  setReducedMotion(reduced: boolean): void;
+  /** True while a conversation phase is effective, or its speaking linger is still running. */
+  isAttentionActive(): boolean;
+  /**
    * Enable/disable cursor-gaze head+eye tracking at runtime. Disabled ⇒ the damped
    * gaze eases back to neutral (no snap) and the motion/eyes are left untouched once settled.
    */
   setGazeEnabled(enabled: boolean): void;
+  /**
+   * Enable/disable the ambient eye saccades at runtime. Disabled ⇒ the eye offset eases
+   * back to the gaze value.
+   */
+  setGazeSaccades(enabled: boolean): void;
   /**
    * Latest OS-cursor position in the pet window's client CSS px — e.g. MouseEvent.
    * clientX/clientY; null = unavailable. Converted internally to stage-local
@@ -290,6 +370,30 @@ export interface Renderer {
   setToolPanels(presentation: ToolPanelsPresentation | null): void;
   /** Flashes the done or failed mark on this kind's panel. Safe to call at any time. */
   markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
+  /** Shows a speech or touch Reaction mark beside her head or cheek, replacing any active mark. */
+  showReactionMark(mark: ReactionMarkId): void;
+  /** Turns all Reaction marks on or off (including Puzzled question and bulb). */
+  setReactionMarksEnabled(enabled: boolean): void;
+  /** Sets the preferred hand side for speech and touch Reaction marks. */
+  setReactionMarksHand(hand: Hand): void;
+  /** Starts or updates the held Quit pill performance, or clears it; returns false until both HELD_PILL_CLIP_IDS are preloaded via preloadMotion or when it cannot start. */
+  setHeldPill(presentation: HeldPillPresentation | null): boolean;
+  /** Subscribes to the held pill's contact, at_chest, release, done and dropped beats; returns an unsubscribe function. */
+  onHeldPill(listener: (event: HeldPillEvent) => void): () => void;
+  /** Seats her in the armchair at the rest asked for, or (null) stands her up out of it. */
+  setArmchair(presentation: ArmchairPresentation | null): void;
+  /** Takes her out of the armchair at once: no stand-up, and no later clip returns to it. */
+  cutArmchair(): void;
+  /** Subscribes to her sitting in the armchair, leaving it, and its failing to load; returns an unsubscribe function. */
+  onArmchair(listener: (event: ArmchairEvent) => void): () => void;
+  /** Shows or hides the Mouth tape on her mouth; no-op while the loaded VRM gave no mouth. */
+  setMouthTape(on: boolean): void;
+  /** Whether the Mouth tape is on her mouth: asked for, and the loaded VRM gave a mouth. */
+  isMouthTaped(): boolean;
+  /** Shows or hides the held Notepad she holds in both hands. */
+  setNotepad(on: boolean): void;
+  /** Whether the held Notepad is visible on screen. */
+  isNotepadHeld(): boolean;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }

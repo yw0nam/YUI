@@ -5,8 +5,8 @@
 
 import { joinUrl } from "../../../config/server-url";
 import { createLogger } from "../../../logger";
-import type { ServerFailure } from "../../chat/models/server-check";
-import { createDeadlineSignal, untilAborted } from "../deadline";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
+import type { ServerFailure } from "../../http/server-check";
 import { fetchReferenceClip } from "./reference-clip";
 import {
   authHeaders,

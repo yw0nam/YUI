@@ -24,6 +24,7 @@ import {
   defaultQcArgs,
   inMemoryAgentStorage,
   makeSpeakerSelection,
+  makeVoiceOutput,
   makeVrmSelection,
 } from "../test-helpers";
 
@@ -128,13 +129,10 @@ describe("createQuickControls — toggles", () => {
     expect(idleSwitch).not.toBeNull();
     expect(idleSwitch!.getAttribute("aria-checked")).toBe("true");
     expect(idleSwitch!.getAttribute("role")).toBe("switch");
-    expect(idleSwitch!.getAttribute("aria-label")).toBe("유휴 시 절전");
+    expect(idleSwitch!.getAttribute("aria-label")).toBe("가만히 있을 때 절전");
 
     const row = idleSwitch!.closest(".yui-row")!;
-    expect(row.querySelector(".yui-row__label")!.textContent).toContain("유휴 시 절전");
-    expect(row.querySelector(".yui-row__sub")!.textContent).toContain(
-      "캐릭터가 가만히 있을 때 프레임을 낮춰 전력을 아낍니다",
-    );
+    expect(row.querySelector(".yui-row__label")!.textContent).toContain("가만히 있을 때 절전");
 
     qc.dispose();
   });
@@ -145,7 +143,7 @@ describe("createQuickControls — toggles", () => {
     {
       name: "idle-throttle",
       selector: ".yui-idle-throttle-switch",
-      ariaLabel: "유휴 시 절전",
+      ariaLabel: "가만히 있을 때 절전",
       initialEnabled: true,
       gated: false,
       build: () => {
@@ -156,7 +154,7 @@ describe("createQuickControls — toggles", () => {
     {
       name: "gaze",
       selector: ".yui-gaze-switch",
-      ariaLabel: "커서 따라보기",
+      ariaLabel: "커서 바라보기",
       initialEnabled: true,
       gated: true,
       build: () => {
@@ -167,7 +165,7 @@ describe("createQuickControls — toggles", () => {
     {
       name: "climb",
       selector: ".yui-climb-switch",
-      ariaLabel: "창 오르기",
+      ariaLabel: "창에 올라가 앉기",
       initialEnabled: true,
       gated: true,
       build: () => {
@@ -178,7 +176,7 @@ describe("createQuickControls — toggles", () => {
     {
       name: "tool-panels",
       selector: ".yui-tool-panels-switch",
-      ariaLabel: "도구 패널 표시",
+      ariaLabel: "도구 쓰는 모습 보이기",
       initialEnabled: true,
       gated: true,
       build: () => {
@@ -187,9 +185,31 @@ describe("createQuickControls — toggles", () => {
       },
     },
     {
+      name: "reaction-marks",
+      selector: ".yui-reaction-marks-switch",
+      ariaLabel: "머리 옆 감정 표시",
+      initialEnabled: true,
+      gated: true,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ reactionMarksSettings: settings }) };
+      },
+    },
+    {
+      name: "mouth-tape",
+      selector: ".yui-mouth-tape-switch",
+      ariaLabel: "입 테이프",
+      initialEnabled: true,
+      gated: false,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ mouthTapeSettings: settings }) };
+      },
+    },
+    {
       name: "agentNotify",
       selector: ".yui-agentnotify-switch",
-      ariaLabel: "외부 신호",
+      ariaLabel: "다른 프로그램의 신호 받기",
       initialEnabled: false,
       gated: true,
       build: () => {
@@ -200,7 +220,7 @@ describe("createQuickControls — toggles", () => {
     {
       name: "thread-reactions",
       selector: ".yui-thread-reactions-switch",
-      ariaLabel: "스레드 반응",
+      ariaLabel: "스레드가 쌓이면 창에 앉기",
       initialEnabled: true,
       gated: true,
       build: () => {
@@ -242,7 +262,7 @@ describe("createQuickControls — toggles", () => {
     expect(toggle!.getAttribute("role")).toBe("switch");
     expect(toggle!.getAttribute("aria-label")).toBe(ariaLabel);
 
-    const row = toggle!.closest(".yui-row")!;
+    const row = toggle!.closest(".yui-row, .yui-disclosure-row")!;
     expect(row.querySelector(".yui-row__label")!.textContent).toContain(ariaLabel);
     qc.dispose();
   });
@@ -289,17 +309,17 @@ describe("createQuickControls — toggles", () => {
     qc.dispose();
   });
 
-  it("places the one-voice switch in the Together page, apart from the voice-output switch", () => {
+  it("places the one-voice switch in the Character tab, apart from the voice-output switch", () => {
     const qc = buildQc({
       oneVoiceSettings: createFlagSettings(true),
-      ttsSettings: createFlagSettings(true),
+      voiceOutput: makeVoiceOutput(),
     });
     qc.open();
 
     const row = qc.el.querySelector(".yui-one-voice-switch")!.closest(".yui-row")!;
-    expect(qc.el.querySelector("#yui-panel-together")!.contains(row)).toBe(true);
+    expect(qc.el.querySelector("#yui-panel-character")?.contains(row)).toBe(true);
     expect(
-      qc.el.querySelector("#yui-panel-voice")!.contains(qc.el.querySelector(".yui-tts-switch")),
+      qc.el.querySelector("#yui-panel-voice")?.contains(qc.el.querySelector(".yui-tts-switch")),
     ).toBe(true);
 
     qc.dispose();
@@ -319,7 +339,7 @@ describe("createQuickControls — toggles", () => {
     expect(fallSwitch).not.toBeNull();
     expect(fallSwitch!.getAttribute("aria-checked")).toBe("true");
     expect(fallSwitch!.getAttribute("role")).toBe("switch");
-    expect(fallSwitch!.getAttribute("aria-label")).toBe(t("fall.aria"));
+    expect(fallSwitch!.getAttribute("aria-label")).toBe(t("fall.label"));
 
     const row = fallSwitch!.closest(".yui-row")!;
     expect(row.querySelector(".yui-row__label")!.textContent).toContain(t("fall.label"));
@@ -342,11 +362,48 @@ describe("createQuickControls — toggles", () => {
     qc.dispose();
   });
 
+  // ── Launch entrance toggle row (Motion tab) ──────────────────────────────
+
+  it("renders the entrance toggle row only when entranceSettings is provided, ON by default", () => {
+    const withoutEntrance = buildQc();
+    withoutEntrance.open();
+    expect(withoutEntrance.el.querySelector(".yui-entrance-switch")).toBeNull();
+    withoutEntrance.dispose();
+
+    const qc = buildQc({ entranceSettings: createFlagSettings(true) });
+    qc.open();
+    const entranceSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-entrance-switch");
+    expect(entranceSwitch).not.toBeNull();
+    expect(entranceSwitch!.getAttribute("aria-checked")).toBe("true");
+    expect(entranceSwitch!.getAttribute("role")).toBe("switch");
+    expect(entranceSwitch!.getAttribute("aria-label")).toBe(t("entrance.label"));
+
+    const row = entranceSwitch!.closest(".yui-row")!;
+    expect(row.querySelector(".yui-row__label")!.textContent).toContain(t("entrance.label"));
+    qc.dispose();
+  });
+
+  it("clicking the entrance switch toggles entranceSettings.setEnabled and reflects external changes", () => {
+    const entranceSettings = createFlagSettings(true);
+    const qc = buildQc({ entranceSettings });
+    qc.open();
+
+    const entranceSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-entrance-switch")!;
+    entranceSwitch.click();
+    expect(entranceSettings.get().enabled).toBe(false);
+    expect(entranceSwitch.getAttribute("aria-checked")).toBe("false");
+
+    entranceSettings.setEnabled(true);
+    expect(entranceSwitch.getAttribute("aria-checked")).toBe("true");
+
+    qc.dispose();
+  });
+
   // ── TTS voice output toggle ──────────────────────────────────────────────────
 
   it("clicking the TTS switch toggles ttsSettings.setEnabled", () => {
     const ttsSettings = createFlagSettings(true);
-    const qc = buildQc({ ttsSettings });
+    const qc = buildQc({ voiceOutput: makeVoiceOutput(ttsSettings) });
     qc.open();
 
     const ttsSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-tts-switch")!;
@@ -365,7 +422,7 @@ describe("createQuickControls — toggles", () => {
 
   it("external ttsSettings.setEnabled reflects on the switch while open", () => {
     const ttsSettings = createFlagSettings(true);
-    const qc = buildQc({ ttsSettings });
+    const qc = buildQc({ voiceOutput: makeVoiceOutput(ttsSettings) });
     qc.open();
 
     const ttsSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-tts-switch")!;
@@ -432,10 +489,32 @@ describe("createQuickControls — toggles", () => {
 describe("createQuickControls — message-window row", () => {
   let mount: HTMLElement;
 
+  /** A unified-shown source a test flips; `set` notifies the row through its subscription. */
+  function fakeUnifiedShown(initial: boolean) {
+    let shown = initial;
+    const listeners = new Set<(shown: boolean) => void>();
+    return {
+      shown: {
+        get: () => shown,
+        subscribe: (cb: (shown: boolean) => void) => {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
+        },
+      },
+      set(next: boolean): void {
+        shown = next;
+        act(() => {
+          for (const cb of listeners) cb(next);
+        });
+      },
+    };
+  }
+
   beforeEach(() => {
     mount = document.createElement("div");
     document.body.appendChild(mount);
     (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    setLocale("en");
   });
 
   afterEach(() => {
@@ -443,13 +522,16 @@ describe("createQuickControls — message-window row", () => {
     delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   });
 
-  it("renders in the Voice page and flips the stored mode", () => {
+  /** The switch on the Character tab. */
+  const detach = (qc: ReturnType<typeof createQuickControls>) =>
+    qc.el.querySelector<HTMLButtonElement>("#yui-panel-character .yui-message-window-switch")!;
+
+  it("stands on the Character tab and flips the stored mode", () => {
     const messageWindowSettings = createMessageWindowSettings();
     const qc = createQuickControls({ ...defaultQcArgs(mount), messageWindowSettings });
     qc.open();
 
-    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
-    expect(qc.el.querySelector<HTMLElement>("#yui-panel-voice")!.contains(sw)).toBe(true);
+    const sw = detach(qc);
     expect(sw.getAttribute("aria-checked")).toBe("false");
 
     act(() => sw.click());
@@ -468,11 +550,7 @@ describe("createQuickControls — message-window row", () => {
     qc.open();
 
     act(() => messageWindowSettings.setMode("popped"));
-    expect(
-      qc.el
-        .querySelector<HTMLButtonElement>(".yui-message-window-switch")!
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(detach(qc).getAttribute("aria-checked")).toBe("true");
 
     qc.dispose();
   });
@@ -492,6 +570,25 @@ describe("createQuickControls — message-window row", () => {
     });
     qc.open();
     expect(qc.el.querySelector(".yui-message-window-switch")).toBeNull();
+    qc.dispose();
+  });
+
+  it("says why it is held only while the unified chat window shows", () => {
+    const unified = fakeUnifiedShown(false);
+    const qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      messageWindowSettings: createMessageWindowSettings(),
+      unifiedShown: unified.shown,
+    });
+    qc.open();
+    const state = () => [
+      detach(qc).disabled,
+      detach(qc).closest(".yui-row")!.querySelector(".yui-row__sub")?.textContent,
+    ];
+
+    expect(state()).toEqual([false, undefined]);
+    unified.set(true);
+    expect(state()).toEqual([true, "Off while everyone talks in one window"]);
     qc.dispose();
   });
 });
@@ -523,48 +620,18 @@ describe("createQuickControls — bubble display radio group", () => {
     qc.dispose();
   });
 
-  it("renders three Bubble display radios in the Listening page, defaults to Recede, and updates the store", () => {
-    const bubbleDisplaySettings = createBubbleDisplaySettings();
-    const qc = createQuickControls({ ...defaultQcArgs(mount), bubbleDisplaySettings });
-    qc.open();
-
-    const group = qc.el.querySelector<HTMLElement>(
-      '#yui-panel-listening .yui-bubble-display [role="radiogroup"]',
-    );
-    expect(group).not.toBeNull();
-    const radios = [...group!.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
-    expect(radios.map((r) => r.dataset.mode)).toEqual(["recede", "keep", "voice_only"]);
-    expect(radios.map((r) => r.querySelector(".yui-radio-opt__name")?.textContent)).toEqual([
-      "Recede",
-      "Keep until dismissed",
-      "Voice only",
-    ]);
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-
-    act(() => radios[1]!.click());
-    expect(bubbleDisplaySettings.get().mode).toBe("keep");
-    expect(radios[1]!.getAttribute("aria-checked")).toBe("true");
-
-    act(() => radios[2]!.click());
-    expect(bubbleDisplaySettings.get().mode).toBe("voice_only");
-    expect(radios[2]!.getAttribute("aria-checked")).toBe("true");
-
-    qc.dispose();
-  });
-
   it("reflects an external store change while open", () => {
     const bubbleDisplaySettings = createBubbleDisplaySettings();
     const qc = createQuickControls({ ...defaultQcArgs(mount), bubbleDisplaySettings });
-    qc.open();
+    qc.open({ page: "movement" });
 
     act(() => bubbleDisplaySettings.setMode("voice_only"));
-    expect(
-      qc.el
-        .querySelector<HTMLButtonElement>(
-          '.yui-bubble-display [role="radio"][data-mode="voice_only"]',
-        )
-        ?.getAttribute("aria-checked"),
-    ).toBe("true");
+    const voiceOnly = [
+      ...qc.el.querySelectorAll<HTMLButtonElement>(
+        '#yui-panel-movement .yui-bubble-display [role="radio"]',
+      ),
+    ].find((radio) => radio.textContent === "Voice only");
+    expect(voiceOnly?.getAttribute("aria-checked")).toBe("true");
 
     qc.dispose();
   });

@@ -14,6 +14,7 @@ vi.mock("@tauri-apps/api/window", () => ({
   availableMonitors: vi.fn(),
   primaryMonitor: vi.fn(),
   cursorPosition: vi.fn(),
+  Window: { getByLabel: vi.fn() },
 }));
 
 import { invoke } from "@tauri-apps/api/core";
@@ -23,7 +24,7 @@ import {
   cursorPosition,
   getCurrentWindow,
   primaryMonitor,
-  type Window,
+  Window,
 } from "@tauri-apps/api/window";
 import type { ScreenMonitor } from "./screen-geometry";
 import {
@@ -32,6 +33,7 @@ import {
   primaryScreenMonitor,
   screenCursor,
   screenWindow,
+  screenWindowByLabel,
   toCapturePoint,
 } from "./tauri-frame-window";
 
@@ -87,10 +89,14 @@ function fakeWindow(
     innerPosition?: Point;
     innerSize?: Size;
     scale?: number;
+    focused?: boolean;
+    fullscreen?: boolean;
   } = {},
 ) {
   return {
     label: over.label ?? "main",
+    isFocused: vi.fn(async () => over.focused ?? false),
+    isFullscreen: vi.fn(async () => over.fullscreen ?? false),
     outerPosition: vi.fn(async () => ({ ...(over.position ?? { x: 0, y: 0 }) })),
     outerSize: vi.fn(async () => ({ ...(over.size ?? { width: 0, height: 0 }) })),
     innerPosition: vi.fn(async () => ({ ...(over.innerPosition ?? { x: 0, y: 0 }) })),
@@ -135,6 +141,29 @@ describe("tauri-frame-window", () => {
     ] as never);
 
     await expect(listScreenMonitors()).resolves.toEqual([BUILTIN, UPPER_RIGHT, UPPER_LEFT]);
+  });
+
+  it("finds a window by its Tauri label with its frame, move, focus and fullscreen state, or null when gone", async () => {
+    const win = fakeWindow({
+      label: "settings-1",
+      position: { x: 200, y: 100 },
+      size: { width: 800, height: 1200 },
+      scale: 2,
+      focused: true,
+      fullscreen: true,
+    });
+    vi.mocked(Window.getByLabel).mockResolvedValue(asWindow(win) as never);
+
+    const found = await screenWindowByLabel("settings-1");
+
+    expect(vi.mocked(Window.getByLabel)).toHaveBeenCalledWith("settings-1");
+    expect(await found?.frame()).toEqual({ x: 100, y: 50, width: 400, height: 600 });
+    await found?.moveTo(10.5, 20);
+    expect(win.setPosition).toHaveBeenCalledWith(new LogicalPosition(10.5, 20));
+    await expect(found?.isFocused()).resolves.toBe(true);
+    await expect(found?.isFullscreen()).resolves.toBe(true);
+    vi.mocked(Window.getByLabel).mockResolvedValue(null);
+    await expect(screenWindowByLabel("settings-2")).resolves.toBeNull();
   });
 
   it("maps the primary monitor into screen points", async () => {

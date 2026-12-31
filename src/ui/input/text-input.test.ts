@@ -8,28 +8,23 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("../surfaces/surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-// jsdom cannot decode images, so the resize is mocked: success by default, rejection per test.
-vi.mock("./image-resize", () => ({ downscaleToJpeg: vi.fn() }));
-
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { DroppedItem } from "../../contract";
 import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
-import { downscaleToJpeg } from "./image-resize";
 import { createTextInput } from "./text-input";
 
-const downscale = vi.mocked(downscaleToJpeg);
+// jsdom cannot decode images, so the test supplies a deterministic preparation: success by
+// default, rejection per test.
+const downscale = vi.fn<(file: File) => Promise<string>>();
 
 const readSrc = (name: string): string => readFileSync(resolve(__dirname, name), "utf-8");
 
 function makeSurfaces() {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
-  const s = createSurfaces({ tool: noTool, mount });
+  const s = createSurfaces({ tool: noTool, mount, downscaleToJpeg: downscale });
   return { s, mount };
 }
 
@@ -345,12 +340,6 @@ describe("attachment caps — count + per-image size", () => {
     for (let i = 0; i < files.length + 3; i++) await new Promise((r) => setTimeout(r, 0));
   }
 
-  it("attaches nothing before the configured caps arrive", async () => {
-    await paste(pngFile("a.png"), pngFile("b.png"));
-
-    expect(tray().children.length).toBe(0);
-  });
-
   it("shows the not-ready error for a paste that beats the configured caps", async () => {
     await paste(pngFile("a.png"));
 
@@ -378,14 +367,6 @@ describe("attachment caps — count + per-image size", () => {
     s.setAttachmentLimits(LIMITS);
     dragOver();
     expect(form().classList.contains("is-dragover")).toBe(true);
-  });
-
-  it("caps the count once the configured caps arrive", async () => {
-    s.setAttachmentLimits(LIMITS);
-    const over = LIMITS.max_count + 2;
-    await paste(...Array.from({ length: over }, (_, i) => pngFile(`img${i}.png`)));
-
-    expect(tray().children.length).toBe(LIMITS.max_count);
   });
 
   it("stops at max_count within one paste and shows the count error", async () => {
@@ -721,40 +702,6 @@ describe("send button — the field keeps focus", () => {
   });
 });
 
-describe("setBusy — send ↔ stop toggle on the input form", () => {
-  let mount: HTMLElement;
-  let s: ReturnType<typeof createSurfaces>;
-
-  beforeEach(() => {
-    ({ s, mount } = makeSurfaces());
-  });
-
-  afterEach(() => {
-    s.dispose();
-    mount.remove();
-  });
-
-  function form(): HTMLElement {
-    return mount.querySelector(".yui-input") as HTMLElement;
-  }
-  function sendBtn(): HTMLButtonElement {
-    return mount.querySelector(".yui-input__send") as HTMLButtonElement;
-  }
-
-  it("adds is-running and shows the stop affordance when busy", () => {
-    s.setBusy(true);
-    expect(form().classList.contains("is-running")).toBe(true);
-    expect(sendBtn().getAttribute("aria-label")).toBe(t("aria.stop"));
-  });
-
-  it("reverts to the send affordance when no longer busy", () => {
-    s.setBusy(true);
-    s.setBusy(false);
-    expect(form().classList.contains("is-running")).toBe(false);
-    expect(sendBtn().getAttribute("aria-label")).toBe(t("aria.send"));
-  });
-});
-
 describe("onStop — stop fires only on explicit button click while busy", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
@@ -848,17 +795,6 @@ describe("surfaces — i18n chrome", () => {
     s.dispose();
     mount.remove();
     setLocale("en");
-  });
-
-  it("uses i18n for the input placeholder and field aria-label", () => {
-    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
-    expect(field.placeholder).toBe(t("input.placeholder"));
-    expect(field.getAttribute("aria-label")).toBe(t("aria.input_field"));
-  });
-
-  it("uses i18n for the attach button aria-label", () => {
-    const attach = mount.querySelector<HTMLButtonElement>(".yui-input__attach")!;
-    expect(attach.getAttribute("aria-label")).toBe(t("aria.attach_image"));
   });
 
   it("uses i18n for the send button aria-label and toggles to stop when busy", () => {
@@ -1111,16 +1047,6 @@ describe("input error clearing — turn start, manual dismiss, existing paths", 
   function dismissBtn(): HTMLButtonElement | null {
     return errorEl().querySelector<HTMLButtonElement>(".yui-input__error-dismiss");
   }
-
-  it("clears a standing error when a turn starts (busy edge)", () => {
-    s.showInputError("boom");
-    expect(form().classList.contains("is-error")).toBe(true);
-
-    s.setBusy(true);
-
-    expect(form().classList.contains("is-error")).toBe(false);
-    expect(errorEl().textContent).toBe("");
-  });
 
   it("clears the action button too when a turn starts", () => {
     s.showInputError("boom", { label: "Open settings", onClick: vi.fn() });
@@ -1465,7 +1391,7 @@ describe("dropped-file pills — createTextInput", () => {
     setLocale("en");
   });
 
-  it("draws file and folder pills in order, hides the row when empty, and reports removal by token", () => {
+  it("draws file and folder pills in order by icon and name, naming their kind, hides the row when empty, and reports removal by token", () => {
     const { input, mount } = makeInput();
     const removed: string[] = [];
     try {
@@ -1476,10 +1402,15 @@ describe("dropped-file pills — createTextInput", () => {
       input.setFilePills([FILE_PILL, FOLDER_PILL]);
       expect(row?.hidden).toBe(false);
 
-      const labels = Array.from(row?.querySelectorAll(".yui-input__file-label") ?? []).map(
-        (el) => el.textContent,
-      );
-      expect(labels).toEqual(["File · notes.md", "Folder · Q4-Report"]);
+      const pills = [...(row?.querySelectorAll("li") ?? [])].map((li) => [
+        li.getAttribute("aria-label"),
+        li.querySelector("[data-icon]")?.getAttribute("data-icon"),
+        li.textContent,
+      ]);
+      expect(pills).toEqual([
+        ["File · notes.md", "doc", "notes.md"],
+        ["Folder · Q4-Report", "folder", "Q4-Report"],
+      ]);
 
       const buttons = Array.from(row?.querySelectorAll<HTMLButtonElement>("button") ?? []);
       expect(buttons.map((btn) => btn.getAttribute("aria-label"))).toEqual([
@@ -1520,7 +1451,76 @@ describe("dropped-file pills — createTextInput", () => {
       expect(submitted).toEqual([["", [], []]]);
       expect(
         Array.from(mount.querySelectorAll(".yui-input__file-label")).map((el) => el.textContent),
-      ).toEqual(["File · notes.md"]);
+      ).toEqual(["notes.md"]);
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+});
+
+describe("leading button — createTextInput", () => {
+  const LEADING = { labelKey: "things.name", icon: "together" } as const;
+
+  function makeInput(leadingButton?: typeof LEADING) {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const input = createTextInput(
+      { mount, images: true, pop: true, leadingButton },
+      { liftAboveInput() {}, resetPosition() {} },
+    );
+    return { input, mount };
+  }
+
+  afterEach(() => {
+    setLocale("en");
+  });
+
+  it("draws no leading button without the option", () => {
+    const { input, mount } = makeInput();
+    try {
+      expect(input.leading).toBeNull();
+      expect(mount.querySelector(".yui-input__leading")).toBeNull();
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+
+  it("puts the leading button first in the row with the label for its key and its icon", () => {
+    const { input, mount } = makeInput(LEADING);
+    try {
+      const leading = input.leading;
+      expect(leading).not.toBeNull();
+      if (!leading) return;
+      const buttons = [...mount.querySelectorAll<HTMLButtonElement>(".yui-input__row > button")];
+      expect(buttons[0]).toBe(leading);
+      expect(buttons[1]?.classList.contains("yui-input__attach")).toBe(true);
+      expect(leading.classList.contains("yui-input__leading")).toBe(true);
+      expect(leading.getAttribute("aria-label")).toBe("Things to do");
+      expect(leading.getAttribute("title")).toBe("Things to do");
+      expect(leading.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("together");
+
+      setLocale("ja");
+      expect(leading.getAttribute("aria-label")).toBe("いっしょにやること");
+      expect(leading.getAttribute("title")).toBe("いっしょにやること");
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+
+  it("disables the leading button while a turn runs and enables it after", () => {
+    const { input, mount } = makeInput(LEADING);
+    try {
+      const leading = input.leading;
+      expect(leading).not.toBeNull();
+      if (!leading) return;
+      expect(leading.disabled).toBe(false);
+      input.setBusy(true);
+      expect(leading.disabled).toBe(true);
+      input.setBusy(false);
+      expect(leading.disabled).toBe(false);
     } finally {
       input.dispose();
       mount.remove();

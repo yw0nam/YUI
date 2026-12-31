@@ -176,6 +176,15 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
   });
 
   it("stop() halts playback without throwing", async () => {
+    const sources: FakeBufferSource[] = [];
+    class TrackingAudioContext extends FakeAudioContext {
+      createBufferSource() {
+        const s = super.createBufferSource() as FakeBufferSource;
+        sources.push(s);
+        return s;
+      }
+    }
+    (globalThis as any).AudioContext = TrackingAudioContext;
     const sink = createWebAudioSink();
     const wav = new Uint8Array([1, 2, 3, 4]).buffer;
     const playing = sink.play(wav);
@@ -183,6 +192,8 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
     await Promise.resolve();
     expect(() => sink.stop()).not.toThrow();
     await playing;
+    expect(sources).toHaveLength(1);
+    expect(sources[0].stop).toHaveBeenCalledOnce();
   });
 
   it("returns a no-throw no-op sink when AudioContext is unavailable", async () => {
@@ -190,6 +201,14 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
     const sink = createWebAudioSink();
     await expect(sink.play(new Uint8Array([0]).buffer)).resolves.toBeUndefined();
     expect(() => sink.stop()).not.toThrow();
+  });
+
+  it("passes onStart the clip's decoded duration in milliseconds", async () => {
+    const onStart = vi.fn();
+    const sink = createWebAudioSink();
+    await sink.play(new Uint8Array([1, 2, 3, 4]).buffer, undefined, onStart);
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(100);
   });
 
   it("invokes onStart only when playback actually starts on the sink", async () => {
@@ -364,6 +383,30 @@ describe("createWebAudioSink — node cleanup", () => {
 
     expect(sources[0].disconnect).toHaveBeenCalled();
     expect(analysers[0].disconnect).toHaveBeenCalled();
+  });
+
+  it("a clip stopped while it decodes never starts, and the next clip plays", async () => {
+    const decodes: (() => void)[] = [];
+    (globalThis as any).AudioContext = class extends TrackingAudioContext {
+      decodeAudioData() {
+        return new Promise<unknown>((resolve) => {
+          decodes.push(() => resolve({ duration: 0.1 }));
+        });
+      }
+    };
+    const sink = createWebAudioSink();
+    const wav = new Uint8Array([1, 2, 3, 4]).buffer;
+    const started: string[] = [];
+
+    const cut = sink.play(wav, undefined, () => started.push("cut"));
+    sink.stop();
+    const next = sink.play(wav, undefined, () => started.push("next"));
+    decodes[1]();
+    decodes[0]();
+    await Promise.all([cut, next]);
+
+    expect(started).toEqual(["next"]);
+    expect(sources.length).toBe(1);
   });
 
   it("disconnects source and analyser when stop() cuts playback short", async () => {

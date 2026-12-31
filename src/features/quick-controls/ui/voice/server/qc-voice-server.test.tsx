@@ -8,13 +8,12 @@
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../../contract";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
-import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { endpointDefaultsFromConfig } from "../../../../../settings/backend/endpoints-settings";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs, optionNames, pickOption } from "../../test-helpers";
+import { defaultQcArgs, makeVoiceOutput, optionNames, pickOption } from "../../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,7 +58,7 @@ describe("createQuickControls — the Voice server section", () => {
     });
     const qc = createQuickControls({
       ...args,
-      ttsSettings,
+      voiceOutput: makeVoiceOutput(ttsSettings),
       getDefaultVoices: () => VOICES,
       getEndpoints,
       getFetch: async () => async () => new Response('{"items":[]}', { status: 200 }),
@@ -98,11 +97,11 @@ describe("createQuickControls — the Voice server section", () => {
       "Voice is on. The default voice is Shinobu.",
     ]);
     expect(s.shown(".yui-voice-server__brain")).toEqual([
-      "She will speak once her brain is connected. Connection",
+      "She will speak once an agent or server is connected. Connection",
     ]);
 
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
-    expect(s.qc.selectedTab()).toBe("conn");
+    expect(s.qc.selectedTab()).toBe("connection");
 
     s.qc.dispose();
   });
@@ -126,7 +125,7 @@ describe("createQuickControls — the Voice server section", () => {
     s.qc.dispose();
   });
 
-  it("a set voice server shows its name with Change, which opens Set it by hand", () => {
+  it("a set voice server shows its name and connected state at rest, and opens its fields in place", () => {
     const s = build((args) =>
       args.endpointsSettings.set({ tts_provider: "fish", tts_base_url: "https://api.fish.audio" }),
     );
@@ -134,11 +133,12 @@ describe("createQuickControls — the Voice server section", () => {
     expect(section).not.toBeNull();
     const hand = section!.querySelector<HTMLDetailsElement>("details")!;
 
-    expect(s.shown(".yui-voice-server__set .yui-row__label")).toEqual(["Fish Audio"]);
-    expect(s.shown(".yui-voice-server #yui-voice-step-key")).toEqual([]);
+    expect(section!.querySelector(".yui-row__label")?.textContent).toBe("Voice server");
+    expect(section!.querySelector(".yui-disclosure-row__value")?.textContent).toBe("Fish Audio");
+    expect(s.shown("#yui-voice-step-key")).toEqual([]);
     expect(hand.open).toBe(false);
 
-    act(() => section!.querySelector<HTMLButtonElement>(".yui-voice-server__change")!.click());
+    act(() => hand.querySelector<HTMLElement>("summary")!.click());
 
     expect(hand.open).toBe(true);
     expect(hand.querySelector("#yui-ep-tts_base_url")).not.toBeNull();
@@ -221,15 +221,17 @@ describe("createQuickControls — the Voice server section", () => {
       "OpenAI-compatible",
       "Fish Audio",
       "Qwen3-TTS",
+      "Style-Bert-VITS2",
     ]);
     expect(s.voice.querySelector("#yui-ep-tts_model")).not.toBeNull();
     s.qc.dispose();
   });
 
   it.each([
+    ["Style-Bert-VITS2", "style-bert-vits2", "http://localhost:5000", "jvnv-F1-jp"],
     ["Qwen3-TTS", "qwen3-tts", "http://localhost:8091", "Qwen/Qwen3-TTS-12Hz-0.6B-Base"],
     ["Fish Audio", "fish", "https://api.fish.audio", "s2.1-pro-free"],
-    [TTS_ADAPTERS.openai.displayName, "openai", "", "tts-1"],
+    ["OpenAI-compatible", "openai", "", "tts-1"],
   ])("selecting %s writes the provider, its URL and default model in one store write", async (name, provider, url, model) => {
     const s = build();
     const writes = vi.fn();

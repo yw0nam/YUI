@@ -1,5 +1,5 @@
 /**
- * chat-id-settings.test.ts — the per-installation conversation id the push transport
+ * chat-id-settings.test.ts — the per-installation conversation id the WebSocket transport
  * identifies itself with (`hello.chat_id`).
  */
 

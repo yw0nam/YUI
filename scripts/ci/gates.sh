@@ -35,8 +35,8 @@ gates=(
 )
 # Like CI's `rust` path filter: clippy and test build the crate only when the branch touches it.
 base="$(git merge-base origin/main HEAD)"
-if ! git diff --quiet "$base" -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json .github/workflows/ci.yml ||
-  [ -n "$(git ls-files --others --exclude-standard -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json)" ]; then
+if ! git diff --quiet "$base" -- src-tauri fixtures src/contract/builtin-client-tools.json Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json .github/workflows/ci.yml ||
+  [ -n "$(git ls-files --others --exclude-standard -- src-tauri fixtures src/contract/builtin-client-tools.json Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json)" ]; then
   gates+=(
     "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings"
     "cargo test --manifest-path src-tauri/Cargo.toml --locked"
@@ -44,6 +44,14 @@ if ! git diff --quiet "$base" -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Carg
 else
   echo "skip    cargo clippy, cargo test (no Rust change since origin/main)"
 fi
+# Like CI's python and python-lint jobs, for each tracked Python project the branch touches.
+while IFS= read -r project; do
+  if ! git diff --quiet "$base" -- "$project" || [ -n "$(git ls-files --others --exclude-standard -- "$project")" ]; then
+    gates+=("cd '$project' && uv sync --frozen --quiet && uv run ruff format --check . && uv run ruff check . && uv run pytest -q")
+  else
+    echo "skip    ruff, pytest in $project (no change since origin/main)"
+  fi
+done < <(git ls-files -z -- ':(glob)**/pyproject.toml' | xargs -0 -n1 dirname)
 gates+=(
   "bash scripts/ci/test-guard.sh origin/main"
   "bash scripts/ci/rule-tests.sh origin/main"

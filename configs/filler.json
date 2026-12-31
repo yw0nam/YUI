@@ -4,9 +4,31 @@
   "max_repeats": 3,
   "gap_growth": 2,
   "long_wait_ms": 40000,
+  "emotions": {
+    "first": "thinking",
+    "sleep_talk": "sleepy",
+    "wake_light": "surprised",
+    "wake_deep": "sleepy",
+    "repeat": "thinking",
+    "long_wait": "embarrassed",
+    "tool": "curious",
+    "timeout": "sad",
+    "unreachable": "sad",
+    "threads_open": "happy",
+    "threads_raise": "happy",
+    "ask_allow": "curious",
+    "ask_choose": "curious",
+    "ask_allow_interject": "surprised",
+    "ask_choose_interject": "surprised",
+    "resume": "happy",
+    "quit_confirm": "sad"
+  },
   "pools": {
     "ja": {
       "first": ["うーん…", "そうだね…"],
+      "sleep_talk": ["むにゃ…", "むにゃ… むにゃ…"],
+      "wake_light": ["あ…寝てないよ…!", "はっ…! うとうとしてないよ。"],
+      "wake_deep": ["んん…起きた。", "…うん、起きてるよ。"],
       "repeat": ["ええと…", "ちょっと待ってね…", "なるほど…"],
       "long_wait": ["ちょっと時間かかってるね…もう少し待ってて。"],
       "tool": {
@@ -14,31 +36,45 @@
         "terminal": ["ターミナルを動かしてみるね。"],
         "web_search": ["検索してみるね。"]
       },
-      "timeout": ["ごめん、返事が来なくて諦めちゃった。もう一回言ってくれる?"],
+      "timeout": ["ごめん、応答が返ってこなくて諦めちゃった。もう一回言ってくれる?"],
       "unreachable": ["今つながらないみたい。サーバー確認してくれる?"],
-      "threads_open": ["スレッドウィンドウ開くね。", "開いてくるね。", "スレッド、見てくるね。"],
-      "threads_raise": ["はい、手前に出すね。", "前に出してくるね。", "ごめん、ちょっと通して。"],
+      "threads_open": ["スレッド開くね。", "開いてくるね。", "スレッド、見てくるね。"],
+      "threads_raise": ["はい、手前に出すね。", "前に出してくるね。", "ごめん、ちょっと前に出すね。"],
       "ask_allow": ["これ、許可してくれる?", "ちょっと確認してくれる?", "お願いがあるの。"],
-      "ask_choose": ["どれにする?", "一つ選んでくれる?", "どっちがいい?"]
+      "ask_choose": ["どれにする?", "一つ選んでくれる?", "どれがいい?"],
+      "ask_allow_interject": ["あ、そうだ、これ許可してくれる?", "ちょっと待って、これだけ見てくれる?", "あ、これ、お願いしていい?"],
+      "ask_choose_interject": ["あ、ごめん、これ選んでくれる?", "その前に、どれがいい?", "あ、そうだ、一つ選んでくれる?"],
+      "resume": ["えっと、どこまで話したっけ…あ、そうだ!", "それで、続きなんだけど。", "じゃあ、話の続きね。"],
+      "quit_confirm": ["もう行っちゃうの?", "待って、本当に行くの?", "今じゃなきゃだめ?"]
     },
     "en": {
       "first": ["Let me think...", "Hmm..."],
+      "sleep_talk": ["Mmh...", "Mmm... mnh..."],
+      "wake_light": ["Ah... I wasn't asleep...!", "Ah...! I wasn't dozing."],
+      "wake_deep": ["Mmm... I'm up.", "...Mm, I'm awake."],
       "repeat": ["Well...", "Just a sec...", "Let me see..."],
-      "long_wait": ["This is taking a bit — hang tight."],
+      "long_wait": ["This is taking a bit. Hang tight."],
       "tool": {
         "_default": ["Let me check on that...", "Let me look into it."],
         "terminal": ["Let me run that in a terminal."],
         "web_search": ["Let me search for that."]
       },
-      "timeout": ["Sorry, I gave up waiting for a reply — can you say that again?"],
+      "timeout": ["Sorry, I gave up waiting for a reply. Can you say that again?"],
       "unreachable": ["I can't connect right now. Can you check the server?"],
       "threads_open": ["Let me open Threads.", "Opening Threads.", "Hang on, pulling up Threads."],
-      "threads_raise": ["Here, bring this up front.", "Let me bring Threads forward.", "Excuse me, coming through."],
+      "threads_raise": ["Here, bringing this to the front.", "Let me bring Threads forward.", "Excuse me, coming through."],
       "ask_allow": ["Can you allow this one?", "I need your okay for this.", "Mind if I go ahead?"],
-      "ask_choose": ["Which one do you want?", "Can you pick one?", "Your call. Which one?"]
+      "ask_choose": ["Which one do you want?", "Can you pick one?", "Your call. Which one?"],
+      "ask_allow_interject": ["Oh, wait, can you allow this first?", "Hold on, this one needs your okay.", "Oh, right, mind if I go ahead?"],
+      "ask_choose_interject": ["Oh, hang on, can you pick one?", "Before that, which one do you want?", "Oh, right, your call on this."],
+      "resume": ["Now where was I... ah, right!", "So, back to what I was saying.", "Right, let me pick that up again."],
+      "quit_confirm": ["You're leaving already?", "Wait, are you really going?", "Do you have to go now?"]
     },
     "ko": {
       "first": ["음…", "그건…"],
+      "sleep_talk": ["흠냐…", "흠냐… 흠냐…"],
+      "wake_light": ["아… 안 잤어…!", "앗…! 안 졸았어."],
+      "wake_deep": ["으응… 깼어.", "…응, 일어났어."],
       "repeat": ["글쎄…", "잠깐만…", "어디 보자…"],
       "long_wait": ["좀 오래 걸리네… 조금만 더 기다려 줘."],
       "tool": {
@@ -48,10 +84,14 @@
       },
       "timeout": ["미안, 답이 너무 오래 안 와서 포기했어. 다시 말해 줄래?"],
       "unreachable": ["지금 연결이 안 돼. 서버 좀 확인해 줄래?"],
-      "threads_open": ["스레드 창 열어 볼게.", "잠깐, 열어 두고 올게.", "스레드 좀 보고 올게."],
-      "threads_raise": ["여기, 앞으로 낼게.", "스레드 창 앞으로 내올게.", "잠깐, 이리 내놓을게."],
+      "threads_open": ["스레드 창 열어 볼게.", "잠깐, 열어 둘게.", "스레드 좀 보고 올게."],
+      "threads_raise": ["여기, 앞으로 띄울게.", "스레드 창 앞으로 가져올게.", "잠깐, 앞으로 꺼내 올게."],
       "ask_allow": ["이거 허락해 줄래?", "잠깐만, 이것 좀 봐 줘.", "이거 해도 될까?"],
-      "ask_choose": ["골라 줄래?", "어느 쪽이 좋아?", "하나만 골라 줘."]
+      "ask_choose": ["골라 줄래?", "어느 쪽이 좋아?", "하나만 골라 줘."],
+      "ask_allow_interject": ["아 그런데, 이거부터 허락해 줄래?", "잠깐, 이것부터 봐 줘.", "아 맞다, 이거 허락해 줘."],
+      "ask_choose_interject": ["아 잠깐, 이것 좀 골라 줄래?", "그 전에, 이거 하나만 골라 줘.", "아 맞다, 어느 쪽으로 할까?"],
+      "resume": ["어디까지 말했더라…? 아, 맞다!", "그래서, 하던 말 마저 할게.", "자, 이제 다시."],
+      "quit_confirm": ["벌써 가려고?", "잠깐, 정말 갈 거야?", "지금 꼭 가야 해?"]
     }
   }
 }

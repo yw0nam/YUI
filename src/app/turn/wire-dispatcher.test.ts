@@ -1,22 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The dispatcher, the backend caller, the guardrails and the pacer are faked so each test
-// can drive the deps wireDispatcher composes and assert the handle it returns.
-const mocks = vi.hoisted(() => ({
+// The dispatcher, the backend caller, the guardrails and the pacer are faked through
+// wireDispatcher's collaborators so each test can drive the deps it composes.
+const mocks = {
   createDispatcher: vi.fn(),
   createBackendCaller: vi.fn(),
   createGuardrails: vi.fn(),
   createProactivePacer: vi.fn(),
-}));
-
-vi.mock("../../dispatcher/dispatcher", () => ({ createDispatcher: mocks.createDispatcher }));
-vi.mock("../../dispatcher/backend/backend-caller", () => ({
-  createBackendCaller: mocks.createBackendCaller,
-}));
-vi.mock("../../dispatcher/core/guardrails", () => ({ createGuardrails: mocks.createGuardrails }));
-vi.mock("../../dispatcher/core/proactive-pacer", () => ({
-  createProactivePacer: mocks.createProactivePacer,
-}));
+};
 
 import type { EndpointsConfig, Posture, SignalGroup } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
@@ -25,6 +16,7 @@ import type { Turn } from "../../dispatcher/turn/turn";
 import { createWindowActiveHours } from "../../features/active-hours";
 import { createAvatarTools } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
+import type { ExpressVocabulary } from "../../io/chat/vocabulary/express-vocabulary";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
 import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
@@ -88,10 +80,16 @@ describe("wireDispatcher", () => {
     const turnNotice = { show: vi.fn(), clear: vi.fn() };
     const openSettings = vi.fn();
     const setToolPanels = vi.fn<(presentation: unknown) => void>();
-    const setToolHidden = vi.fn<(hidden: boolean) => void>();
+    const showTool = vi.fn<(toolId: string) => void>();
     let postureChanged: ((posture: Posture) => void) | null = null;
     const postureUnsubscribe = vi.fn();
     const toolPanelsSettings = createFlagSettings(true);
+    let vocabulary: ExpressVocabulary = {
+      emotionIds: [],
+      motionIds: [],
+      motionHold: null,
+      voice: null,
+    };
     const dispatcher = {
       stop: vi.fn(),
       subscribeBusy: vi.fn((_cb: (busy: boolean) => void) => busyUnsubscribe),
@@ -129,6 +127,12 @@ describe("wireDispatcher", () => {
       return proactiveGapUnsubscribe;
     };
     const handle = wireDispatcher({
+      collaborators: {
+        createDispatcher: mocks.createDispatcher,
+        createBackendCaller: mocks.createBackendCaller,
+        createGuardrails: mocks.createGuardrails,
+        createProactivePacer: mocks.createProactivePacer,
+      },
       bus: {} as never,
       candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
@@ -137,8 +141,7 @@ describe("wireDispatcher", () => {
         isInputOpen: () => inputOpen,
         showInputError,
         setBusy: vi.fn(),
-        setToolHidden,
-        showTool: vi.fn(),
+        showTool,
         finishTool: vi.fn(),
         hideTool: vi.fn(),
       } as never,
@@ -148,18 +151,12 @@ describe("wireDispatcher", () => {
       getConfig: () => ({}) as never,
       getSecret: () => Promise.resolve(undefined),
       getFetch: () => Promise.resolve(undefined),
-      sessionStore: {} as never,
       onUsage: () => {},
       chatHistoryStore: {} as never,
       signalHistoryStore: {} as never,
       contextHistory: {} as never,
       overheardStore: {} as never,
-      relationsStore: {} as never,
-      moodStore: {} as never,
-      togetherStore: {} as never,
       agentSettings: {} as never,
-      relationsSwitch: {} as never,
-      moodSwitch: {} as never,
       guardrailsSettings: {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,
@@ -169,31 +166,27 @@ describe("wireDispatcher", () => {
       hold: {
         held: () => activeHours.dnd.get().enabled,
         suspended: () => false,
-        subscribe: () => () => {},
       },
       oneVoiceSettings: { get: () => ({ enabled: false }) } as never,
       proactiveSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       screenshotSettings: {} as never,
       screenCapturer: {} as never,
-      contextProviders: { getFrontmost: () => undefined },
+      contextProviders: {
+        reader: { core: () => ({}) as never, read: async () => ({}) as never },
+      },
       voice: { speakFailure: vi.fn() } as never,
       turnLog: {} as never,
       previousTurn: previousTurn as never,
       quotedTurn,
-      pushTurns: {} as never,
-      pushSocket: null,
-      getVocabulary: () => ({
-        emotionIds: [],
-        motionIds: [],
-        voice: null,
-      }),
+      webSocketTurns: {} as never,
+      webSocketClient: null,
+      getVocabulary: () => vocabulary,
       windowTools,
       openSettings,
       showVoiceError,
       turnNotice,
       appendTurnRecord: vi.fn(),
-      t: (key: string) => key,
       register,
       onTurnDropped,
     });
@@ -218,16 +211,41 @@ describe("wireDispatcher", () => {
       activeHoursGapSettings,
       onTurnDropped,
       setToolPanels,
-      setToolHidden,
+      showTool,
       toolPanelsSettings,
       dominantHandSettings,
       posture: (next: Posture) => postureChanged?.(next),
       postureUnsubscribe,
+      setVocabulary: (next: ExpressVocabulary) => {
+        vocabulary = next;
+      },
     };
   };
 
+  it("reads the live vocabulary when generate_express executes, so a hold drops motion_id", async () => {
+    const s = setup();
+    const { clientTools } = mocks.createBackendCaller.mock.calls.at(-1)![0];
+    const tool = clientTools().get("generate_express")!;
+
+    s.setVocabulary({
+      emotionIds: ["neutral"],
+      motionIds: ["wave"],
+      motionHold: "sitting",
+      voice: null,
+    });
+
+    await expect(tool.execute({ motion_id: "wave" })).resolves.toBe(
+      "partial: motion_id dropped, the body holds its sitting pose",
+    );
+  });
+
   it("builds each turn's tools from generate_express and the avatar tools it was given", () => {
-    setup(createAvatarTools(() => null));
+    setup(
+      createAvatarTools(
+        () => null,
+        async () => [],
+      ),
+    );
 
     const { clientTools } = mocks.createBackendCaller.mock.calls.at(-1)![0];
     expect(
@@ -243,7 +261,7 @@ describe("wireDispatcher", () => {
       chat_base_url: "http://localhost:8642",
       stt_base_url: "",
       tts_base_url: "",
-      chat_api: "responses",
+      chat_api: "chat_completions",
       broker_base_url: "http://localhost:3201/mcp",
     } as EndpointsConfig,
   ])("declares generate_express without avatar tools for endpoints %j", (endpoints) => {
@@ -267,17 +285,12 @@ describe("wireDispatcher", () => {
     expect(s.dispatcherDeps.isDndOn?.()).toBe(true);
   });
 
-  it("hands the backend caller the pet window's Rest for the context line", () => {
-    const rest = createRestSettings();
-    setup(undefined, {} as EndpointsConfig, rest);
-    rest.start("until_off", 5);
+  it("hands the backend caller the window's StateSnapshot reader", () => {
+    setup();
     const { contextProviders } = mocks.createBackendCaller.mock.calls.at(-1)![0];
 
-    expect(contextProviders.getRest?.()).toEqual({
-      kind: "rest",
-      choice: "until_off",
-      startedAt: 5,
-    });
+    expect(contextProviders.reader).toBeDefined();
+    expect(contextProviders).not.toHaveProperty("getRest");
   });
 
   it("holds for an off span while the device switch is off", () => {
@@ -364,14 +377,19 @@ describe("wireDispatcher", () => {
     expect(schedule.markSpoken).toHaveBeenCalledExactlyOnceWith(env);
   });
 
-  it("hands the admitted turn to the quoted turn and fans a failure out to both ledgers", () => {
+  it("hands the admitted turn to the quote and its listeners, and fans a failure out to both ledgers", () => {
     const s = setup();
     const turn: Turn = {
       id: 7,
       trigger: { source: "user_input_source", event_name: "user.text_submitted", ts: 0 },
     };
+    const listener = vi.fn();
+    s.handle.onTurnAdmitted(listener);
 
-    expect(s.dispatcherDeps.onTurnAdmitted).toBe(s.quotedTurn.admitted);
+    s.dispatcherDeps.onTurnAdmitted!(turn);
+    expect(s.quotedTurn.admitted).toHaveBeenCalledExactlyOnceWith(turn);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(turn);
+
     s.dispatcherDeps.onTurnFailed!(turn, "network_drop");
 
     expect(s.previousTurn.callFailed).toHaveBeenCalledWith(turn, "network_drop");
@@ -411,7 +429,7 @@ describe("wireDispatcher", () => {
     [
       "http_4xx_drop",
       undefined,
-      "Auth failed · check API key",
+      "The backend refused the key",
       { label: "Change key", onClick: expect.any(Function) },
     ],
     [
@@ -439,7 +457,7 @@ describe("wireDispatcher", () => {
     expect(offer).toEqual({ label: "Change key", onClick: expect.any(Function) });
     offer.onClick();
 
-    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
+    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("connection", "chat_key");
   });
 
   it.each([
@@ -447,7 +465,7 @@ describe("wireDispatcher", () => {
       "voice",
       "http_4xx_drop",
       undefined,
-      { message: "Auth failed · check API key", action: { label: "Change key" } },
+      { message: "The backend refused the key", action: { label: "Change key" } },
     ],
     [
       "text",
@@ -487,7 +505,7 @@ describe("wireDispatcher", () => {
     expect(notice.action).toEqual({ label: "Change key", onClick: expect.any(Function) });
     notice.action.onClick();
 
-    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
+    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("connection", "chat_key");
   });
 
   it("keeps a typed failure on the open input and off the status label", () => {
@@ -510,11 +528,11 @@ describe("wireDispatcher", () => {
     expect(s.turnNotice.clear).toHaveBeenCalledOnce();
   });
 
-  it("draws a turn's tool activity and puts the held panel back when speech starts", () => {
+  it("draws a turn's tool activity and keeps the held panel while her speech is owed", () => {
     const s = setup();
 
     s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
-    s.handle.toolPanels.speaking();
+    s.handle.toolPanels.speechOwed(true);
 
     expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
       {
@@ -523,16 +541,18 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
-        held: null,
+        held: "web",
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: true,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, true]);
+    expect(s.showTool).toHaveBeenCalledExactlyOnceWith("web_search");
   });
 
   it("hides the panels while she is not standing and brings them back for her return", () => {
@@ -549,6 +569,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -557,9 +578,9 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
 
   it("hides the panels while the switch is off and brings them back when it is on", () => {
@@ -576,6 +597,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -584,9 +606,9 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
-    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
 
   it("draws the panels with her dominant hand and follows a change of it", () => {
@@ -604,6 +626,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "left",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -611,6 +634,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -631,8 +655,6 @@ describe("wireDispatcher", () => {
       expect.any(Function),
       expect.any(Function),
       // the panel state's long-call timers
-      expect.any(Function),
-      // the hold's release edge
       expect.any(Function),
       s.busyUnsubscribe,
     ]);

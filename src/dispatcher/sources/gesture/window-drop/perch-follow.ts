@@ -97,20 +97,21 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
     try {
       const b = await deps.windowBounds(windowNumber);
       if (g !== gen || !b) return;
-      // The live seat is re-read with the pet frame every poll, so it follows her pose.
+      const prev = last;
+      const resized = prev !== null && b.width !== prev.width;
+      const dy = prev ? b.y - prev.y : 0;
+      const dx = prev && !resized ? b.x - prev.x : 0;
+      // A still host asks for no more OS reads on this tick.
+      if (prev && pet && !resized && dx === 0 && dy === 0) return;
+      // The live seat is read with the pet frame on every move, so it follows her pose.
       const [f, footprint] = await Promise.all([deps.getWindow().frame(), deps.footprint()]);
       if (g !== gen) return;
       // The first read is the baseline: the arm-time rect is stale after a stroll.
-      const prev = last;
       if (!prev || !pet) {
         pet = { x: f.x, y: f.y };
         last = b;
         return;
       }
-      const resized = b.width !== prev.width;
-      const dy = b.y - prev.y;
-      const dx = resized ? 0 : b.x - prev.x;
-      if (!resized && dx === 0 && dy === 0) return;
       const next = { x: pet.x + dx, y: pet.y + dy };
       // A null footprint skips this poll's off-screen check only.
       const seat = footprint

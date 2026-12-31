@@ -1,6 +1,6 @@
 ---
 name: yui-daily-briefing
-description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
+description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to set up ('Set up a morning briefing for me'), install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -46,12 +46,16 @@ Run:
 python3 "$SKILL_DIR/scripts/briefing.py" --spool "$YUI_BRIEFING_SPOOL" pending
 ```
 
-It prints every briefing not yet spoken, oldest day first, each under a line
+When the jobs carry `TZ=<user zone>`, put the same `TZ` before `python3`, so both mean the
+same day. It prints every briefing not yet spoken, oldest day first, each under a line
 `=== <path> ===`.
 
-1. No output means the briefing has nothing to add. Answer the turn as usual then: a
+1. No output and no stderr line: nothing is left to say. Answer the turn as usual. A
    `first_activity` turn is also an ordinary start-of-day greeting, and whether to speak
    on it stays your call.
+   `no briefing written for <YYYY-MM-DD>` on stderr: today's folder holds no briefing.
+   When a producer was due by now, say so in one line if the user asked for the briefing,
+   and do not call it a quiet day. On a `first_activity` turn it is your call.
 2. On a `first_activity` turn with briefings printed, the greeting and the briefing go in
    one reply.
 3. Exit 2 means the helper found no usable spool. Check the configured path and retry with
@@ -71,8 +75,8 @@ Done when: every action in the reply traces back to the user or to a step of thi
 
 ### 3. Say it
 
-Run `printenv YUI_BRIEFING_LINK` in the shell you run `briefing.py` from. When it prints a
-URL, follow § Speak of `references/delivery/link.md`. When it prints nothing, follow
+Run `echo "$YUI_BRIEFING_LINK"` in the shell you run `briefing.py` from. When it prints a
+URL, follow § Speak of `references/delivery/link.md`. When it prints an empty line, follow
 § Speak of `references/delivery/spoken.md`.
 
 Done when: the Done when of that file's § Speak holds.
@@ -107,8 +111,7 @@ Done when: the answer contains the item's url.
 The spoken briefing and its board carry every item. A Thread carries only an item that
 needs a human decision: a schedule conflict, an RSVP deadline, a quote that expires.
 
-Threads need **External signals** on before the first post: Settings → Proactive → What she
-reacts to → External signals, then a restart of YUI. Step 3 of
+Threads need **Signals from other programs** on before the first post: Settings → Talk first → Advanced → Signals from other programs, then a restart of YUI. Step 3 of
 `skills/thread-producer/SKILL.md` holds the listener check; outside a checkout,
 https://raw.githubusercontent.com/yw0nam/YUI/main/skills/thread-producer/SKILL.md.
 
@@ -132,16 +135,47 @@ shallow answers. Facts you can look up yourself (a path, a time zone, whether a 
 answers) you look up; decisions stay with the user. A user whose producers are already
 scheduled takes **Check an existing schedule** at the end of this section.
 
+### Set it up from a request with no details
+
+Use this when the user asks for a morning briefing and names no source or time, such as "Set
+up a morning briefing for me." It asks at most two questions, one at a time, and ends in a
+trial and a decision. The numbered steps after it hold the rules it relies on.
+
+1. **Look first.** Before any question, check what your tools can read (calendar, mail,
+   repositories), which scheduler you can use, and that the skill is registered (§ 1.
+   Register the skill).
+2. **Without a scheduler, or the source the user means, stop here.** Build nothing, and answer
+   with one plain sentence on what to connect or turn on, with no tool names: "I can't see your
+   calendar yet. Connect one to your agent, then ask me again."
+3. **Ask what it covers**, with the sources you found as the default. Settle the four
+   answers listed in § 3 for each source yourself.
+4. **Ask when**, with 07:00 in the user's time zone as the default. The rest is
+   in § 4.
+5. **Take the defaults without asking**: the stale rule of § 5, spoken delivery from § 6,
+   and the spool directory § 7 suggests.
+6. **Run a trial now.** Build the producer as § 7. Build the producer says and run it once
+   by hand. A source only your own tools reach is gathered by a scheduled job of yours,
+   which pipes the same JSON into the helper (`references/calendar.md`). Say that it is a
+   trial, then speak it as § Speak a briefing does, with the full list in a sheet where
+   `references/delivery/spoken.md` calls for one. Schedule nothing yet.
+7. **Ask in one line whether to keep it.** Keep: do § 2. Turn on the first-activity
+   milestone and § 8. Schedule it, then § Install of `references/delivery/spoken.md`, and
+   say when the first briefing comes. Drop: remove the producer you built and say so. The
+   trial's file stays: it is marked spoken, so it is not told again.
+
+Done when: the user has answered keep or drop, and you have done and said what that answer
+asks for.
+
 ### 1. Register the skill
 
-Register `$SKILL_DIR` in the place you load your own skills from. `$SKILL_DIR` is
-`<YUI checkout>/skills/yui-daily-briefing`.
+Register `$SKILL_DIR`, this skill's directory, in the place you load your own skills from. A
+skill you loaded from there is registered.
 
 Done when: you can run `python3 "$SKILL_DIR/scripts/briefing.py" --help`.
 
 ### 2. Turn on the first-activity milestone
 
-Ask the user to open YUI Settings → Proactive and switch "Scheduled greetings" on. That
+Ask the user to open YUI Settings → Talk first and switch "Greetings" on. That
 switch gates the `first_activity` milestone and also runs the scheduled greetings at their
 set times. It applies as soon as it is switched on.
 
@@ -308,7 +342,7 @@ and 8. List the scheduler's entries (`crontab -l` on cron) and confirm each poin
    own shell commands run in holds the same value, as in step 7.
 4. The jobs carry `TZ=<user zone>`, such as `TZ=Europe/Berlin`, when the machine's time
    zone differs from the user's.
-5. The user has switched "Scheduled greetings" on, as in step 2.
+5. The user has switched "Greetings" on, as in step 2.
 6. Every producer entry runs at one time, as in step 4, with each job it depends on ahead
    of it. A schedule whose producers run at different times moves them all to the earliest
    of those times. A comment in the schedule that no longer matches it is updated or

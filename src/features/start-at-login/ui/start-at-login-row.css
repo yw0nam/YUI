@@ -1,0 +1,4 @@
+/* The Start at login row's state line: a step stronger than the sub-line above it. */
+.yui-start-at-login__state {
+  color: var(--yui-text-dim);
+}

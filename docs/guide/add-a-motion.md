@@ -1,3 +1,7 @@
+---
+description: "Add a VRMA motion clip to the YUI source: the file, its registry entry and the checks it passes."
+---
+
 # Add a motion
 
 YUI plays a clip by motion id: a registry entry names the file, and the renderer loads it. The registry is [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json), and [`src/config/validators/motions.ts`](https://github.com/yw0nam/YUI/blob/main/src/config/validators/motions.ts) defines its shape. A new motion is a clip file, an entry and a catalog row, from a source you may redistribute.

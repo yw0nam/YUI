@@ -1,4 +1,3 @@
-export type { AskPerformance } from "./ambient/ask-performance";
 export { createAskBridge } from "./io/bridge/ask-bridge";
 export { createAskWindowController } from "./io/window/ask-window";
 export type { AskOwner, AskQueue } from "./wire/requests/ask-queue";

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "YUI",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "identifier": "com.yui.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -15,7 +15,7 @@
     "windows": [
       {
         "title": "YUI",
-        "width": 400,
+        "width": 600,
         "height": 600,
         "transparent": true,
         "decorations": false,
@@ -29,7 +29,7 @@
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' asset: http://asset.localhost blob: https:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost ws: wss: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["$RESOURCE/**/*", "$APPDATA/vrms/**/*", "$APPDATA/references/**/*", "$APPDATA/cards/**/*"]
+        "scope": ["$RESOURCE/**/*", "$APPDATA/vrms/**/*", "$APPDATA/references/**/*", "$APPDATA/cards/**/*", "$APPDATA/motions/**/*"]
       }
     }
   },

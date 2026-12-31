@@ -1,5 +1,9 @@
 /** The Character menu's keyboard: which key moves focus where, goes back, or closes. */
 
+/** Keys that natively activate a focused menu button. */
+export const isActivateKey = (key: string): boolean =>
+  key === "Enter" || key === " " || key === "Space";
+
 export interface KeyFocus {
   /** Row counts of the columns, left to right. */
   rows: readonly number[];

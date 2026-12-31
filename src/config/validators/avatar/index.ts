@@ -1,29 +1,37 @@
 /** Router: the early throws, section calls in order, and the result. */
 import { assertValid, ConfigError, isObject } from "../shared";
+import { validateAttention } from "./attention";
 import { validateAvailable } from "./available";
 import { validateClimb } from "./climb";
+import { validateEntrance } from "./entrance";
 import { validateDescend, validateFall } from "./fall";
 import { validateFraming } from "./framing";
 import { validateGaze } from "./gaze";
 import { validateDragHoldMs, validateGestureCues } from "./gestures";
 import { validateHitTest } from "./hit-test";
 import { validateJump } from "./jump";
+import { validateLiveliness } from "./liveliness";
 import { validatePeek } from "./peek";
+import { validatePlayful } from "./playful";
 import { validateStage } from "./stage";
 import { validateTap } from "./tap";
 import type {
+  AttentionKnobs,
   AvatarConfig,
   AvatarOption,
   ClimbConfig,
   DescendConfig,
+  EntranceConfig,
   FallConfig,
   FramingConfig,
   GazeKnobs,
   GestureCuesConfig,
   HitTestKnobs,
   JumpConfig,
+  LivelinessKnobs,
   PeekConfig,
   PerchWalkConfig,
+  PlayfulConfig,
   StageConfig,
   TapConfig,
   WalkConfig,
@@ -67,9 +75,13 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
   const climb = validateClimb(raw, ctx);
   const jump = validateJump(raw, ctx);
   const stage = validateStage(raw, ctx);
+  const entrance = validateEntrance(raw, ctx);
   const drag_hold_ms = validateDragHoldMs(raw, ctx);
   const gesture_cues = validateGestureCues(raw, ctx);
   const gaze = validateGaze(raw, ctx);
+  const playful = validatePlayful(raw, ctx);
+  const liveliness = validateLiveliness(raw, ctx);
+  const attention = validateAttention(raw, ctx);
 
   assertValid(file, issues);
   return {
@@ -85,9 +97,13 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
     climb: climb as ClimbConfig,
     jump: jump as JumpConfig,
     stage: stage as StageConfig,
+    entrance: entrance as EntranceConfig,
     drag_hold_ms: drag_hold_ms as number,
     gesture_cues: gesture_cues as GestureCuesConfig,
     gaze: gaze as GazeKnobs,
+    playful: playful as PlayfulConfig,
+    liveliness: liveliness as LivelinessKnobs,
+    attention: attention as AttentionKnobs,
     ...(available !== undefined ? { available } : {}),
   };
 }

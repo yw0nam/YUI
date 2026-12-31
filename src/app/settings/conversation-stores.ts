@@ -16,13 +16,10 @@ import {
   localStorageSessionDiagnosticsStorage,
 } from "../../io/chat/conversation/session-diagnostics";
 import {
-  createSessionStore,
-  localStorageSessionStorage,
-} from "../../io/chat/conversation/session-store";
-import {
   createSignalHistoryStore,
   localStorageSignalHistoryStorage,
 } from "../../io/chat/conversation/signal-history-store";
+import { createLettersStore, localStorageLetters } from "../../settings/letters/letters-store";
 import { createMoodStore, localStorageMood } from "../../settings/mood/mood-store";
 import {
   createRelationsStore,
@@ -35,11 +32,10 @@ export function createConversationStores() {
   const contextHistory = createContextHistory({
     storage: localStorageContextHistory(),
   });
-  // Session continuity: rotating response.id pointer plus usage diagnostics, synced cross-window.
-  const sessionStore = createSessionStore(localStorageSessionStorage());
+  // Usage diagnostics for the context readout, synced cross-window.
   const sessionDiagnostics = createSessionDiagnosticsStore(localStorageSessionDiagnosticsStorage());
-  // Unified conversation transcript — both protocol modes append, and only CC mode pulls its
-  // outbound share from here. "Start new conversation" writes a session boundary instead of erasing it.
+  // Unified conversation transcript — every turn appends to it, and the chat transport sends from it.
+  // "Start new conversation" writes a session boundary instead of erasing it.
   const chatHistoryStore = createChatHistoryStore({ storage: localStorageChatHistoryStorage() });
   // Per-turn signal records, kept per preset beside the transcript so History folds them into its sessions.
   const signalHistoryStore = createSignalHistoryStore({
@@ -53,9 +49,11 @@ export function createConversationStores() {
   const moodStore = createMoodStore({ storage: localStorageMood() });
   const togetherStore = createTogetherStore({ storage: localStorageTogether() });
 
+  // This preset's letters to the user.
+  const lettersStore = createLettersStore({ storage: localStorageLetters() });
+
   return {
     contextHistory,
-    sessionStore,
     sessionDiagnostics,
     chatHistoryStore,
     signalHistoryStore,
@@ -63,15 +61,17 @@ export function createConversationStores() {
     relationsStore,
     moodStore,
     togetherStore,
+    lettersStore,
   };
 }
 
 export type ConversationStores = ReturnType<typeof createConversationStores>;
 
 /**
- * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood
- * and the first meeting broadcast their own edits, so the settings window's History tab updates as turns
- * land in the pet window and a relation set in the settings window reaches the pet window.
+ * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood,
+ * the first meeting and the letters broadcast their own edits, so the settings window's General tab
+ * updates as turns land in the pet window, a relation set in the settings window reaches the pet window,
+ * and the pet window's letters reach the Letters window.
  */
 export function conversationSyncStores(bag: ConversationStores): {
   extraReload: ConversationStores[keyof ConversationStores][];
@@ -81,6 +81,7 @@ export function conversationSyncStores(bag: ConversationStores): {
     | ConversationStores["relationsStore"]
     | ConversationStores["moodStore"]
     | ConversationStores["togetherStore"]
+    | ConversationStores["lettersStore"]
   )[];
 } {
   return {
@@ -91,6 +92,7 @@ export function conversationSyncStores(bag: ConversationStores): {
       bag.relationsStore,
       bag.moodStore,
       bag.togetherStore,
+      bag.lettersStore,
     ],
   };
 }

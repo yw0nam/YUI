@@ -7,7 +7,6 @@ describe("createConversationStores", () => {
 
     expect(Object.keys(stores)).toEqual([
       "contextHistory",
-      "sessionStore",
       "sessionDiagnostics",
       "chatHistoryStore",
       "signalHistoryStore",
@@ -15,6 +14,7 @@ describe("createConversationStores", () => {
       "relationsStore",
       "moodStore",
       "togetherStore",
+      "lettersStore",
     ]);
     // Every window iterates the bag for teardown, so each store must be disposable.
     for (const store of Object.values(stores)) {

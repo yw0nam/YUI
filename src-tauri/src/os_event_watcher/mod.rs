@@ -1,14 +1,16 @@
 //! OS event watcher — Tauri main(Rust) side OS API access.
 //!
 //! Polls OS-wide idle state and the frontmost window, watches screen lock and
-//! presentation mode, appends the transitions to the witness log, then emits
-//! `os_event` IPC events to the webview.
+//! presentation mode, feeds the activity record, then emits `os_event` IPC
+//! events to the webview.
 //!
 //! Platform support:
 //!   macOS  — fully implemented (CGEventSource, CGWindowList)
 //!   Windows — fully implemented (GetLastInputInfo, EnumWindows)
 //!   other  — idle-source error emitted, no panic
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::activity_record::{cap_text, Sample};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,8 +19,6 @@ use std::{thread, time::Duration};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri::Manager;
 use tauri::{command, AppHandle, Emitter};
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use witness::{Sample, WitnessLog};
 
 pub const OS_EVENT_CHANNEL: &str = "os_event";
 
@@ -57,6 +57,10 @@ pub struct OsEventData {
     /// Presentation mode reported by the OS (Windows).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presenting: Option<bool>,
+    /// True when the frontmost user window covers its display (macOS) or Windows
+    /// reports a fullscreen/busy/presentation notification state (`QUNS 2|3|4`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fullscreen: Option<bool>,
 }
 
 /// Returns current epoch milliseconds.
@@ -96,6 +100,19 @@ pub fn screen_lock_state() -> bool {
     SCREEN_LOCKED.load(Ordering::Relaxed)
 }
 
+/// Whether the primary mouse button is down, `false` where the platform cannot read it.
+#[command]
+pub fn primary_button_is_down() -> bool {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        platform_primary_button_is_down()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        false
+    }
+}
+
 // ─── Window-sit drop: release signal + window list ───────────────────────────
 
 /// One on-screen window, all measurements in points (top-left origin).
@@ -111,13 +128,14 @@ pub struct WindowAtPoint {
     pub pid: i32,
     /// Stable CoreGraphics window identity (`kCGWindowNumber`).
     pub window_number: u32,
-    /// YUI's own Threads window, the one own window `list_windows` keeps.
-    pub threads_window: bool,
+    /// The Tauri label when `list_windows` kept and named this YUI window; null for foreign windows.
+    pub own_label: Option<String>,
 }
 
 /// Lists every foreign on-screen window, plus YUI's own Threads window (as its
 /// visible panel) while it is on screen, in front-to-back (topmost first) order, each in logical points
-/// (top-left origin).
+/// (top-left origin). With `own_windows` true it also keeps YUI's visible
+/// Settings windows, each named by its Tauri label.
 ///
 /// Excludes YUI's other windows and platform chrome (menu bar / Dock / wallpaper
 /// on macOS; taskbar / desktop on Windows). The frontend uses the full list for
@@ -125,20 +143,43 @@ pub struct WindowAtPoint {
 /// and so cannot be resolved by a point-in-rect hit-test. Platforms without an
 /// enumeration implementation return `Ok(Vec::new())`.
 #[command]
-pub fn list_windows(app: AppHandle) -> Result<Vec<WindowAtPoint>, String> {
+pub fn list_windows(
+    app: AppHandle,
+    own_windows: Option<bool>,
+) -> Result<Vec<WindowAtPoint>, String> {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
+        let named_own = if own_windows.unwrap_or(false) {
+            settings_window_numbers(&app)
+        } else {
+            Vec::new()
+        };
         Ok(pure_helpers::filter_listed(
             platform_windows(),
             std::process::id() as i32,
-            crate::threads_window::window_number(&app),
+            crate::window_frame::window_number(&app, crate::threads_window::LABEL),
+            &named_own,
         ))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = app;
+        let _ = (app, own_windows);
         Ok(Vec::new())
     }
+}
+
+/// Window number and Tauri label of each visible Settings window.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn settings_window_numbers(app: &AppHandle) -> Vec<(u32, String)> {
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| crate::window_dock::is_settings(label))
+        .filter(|(_, window)| window.is_visible().unwrap_or(false))
+        .filter_map(|(label, _)| {
+            let number = crate::window_frame::window_number(app, &label)?;
+            Some((number, label))
+        })
+        .collect()
 }
 
 /// One window's current bounds in logical points, or `None` when the platform cannot read it.
@@ -161,47 +202,96 @@ pub async fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     }
 }
 
-#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
-mod witness;
-
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod drop_release;
 mod pure_helpers;
+#[cfg(test)]
+pub(crate) use pure_helpers::first_user_window;
+
+/// The window the user has in front, `(pid, window number)` by the platform's own rule.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::front_window_identity()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::foreground_window_identity()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        None
+    }
+}
+
+/// True when the on-screen window covers its display by the macOS fullscreen rule.
+#[cfg(target_os = "macos")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    macos::window_covers_its_display(window_number)
+}
+
+/// True when the on-screen window covers its display by the Windows fullscreen rule.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    windows::window_covers_its_display(window_number)
+}
+
+/// A window's listed logical x and its monitor's scale factor, on Windows.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
+    windows::listed_x_scale(window_number)
+}
 
 // ─── Platform-specific OS polling ────────────────────────────────────────────
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 
 #[cfg(target_os = "windows")]
-mod windows;
+pub(crate) mod windows;
 
 #[cfg(target_os = "macos")]
-use macos::{platform_frontmost, platform_idle_ms, platform_lbutton_is_down, platform_windows};
+use macos::{
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
+};
 
 #[cfg(target_os = "windows")]
-use windows::{platform_frontmost, platform_idle_ms, platform_lbutton_is_down, platform_windows};
+use windows::{
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
+};
+
+/// One poll's frontmost user window and full-screen state.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) struct FrontmostSample {
+    pub app: Option<String>,
+    pub title: Option<String>,
+    pub fullscreen: bool,
+}
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn polling_loop(app: AppHandle) {
-    let mut witness = app
-        .path()
-        .app_data_dir()
-        .ok()
-        .map(|dir| WitnessLog::new(dir.join("witness"), crate::app_log::resolve_log_offset()));
+    let activity = app
+        .try_state::<std::sync::Arc<crate::activity_record::ActivityStore>>()
+        .map(|store| store.inner().clone());
+    // The permission for titles has no event, so each poll of a running record compares it.
+    let mut titles_told = None;
 
     loop {
         let now = epoch_ms();
 
         // Idle tick, emitted every poll interval.
         let idle = platform_idle_ms();
-        let (frontmost_app, frontmost_title) = platform_frontmost();
-        // Cap at the sampler so the IPC payload and the witness log share one bound.
-        let frontmost_app = witness::cap_text(frontmost_app);
-        let frontmost_title = witness::cap_text(frontmost_title);
+        let frontmost = sample_frontmost_and_fullscreen();
+        let fullscreen = frontmost.fullscreen;
+        // Cap at the sampler so the IPC payload and the activity record share one bound.
+        let frontmost_app = cap_text(frontmost.app);
+        let frontmost_title = cap_text(frontmost.title);
         let sample = Sample {
             app: frontmost_app.clone(),
-            window_title: frontmost_title.clone(),
+            title: frontmost_title.clone(),
             idle_ms: idle,
         };
 
@@ -215,13 +305,19 @@ fn polling_loop(app: AppHandle) {
                     frontmost_app,
                     frontmost_title,
                     presenting: None,
+                    fullscreen: Some(fullscreen),
                 },
             },
         );
 
         // Disk write trails the tick: fs latency must not delay the dispatcher.
-        if let Some(witness) = witness.as_mut() {
-            witness.observe(sample);
+        if let Some(activity) = &activity {
+            activity.observe(sample, now);
+            let status = activity.status();
+            if status.on && titles_told != Some(status.titles_readable) {
+                titles_told = Some(status.titles_readable);
+                crate::activity_record::commands::tell_status(&app, &status);
+            }
         }
 
         thread::sleep(POLL_INTERVAL);
@@ -332,6 +428,30 @@ mod tests {
     }
 
     #[test]
+    fn data_serialises_fullscreen_and_omits_none() {
+        let omitted = serde_json::to_value(OsEventData {
+            frontmost_app: Some("Safari".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(omitted, json!({ "frontmost_app": "Safari" }));
+
+        let on = serde_json::to_value(OsEventData {
+            fullscreen: Some(true),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(on, json!({ "fullscreen": true }));
+
+        let off = serde_json::to_value(OsEventData {
+            fullscreen: Some(false),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(off, json!({ "fullscreen": false }));
+    }
+
+    #[test]
     fn data_carries_frontmost_fields() {
         let v = serde_json::to_value(OsEventData {
             os_idle_ms: Some(0),
@@ -391,7 +511,7 @@ mod tests {
             owner_name: Some("Safari".into()),
             pid: 4321,
             window_number: 8765,
-            threads_window: true,
+            own_label: Some("threads".into()),
         };
         let v = serde_json::to_value(&w).unwrap();
         assert_eq!(v["x"], 100.0);
@@ -402,7 +522,7 @@ mod tests {
         assert_eq!(v["ownerName"], "Safari");
         assert_eq!(v["pid"], 4321);
         assert_eq!(v["windowNumber"], 8765);
-        assert_eq!(v["threadsWindow"], true);
+        assert_eq!(v["ownLabel"], "threads");
     }
 
     #[test]
@@ -416,11 +536,12 @@ mod tests {
             owner_name: None,
             pid: 1,
             window_number: 42,
-            threads_window: false,
+            own_label: None,
         };
         let v = serde_json::to_value(&w).unwrap();
         assert!(v["name"].is_null());
         assert!(v["ownerName"].is_null());
+        assert!(v["ownLabel"].is_null());
         assert_eq!(v["windowNumber"], 42);
     }
 }

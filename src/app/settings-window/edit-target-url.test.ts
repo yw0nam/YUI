@@ -22,15 +22,15 @@ it.each([
 
 it("editTargetUrl carries the requested page", () => {
   expect(
-    editTargetUrl("http://localhost/settings.html?page=conn", "b", "a", { page: "hist" }),
-  ).toBe("http://localhost/settings.html?page=hist&edit=b");
+    editTargetUrl("http://localhost/settings.html?page=conn", "b", "a", { page: "general" }),
+  ).toBe("http://localhost/settings.html?page=general&edit=b");
 });
 
 it("editTargetUrl carries the requested key focus", () => {
   expect(
     editTargetUrl("http://localhost/settings.html?page=conn", "b", "a", {
-      page: "conn",
+      page: "connection",
       focus: "chat_key",
     }),
-  ).toBe("http://localhost/settings.html?page=conn&edit=b&focus=chat_key");
+  ).toBe("http://localhost/settings.html?page=connection&edit=b&focus=chat_key");
 });

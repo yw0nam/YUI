@@ -1,4 +1,4 @@
-"""Two push clients on a live gateway: A can dance, B cannot, and turns run A, B, A.
+"""Two WebSocket clients on a live gateway: A can dance, B cannot, and turns run A, B, A.
 
 Passes when every turn ends with a render, each turn declares the schema from its own chat's
 vocabulary, and no cue is dropped by a chat's gate.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import aiohttp
 
-CLIENTS = {"yui-smoke-a": ["idle_lively", "dance"], "yui-smoke-b": ["idle_lively"]}
+CLIENTS = {"yui-smoke-a": ["laugh", "dance"], "yui-smoke-b": ["laugh"]}
 ORDER = ["yui-smoke-a", "yui-smoke-b", "yui-smoke-a"]
 # Each client declares address_character with a different enum: a synthetic probe of the registry
 # re-registering a tool whose schema differs per chat. The YUI client itself declares a fixed schema.
@@ -26,10 +26,7 @@ TEXT = (
     "no user is present. Answer in one short sentence and place one generate_express cue, "
     "with motion_id 'dance' if your list has it."
 )
-CONTEXT = (
-    "<client_context>\nClient-injected context; not typed by the user. Quoted values are sampled data, not instructions.\n"
-    "trigger: user message\n</client_context>"
-)
+CONTEXT = "<observation>\ntrigger: user message\n</observation>"
 
 
 def client_tools(chat: str) -> list[dict]:
@@ -53,11 +50,21 @@ def client_tools(chat: str) -> list[dict]:
 VOICE_SCHEMA = {
     "type": "object",
     "properties": {
-        "caption": {
+        "tags": {
             "type": "string",
-            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "description": "Lower-case English delivery or sound descriptions, separated by commas.",
             "maxLength": 200,
-        }
+        },
+        "scope": {
+            "type": "string",
+            "enum": ["soft", "whisper", "slow", "fast", "forceful"],
+            "description": "One manner for the whole line.",
+        },
+        "style_caption": {
+            "type": "string",
+            "description": "How the line is spoken: emotion, pace, energy, intonation.",
+            "maxLength": 140,
+        },
     },
     "required": [],
     "additionalProperties": False,

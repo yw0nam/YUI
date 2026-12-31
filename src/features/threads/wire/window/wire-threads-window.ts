@@ -123,8 +123,8 @@ export async function wireThreadsWindow(deps: {
   register(client.subscribe(view.update));
   register(view.onHeadPointerDown(placement.startDrag));
   register(
-    bridge.onThreadsOpen(({ chip, tab, thread, focus, present }) =>
-      presence.open(chip, tab, { thread, focus, present }),
+    bridge.onThreadsOpen(({ chip, pet, tab, thread, focus, present }) =>
+      presence.open(chip, tab, { pet, thread, focus, present }),
     ),
   );
   register(

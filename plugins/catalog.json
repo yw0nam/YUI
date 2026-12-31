@@ -4,7 +4,7 @@
     {
       "id": "browser",
       "version": "0.1.1",
-      "summary": "Lets each character run JavaScript in its own ego lite browser task space and see screenshots.",
+      "summary": "Lets each character run JavaScript in her own ego lite browser task space and see screenshots.",
       "assets": {
         "darwin-arm64": {
           "url": "https://github.com/yw0nam/YUI/releases/download/plugin-browser-v0.1.1/browser-0.1.1-darwin-arm64.zip",
@@ -18,16 +18,16 @@
     },
     {
       "id": "herdr",
-      "version": "0.3.0",
+      "version": "0.5.0",
       "summary": "Lets a character watch and answer your coding agents in herdr panes, here and on saved SSH machines.",
       "assets": {
         "darwin-arm64": {
-          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.3.0/herdr-0.3.0-darwin-arm64.zip",
-          "sha256": "11d6a4b4f49637bc68ef27bd4d4809f009f9732a4ba018b14ef6f71eaa2b1e8c"
+          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.5.0/herdr-0.5.0-darwin-arm64.zip",
+          "sha256": "52e9c140f790d2b7c89a53672d5feff4243e516695f6ac88a8e1fc67a5c4c676"
         },
         "windows-x64": {
-          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.3.0/herdr-0.3.0-windows-x64.zip",
-          "sha256": "c8aece254ffdd6894b82f879b94de7628e29444954d49851492a5c5428c800bb"
+          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.5.0/herdr-0.5.0-windows-x64.zip",
+          "sha256": "9fe6e63bd4cc04d7e91a5d4cc917a5601d5aa31c8acba0cdfdec1b58b29e37b9"
         }
       }
     }
@@ -37,7 +37,10 @@
       "id": "fm27",
       "repo": "yw0nam/fm27-bridge",
       "path": "plugin",
-      "platforms": ["darwin-arm64", "windows-x64"]
+      "platforms": [
+        "darwin-arm64",
+        "windows-x64"
+      ]
     }
   ]
 }

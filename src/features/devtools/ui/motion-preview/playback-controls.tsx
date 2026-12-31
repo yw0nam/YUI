@@ -1,5 +1,6 @@
 /** The Playback section: loop, speed, fade and the crossfade clip, then play, stop and back to idle. */
 
+import { Button } from "../../../../ui/controls/button/button";
 import { Checkbox } from "../../../../ui/controls/checkbox";
 import { Select } from "../../../../ui/controls/select";
 import { RailRow, RailSliderRow } from "./rail-row";
@@ -70,15 +71,15 @@ export function PlaybackControls({
         />
       </RailRow>
       <div className="btn-row">
-        <button type="button" className="yui-pill yui-pill--ok" onClick={onPlay}>
+        <Button variant="primary" size="sm" onClick={onPlay}>
           play
-        </button>
-        <button type="button" className="yui-pill" onClick={onIdle}>
+        </Button>
+        <Button size="sm" onClick={onIdle}>
           stop
-        </button>
-        <button type="button" className="yui-pill btn-idle" onClick={onIdle}>
+        </Button>
+        <Button size="sm" className="btn-idle" onClick={onIdle}>
           → idle
-        </button>
+        </Button>
       </div>
     </>
   );

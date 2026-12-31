@@ -171,19 +171,3 @@ describe("createEmojiStripper — flush()", () => {
     expect(result).toBe("new text");
   });
 });
-
-describe("createEmojiStripper — reset()", () => {
-  it("reset clears carry so the next push starts fresh (prevents cross-turn leak)", () => {
-    const s = createEmojiStripper();
-    s.push("partial 👨");
-    s.reset();
-    const result = s.push("fresh text");
-    expect(result).toBe("fresh text");
-  });
-
-  it("reset on empty carry is a no-op", () => {
-    const s = createEmojiStripper();
-    s.reset();
-    expect(s.push("hello")).toBe("hello");
-  });
-});

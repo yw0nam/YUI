@@ -47,15 +47,22 @@ it("titles the settings window in the app language", async () => {
   await relocale("ja", "YUI 設定");
 }, 15_000);
 
+it("marks the page with the saved language", async () => {
+  localStorage.setItem("yui.locale", JSON.stringify("ko"));
+  document.documentElement.lang = "en";
+
+  await boot();
+
+  expect(document.documentElement.lang).toBe("ko");
+}, 15_000);
+
 it("reopens the remounted panel on the tab the user was on when the language changes", async () => {
   await boot();
-  await act(async () => fireEvent.click(document.querySelector("#yui-tab-listening")!));
+  await act(async () => fireEvent.click(document.querySelector("#yui-tab-voice")!));
 
   await relocale("ko", "YUI 설정");
 
-  expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe(
-    "yui-tab-listening",
-  );
+  expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe("yui-tab-voice");
 }, 15_000);
 
 it.each<[string, string, number]>([

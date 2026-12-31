@@ -13,14 +13,14 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { ControlEnvelope } from "../../contract";
-import type { RenderFrame } from "../../io/chat/push/push-frames";
+import type { RenderFrame } from "../../io/chat/websocket/websocket-frames";
 import type { AudioSink } from "../../io/voice/tts/audio-player";
 import { createSpeechPlayback } from "../../io/voice/tts/speech-playback";
 import type { TtsSynth } from "../../io/voice/tts/tts-synth";
 import { makeLogger } from "../test-helpers";
-import { createPushTurns } from "./push-turn";
 import { createRenderTurn } from "./render-turn";
 import type { TurnOutput } from "./turn-output";
+import { createWebSocketTurns } from "./websocket-turn";
 
 /** A synth the test releases one sentence at a time, in whichever order it likes. */
 function controlledSynth() {
@@ -56,6 +56,7 @@ function setup() {
         order.push(`cue:${signal.id}`);
         return { release: () => {}, releaseAfterHold: () => {} };
       },
+      showFaceIfResting: () => null,
       playMotion: (motion) => {
         if (motion) {
           directives.push({ speech_text: "", motion: { id: motion.id } });
@@ -69,6 +70,8 @@ function setup() {
       pushSpeech: () => {},
       endSpeech: () => {},
       finishSpeech: () => {},
+      restoreSpeech: () => {},
+      speechPlayback: () => {},
     },
     // Both sentences reach the synth at once, so the test alone decides which is ready first.
     pipeline: { synth: synth.synth, sink, maxInflight: () => 5 },
@@ -77,6 +80,8 @@ function setup() {
   const turnOutput: TurnOutput = {
     interrupt: () => speechPlayback.interrupt(),
     hasFiller: () => false,
+    waitingStart: () => {},
+    waitingEnd: () => {},
     thinkingStart: () => {},
     thinkingEnd: () => {},
     delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
@@ -95,7 +100,7 @@ function setup() {
 
   const renderTurn = createRenderTurn({
     turnOutput,
-    pushTurns: createPushTurns(),
+    webSocketTurns: createWebSocketTurns(),
     logger: makeLogger(),
   });
 

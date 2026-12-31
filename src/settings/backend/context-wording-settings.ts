@@ -45,21 +45,21 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     key: "screen_app_switched",
     group: "triggers",
     lockedPrefix: "trigger: screen app_switched; ",
-    defaultTemplate: "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+    defaultTemplate: "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
     variables: ["left_clause", "from_app", "from_dwell_min", "dwell_min", "app"],
   },
   {
     key: "screen_long_session",
     group: "triggers",
     lockedPrefix: "trigger: screen long_session; ",
-    defaultTemplate: "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+    defaultTemplate: "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
     variables: ["left_clause", "from_app", "from_dwell_min", "dwell_min", "app"],
   },
   {
     key: "cue_note",
     group: "triggers",
     lockedPrefix: "cue note ",
-    defaultTemplate: "(the user's own intent for this cue): {{context}}",
+    defaultTemplate: "(written by the user): {{context}}",
     variables: ["context"],
   },
   {
@@ -102,8 +102,9 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     key: "dnd_focus",
     group: "status",
     lockedPrefix: "do not disturb: ",
-    defaultTemplate: "the character is in a focus session the user started{{age}}{{ends}}",
-    variables: ["age", "ends", "ends_local"],
+    defaultTemplate:
+      "the character is in a focus session the user started{{age}}{{ends}}{{replies}}{{waiting}}",
+    variables: ["age", "ends", "ends_local", "replies", "waiting"],
   },
   {
     key: "dnd_off_span",
@@ -123,16 +124,14 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     key: "waited_intro_one",
     group: "status",
     lockedPrefix: "waited: ",
-    defaultTemplate:
-      "1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+    defaultTemplate: "1 earlier candidate, not yet spoken to",
     variables: [],
   },
   {
     key: "waited_intro",
     group: "status",
     lockedPrefix: "waited: ",
-    defaultTemplate:
-      "{{count}} candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+    defaultTemplate: "{{count}} earlier candidates, not yet spoken to",
     variables: ["count"],
   },
   {

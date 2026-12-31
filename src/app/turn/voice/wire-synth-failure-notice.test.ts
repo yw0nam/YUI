@@ -15,6 +15,9 @@ import { wireSynthFailureNotice } from "./wire-synth-failure-notice";
 
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
 const GREETING = { turn_id: "1", event_name: "greeting" };
+const BREAK_QUESTION = { turn_id: "2", event_name: "focus.break_ended" };
+const REMINDER = { turn_id: "3", event_name: "backend.time_sensitive" };
+const FOCUS_ENDED = { turn_id: "4", event_name: "focus.ended" };
 
 function setup() {
   const failureListeners = new Set<() => void>();
@@ -100,10 +103,15 @@ describe("wireSynthFailureNotice", () => {
     expect(s.surfaces.showSpeechActions).toHaveBeenCalledOnce();
   });
 
-  it("a greeting's failure shows nothing, stays with the greeting, and keeps the notice", () => {
+  it.each([
+    ["a greeting", GREETING],
+    ["the question at a break's end", BREAK_QUESTION],
+    ["the reply to a Focus that ended", FOCUS_ENDED],
+    ["a reminder the user asked for", REMINDER],
+  ])("a failure of %s shows nothing, stays with that line, and keeps the notice", (_name, line) => {
     const s = setup();
     s.fail();
-    s.end(GREETING);
+    s.end(line);
     s.end(REPLY);
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
 
@@ -132,6 +140,26 @@ describe("wireSynthFailureNotice", () => {
     s.end(REPLY);
 
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
+  });
+
+  it("leaves the buttons of a reminder that took the bubble before the reply's end", () => {
+    const s = setup();
+    const bubble = createSurfaces({ tool: noTool, mount: document.createElement("div") });
+    s.surfaces.showSpeechActions.mockImplementation(bubble.showSpeechActions);
+    for (const line of [REPLY, REMINDER]) {
+      bubble.beginSpeech(line);
+      bubble.pushSpeech("It is 3.", line);
+      bubble.endSpeech();
+    }
+    bubble.showSpeechActions([{ label: "Got it", onClick: () => {} }], { for: REMINDER });
+
+    s.fail();
+    s.end(REPLY);
+
+    expect(bubble.el.querySelector(".yui-bubble__speech-action button")?.textContent).toBe(
+      "Got it",
+    );
+    bubble.dispose();
   });
 
   it("in Voice only, a second synth failure still reveals the reply through finishSpeech even without a repeat action", () => {

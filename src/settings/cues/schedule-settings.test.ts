@@ -201,7 +201,17 @@ describe("createScheduleSettings — locale", () => {
     const store = createScheduleSettings({ storage: fakeStorage(null), locale: "ko" });
     store.syncLocale("en");
     expect(store.get().entries[0].label).toBe("Morning");
-    expect(store.get().entries[0].context).toContain("morning greeting");
+    expect(store.get().entries[0].context).toBe("");
+  });
+
+  it("seeds every entry with a label and an empty context", () => {
+    const store = createScheduleSettings({ storage: fakeStorage(null), locale: "en" });
+    expect(store.get().entries.map((e) => ({ label: e.label, context: e.context }))).toEqual([
+      { label: "Morning", context: "" },
+      { label: "Lunch", context: "" },
+      { label: "Evening", context: "" },
+      { label: "Late night", context: "" },
+    ]);
   });
 
   it("reseeds stored entries seeded in another locale to the current one", () => {
@@ -239,9 +249,7 @@ describe("createScheduleSettings — locale", () => {
     const s = store.get();
     const morning = s.entries.find((e) => e.id === "morning")!;
     expect(morning.label).toBe("Morning");
-    expect(morning.context).toBe(
-      "A morning greeting to start the day. Lightly ask how they're doing as they settle in.",
-    );
+    expect(morning.context).toBe("");
   });
 
   it("fresh storage + locale: ja → Japanese seed entries", () => {
@@ -249,9 +257,7 @@ describe("createScheduleSettings — locale", () => {
     const s = store.get();
     const lateNight = s.entries.find((e) => e.id === "late_night")!;
     expect(lateNight.label).toBe("深夜");
-    expect(lateNight.context).toBe(
-      "もうかなり遅いよ。そろそろ休んだら？無理しないでって、やさしく気遣ってあげて。",
-    );
+    expect(lateNight.context).toBe("");
   });
 
   it("persisted settings + locale: en → persisted data wins, nothing overwritten", () => {

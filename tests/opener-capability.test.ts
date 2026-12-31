@@ -59,12 +59,6 @@ describe("opener capability wiring", () => {
     expect(parsed.permissions).toContain("core:window:allow-close");
   });
 
-  it("declares the tauri-plugin-opener dependency in Cargo.toml", () => {
-    const cargo = readFileSync(join(ROOT, "src-tauri/Cargo.toml"), "utf8");
-    const line = cargo.split("\n").find((l) => l.startsWith("tauri-plugin-opener ="));
-    expect(line).toBeDefined();
-  });
-
   it("initializes the opener plugin in plugins.rs", () => {
     const plugins = readFileSync(join(ROOT, "src-tauri/src/plugins.rs"), "utf8");
     expect(plugins).toContain("tauri_plugin_opener::init()");

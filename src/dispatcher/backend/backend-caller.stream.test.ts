@@ -39,6 +39,7 @@ import {
   toolStatusEvent,
   touchEnv,
   turnOf,
+  uiQuitCancelledEnv,
   usageEvent,
   userEnv,
   windowSitEnv,
@@ -72,10 +73,13 @@ type OutEvent =
     the trigger a supersede scenario needs to abort the external signal as a delta lands. */
 function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
   const output: OutEvent[] = [];
+  const waiting: Array<{ kind: "waitingStart" | "waitingEnd"; turnId: number }> = [];
   let fillerActive = false;
   const fake: TurnOutput = {
     interrupt: () => output.push({ kind: "interrupt" }),
     hasFiller: () => fillerActive,
+    waitingStart: (turnId) => waiting.push({ kind: "waitingStart", turnId }),
+    waitingEnd: (turnId) => waiting.push({ kind: "waitingEnd", turnId }),
     thinkingStart: (turnId) => output.push({ kind: "thinkingStart", turnId }),
     thinkingEnd: (turnId) => output.push({ kind: "thinkingEnd", turnId }),
     delta: (text, identity) => {
@@ -95,7 +99,7 @@ function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
     hasOutstandingSpeech: () => false,
     onQueueDrained: () => {},
   };
-  return { fake, output, setFiller: (active: boolean) => (fillerActive = active) };
+  return { fake, output, waiting, setFiller: (active: boolean) => (fillerActive = active) };
 }
 
 const kindsOf = (output: OutEvent[]) => output.map((e) => e.kind);
@@ -190,7 +194,7 @@ describe("backend_caller — B4 speech gate (speech_text only)", () => {
   ])("reports spoke text $spoke for $name", async ({ events, spoke }) => {
     script.events = events;
     await caller.call(turnOf(userEnv()));
-    expect(spokeText).toEqual([[1, spoke]]);
+    expect(spokeText.at(-1)).toEqual([1, spoke]);
   });
 });
 
@@ -250,7 +254,7 @@ describe("backend_caller — [SILENT] token and whitespace silence", () => {
       },
       { kind: "end" },
     ]);
-    expect(spokeText).toEqual([[1, true]]);
+    expect(spokeText.at(-1)).toEqual([1, true]);
   });
 
   it("a stream truncated mid-token at [SIL flushes it once, ends, spoke true", async () => {
@@ -266,7 +270,7 @@ describe("backend_caller — [SILENT] token and whitespace silence", () => {
       },
       { kind: "end" },
     ]);
-    expect(spokeText).toEqual([[1, true]]);
+    expect(spokeText.at(-1)).toEqual([1, true]);
   });
 
   it("a streamed [SILENT] with an express cue renders at completed — no delta, no end", async () => {
@@ -726,9 +730,9 @@ describe("backend_caller — reasoning store feed", () => {
 
 // ── TTFT thinking lifecycle (filler) ──────────────────────────────────────────
 // First line is immediate (no threshold): startThinking() runs synchronously at
-// call entry when filler is active. Thinking ends only when real response speech
-// begins (first speech_delta) — it persists through usage/express/tool_status that
-// precede speech. Silent/error/abort turns still end thinking via finally.
+// call entry when filler is active. Thinking ends when the first response output
+// lands — speech_delta, express cue or WebSocket render — and persists through
+// usage and tool_status before it. Silent/error/abort turns still end via finally.
 
 describe("backend_caller — TTFT thinking lifecycle", () => {
   function makeCaller(fillerActive = true): BackendCaller {
@@ -744,11 +748,75 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     { name: "an instant reply (proactive.peek)", filler: true, env: peekEnv },
     { name: "an instant reply (proactive.head_pat)", filler: true, env: headPatEnv },
     { name: "an instant reply (proactive.dropped)", filler: true, env: droppedEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
   ])("$name never starts thinking", async ({ filler, env }) => {
     caller = makeCaller(filler);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
     const res = await caller.call(turnOf(env()));
     expect(res).toBe("ok");
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
+  });
+
+  it.each([
+    {
+      name: "signals_urgent",
+      env: {
+        seq_id: 9,
+        source: "urgent_signal_source" as const,
+        event_name: "signals.urgent",
+        ts: 1_717_000_000_000,
+      },
+    },
+    {
+      name: "signals_timer_batch",
+      env: {
+        seq_id: 9,
+        source: "timer_scheduler" as const,
+        event_name: "signals.batch",
+        ts: 1_717_000_000_000,
+      },
+    },
+    {
+      name: "signals_thread_reaction",
+      env: {
+        seq_id: 9,
+        source: "os_event_watcher" as const,
+        event_name: "signals.batch",
+        ts: 1_717_000_000_000,
+      },
+    },
+  ])("a $name turn holds the reply wait and never starts thinking", async ({ env }) => {
+    caller = makeCaller(true);
+    script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
+    const res = await caller.call(turnOf(env, 9));
+    expect(res).toBe("ok");
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 9 },
+      { kind: "waitingEnd", turnId: 9 },
+    ]);
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
+  });
+
+  it.each([
+    { name: "an inactive filler", filler: false, env: userEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
+  ])("$name still holds the reply wait while no thinking bridge runs", async ({ filler, env }) => {
+    caller = makeCaller(filler);
+    script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
+    const res = await caller.call(turnOf(env(), 9));
+    expect(res).toBe("ok");
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 9 },
+      { kind: "waitingEnd", turnId: 9 },
+    ]);
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
   });
 
@@ -761,6 +829,10 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     ).toEqual([
       { kind: "thinkingStart", turnId: 42 },
       { kind: "thinkingEnd", turnId: 42 },
+    ]);
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 42 },
+      { kind: "waitingEnd", turnId: 42 },
     ]);
   });
 
@@ -815,9 +887,9 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
         completedEvent({ speech_text: "hi" }),
       ],
       recordUsage: false,
-      kinds: ["thinkingStart", "cue", "activity", "thinkingEnd", "delta", "end"],
+      kinds: ["thinkingStart", "thinkingEnd", "cue", "activity", "delta", "end"],
     },
-  ])("$name before any speech_delta does not end thinking — the first delta does", async ({
+  ])("$name before any speech_delta is forwarded in order", async ({
     events,
     recordUsage,
     kinds,
@@ -829,6 +901,51 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     script.events = events;
     await caller.call(turnOf(userEnv()));
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", ...kinds]);
+  });
+
+  it("an express cue ends thinking and the reply wait before the cue lands, even with no speech", async () => {
+    const steps: string[] = [];
+    const base = turnOutput.fake;
+    const timed: TurnOutput = {
+      ...base,
+      waitingStart: (turnId) => {
+        steps.push("waitingStart");
+        base.waitingStart(turnId);
+      },
+      waitingEnd: (turnId) => {
+        steps.push("waitingEnd");
+        base.waitingEnd(turnId);
+      },
+      thinkingStart: (turnId) => {
+        steps.push("thinkingStart");
+        base.thinkingStart(turnId);
+      },
+      thinkingEnd: (turnId) => {
+        steps.push("thinkingEnd");
+        base.thinkingEnd(turnId);
+      },
+      cue: (args) => {
+        steps.push("cue");
+        base.cue(args);
+      },
+      activity: (turnId) => {
+        steps.push("activity");
+        base.activity(turnId);
+      },
+    };
+    turnOutput.setFiller(true);
+    caller = createCaller({ turnOutput: timed });
+    script.events = [expressEvent({ emotion_id: "happy" }), completedEvent({ speech_text: "" })];
+
+    expect(await caller.call(turnOf(userEnv(), 7))).toBe("ok");
+    expect(steps).toEqual([
+      "waitingStart",
+      "thinkingStart",
+      "thinkingEnd",
+      "waitingEnd",
+      "cue",
+      "activity",
+    ]);
   });
 
   it.each([
@@ -905,64 +1022,5 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
       { kind: "thinkingStart", turnId: 1 },
       { kind: "thinkingEnd", turnId: 1 },
     ]);
-  });
-});
-
-// ── 404 chain-break retry: per-attempt state must not leak ─────────────────────
-
-describe("backend_caller — 404 chain-break retry does not leak attempt-1 envelope", () => {
-  it("a retry with neither completed nor error settles parse_error and does not persist attempt-1's responseId", async () => {
-    const persisted: Array<[string, unknown[]]> = [];
-    let stored: string | undefined = "resp_dead";
-    const onResponseIdInvalid = () => {
-      stored = undefined;
-    };
-
-    caller = createCaller({
-      getPreviousResponseId: () => stored,
-      onResponseId: (id, toolOutputs) => persisted.push([id, toolOutputs]),
-      onResponseIdInvalid,
-    });
-
-    // Attempt 1: silent completed (no speech_delta) — sets `envelope`/`newResponseId` —
-    // then a 404 chain-break error triggers the retry.
-    script.events = [
-      completedEvent({ speech_text: "" }, "resp_attempt1"),
-      { type: "error", message: "Previous response not found: resp_dead", status: 404 },
-    ];
-    // Attempt 2 (the retry): stream ends with neither `completed` nor `error`.
-    script.eventsRetry = [];
-
-    const res = await caller.call(turnOf(userEnv()));
-
-    expect(script.spy).toHaveBeenCalledTimes(2);
-    expect(res).toBe("parse_error");
-    expect(directives).toEqual([]);
-    expect(persisted).toEqual([]);
-  });
-
-  it("the retry interrupts attempt 1's reasoning cycle, so its text does not join attempt 2's", async () => {
-    let stored: string | undefined = "resp_dead";
-    const onResponseIdInvalid = () => {
-      stored = undefined;
-    };
-
-    caller = createCaller({
-      getPreviousResponseId: () => stored,
-      onResponseId: () => {},
-      onResponseIdInvalid,
-    });
-
-    // Attempt 1 streams reasoning, then dies on the 404 chain-break; attempt 2 is the retry.
-    script.events = [
-      reasoningEvent("stale "),
-      { type: "error", message: "Previous response not found: resp_dead", status: 404 },
-    ];
-    script.eventsRetry = [reasoningEvent("fresh"), completedEvent({ speech_text: "ok" })];
-
-    const res = await caller.call(turnOf(userEnv()));
-
-    expect(res).toBe("ok");
-    expect(store.get()).toEqual({ text: "fresh", live: false });
   });
 });

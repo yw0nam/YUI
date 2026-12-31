@@ -6,8 +6,9 @@ import {
   aborted,
   CHAT,
   HELLO,
+  KEY,
   gate,
-  READY,
+  NO_DELEGATIONS, READY,
   render,
   startYui,
   turn,
@@ -136,7 +137,7 @@ describe("turns on the YUI socket", () => {
 
   it.each([
     { accepts: "error", hello: HELLO, failure: [{ type: "error", turn_id: "1", message: "Provider returned 429" }] },
-    { accepts: "nothing", hello: { type: "hello", chat_id: CHAT }, failure: [render("1", ["Provider returned 429"])] },
+    { accepts: "nothing", hello: { type: "hello", chat_id: CHAT, key: KEY }, failure: [render("1", ["Provider returned 429"])] },
   ])("ends a failed turn after its failure for a client that accepts $accepts", async ({ hello, failure }) => {
     yui = await startYui({
       dispatch: async () => {
@@ -163,8 +164,8 @@ describe("turns on the YUI socket", () => {
     await first.closed;
     release.open();
     await until(() => false, 100);
-    const second = yui.connect({ type: "hello", chat_id: CHAT });
-    expect(await second.take(4)).toEqual([READY, render("1", ["Provider returned 429"]), turnEnd("1")]);
+    const second = yui.connect({ type: "hello", chat_id: CHAT, key: KEY });
+    expect(await second.take(5)).toEqual([READY, render("1", ["Provider returned 429"]), turnEnd("1"), NO_DELEGATIONS]);
   });
 
   it("dispatches the reset trigger as an authorized command and renders nothing from it", async () => {

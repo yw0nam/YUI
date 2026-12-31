@@ -1,17 +1,19 @@
 /** help.test.ts — help() prints the yui API, a settings type with one literal line per exposed row, and nine rules. */
 
 import { describe, expect, expectTypeOf, it } from "vitest";
+import type { StateSnapshot } from "../../../../contract";
 import { createPluginsApi } from "../../../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../../../features/threads";
+import { fillerEmotionRows } from "../../../../settings/agent-access/filler-emotion-rows";
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
+import { createActivityApi } from "./activity-api";
 import { helpText } from "./help";
 import type { InfoDoc } from "./info-api";
 import type { RequestPlugin } from "./plugin-request-frame";
 import { type SelectionPort, selectionRows } from "./selection-rows";
 import type { WriteResults } from "./settings-api";
-import type { StateDoc } from "./state-api";
 import { createWaitingApi } from "./waiting-api";
 
 const label = (key: string) => `L(${key})`;
@@ -20,7 +22,10 @@ const pick = (id: string): SelectionPort => ({
   getActiveId: () => id,
   swap: async () => {},
 });
-const rows = selectionRows({ vrm: pick("yui"), speaker: pick("soft") });
+const rows = [
+  ...selectionRows({ vrm: pick("yui"), speaker: pick("soft") }),
+  ...fillerEmotionRows(() => ({})),
+];
 const text = helpText(label, rows);
 /** The namespace blocks merged so far, in help()'s order. */
 const declarations = [
@@ -30,6 +35,7 @@ const declarations = [
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
   createWaitingApi({ waiting: () => [], ended: async () => [] }).declaration,
+  createActivityApi({ search: async () => [], noticing: () => ({ enabled: true }) }).declaration,
 ];
 /** The main window's help() text, whose size the budget pins. */
 const main = helpText(label, rows, declarations);
@@ -84,6 +90,21 @@ describe("helpText", () => {
         comment: "L(filler.first_label) [char, direct]",
       },
       {
+        path: "voice.filler.phrases.sleep_talk",
+        type: "string[]",
+        comment: "L(filler.sleep_talk_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.wake_light",
+        type: "string[]",
+        comment: "L(filler.wake_light_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.wake_deep",
+        type: "string[]",
+        comment: "L(filler.wake_deep_label) [char, direct]",
+      },
+      {
         path: "voice.filler.phrases.repeat",
         type: "string[]",
         comment: "L(filler.repeat_label) [char, direct]",
@@ -124,6 +145,112 @@ describe("helpText", () => {
         comment: "L(filler.ask_choose_label) [char, direct]",
       },
       {
+        path: "voice.filler.phrases.ask_allow_interject",
+        type: "string[]",
+        comment: "L(filler.ask_allow_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.ask_choose_interject",
+        type: "string[]",
+        comment: "L(filler.ask_choose_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.resume",
+        type: "string[]",
+        comment: "L(filler.resume_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.quit_confirm",
+        type: "string[]",
+        comment: "L(filler.quit_confirm_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.first",
+        type: "FillerEmotion | null",
+        comment:
+          'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
+      },
+      {
+        path: "voice.filler.emotions.sleep_talk",
+        type: "FillerEmotion | null",
+        comment: "L(filler.sleep_talk_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.wake_light",
+        type: "FillerEmotion | null",
+        comment: "L(filler.wake_light_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.wake_deep",
+        type: "FillerEmotion | null",
+        comment: "L(filler.wake_deep_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.repeat",
+        type: "FillerEmotion | null",
+        comment: "L(filler.repeat_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.long_wait",
+        type: "FillerEmotion | null",
+        comment: "L(filler.long_wait_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.timeout",
+        type: "FillerEmotion | null",
+        comment: "L(filler.timeout_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.unreachable",
+        type: "FillerEmotion | null",
+        comment: "L(filler.unreachable_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.threads_open",
+        type: "FillerEmotion | null",
+        comment: "L(filler.threads_open_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.threads_raise",
+        type: "FillerEmotion | null",
+        comment: "L(filler.threads_raise_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_allow",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_allow_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_choose",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_choose_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_allow_interject",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_allow_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.ask_choose_interject",
+        type: "FillerEmotion | null",
+        comment: "L(filler.ask_choose_interject_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.resume",
+        type: "FillerEmotion | null",
+        comment: "L(filler.resume_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.quit_confirm",
+        type: "FillerEmotion | null",
+        comment: "L(filler.quit_confirm_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.emotions.tool",
+        type: "FillerEmotion | null",
+        comment: "L(filler.tool_label) [char, direct]",
+      },
+      {
         path: "voice.readings",
         type: "string",
         comment:
@@ -148,6 +275,12 @@ describe("helpText", () => {
         path: "character.active_hours",
         type: '{ start: "HH:MM"; end: "HH:MM"; pace: "high" | "normal" | "low" | "off" }[] | null',
         comment: "L(active_hours.label) [char, direct]",
+      },
+      {
+        path: "character.speaking_reasons",
+        type: '{ id: string; label: string; applies: string; skips: string; does: string; timing: "urgent" | "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; rest_until?: string; once?: true }[]',
+        comment:
+          "L(speaking_reasons.label) [char, direct]; does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
       },
       {
         path: "character.body",
@@ -278,6 +411,26 @@ describe("helpText", () => {
         comment: "L(threadTurns.label) [global, allow]",
       },
       {
+        path: "privacy.noticing.enabled",
+        type: "boolean",
+        comment: "L(noticing.label) [global, allow]",
+      },
+      {
+        path: "privacy.noticing.paused",
+        type: "boolean",
+        comment: "L(noticing.paused_label) [global, allow]",
+      },
+      {
+        path: "privacy.noticing.send_conversation",
+        type: "boolean",
+        comment: "L(noticing.talk_label) [global, allow]",
+      },
+      {
+        path: "privacy.excluded_apps",
+        type: "string[]",
+        comment: "L(excluded_apps.label) [global, allow]",
+      },
+      {
         path: "limits.tier2_max",
         type: "number",
         comment:
@@ -312,7 +465,7 @@ describe("helpText", () => {
       "/** This character's settings and the global ones, as one JSON document. */",
     );
     expect(text).toContain(
-      '/** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */',
+      '/** JSON merge patch (RFC 7396) on that document; list rows take the whole list, null resets character.active_hours and voice.filler.emotions rows; a non-object patch or non-string why answers { "*": "error: ..." }; allow paths wait for the user, 60 s once the card shows. */',
     );
     expect(text).toContain(
       `write(patch: object, opts?: { why?: string }): Promise<Record<string, "ok" | "denied" | "no answer" | \`ok: \${string}\` | \`denied: \${string}\` | \`error: \${string}\`>>;`,
@@ -320,24 +473,6 @@ describe("helpText", () => {
     expect(text).toContain(
       "monitors: { index: number; name?: string; width?: number; height?: number }[]",
     );
-    expect(text).toContain(
-      '{ running_since: string; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; permissions: { screen_recording: "granted" | "denied" | "unknown" }; mood: { emotion_id: string; intensity: "low" | "medium" | "high"; reason: string; for_min: number } | null; together: { first_met_on: string; day: number } | null }',
-    );
-
-    // The printed shapes cannot drift from the real docs.
-    expectTypeOf<StateDoc>().toEqualTypeOf<{
-      running_since: string;
-      last_together: string | null;
-      characters: { name: string; open: boolean; me: boolean }[];
-      permissions: { screen_recording: "granted" | "denied" | "unknown" };
-      mood: {
-        emotion_id: string;
-        intensity: "low" | "medium" | "high";
-        reason: string;
-        for_min: number;
-      } | null;
-      together: { first_met_on: string; day: number } | null;
-    }>();
     expectTypeOf<InfoDoc>().toEqualTypeOf<{
       os: "macos" | "windows" | "other";
       bodies: { id: string; label: string }[];
@@ -352,19 +487,110 @@ describe("helpText", () => {
     >();
   });
 
-  it("declares the window's namespaces inside yui, then the image handle, help and console", () => {
+  it("prints the StateSnapshot return type of yui.state.read()", () => {
+    expect(main).toContain(
+      'state: { read(): Promise<{ time: string; timezone: string; body: { posture: { state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling"; seat?: "armchair"; perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" } }; since: number; for_min: number; place: "desktop" | "settings_stage"; holding: "quit_pill" | "notepad" | null; mouth: "taped" | null; away: "stepped_aside" | "presenting" | "screen_locked" | null; doze?: { for_min: number; woke_min_ago: number | null }; window_push?: { window: string; action: "push" | "kick"; ago_min: number }; position: { x: number; y: number; monitor: number | null } | null; moving: boolean; vrm_id: string | null; vrm_label: string | null }; output: { voice: "on" | "off" | "unreachable"; bubble: "always" | "voice_only" }; frontmost?: { app?: string; window_title?: string; since: number }; do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string; waiting?: number; replies?: "written" | "spoken" }; mood: { emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed"; intensity: "low" | "medium" | "high"; reason: string; updated_at: number; for_min: number } | null; relations: { target: string; attitude: "hostile" | "cold" | "neutral" | "warm" | "close"; delta: number; why: string; at: number; note?: string }[]; together: { first_met_on: string; day: number } | null; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; running_since: string; permissions: { screen_recording: "granted" | "denied" | "unknown" }; decision_model: "connected" | "off" | "refused" | "used_up" | "unreachable"; threads_waiting?: { total: number; by_source: { source: string; count: number }[] } }> };',
+    );
+
+    // The printed shape cannot drift from the real StateSnapshot type.
+    expectTypeOf<StateSnapshot>().toEqualTypeOf<{
+      time: string;
+      timezone: string;
+      body: {
+        posture: {
+          state:
+            | "standing"
+            | "sitting"
+            | "peeking"
+            | "dragging"
+            | "walking"
+            | "climbing"
+            | "falling";
+          seat?: "armchair";
+          perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" };
+        };
+        since: number;
+        for_min: number;
+        place: "desktop" | "settings_stage";
+        holding: "quit_pill" | "notepad" | null;
+        mouth: "taped" | null;
+        away: "stepped_aside" | "presenting" | "screen_locked" | null;
+        doze?: { for_min: number; woke_min_ago: number | null };
+        window_push?: {
+          window: string;
+          action: "push" | "kick";
+          ago_min: number;
+        };
+        position: { x: number; y: number; monitor: number | null } | null;
+        moving: boolean;
+        vrm_id: string | null;
+        vrm_label: string | null;
+      };
+      output: {
+        voice: "on" | "off" | "unreachable";
+        bubble: "always" | "voice_only";
+      };
+      frontmost?: { app?: string; window_title?: string; since: number };
+      do_not_disturb?: {
+        kind: "rest" | "focus" | "off_span";
+        since?: number;
+        ends_local?: string;
+        waiting?: number;
+        replies?: "written" | "spoken";
+      };
+      mood: {
+        emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed";
+        intensity: "low" | "medium" | "high";
+        reason: string;
+        updated_at: number;
+        for_min: number;
+      } | null;
+      relations: {
+        target: string;
+        attitude: "hostile" | "cold" | "neutral" | "warm" | "close";
+        delta: number;
+        why: string;
+        at: number;
+        note?: string;
+      }[];
+      together: { first_met_on: string; day: number } | null;
+      last_together: string | null;
+      characters: { name: string; open: boolean; me: boolean }[];
+      running_since: string;
+      permissions: { screen_recording: "granted" | "denied" | "unknown" };
+      decision_model: "connected" | "off" | "refused" | "used_up" | "unreachable";
+      threads_waiting?: { total: number; by_source: { source: string; count: number }[] };
+    }>();
+  });
+
+  it("declares the window's namespaces inside yui, then the image handle, timers, help and console", () => {
     expect(joined).toContain(
       '  info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n',
     );
     expect(joined).toContain(
-      `};\n/** An image a yui call made; it reaches the model only when the returned value holds it. */\ntype ImageHandle = { image: number };\ndeclare function help(topic?: \`plugin:\${string}\`): Promise<string>;\ndeclare const console: { log(...a: unknown[]): void };\n`,
+      `};\n/** An image a yui call made; it reaches the model only when the returned value holds it. */\ntype ImageHandle = { image: number };\n/** Waits count: the whole call ends after 121 s, and its logs and answers are then lost. */\ndeclare function setTimeout(fn: (...a: any[]) => void, ms?: number, ...a: unknown[]): number;\ndeclare function clearTimeout(id?: number): void;\ndeclare function help(topic?: \`plugin:\${string}\`): Promise<string>;\ndeclare const console: { log(...a: unknown[]): void };\n`,
     );
   });
 
-  it("declares the yui API and nine rules in 11,451 bytes, under 11,456", () => {
+  it("declares FillerEmotion once and references it on the filler emotion rows", () => {
+    expect(text.match(/type FillerEmotion = /g)).toHaveLength(1);
+    expect(text).toContain(
+      'type FillerEmotion = "neutral" | "happy" | "angry" | "sad" | "relaxed" | "surprised" | "thinking" | "curious" | "sleepy" | "embarrassed" | "none";',
+    );
+    expect(leaves(text)).toContainEqual({
+      path: "voice.filler.emotions.first",
+      type: "FillerEmotion | null",
+      comment:
+        'L(filler.first_label) [char, direct]; reads as the emotion in use; null goes back to the default; the value holds for every language; "none" is no emotion',
+    });
+  });
+
+  it("declares the yui API and nine rules, under 16,441", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
+    expect(main).toContain('decision_model: "connected"');
+    expect(main).toContain("  activity: {");
     expect(main).toContain(
       "3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.",
     );
@@ -382,6 +608,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(11456);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(16441);
   });
 });

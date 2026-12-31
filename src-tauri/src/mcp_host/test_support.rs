@@ -185,6 +185,25 @@ impl TestServer {
     }
 }
 
+/// A server that sends a longer Content-Length than its body, then closes the connection.
+pub fn cut_short_server(body: &'static [u8]) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut buf = [0u8; 4096];
+            let _ = std::io::Read::read(&mut stream, &mut buf);
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+                body.len() + 64
+            );
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(body);
+        }
+    });
+    url
+}
+
 /// The fixture plugin zipped as `id` `version`, its server in `FIXTURE_MODE` `mode` when given.
 pub fn plugin_zip(id: &str, version: &str, mode: Option<&str>) -> Vec<u8> {
     let folder = fixture_copy(id);

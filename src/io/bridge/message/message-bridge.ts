@@ -8,8 +8,10 @@
  */
 
 import type { AttachedThread, SkillCall } from "../../../contract";
+import { isFocusChoice, isRestChoice } from "../../../settings/rest/rest-choices";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
 import type { MessageSurfaceOp } from "./surface-ops";
+import type { ThingsPick } from "./things";
 
 const CH_MESSAGE_SURFACE = "yui://message-surface";
 const CH_MESSAGE_CONTROL = "yui://message-control";
@@ -33,6 +35,8 @@ export interface SourceLine {
   source: string;
   /** The producer's label, or the event type when it gave none. */
   text: string;
+  /** Groups its batch left off the list, behind this one. */
+  more?: number;
 }
 
 export type CommandReplyState =
@@ -60,10 +64,12 @@ export type MessageControlOp =
     }
   | { op: "stop" }
   | { op: "file-remove"; token: string }
+  | { op: "composing"; composing: boolean }
   | { op: "input-open"; open: boolean }
   | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
   | { op: "speech-action"; index: number }
+  | { op: "things"; pick: ThingsPick }
   | { op: "dock" }
   | { op: "open-settings" }
   | { op: "ready" };
@@ -74,6 +80,19 @@ export interface MessageBridge {
   emitControl(op: MessageControlOp): void;
   onControl(cb: (op: MessageControlOp) => void): () => void;
   dispose(): void;
+}
+
+/** A Things to do pick rebuilt from its fields, or null when malformed. */
+function thingsPick(v: unknown): ThingsPick | null {
+  if (v === null || typeof v !== "object") return null;
+  const { kind, text, choice } = v as Record<string, unknown>;
+  if (kind === "connect") return { kind };
+  if (kind === "request") return typeof text === "string" ? { kind, text } : null;
+  if (kind === "focus") {
+    if (typeof choice !== "string" || !isRestChoice(choice) || !isFocusChoice(choice)) return null;
+    return { kind, choice };
+  }
+  return null;
 }
 
 export function createMessageBridge(
@@ -107,6 +126,18 @@ export function createMessageBridge(
           if (!op || typeof op.op !== "string") return;
           // The pill's × carries a token, and a malformed one names nothing to remove.
           if (op.op === "file-remove" && typeof op.token !== "string") return;
+          // Composing carries only the boolean; a rebuild drops anything else a sender attached.
+          if (op.op === "composing") {
+            if (typeof op.composing !== "boolean") return;
+            cb({ op: "composing", composing: op.composing });
+            return;
+          }
+          // A malformed pick names nothing the character window could run.
+          if (op.op === "things") {
+            const pick = thingsPick(op.pick);
+            if (pick) cb({ op: "things", pick });
+            return;
+          }
           cb(op);
         },
         { scoped: true },

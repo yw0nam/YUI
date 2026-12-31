@@ -1,68 +1,44 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { dispatcher, pushTurns, speechPlayback } = vi.hoisted(() => ({
-  dispatcher: { cancel: vi.fn(), start: vi.fn() },
-  pushTurns: { cut: vi.fn(() => ["t1"]) },
-  speechPlayback: { interrupt: vi.fn() },
-}));
+const { dispatcher, webSocketTurns, speechPlayback, turnsState, turnLog } = vi.hoisted(() => {
+  const opened = new Map<string, string>();
+  let current: { id: number; trigger: { event_name: string } } | null = null;
+  return {
+    dispatcher: {
+      cancel: vi.fn(),
+      start: vi.fn(),
+      getPosture: () => ({ state: "standing" as const }),
+      onPosture: () => () => {},
+    },
+    webSocketTurns: {
+      cut: vi.fn(() => ["t1"]),
+      isOpened: (turnId: string) => opened.has(turnId),
+      identity: (turnId: string) => ({
+        turn_id: turnId,
+        event_name: opened.get(turnId) ?? "backend",
+      }),
+    },
+    speechPlayback: { interrupt: vi.fn() },
+    turnLog: { current: () => current },
+    turnsState: {
+      open: (turnId: string, eventName: string) => {
+        opened.set(turnId, eventName);
+      },
+      setCurrent: (turn: { id: number; trigger: { event_name: string } } | null) => {
+        current = turn;
+      },
+      reset: () => {
+        opened.clear();
+        current = null;
+      },
+    },
+  };
+});
 
 const { createSttEngine, voiceDeps } = vi.hoisted(() => ({
   createSttEngine: vi.fn(async () => ({})),
   voiceDeps: [] as Array<Parameters<typeof import("./voice/wire-voice").wireTurnVoice>[0]>,
-}));
-
-vi.mock("./voice/wire-voice", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./voice/wire-voice")>();
-  type TurnVoice = ReturnType<typeof actual.wireTurnVoice>;
-  return {
-    ...actual,
-    wireTurnVoice: (deps: (typeof voiceDeps)[number]): TurnVoice => {
-      voiceDeps.push(deps);
-      return {
-        voice: {
-          speechPlayback: speechPlayback as unknown as TurnVoice["voice"]["speechPlayback"],
-          turnOutput: {} as TurnVoice["voice"]["turnOutput"],
-          speakFailure: () => {},
-          resumeThinking: () => {},
-          filler: { pause: () => {}, resume: () => {} },
-          onSynthFailure: () => () => {},
-          onTtsReach: () => () => {},
-          reconnectTts: async () => true,
-          voiceAvailable: () => true,
-          createSttEngine: createSttEngine as unknown as TurnVoice["voice"]["createSttEngine"],
-          dispose: () => {},
-          onUtteranceStart: () => () => {},
-          onUtteranceEnd: () => () => {},
-        },
-        voiceInput: { setStt: () => {} } as unknown as TurnVoice["voiceInput"],
-        voiceErrorDwell: { show: () => {} } as unknown as TurnVoice["voiceErrorDwell"],
-        turnLog: {} as TurnVoice["turnLog"],
-        previousTurn: {} as TurnVoice["previousTurn"],
-        quotedTurn: {} as TurnVoice["quotedTurn"],
-        pushTurns: pushTurns as unknown as TurnVoice["pushTurns"],
-        setProactiveSource: () => {},
-        setStrolling: () => {},
-      };
-    },
-  };
-});
-vi.mock("./vocabulary/wire-vocabulary", () => ({
-  wireVocabulary: () => ({
-    vocabulary: () => ({}),
-    onConfigChange: () => {},
-    subscribe: () => () => {},
-    dispose: () => {},
-  }),
-}));
-vi.mock("./wire-dispatcher", () => ({
-  wireDispatcher: () => ({ dispatcher, toolPanels: { speaking() {} }, setPeek: () => {} }),
-}));
-vi.mock("../settings/wire-avatar", () => ({ applyAvatarConfig: () => {} }));
-vi.mock("./push/playback", () => ({ wirePlayback: () => () => {} }));
-vi.mock("./push/wire-push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push/wire-push")>()),
-  wirePushTransport: () => () => {},
 }));
 
 import type { AttachedThread } from "../../contract";
@@ -70,7 +46,66 @@ import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import { createUserInputSource } from "../../dispatcher/sources/user-input-source";
 import type { ThreadsAttachRequest, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
-import { type TurnCorePhase1, wireTurnCore } from "./turn-core";
+import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn-core";
+
+type WireTurnVoice = typeof import("./voice/wire-voice").wireTurnVoice;
+
+const motionCatalog = {
+  agentMotionIds: () => [],
+  subscribe: () => () => {},
+  setSpeaking: () => {},
+};
+
+const collaborators: TurnCoreCollaborators = {
+  wireVoice: ((deps: Parameters<WireTurnVoice>[0]) => {
+    voiceDeps.push(deps);
+    return {
+      voice: {
+        speechPlayback,
+        turnOutput: {},
+        speakFailure: () => {},
+        resumeThinking: () => {},
+        filler: { pause: () => {}, resume: () => {} },
+        onSynthFailure: () => () => {},
+        onTtsReach: () => () => {},
+        reconnectTts: async () => true,
+        voiceAvailable: () => true,
+        createSttEngine,
+        dispose: () => {},
+        onUtteranceStart: () => () => {},
+        onUtteranceEnd: () => () => {},
+      },
+      voiceInput: { setStt: () => {} },
+      voiceErrorDwell: { show: () => {} },
+      turnLog,
+      previousTurn: {},
+      quotedTurn: {},
+      webSocketTurns,
+      setProactiveSource: () => {},
+      setStrolling: () => {},
+      bindDozing: () => {},
+    };
+  }) as unknown as WireTurnVoice,
+  wireVocabulary: (() => ({
+    vocabulary: () => ({}),
+    onConfigChange: () => {},
+    subscribe: () => () => {},
+    dispose: () => {},
+  })) as unknown as TurnCoreCollaborators["wireVocabulary"],
+  wireDispatcher: (() => ({
+    dispatcher,
+    toolPanels: { speechOwed() {}, isActive: () => false },
+    setPeek: () => {},
+    onTurnAdmitted: () => () => {},
+  })) as unknown as TurnCoreCollaborators["wireDispatcher"],
+  applyAvatarConfig: () => {},
+  wirePlayback: () => () => {},
+  wireWebSocketTransport: () => () => {},
+};
+
+beforeEach(() => {
+  turnsState.reset();
+});
 
 function wire(over: Partial<TurnCorePhase1> = {}) {
   let onStop: () => void = () => {};
@@ -78,9 +113,11 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
   const teardowns: Array<() => void> = [];
   const phase1 = {
     config: { get: () => ({}) },
+    renderer: { canResolveEmotion: () => true },
     surfaces: {
       onStop: (cb: () => void) => (onStop = cb),
       onSubmit: () => {},
+      onComposingChange: () => {},
       setCommands: () => {},
       onCommand: () => {},
       showCommandReply: () => {},
@@ -96,6 +133,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     vrm: {
       vrmSelection: { getActive: () => ({ url: "/a.vrm" }) },
       loadVrmSerialized: async () => {},
+      onVrmLoaded: () => () => {},
     },
     speaker: {
       migrateVoiceIds: async () => {},
@@ -105,13 +143,16 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     ...over,
   } as unknown as TurnCorePhase1;
   const core = wireTurnCore({} as never, phase1, {
-    contextProviders: { getFrontmost: () => undefined },
+    contextProviders: {
+      reader: { core: () => ({}) as never, read: async () => ({}) as never },
+    },
     screenCapturer: {} as never,
     openSettings: () => {},
     turnNotice: { show: () => {}, clear: () => {} },
     asks: { put: () => {}, remove: () => {} },
     hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     readSkill: async () => "",
+    collaborators,
     register: (teardown) => teardowns.push(teardown),
     ensureActive: () => {},
   });
@@ -119,12 +160,49 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
 }
 
 describe("wireTurnCore", () => {
-  it("stops the turn from the stop button: cancels, cuts the push turns and interrupts the speech", async () => {
+  it("names a request-transport turn from the current turn log and calls no turn unsolicited", async () => {
+    turnsState.setCurrent({ id: 42, trigger: { event_name: "focus.ended" } });
+    const core = await wire({
+      getEndpoints: () => ({ chat_api: "chat_completions" }) as never,
+    }).core;
+
+    expect({
+      requestTurn: core.turns.identity("42"),
+      requestUnsolicited: core.turns.isUnsolicited("42"),
+      otherUnsolicited: core.turns.isUnsolicited("43"),
+    }).toEqual({
+      requestTurn: { turn_id: "42", event_name: "focus.ended" },
+      requestUnsolicited: false,
+      otherUnsolicited: false,
+    });
+  });
+
+  it("names a WebSocket turn by its opened event, a backend turn as backend, and refuses only the backend one", async () => {
+    turnsState.open("43", "focus.ended");
+    turnsState.setCurrent({ id: 42, trigger: { event_name: "focus.ended" } });
+    const core = await wire({
+      getEndpoints: () => ({ chat_api: "websocket" }) as never,
+    }).core;
+
+    expect({
+      wsTurn: core.turns.identity("43"),
+      backendTurn: core.turns.identity("44"),
+      wsUnsolicited: core.turns.isUnsolicited("43"),
+      backendUnsolicited: core.turns.isUnsolicited("44"),
+    }).toEqual({
+      wsTurn: { turn_id: "43", event_name: "focus.ended" },
+      backendTurn: { turn_id: "44", event_name: "backend" },
+      wsUnsolicited: false,
+      backendUnsolicited: true,
+    });
+  });
+
+  it("stops the turn from the stop button: cancels, cuts the WebSocket turns and interrupts the speech", async () => {
     const h = wire();
     const core = await h.core;
     const onStop = h.stop;
 
-    const { stopTurn } = await core.connect({ onSubmit: () => {} });
+    const { stopTurn } = await core.connect({ onSubmit: () => {}, motionCatalog });
     onStop();
 
     expect(dispatcher.cancel).toHaveBeenCalledOnce();
@@ -135,7 +213,7 @@ describe("wireTurnCore", () => {
   it("stops the turn the same way when the unified window asks every window to stop", async () => {
     const h = wire();
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
     dispatcher.cancel.mockClear();
     speechPlayback.interrupt.mockClear();
 
@@ -157,7 +235,7 @@ describe("wireTurnCore", () => {
       settings: { vadSettings: { get: () => ({ bargeIn: true }) } } as never,
     });
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
     const voice = voiceDeps.at(-1)!;
 
     voice.submitVoice("hi");
@@ -166,16 +244,16 @@ describe("wireTurnCore", () => {
     expect(emitVoiceSegment).toHaveBeenCalledExactlyOnceWith({ text: "hi" });
     expect(emitSpeechOnset).toHaveBeenCalledOnce();
     expect(dispatcher.cancel).not.toHaveBeenCalled();
-    expect(pushTurns.cut).not.toHaveBeenCalled();
+    expect(webSocketTurns.cut).not.toHaveBeenCalled();
     expect(speechPlayback.interrupt).not.toHaveBeenCalled();
   });
 
   it("sends the backend no stop when the unified window's stop reaches a window with nothing running", async () => {
-    pushTurns.cut.mockReturnValueOnce([]);
+    webSocketTurns.cut.mockReturnValueOnce([]);
     const sendStop = vi.fn(() => true);
     const off = () => () => {};
     const h = wire({
-      pushSocket: {
+      webSocketClient: {
         sendStop,
         sendVocabulary: () => {},
         getCommands: () => [],
@@ -188,7 +266,7 @@ describe("wireTurnCore", () => {
       } as never,
     });
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
 
     h.stopFromUnified();
 
@@ -244,6 +322,7 @@ describe("wireTurnCore", () => {
         surfaces: {
           onStop: () => {},
           onSubmit: (cb: Submit) => submits.push(cb),
+          onComposingChange: () => {},
           setCommands: () => {},
           onCommand: () => {},
           showCommandReply: () => {},
@@ -255,7 +334,7 @@ describe("wireTurnCore", () => {
           isInputOpen: () => open,
         } as never,
       });
-      await (await h.core).connect({ onSubmit: () => {} });
+      await (await h.core).connect({ onSubmit: () => {}, motionCatalog });
       return {
         toggle: (thread: AttachedThread) => request({ op: "toggle", thread }),
         remove: (thread: AttachedThread) => request({ op: "remove", thread }),

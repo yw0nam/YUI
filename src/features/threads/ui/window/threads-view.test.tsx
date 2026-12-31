@@ -70,9 +70,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A stand-in Terminal tab body: its head is the test's to set, and its terminal holds xterm's field. */
+/** A stand-in Terminal tab body: whether it waits is the test's to set, and its terminal holds xterm's field. */
 function terminalTab() {
-  const head = { count: "", waiting: false };
+  const state = { waiting: false };
   const el = document.createElement("div");
   el.innerHTML =
     '<div class="yui-threads__panes"><nav></nav></div><div class="xterm"><textarea></textarea></div>';
@@ -81,7 +81,7 @@ function terminalTab() {
   const body: TabBody = {
     el,
     list: el.querySelector("nav")!,
-    head: () => head,
+    waiting: () => state.waiting,
     hasSelection: () => false,
     focusList() {},
     focusRail() {},
@@ -90,7 +90,7 @@ function terminalTab() {
     dispose() {},
   };
   return {
-    head,
+    state,
     shown,
     field: el.querySelector("textarea")!,
     redraw: () => shell!.headChanged(),
@@ -278,6 +278,16 @@ it("leaves ↑ and ↓ on a focused Waiting / All radio to the filter, not to th
   expect($(".yui-threads-pane__head h2").textContent).toBe("t1");
 });
 
+it("collapses the wide list on Control+B on Windows", () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+  const { panel } = build();
+  widen(800);
+
+  key({ key: "b", code: "KeyB", ctrlKey: true });
+
+  expect(panel().dataset.collapsed).toBe("true");
+});
+
 it("keeps the medium layout's list overlay open through a pointer pick in the kind popup, and applies the kind", async () => {
   const { update, $, panel } = build();
   update(snapshot(1, [thread("t1", "codex", 2), thread("t2", "slack", 1)]));
@@ -332,7 +342,7 @@ it("hands a pointerdown on its head, not on its ×, to the head listeners", () =
   view.onHeadPointerDown(onHead);
 
   $(".yui-threads__close").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  $(".yui-threads__count").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  $(".yui-threads__head").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 
   expect(onHead).toHaveBeenCalledOnce();
 });
@@ -416,7 +426,6 @@ it("Mark read asks the store, and the selection moves on once a snapshot shows t
   update(snapshot(2, [{ ...a, read: true }, b, c]));
   expect($(".yui-threads-pane__head h2").textContent).toBe("B");
   expect(ids(".yui-threads-list [data-id]")).toEqual(["B", "C"]);
-  expect($(".yui-threads__count").textContent).toBe("2 waiting");
 
   click(filter("list", /^All/));
   click($('.yui-threads-list [data-id="A"]'));
@@ -442,7 +451,7 @@ it("draws the rail from the list's rows, and a rail click selects like a row", (
   const counts = [...document.querySelectorAll(".yui-threads-rail__count")];
   expect(counts.map((el) => el.textContent)).toEqual(["1", "2"]);
 
-  click(filter("rail", /in all$/));
+  click(filter("rail", /total$/));
   expect(ids(".yui-threads-rail [data-id]")).toEqual(["t1", "t2"]);
   const dots = [...document.querySelectorAll(".yui-threads-rail [data-id]")].map(
     (el) => el.querySelector(".yui-threads-rail__dot") !== null,
@@ -502,7 +511,9 @@ it("shows one pane at a time in the narrow layout: a selection opens the thread,
   update(snapshot(1, [thread("t1", "codex", 2), thread("t2", "slack", 1)]));
   widen(400);
   expect(panel().dataset.screen).toBe("thread");
-  expect($(".yui-threads-pane__back").parentElement!.className).toBe("yui-threads-pane__line");
+  expect(
+    $(".yui-threads-pane__back").parentElement!.classList.contains("yui-threads-pane__line"),
+  ).toBe(true);
 
   click($(".yui-threads-pane__back"));
   expect(panel().dataset.screen).toBe("list");
@@ -561,10 +572,9 @@ it.each([
   expect(onListCollapsed.mock.calls.map(([value]) => value)).toEqual(writes);
 });
 
-it("switches the top-level tab by a click, by the arrow keys wrapping at either end, and by End, the count following it", async () => {
+it("switches the top-level tab by a click, by the arrow keys wrapping at either end, and by End, with no count beside them", async () => {
   const { update, $, terminal } = build();
   update(snapshot(1, [thread("t1", "codex", 1)]));
-  terminal.head.count = "2 terminals";
   const tab = (id: string) => document.getElementById(`yui-tab-${id}`)!;
   const selected = () => document.querySelector('[role="tab"][aria-selected="true"]')?.id;
   const press = async (key: string) => {
@@ -574,11 +584,11 @@ it("switches the top-level tab by a click, by the arrow keys wrapping at either 
   };
 
   expect(selected()).toBe("yui-tab-threads");
-  expect($(".yui-threads__count").textContent).toBe("1 waiting");
+
+  expect($(".yui-threads__head").textContent).toBe("ThreadsTerminalThread turns: Off");
 
   fireEvent.click(tab("terminal"));
   expect(selected()).toBe("yui-tab-terminal");
-  expect($(".yui-threads__count").textContent).toBe("2 terminals");
   expect(document.getElementById("yui-panel-threads")!.hidden).toBe(true);
   expect(terminal.shown).toHaveBeenCalledOnce();
 
@@ -599,7 +609,7 @@ it("switches the top-level tab by a click, by the arrow keys wrapping at either 
 it("dots only the unselected tab where something waits for the user", () => {
   const { update, terminal, tab } = build();
   update(snapshot(1, [thread("t1", "codex", 1)]));
-  terminal.head.waiting = true;
+  terminal.state.waiting = true;
   act(() => terminal.redraw());
   const dotted = () =>
     ["threads", "terminal"].filter((name) => tab(name).querySelector(".yui-threads__tab-dot"));

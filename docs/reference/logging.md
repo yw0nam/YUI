@@ -1,3 +1,7 @@
+---
+description: "The logging convention of the YUI code base: namespaces, events, fields and levels."
+---
+
 # YUI Logging Convention
 
 The logging convention covers all TypeScript in `src/` and all Rust in `src-tauri/src/`. Each area has its own table of namespaces, events, fields, and levels.
@@ -34,8 +38,10 @@ A namespace may differ from its file name only in the file that `KNOWN` in `scri
 |---|---|---|
 | `error` | An operation failed in a way that is user-visible or affects state/data | `start_motion`, `backend_call.unexpected_error` |
 | `warn` | Recovered or degraded: a fallback was taken, malformed input dropped, an optional path skipped | `mouth_expression_missing` |
-| `info` | State transitions and lifecycle milestones | `vrm_loaded`, `state_change`, `backend_call`, `fire`, `turn` |
+| `info` | State transitions and lifecycle milestones | `vrm_loaded`, `state_change`, `fire`, `turn` |
 | `debug` | High-frequency or per-item detail | per-segment `synth`, per-frame work, poll ticks |
+
+Noticing writes `decision`, `decision_failed`, a failed `decision_call`, `reason_ended`, `reason_rested`, `news_timing` and `delete_incomplete` at `warn`. Release builds keep `warn` and above, and the week of use is read from these lines.
 
 ## Turn gate events
 
@@ -81,10 +87,11 @@ The level comes from the reason:
 | `network_stall` | `warn` | The backend call stalled past its deadline. |
 | `http_4xx_drop` | `error` | The backend answered the call with an HTTP 4xx. |
 | `superseded_by_user` | `info` | A user message still in the bus when another user message took the turn. |
+| `skill_too_large` | `warn` | The turn's skill body was over its size cap, so the turn was not sent. |
 | `degraded_drop` | `warn` | A non-user turn reached the gate during the degraded state. |
 | `addressed_cap` | `info` | The third addressed turn in a row without a user turn, at arrival or when a waiting one would go out; the cap is `rate_limit.addressed_chain_max`. |
 | `waiting_evicted` | `info` | A keep rule pushed the entry out of the waiting list: a newer idle cue with the same cue id, a fourth screen reaction, or the eleventh entry (the lowest class, then the oldest, leaves). |
-| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture reaction or screen reaction at the next user activity, the first meeting or an addressed line at the end of its local day, a schedule cue at the end of its grace window, or a relation shift after 30 minutes or when Relations are turned off. |
+| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture reaction, screen reaction or `noticed` line at the next user activity; a first meeting or addressed line at the end of its local day; a schedule cue after its grace window; a relation shift after 30 minutes or with Relations off; or a `noticed` line once it can no longer be sent. |
 
 `recentDrops(n)` returns the last n records.
 
@@ -96,15 +103,15 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the **How she feels** row on the Character tab and the Build relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
 | `relation_rated` | `target`, `delta`, `attitude`, `clamped` | A `rate_relation` call reached the store. See the field notes below. |
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
-| `relations_toggle` | `enabled` | The user flipped the Relations switch. |
-| `mood_toggle` | `enabled` | The user flipped the Mood switch. |
+| `relations_toggle` | `enabled` | The user flipped the Build relations switch. |
+| `mood_toggle` | `enabled` | The user flipped the Show mood switch. |
 | `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:
@@ -156,7 +163,7 @@ These modules log at `info` unless a row says otherwise:
 - `features/unified/ui/sequence.ts` (namespace `sequence`)
 - `io/window/openers/unified-window.ts` (namespace `unified-window`)
 - `features/unified/wire/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
-- The Together page's switch row and Characters list (namespace `quick-controls`, in the settings window)
+- The Character tab's switch rows and Characters list (namespace `quick-controls`, in the settings window)
 - The Character menu's Unified chat item (namespace `character-menu-ports`, in the pet window)
 
 ### Sending, speech and stop
@@ -189,8 +196,9 @@ Field notes for `route`:
 | Namespace | Event | Fields | When |
 |---|---|---|---|
 | `quick-controls`, `character-menu-ports` | `unified_chat_toggle` | `enabled` | The user flipped the Unified chat switch or menu item. |
-| `character-menu-ports`, `bootstrap` | `rest_set` | `choice`, `via` | The user started a Rest choice or ended Rest (`choice` is `end`) from the Character menu's Rest list (`via` is `character_menu`) or the tray's Do Not Disturb item (`via` is `tray`). |
-| `quick-controls` | `bubble_display_change` | `mode` | The user picked a Bubble display mode (`recede`, `keep` or `voice_only`) on the Listening and bubble page. |
+| `character-menu-ports`, `bootstrap` | `rest_set` | `choice`, `via` | The user started a Rest choice or ended Rest (`choice` is `end`) from the Character menu's Rest list (`via` is `character_menu`), the tray's Rest item (`via` is `tray`), the button at a break's end (`via` is `next_block`) or the Things to do list (`via` is `things_to_do`). |
+| `bootstrap` | `things_request_dropped` | `reason` | A Things to do request pick arrived while a turn ran and was dropped (`reason` is `busy`). |
+| `quick-controls` | `bubble_display_change` | `mode` | The user picked a Bubble display mode (`recede`, `keep` or `voice_only`) in the **Bubble** row on the Movement tab. |
 | `wire-unified-close` | `unified_chat_toggle` | `enabled`, `via` | The unified chat window closed itself (its ×) and turned the switch off; `enabled` is `false`, `via` is `close`. |
 | `quick-controls` | `character_desktop_toggle` | `preset`, `on` | A flip of a character's On the desktop switch took effect; `on` is the new state. |
 
@@ -268,6 +276,8 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 |---|---|---|---|
 | `threads-window` | `threads_window_create_error` | `error` | The Threads window could not be created (`error` level). |
 | `threads-window` | `threads_window_open_failed` | `error` | Reading the chip's screen position threw; the chip leaves its open state unless the window is open (`error` level). |
+| `threads-window` | `threads_pet_anchor_failed` | `error` | Reading main's body box for a Threads open threw; Threads opens without it and falls back to main's outer frame (`warn` level). |
+| `beside-pet` | `footprint_read_failed` | `error` | Reading the character's footprint for companion placement threw; falls back to her outer window frame (`warn` level). |
 | `ready-window` | `window_destroy_timeout` | `label` | A leftover Threads window did not report destroyed within 500ms; the new one is created anyway (`warn` level). |
 | `ready-window` | `window_open_failed` | `label`, `error` | Creating or reusing the Threads window threw (`error` level). |
 | `snapshot-feed` | `snapshot.invoke_failed` | `command`, `error` | `threads_snapshot` rejected (`warn` level). |
@@ -342,7 +352,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `ask-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
+| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings tab caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `ask-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
 
 ## Do-not-disturb and tray menu
 
@@ -357,6 +367,18 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 | Rust `tray.rs` | `tray_dnd_read_failed` | `error` | Reading the check's state after a click failed, so the click does nothing (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_emit_failed` | `enabled`, `error` | Sending `tray-dnd` to the main window failed, so the check goes back (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_revert_failed` | `error` | Putting the check back threw after a missing main window or a failed emit (`warn` level). |
+
+## Artifact offers
+
+`features/artifacts/wire/offer/artifact-offer.ts` logs through the `wire-artifact-window` logger that `features/artifacts/wire/window/wire-artifact-window.ts` hands it at boot. Titles and content are never logged.
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `wire-artifact-window` | `artifact_offered` | `id`, `turn_id` | `show_artifact` with `open: false` was accepted and the sheet is held for the break. |
+| `wire-artifact-window` | `artifact_offer_opened` | `id`, `via` | The offered sheet opened: `via` is `button` for Show it or `turn` for a later `show_artifact` call that names the id. |
+| `wire-artifact-window` | `artifact_offer_expired` | `id` | The 60 s of the two actions ran out; the buttons left and the sheet stays held. |
+| `wire-artifact-window` | `artifact_offer_dropped` | `id`, `reason` | The held sheet went without opening: `not_now`, `interrupted`, `break_stopped` or `reset`. |
+| `wire-artifact-window` | `artifact_offer_open_failed` | `id`, `error` | Opening the offered sheet failed (`warn` level). |
 
 ## TypeScript usage
 

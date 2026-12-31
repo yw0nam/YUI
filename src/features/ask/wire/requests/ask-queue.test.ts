@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-/** ask-queue.test.ts — the cards a window holds open: the push socket's Asks and the client's requests. */
+/** ask-queue.test.ts — the cards a window holds open: the WebSocket client's Asks and the client's requests. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../../../../ui/i18n";
 import { type AskOwner, createAskQueue } from "./ask-queue";
 import { buildAskCard, SCREENSHOT } from "./ask-test-helpers";
@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it("closes a Settings request queued behind a push Ask 60 s after its arrival, with no answer", async () => {
+it("closes a Settings request queued behind a WebSocket Ask 60 s after its arrival, with no answer", async () => {
   const w = buildAskCard();
   w.push(ask("p1"));
   vi.advanceTimersByTime(10_000);
@@ -38,7 +38,7 @@ it("closes a Settings request queued behind a push Ask 60 s after its arrival, w
   w.dispose();
 });
 
-it("keeps a push Ask's own expires_at behind a Settings request", () => {
+it("keeps a WebSocket Ask's own expires_at behind a Settings request", () => {
   const w = buildAskCard();
   w.request([SCREENSHOT]);
   w.push({ ...ask("p1"), expires_at: 30_000 });
@@ -46,7 +46,7 @@ it("keeps a push Ask's own expires_at behind a Settings request", () => {
   w.dispose();
 });
 
-it("holds a push Ask behind a shown request, and its Answer then reaches the socket", async () => {
+it("holds a WebSocket Ask behind a shown request, and its Answer then reaches the socket", async () => {
   const w = buildAskCard();
   const result = w.request([SCREENSHOT]);
   w.push(ask("p1"));
@@ -64,7 +64,7 @@ it("holds a push Ask behind a shown request, and its Answer then reaches the soc
   w.dispose();
 });
 
-it("shows a request after a push Ask answered before it, and ignores a late Answer to that Ask", async () => {
+it("shows a request after a WebSocket Ask answered before it, and ignores a late Answer to that Ask", async () => {
   const w = buildAskCard();
   w.push(ask("settings-request-1", [{ id: "allow", label: "Allow" }]));
   w.choose("Allow");

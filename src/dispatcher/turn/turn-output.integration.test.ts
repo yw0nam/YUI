@@ -74,6 +74,7 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
         showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+        showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
         playMotion: vi.fn(() => null),
       },
       surfaces: {
@@ -81,6 +82,8 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         pushSpeech: vi.fn(),
         endSpeech: vi.fn(),
         finishSpeech: vi.fn(),
+        restoreSpeech: vi.fn(),
+        speechPlayback: vi.fn(),
       },
       pipeline: { synth: deferred.synth, sink: recorder.sink, maxInflight: () => 5 },
     });
@@ -94,6 +97,12 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
       hasFiller: () => {
         order.push("hasFiller");
         return true;
+      },
+      waitingStart: () => {
+        order.push("waitingStart");
+      },
+      waitingEnd: () => {
+        order.push("waitingEnd");
       },
       thinkingStart: () => {
         order.push("thinkingStart");
@@ -153,8 +162,8 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
   it("streamed turn — interrupt precedes the first delta, the first delta ends thinking, end fires once and speak never does, sentences reach the synth in order", async () => {
     script.events = [
       deltaEvent("Hi. "),
-      deltaEvent("there."),
-      completedEvent({ speech_text: "Hi. there." }),
+      deltaEvent("There."),
+      completedEvent({ speech_text: "Hi. There." }),
     ];
     const caller = createBackendCaller({
       config: CONFIG,
@@ -182,7 +191,7 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
     for (const resolve of resolvers) resolve(new Uint8Array([1]).buffer);
     await vi.waitFor(() => expect(played.length).toBe(2));
 
-    expect(synthCalls).toEqual(["Hi.", "there."]);
+    expect(synthCalls).toEqual(["Hi.", "There."]);
   });
 
   it("delta-less turn (completed only, non-empty speech_text) — speak fires, end does not", async () => {

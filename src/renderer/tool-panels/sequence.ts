@@ -12,7 +12,7 @@ import {
 
 const XFADE_IDLE_PULL_MS = 500;
 const XFADE_SWAP_PULL_MS = 200;
-const XFADE_CLIP_JOIN_MS = 80;
+export const XFADE_CLIP_JOIN_MS = 80;
 /** Tap into the loop, a mid-loop exit or cut, and the loop into the push. */
 const XFADE_PUZZLED_MS = 200;
 export const XFADE_RELEASE_MS = 300;

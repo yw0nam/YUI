@@ -1,5 +1,5 @@
 /**
- * render-turn — plays a backend turn that arrived as `render` and `speech` frames on the push socket.
+ * render-turn — plays a backend turn that arrived as `render` and `speech` frames on the WebSocket client.
  *
  * The backend pushed it rather than answering a stream, so each frame arrives whole and each
  * segment renders in order. A segment's cues merge into one, because the cue channel carries a
@@ -22,26 +22,38 @@
  * one utterance that the turn's next `render` closes, so the reply plays and lands in the transcript
  * as one. A cut leaves that utterance to the interruption that made it, since `end()` would clear
  * the barge-in mute.
+ *
+ * A marked render (`[TIME_SENSITIVE]`) under a turn the client opened is no part of that turn's reply.
  */
 
 import { isObject } from "../../config/validators/shared";
-import type { ExpressArgs } from "../../contract";
+import { BACKEND_TIME_SENSITIVE_EVENT_NAME, type ExpressArgs } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import type { RenderFrame, RenderSegment, SpeechFrame } from "../../io/chat/push/push-frames";
 import { buildRenderRecord, type RenderRecord } from "../../io/chat/record/turn-record-log";
 import { isSilenceToken } from "../../io/chat/stream/silence-token";
+import { takeTimeSensitive } from "../../io/chat/stream/time-sensitive-token";
+import type {
+  RenderFrame,
+  RenderSegment,
+  SpeechFrame,
+} from "../../io/chat/websocket/websocket-frames";
+import { carryEmotion } from "../../io/voice/tts/tts-pipeline";
 import { createLogger, type Logger } from "../../logger";
 import { PRE_SPEECH_TIMEOUT_MS } from "../backend/idle-watchdog";
-import type { PushTurns } from "./push-turn";
 import type { TurnOutput } from "./turn-output";
+import { createWaitingReminders } from "./waiting-reminders";
+import type { WebSocketTurns } from "./websocket-turn";
 
 const baseLog = createLogger("render-turn");
 
 export interface RenderTurnDeps {
   turnOutput: TurnOutput;
-  /** Which push turns the user stopped or held — a frame of one of them never plays. */
-  pushTurns: Pick<PushTurns, "admit" | "rendered" | "cutCount" | "identity">;
-  /** Conversation transcript — the reply half of a push turn lands here. */
+  /** Which WebSocket turns the user stopped or held — a frame of one of them never plays. */
+  webSocketTurns: Pick<
+    WebSocketTurns,
+    "admit" | "rendered" | "cutCount" | "isOpened" | "identity" | "ended"
+  >;
+  /** Conversation transcript — the reply half of a WebSocket turn lands here. */
   appendTranscript?: (entry: ChatHistoryEntry) => void;
   /** The preset a turn's reply was addressed to, when its turn called address_character. */
   addressedTo?: (turnId: string) => string | undefined;
@@ -53,12 +65,16 @@ export interface RenderTurnDeps {
   logger?: Logger;
 }
 
+/** It played as its turn's reply; its turn was stopped, held or waits; or a reminder under a turn whose own reply is still to come. */
+export type RenderOutcome = "replied" | "dropped" | "aside";
+
 export interface RenderTurn {
-  /** False when the frame belonged to a turn the user stopped or a held unsolicited turn — none of it played. */
-  render(frame: RenderFrame): boolean;
+  render(frame: RenderFrame): RenderOutcome;
   /** Plays a frame into its turn's open utterance, opening one when none is. */
   stream(frame: SpeechFrame): void;
-  /** Ends the open utterance; with a turn named, only that turn's. */
+  /** Plays everything that waited while she was away as one line. */
+  releaseWaiting(): void;
+  /** Ends the open utterance; with a turn named, only that turn's, and what waits of it is whole. */
   close(turnId?: string): void;
   /** Forgets the open utterance of a cut turn; the interruption owns its playback. */
   drop(turnId: string): void;
@@ -69,9 +85,9 @@ export interface RenderTurn {
 function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
   const merged: ExpressArgs = {};
   for (const cue of cues) {
-    if (cue.emotion_id) merged.emotion_id = cue.emotion_id;
+    carryEmotion(merged, cue);
     if (cue.motion_id) merged.motion_id = cue.motion_id;
-    // The voice is whole; the id requirement is Push's own, since a request cue skips this merge.
+    // The voice is whole; the id requirement is the WebSocket client's own, since a request cue skips this merge.
     if (isObject(cue.voice) && typeof cue.voice_spec_id === "string") {
       merged.voice = cue.voice;
       merged.voice_spec_id = cue.voice_spec_id;
@@ -83,12 +99,25 @@ function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
 export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   const log = deps.logger ?? baseLog;
   /** The turn whose `speech` frames opened the utterance still waiting to be closed. */
-  let open: { turnId: string; said: string[]; timer?: ReturnType<typeof setTimeout> } | null = null;
+  let open: {
+    turnId: string;
+    said: string[];
+    /** Its first frame was marked: the mark covers the rest of it. */
+    timeSensitive: boolean;
+    timer?: ReturnType<typeof setTimeout>;
+  } | null = null;
 
-  function appendTranscript(turnId: string, said: readonly string[]): void {
+  const waiting = createWaitingReminders();
+
+  function wait(turnId: string, segments: readonly RenderSegment[]): void {
+    const dropped = waiting.add(turnId, segments);
+    if (dropped !== undefined) log.info("reminder_dropped", { turn_id: dropped });
+  }
+
+  function appendTranscript(turnId: string, said: readonly string[], isReply = true): void {
     if (said.length === 0) return;
     try {
-      const to = deps.addressedTo?.(turnId);
+      const to = isReply ? deps.addressedTo?.(turnId) : undefined;
       deps.appendTranscript?.({
         role: "assistant",
         text: said.join(" "),
@@ -96,7 +125,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
         turn_id: turnId,
         ...(to ? { to } : {}),
       });
-      deps.signalHistory?.setSaid(turnId, said.join(" "));
+      if (isReply) deps.signalHistory?.setSaid(turnId, said.join(" "));
     } catch (err) {
       log.debug("transcript_append_failed", { error: String(err) });
     }
@@ -115,11 +144,16 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   function play(
     turnId: string,
     segments: readonly RenderSegment[],
+    { timeSensitive, isReply }: { timeSensitive: boolean; isReply: boolean },
   ): { spokeText: boolean; said: string[]; queuedBehind: boolean } {
     const queuedBehind = deps.turnOutput.hasOutstandingSpeech();
     // A barge-in mute outlives the turn it cut, so an accepted frame is what ends the window.
     deps.turnOutput.releaseMute();
-    deps.pushTurns.rendered(turnId);
+    if (isReply) deps.webSocketTurns.rendered(turnId);
+    const isMarked = timeSensitive || (open?.turnId === turnId && open.timeSensitive);
+    const identity = isMarked
+      ? { turn_id: turnId, event_name: BACKEND_TIME_SENSITIVE_EVENT_NAME }
+      : deps.webSocketTurns.identity(turnId);
 
     let spokeText = false;
     const said: string[] = [];
@@ -132,7 +166,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
         if (Object.keys(cue).length > 0) deps.turnOutput.cueWithSpeech(cue);
         // The newline is a sentence boundary to the segmenter, so a segment that ends without a
         // terminator still closes here instead of running into the next segment and its cue.
-        deps.turnOutput.delta(`${speech}\n`, deps.pushTurns.identity(turnId));
+        deps.turnOutput.delta(`${speech}\n`, identity);
         said.push(speech.trim());
         spokeText = true;
         continue;
@@ -155,11 +189,12 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       }
     }
     // Only a frame that spoke reports: a later silent frame of the same turn leaves it standing.
-    if (spokeText) deps.reportSpokeText?.(turnId, true);
+    if (spokeText && isReply) deps.reportSpokeText?.(turnId, true);
     return { spokeText, said, queuedBehind };
   }
 
   function close(turnId?: string): void {
+    if (turnId !== undefined) waiting.end(turnId);
     if (open === null || (turnId !== undefined && open.turnId !== turnId)) return;
     const closedTurnId = open.turnId;
     const said = takeOpen();
@@ -167,19 +202,71 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     appendTranscript(closedTurnId, said);
   }
 
+  /** Plays segments into the turn's open utterance, opening one when none is. */
+  function playOpen(
+    turnId: string,
+    segments: readonly RenderSegment[],
+    timeSensitive: boolean,
+  ): void {
+    const { said } = play(turnId, segments, { timeSensitive, isReply: true });
+    if (open === null) open = { turnId, said: [], timeSensitive };
+    open.said.push(...said);
+    clearTimeout(open.timer);
+    open.timer = setTimeout(() => close(turnId), PRE_SPEECH_TIMEOUT_MS);
+  }
+
+  /** Plays a whole frame, closing the open utterance it completes. */
+  function playRender(
+    frame: { turn_id: string; source: string; segments: readonly RenderSegment[] },
+    kind: { timeSensitive: boolean; isReply: boolean },
+  ): void {
+    const { segments } = frame;
+    if (open !== null && (open.turnId !== frame.turn_id || !kind.isReply)) close();
+    const { spokeText, said, queuedBehind } = play(frame.turn_id, segments, kind);
+    const streamed = open !== null;
+    const heard = [...takeOpen(), ...said];
+    if (spokeText || streamed) deps.turnOutput.end();
+
+    log.info("render", {
+      source: frame.source,
+      turn_id: frame.turn_id,
+      segments: segments.length,
+      spoke_text: spokeText,
+      queued_behind: queuedBehind,
+    });
+
+    appendTranscript(frame.turn_id, heard, kind.isReply);
+
+    try {
+      deps.appendTurnRecord?.(
+        buildRenderRecord({
+          ts: Date.now(),
+          source: frame.source,
+          turn_id: frame.turn_id,
+          segments: segments.length,
+          spoke_text: spokeText,
+          queued_behind: queuedBehind,
+        }),
+      );
+    } catch (err) {
+      log.debug("turn_record_append_failed", { error: String(err) });
+    }
+  }
+
   return {
     render(frame) {
-      const segments = frame.segments ?? [];
-      const admission = deps.pushTurns.admit(frame.turn_id);
+      const { segments, timeSensitive } = takeTimeSensitive(frame.segments ?? []);
+      const isReply = !timeSensitive || !deps.webSocketTurns.isOpened(frame.turn_id);
+      const admission = deps.webSocketTurns.admit(frame.turn_id, timeSensitive);
       if (admission === "cut") {
         log.info("render", {
           source: frame.source,
           turn_id: frame.turn_id,
           segments: segments.length,
           dropped: "cut_turn",
-          stopped_count: deps.pushTurns.cutCount(),
+          stopped_count: deps.webSocketTurns.cutCount(),
         });
-        return false;
+        return "dropped";
       }
       if (admission === "held") {
         log.info("render", {
@@ -188,69 +275,74 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           segments: segments.length,
           dropped: "held",
         });
-        return false;
+        return "dropped";
       }
-      if (open !== null && open.turnId !== frame.turn_id) close();
-      const { spokeText, said, queuedBehind } = play(frame.turn_id, segments);
-      const streamed = open !== null;
-      const heard = [...takeOpen(), ...said];
-      if (spokeText || streamed) deps.turnOutput.end();
-
-      log.info("render", {
-        source: frame.source,
-        turn_id: frame.turn_id,
-        segments: segments.length,
-        spoke_text: spokeText,
-        queued_behind: queuedBehind,
-      });
-
-      appendTranscript(frame.turn_id, heard);
-
-      try {
-        deps.appendTurnRecord?.(
-          buildRenderRecord({
-            ts: Date.now(),
-            source: frame.source,
-            turn_id: frame.turn_id,
-            segments: segments.length,
-            spoke_text: spokeText,
-            queued_behind: queuedBehind,
-          }),
-        );
-      } catch (err) {
-        log.debug("turn_record_append_failed", { error: String(err) });
+      if (admission === "waits") {
+        wait(frame.turn_id, segments);
+        log.info("render", {
+          source: frame.source,
+          turn_id: frame.turn_id,
+          segments: segments.length,
+          waits: true,
+        });
+        return isReply ? "dropped" : "aside";
       }
-      return true;
+      playRender({ ...frame, segments }, { timeSensitive, isReply });
+      return isReply ? "replied" : "aside";
+    },
+
+    releaseWaiting() {
+      const waited = waiting.take();
+      if (!waited) return;
+      const { turnId, segments, ended } = waited;
+      const isReply = !deps.webSocketTurns.isOpened(turnId);
+      // The rest of a turn still running joins this line; its render or its end closes it.
+      if (isReply && !ended) {
+        close();
+        playOpen(turnId, segments, true);
+        return;
+      }
+      playRender(
+        { turn_id: turnId, source: "waiting", segments },
+        { timeSensitive: true, isReply },
+      );
+      // Its turn_end came while it waited, so nothing else takes it out of the live turns.
+      if (isReply) deps.webSocketTurns.ended(turnId);
     },
 
     stream(frame) {
       const turnId = frame.turn_id;
-      const segments = frame.segments ?? [];
-      const admission = deps.pushTurns.admit(turnId);
+      const { segments, timeSensitive } = takeTimeSensitive(frame.segments ?? []);
+      // Sentences under a turn the client opened are that turn's reply, so its cut still drops them.
+      const admission = deps.webSocketTurns.admit(
+        turnId,
+        timeSensitive && !deps.webSocketTurns.isOpened(turnId),
+      );
       if (admission === "cut") {
-        log.info("push.speech", {
+        log.info("websocket.speech", {
           turn_id: turnId,
           segments: segments.length,
           dropped: "cut_turn",
-          stopped_count: deps.pushTurns.cutCount(),
+          stopped_count: deps.webSocketTurns.cutCount(),
         });
         return;
       }
       if (admission === "held") {
-        log.info("push.speech", {
+        log.info("websocket.speech", {
           turn_id: turnId,
           segments: segments.length,
           dropped: "held",
         });
         return;
       }
+      if (admission === "waits") {
+        wait(turnId, segments);
+        log.info("websocket.speech", { turn_id: turnId, segments: segments.length, waits: true });
+        return;
+      }
       if (open !== null && open.turnId !== turnId) close();
-      const { said } = play(turnId, segments);
-      if (open === null) open = { turnId, said: [] };
-      open.said.push(...said);
-      clearTimeout(open.timer);
-      open.timer = setTimeout(() => close(turnId), PRE_SPEECH_TIMEOUT_MS);
-      log.info("push.speech", { turn_id: turnId, segments: segments.length });
+      playOpen(turnId, segments, timeSensitive);
+      log.info("websocket.speech", { turn_id: turnId, segments: segments.length });
     },
 
     close,

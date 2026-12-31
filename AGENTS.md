@@ -1,10 +1,10 @@
 # YUI — Agent Guide
 
-> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions and as `instructions` on Responses); on Push, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
+> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration, sent as a system message on Chat Completions; on WebSocket, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
 
 ## Core Principle: firing ≠ judgment
 
-The client handles **firing**: it detects a candidate event, chooses which character receives a turn for it and in what order, and names the topic or direction the backend is told to address. The client never writes the reply. **Judgment** belongs to the backend: the words a character speaks, and whether a character that received a turn speaks at all. The backend expresses silence by sending no/empty speech text or the bare `[SILENT]` token, and the client renders whatever text arrives. No brain lives in the client. A greeting is card text performed verbatim; the client writes no words.
+The client handles **firing**: it detects a candidate event, chooses which character receives a turn for it and in what order, and names the topic or direction the backend is told to address. The client never writes the reply. The client may ask a decision model whether a moment is worth a turn, and for which of the character's speaking reasons; it writes no words, and the backend still decides what is said and whether anything is. **Judgment** belongs to the backend: the words a character speaks, and whether a character that received a turn speaks at all. The backend expresses silence by sending no/empty speech text or the bare `[SILENT]` token, and the client renders whatever text arrives. No brain lives in the client. A greeting is card text performed verbatim; the client writes no words.
 
 Character relationship state lives only in YUI (`Relation`), and external GitHub/PR notifications belong to `skills/thread-producer/SKILL.md`.
 
@@ -14,7 +14,7 @@ The backend is whichever agent the user selects. No code path, doc, or skill out
 
 The client holds one exception: agent-specific data lives only in the chat provider preset table (`src/settings/backend/chat-provider-presets.ts`) and in the Tauri capability allowlist; code reads the table and branches on its fields, never on an agent's name.
 
-A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the push transport, delivery the client did not request.
+A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the WebSocket transport, delivery the client did not request.
 
 ## Development work
 
@@ -24,18 +24,18 @@ Any code change — feature · bugfix · refactor · UI · schema · or any chor
 
 - **Issues and PRs use the `.github/` templates.** Open every issue from the matching template in `.github/ISSUE_TEMPLATE/` (bug · feature_task · spike) and fill `.github/PULL_REQUEST_TEMPLATE.md` for PRs.
 - **No AI attribution.** Never append an "AI worked on this" trailer — `Co-Authored-By: Claude…`, `Generated with …`, `🤖`, "gpt-5.5 작성", or any equivalent — to commit messages or PR bodies. Write the message as the change itself. This overrides any default trailer the harness suggests.
-- **Don't commit spec document** Spec document only need for brainstorming. It should not committed in repo. The same goes for decision records (ADRs, decision logs): a decision lives in the code, the issue, and the PR body.
+- **Specs and decision records stay out of the repo.** A spec is a working document for the change, and there are no ADRs or decision logs: a decision lives in the code, the issue's closing comment, and the PR body.
 - **Evidence-gated claims.** Bug-prevention claims need a measured RED (failing test · repro · per-bug gating table); numeric claims (line counts, edit sites) need their measurement cited. Unverified claims are rejected on sight. See `docs/agents/issue-tracker.md` § Claim discipline.
 
 ## Engineering principles
 
 - Before designing a solution, look at how established products solve the same problem. Adopt proven patterns and conventions instead of inventing approaches from scratch.
+- Name a technical concept (a transport, a protocol, a config key or value, an API, a type) with the term established products and specs use for the same thing. Before adding or renaming such a term, search the web for how comparable products and the relevant spec name it, and cite those sources in the issue or PR. A term coined in the repo, or a common word that covers only one property of the concept, is not used. `GLOSSARY.md` § How terms are named holds the rule.
 - Contracts change quickly while YUI is under active development. A PR that drops or replaces a config key, stored setting, contract field, or transport behaviour deletes the old path outright, with no compat layer, fallback, warning, or migration, and marks the change as breaking; [`CONTRIBUTING.md` § Breaking changes](CONTRIBUTING.md#breaking-changes) holds the procedure.
 - Choose the simplest implementation that fully meets current requirements. No speculative abstractions, config values, or layers of indirection. Always write the least code that does the job without harming functionality, readability, or project structure — don't pad it out for its own sake.
 - Grow the system in layers: start from a minimal end-to-end working version and add features on top of working results. Never trade working code for unfinished complexity.
 - Separate components into modules with clear separation of concerns. Core logic lives in its own module behind an explicit interface (inputs in, results out); the main flow — an `index.ts`, a shell, a `create*` factory — only imports modules and routes I/O between them. A new handler, flag, or branch goes into a module, never inline into the file that composes others. A composing file that has started holding logic shows it as a closure over many DOM references or flags read by nested functions, or a `dispose()` that knows every section's cleanup; move the block out before adding to it.
-- Group files by feature. `src/` is ordered `contract`, `tauri-env`, `logger` → `config` → `renderer` → `settings` → `io` → `dispatcher` → `ambient` → `ui` → `features` → `app` → `windows`, and a folder or root file imports only from what sits to its left. A product feature lives in one slice, `src/features/<name>/`: its files sit in the segments it uses (`io/`, `dispatcher/`, `ambient/`, `ui/`, `wire/`, each importing only those to its left), its root `index.ts`, plus one root `<window>-window.ts` for each further window entry it serves, names what `app/`, `windows/` and the landing demo may use, in named re-exports only, so a window links only its own modules and stylesheets, and it imports no other slice; `app/` composes slices. Code with no product meaning stays in its layer: the stores in `settings/`, the transports in `io/`, the renderer, shared controls. A new feature opens its slice; a folder listed as `legacy` in `scripts/ci/feature-slices.json` moves into its slice whole, in a move-only commit, and a folder listed as `stay` keeps its place; the move checklist is in `docs/agent-guide/project-structure.md` § Feature slices. Inside any folder, a folder holds one feature's files or one sub-folder per feature, nested until a folder holds one feature (`io/window/pet/`). A flat folder that lists the files of two or more features side by side and tells them apart by a name prefix or suffix (`filler-*`, `*-section`) is an anti-pattern: split it before adding to it. A folder holding one feature's `wire-*` files in `app/`, or one `*-settings.ts` per backend under `settings/backend/`, is one feature's files and not this anti-pattern.
-- A TTS provider is one subclass of `TtsProviderAdapter` (`src/io/voice/tts-providers/`) entered in `TTS_ADAPTERS`. Its speech request, voice schema, health check, display name and default URL and model live in the subclass. Its voice operations are methods of the subclass that call the vendor's HTTP module in `src/io/voice/voices/`. Code that needs one of them asks the adapter.
+- Group files by feature. A product feature lives in one slice, `src/features/<name>/`, and a new feature opens its slice; any folder holds one feature's files or one sub-folder per feature. Before adding a folder, a slice entry or an import across `src/` folders, read `docs/agent-guide/project-structure.md` § Feature slices: it holds the import order and the shape of a slice, which `pnpm lint` and `pnpm slices:check` check.
 - One way per concept: the rules live in `scripts/ci/concept-rules.json`, checked by `pnpm rules:check`.
 - One owner per shared rule. A guard, timer, revert, or check that several features apply to the same state lives once, in the module that owns that state, and callers ask that owner; a copy at a caller is shotgun surgery. [`CONTRIBUTING.md` § Client anti-patterns](CONTRIBUTING.md#client-anti-patterns) holds the rule.
 - Write only the test cases needed to confirm a feature actually works. Piling on test cases for volume's sake is an anti-pattern, not thoroughness. Tests observe behaviour through public interfaces at seams settled before the first test; the rules are in `docs/agent-guide/testing.md`.
@@ -61,25 +61,30 @@ Read these when the trigger applies; they are not loaded by default.
 - **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
-- **Connecting Hermes Agent as the backend (Push platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
+- **Connecting Hermes Agent as the backend (WebSocket platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
 - **Installing the OpenClaw channel plugin (`openclaw-yui`) as the backend, or repairing that connection** → `integrations/openclaw/skills/yui-openclaw-setup/SKILL.md`
 - **Setting up or speaking the daily briefing (any backend agent)** → `skills/yui-daily-briefing/SKILL.md`
+- **Giving a character time of her own, and the letters she writes (any backend agent)** → `skills/yui-own-time/SKILL.md`
 - **Waking one YUI character from a backend agent or producer** → `coding-agents/yui-dev/skills/yui-wake-character/SKILL.md`
 - **Building a Thread producer for any source (PRs, mail, chat), run by the backend agent** → `skills/thread-producer/SKILL.md`
 - **Runtime evidence for a yui platform plugin change (live Hermes gateway, throwaway profile)** → `integrations/hermes/platform/yui/skills/yui-platform-smoke-test/SKILL.md`
 - **IO or backend work (chat/STT/TTS)** → `docs/agent-guide/backend-integration.md`
-- **Coding-agent Threads (yui-notify plugin)** → `coding-agents/yui-notify/README.md`
+- **Coding-agent Threads (yui-notify plugin)** → `coding-agents/yui-notify/README.md`; which agent hook posts which Thread → `docs/agent-guide/agent-completion-hooks.md`
+- **Adding a TTS provider, or changing a provider's request, voice schema, voices or health check** → `docs/guide/add-a-tts-provider.md`
 - **Checking how a rule is enforced** → `docs/agent-guide/harness-enforcement.md`
 - **Build / run / find logs** → `docs/agent-guide/build-run.md`
 - **Any UI or visual work** → `docs/agent-guide/design-context.md` (+ `PRODUCT.md`, `DESIGN.md`, and the file under `docs/agent-guide/design/` for each component the change touches)
 - **Writing or changing React code (components, hooks, a facade that renders React)** → `docs/agent-guide/react.md`
-- **`generate_express` Express cue contract, or the `client_context` prompt-text format sent to the backend** → `docs/reference/client-context.md`
-- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/push-transport.md`
+- **Adding or changing a proactive trigger, an `<observation>` line, a Tier-1 reflex (`reacted:`), or a body/world state field** → `docs/agent-guide/observations.md`
+- **`generate_express` Express cue contract, or the `<observation>` (`client_context`) prompt-text format sent to the backend** → `docs/reference/client-context.md`
+- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/websocket-transport.md`
 - **`POST /signals` envelope, buffering, and delivery rules, and the `/presets/<id>/` routes** → `docs/reference/signals-ingress.md`
 - **Threads: the `/threads` routes, the store rules, and storage** → `docs/reference/threads.md`
-- **Push transport (`chat_api: "push"`) frames, reconnect, and limits** → `docs/reference/push-transport.md`
+- **WebSocket transport (`chat_api: "websocket"`) frames, reconnect, and limits** → `docs/reference/websocket-transport.md`
 - **Motion catalog** → `docs/guide/motions.md`
 - **Voice direction per TTS provider** → `docs/guide/tts-emotion/`
 - **Logging convention** → `docs/reference/logging.md`
-- **Witness activity log (format, location, retention)** → `docs/reference/witness-log.md`
+- **Activity record (encrypted front-window log, key, retention, deletion)** → `docs/reference/activity-record.md`
+- **Noticing (moments, speaking reasons, decision model, what is sent)** → `docs/reference/noticing.md`
+- **Keys in `configs/*.json` and `.env.local`, and what the settings window overrides** → `docs/reference/configuration.md`
 - **TS contract shapes** → `src/contract/types.ts`

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { AskFrame } from "../../io/chat/push/push-frames";
+import type { AskFrame } from "../../io/chat/websocket/websocket-frames";
 import { withPlateState } from "./plate-state";
 
 const frame: AskFrame = {

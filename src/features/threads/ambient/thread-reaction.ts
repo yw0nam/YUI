@@ -1,14 +1,17 @@
 /** thread-reaction — the main character's Thread reaction: started by a chip tap, the waiting count, or a long wait; a line, the Threads window, her seat on it, an expression, then every held Thread turn. */
 
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
-import type { FillerPool } from "../../../config/validators/filler";
+import type { FillerPool, FillerTier } from "../../../config/validators/filler";
 import type { EmotionId, ScreenRect, Thread, ThreadsSnapshot, WindowRect } from "../../../contract";
 import type { AvatarExecutor } from "../../../io/bridge/inbox/avatar-executor";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import { overlaps } from "../../../io/window/geometry/screen-geometry";
-import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
+import {
+  THREADS_WINDOW_LABEL,
+  type ThreadsWindowController,
+} from "../../../io/window/openers/threads-window";
 import { createLogger } from "../../../logger";
 import type { FaceLease } from "../../../renderer";
 import { createReactionThresholds } from "./reaction-thresholds";
@@ -45,7 +48,7 @@ export interface ThreadReactionDeps {
   /** On-screen windows, front to back. */
   listWindows(): Promise<WindowRect[]>;
   /** Speaks a client-side line; "cut" when other speech took over. */
-  speak(text: string): Promise<"spoken" | "cut">;
+  speak(text: string, tier: FillerTier): Promise<"spoken" | "cut">;
   lines(): Pick<FillerPool, "threads_open" | "threads_raise">;
   showFace(signal: { id: EmotionId }): FaceLease;
   /** Her landing bounce after a sit; resolves when it ends. */
@@ -252,7 +255,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     if (cause.cause === "tap") {
       const windows = await wait(deps.listWindows());
       if (!valid()) return "stopped";
-      const entry = windows.find((w) => w.threadsWindow);
+      const entry = windows.find((w) => w.ownLabel === THREADS_WINDOW_LABEL);
       // The chip's open is still in flight: isOpen turns true before the window is on screen.
       if (!entry) return "not-ready";
       const fields = { cause: cause.cause, window: "open" as const };
@@ -263,7 +266,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     }
     const windows = deps.threadsWindow.isOpen() ? await wait(deps.listWindows()) : null;
     if (!valid()) return "stopped";
-    const entry = windows?.find((w) => w.threadsWindow);
+    const entry = windows?.find((w) => w.ownLabel === THREADS_WINDOW_LABEL);
     const front = entry && windows ? windows.slice(0, windows.indexOf(entry)) : [];
     const where = !windows
       ? "closed"
@@ -275,11 +278,12 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     log.debug("reaction_start", fields);
     if (where !== "open") {
       const pool = deps.lines();
+      const tier = where === "closed" ? "threads_open" : "threads_raise";
       const line =
         where === "closed" ? openBag.draw(pool.threads_open) : raiseBag.draw(pool.threads_raise);
       if (line) {
         log.debug("reaction_line", fields);
-        if ((await wait(deps.speak(line))) === "cut" || !valid()) return "stopped";
+        if ((await wait(deps.speak(line, tier))) === "cut" || !valid()) return "stopped";
       }
       log.debug("reaction_present", fields);
       const thread = cause.cause === "wait" ? cause.threadId : counted[0]?.id;

@@ -2,13 +2,7 @@
 
 import type { PlaybackOutcome } from "../../contract";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
-
-export interface LineProgress {
-  streaming: boolean;
-  deferred: boolean;
-  turnHeld: boolean;
-  revealHeld: boolean;
-}
+import { isInProgress, type LineProgress } from "./speech-line";
 
 export interface VoiceOnlyContext {
   mode: BubbleDisplay;
@@ -18,7 +12,7 @@ export interface VoiceOnlyContext {
 export interface VoiceOnlyModeChangeInput extends VoiceOnlyContext {
   progress: LineProgress;
   hasActions: boolean;
-  hasLink: boolean;
+  hasLinkOrBlock: boolean;
   backlogOpen: boolean;
 }
 
@@ -43,9 +37,6 @@ export interface VoiceOnlyVisibility {
   reset(): void;
 }
 
-const isInProgress = (p: LineProgress): boolean =>
-  p.streaming || p.deferred || p.turnHeld || p.revealHeld;
-
 const shouldSuppress = (ctx: VoiceOnlyContext): boolean =>
   ctx.mode === "voice_only" && ctx.voiceAvailable;
 
@@ -53,7 +44,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
   let hidden = false;
   // Stays true once a Voice only fallback rule revealed the line so a mode toggle cannot hide it again.
   let revealed = false;
-  // Asides, greetings and app notices always show, even in Voice only.
+  // Asides, greetings, written lines and app notices always show, even in Voice only.
   let alwaysShow = false;
 
   return {
@@ -87,7 +78,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
       }
       return "keep-hidden";
     },
-    onModeChange({ mode, voiceAvailable, progress, hasActions, hasLink, backlogOpen }) {
+    onModeChange({ mode, voiceAvailable, progress, hasActions, hasLinkOrBlock, backlogOpen }) {
       if (mode !== "voice_only") {
         if (hidden && isInProgress(progress)) {
           hidden = false;
@@ -103,7 +94,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
         !alwaysShow &&
         voiceAvailable &&
         !hasActions &&
-        !hasLink &&
+        !hasLinkOrBlock &&
         !backlogOpen
       ) {
         hidden = true;

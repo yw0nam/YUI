@@ -19,41 +19,9 @@
   white-space: nowrap;
 }
 
-.yui-wf__fire,
-.yui-wf__delete {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-}
-
-.yui-wf__fire {
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
-}
-
 .yui-wf__fire:hover {
   background: var(--yui-accent-faint);
   color: var(--yui-accent-ink);
-}
-
-.yui-wf__fire:focus-visible,
-.yui-wf__delete:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
-}
-
-.yui-wf__fire svg {
-  width: 0.8rem;
-  height: 0.8rem;
 }
 
 .yui-wf--fired-ok .yui-wf__fire {
@@ -68,10 +36,6 @@
 
 .yui-wf__delete {
   opacity: 0;
-  transition:
-    opacity var(--yui-dur-fast) var(--yui-ease),
-    background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-wf:hover .yui-wf__delete,
@@ -79,16 +43,8 @@
   opacity: 0.65;
 }
 
-.yui-wf__delete:hover,
-.yui-wf__delete:focus-visible {
-  background: var(--yui-danger-faint);
-  color: var(--yui-danger);
+.yui-wf .yui-wf__delete:is(:hover, :focus-visible) {
   opacity: 1;
-}
-
-.yui-wf__delete svg {
-  width: 0.82rem;
-  height: 0.82rem;
 }
 
 .yui-wf-empty {
@@ -104,14 +60,6 @@
   border-top: 1px solid var(--yui-edge);
 }
 
-.yui-wf-form .yui-input-wrap:not(:focus-within) {
-  box-shadow: inset 0 0 0 1px var(--yui-edge);
-}
-
 .yui-wf-form .yui-row--action {
   gap: 0.5rem;
-}
-
-.yui-wf__delete[hidden] {
-  display: none;
 }

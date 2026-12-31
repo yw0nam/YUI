@@ -14,16 +14,72 @@ folder of the Hermes home. The setup skill installs the plugin with Hermes's plu
 to the commit of the release tag that matches the app:
 
 ```bash
-sha=$(git ls-remote https://github.com/yw0nam/YUI 'refs/tags/<tag>^{}' | cut -f1)
-hermes plugins install yw0nam/YUI/integrations/hermes/platform/yui --ref "$sha" --force --enable --yes-deps
+sha=$(git ls-remote https://github.com/yw0nam/yui-hermes 'refs/tags/<tag>' | cut -f1)
+hermes plugins install yw0nam/yui-hermes --ref "$sha" --force --enable --yes-deps
 ```
 
-`--ref` takes a full 40-character commit SHA and refuses a tag name; the tag is annotated, so `^{}`
-names its commit. The installer clones only the plugin's folder into `<Hermes home>/plugins/yui`,
-named `yui` after the plugin id. `--yes-deps` installs `aiohttp` without a prompt, `--enable` enables
+[`yw0nam/yui-hermes`](https://github.com/yw0nam/yui-hermes) holds the plugin and the shared YUI skills,
+generated from this repository: its `main` follows this `main`, and each release after v0.9.0 has its
+tag there. `--ref` takes a full 40-character commit SHA and refuses a tag name. The installer clones the
+repository into `<Hermes home>/plugins/yui`, named `yui` after the plugin id. `--yes-deps` installs `aiohttp` without a prompt, `--enable` enables
 the plugin, and `--force` replaces an existing `yui` folder and keeps it enabled.
 `hermes plugins update yui` does not move a pinned plugin: to change release, run the install again
-with the new tag's commit.
+with the new tag's commit. An install into a running gateway reloads the plugin and restarts the yui
+platform, so a connected client drops and connects again (measured on Hermes v1.1.2).
+
+The plugin registers its skills with Hermes as `yui:<skill>`: `yui:yui-speaking`, `yui:yui-control`,
+`yui:yui-daily-briefing`, `yui:yui-routine`, `yui:yui-own-time` and `yui:thread-producer`. The bare name
+does not find them, in `skill_view` or in a saved job, and `hermes skills list` does not show them.
+
+### Follow `main`
+
+Without `--ref` the plugin is not pinned, and the gateway updates it by itself: once a day
+(`plugins.auto_update_check_hours`, default 24) it looks for a new commit, scans it and installs it. Hermes
+v1.1.0 or later then restarts only the yui platform; on an older one, restart the gateway to finish the
+update. The plugin can be newer than the app.
+
+```bash
+hermes -p <profile> plugins install yw0nam/yui-hermes --force --enable --yes-deps
+hermes -p <profile> config set plugins.auto_apply true
+hermes -p <profile> config set agent.restart_drain_timeout 60
+```
+
+- Hermes refuses the install when the plugin it replaces is pinned (`Plugin 'yui' is pinned`). Run
+  `hermes -p <profile> plugins remove yui` first. The removal takes `yui` out of
+  `platform_toolsets.yui`, and the install does not put it back: run `hermes -p <profile> yui setup`
+  afterwards, or the character has no expressions and no app tools. Without `--port` it keeps the port
+  that is set. Then restart the gateway.
+- `plugins.auto_apply` is off by default on Hermes v1.0.0.
+- With `agent.restart_drain_timeout` at its default, 0, an update that lands during a reply loses that
+  reply; with 60 the reply arrives first (each measured 3 of 3 on v1.1.2). Keep a higher value that is set.
+- A conversation that has already read a skill can keep using the text it read. A new one reads the new
+  text.
+- Hermes leaves an update that adds a tool, a hook or a dependency, or that its scan does not pass, for
+  the user: `hermes -p <profile> plugins update yui`.
+
+### Move from copied skills
+
+A profile set up from v0.9.0 or older can hold copies of the six skills in `<Hermes home>/skills`. They no
+longer update, and they stand beside the plugin's own. Move in this order:
+
+1. Install the plugin, as above.
+2. In `SOUL.md`, and in the prompt and the `skills` of every saved job, change each of the six names to `yui:<skill>`.
+   `hermes -p <profile> cron edit <job id> --skill yui:yui-own-time` replaces a job's whole list, so repeat
+   `--skill` for each skill it keeps. A job that names a bare skill runs without it once the copy is gone.
+3. Point every path to `briefing.py` or `meeting_reminder.py` at the same file under
+   `<Hermes home>/plugins/yui/skills/`, and set `SKILL_DIR` in the profile's `.env` to
+   `<Hermes home>/plugins/yui/skills/yui-daily-briefing`. Hermes runs a job's script only from
+   `<Hermes home>/scripts/`, and picks the interpreter by the file's extension. Such a job keeps a small
+   `.sh` file there, set with `hermes -p <profile> cron edit <job id> --script <name>.sh`:
+
+   ```sh
+   exec python3 "$HERMES_HOME/plugins/yui/skills/yui-routine/scripts/meeting_reminder.py" --plan <plan file> due
+   ```
+
+4. Restart the gateway and run one job of each kind: `hermes -p <profile> cron run <job id>`.
+5. Show the user the copies and where they differ from the plugin's (`diff -r`), and remove them once the
+   user agrees. Text or files the user added to a copy move to a skill of their own first.
+6. Run the same jobs again.
 
 ## Enable
 
@@ -61,17 +117,17 @@ every enabled one. Naming servers restricts the platform to them, and `no_mcp` g
 list as it is unless the user asks to restrict the platform. The yui platform carries
 `generate_express` itself.
 
-On Hermes, expression cues arrive on the push transport only; Chat Completions and Responses carry none, because the Hermes API server does not pass a request's tools to its model.
+On Hermes, Express cues arrive on the WebSocket transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `host` | `127.0.0.1` | Bind address of the WebSocket server |
 | `port` | `8646` | Port of the WebSocket server |
-| `key` | unset | Key the `hello` frame must carry. When this key is unset, `YUI_PLATFORM_KEY`, in the profile's env file or the process environment, sets it; setup stores a new key there as `YUI_PLATFORM_KEY` when neither is set. `platforms.yui.extra.key`, when set, is the one used. With no key set, any `hello` on a loopback `host` is accepted; a `host` reachable from elsewhere is refused until a key is set. A web page outside the YUI app and loopback origins is refused either way |
+| `key` | unset | Key the `hello` frame must carry. When unset, `YUI_PLATFORM_KEY` in the profile env file or process environment sets it; setup stores a new key there when neither is set. `platforms.yui.extra.key`, when set, is the one used. The platform refuses to start without a key. A web page outside the YUI app and loopback origins is refused |
 
-The YUI app connects to this server when the user picks Hermes Agent on its Connection page. The key
+The YUI app connects to this server when the user picks Hermes Agent on its Connection tab. The key
 belongs to the gateway: the user prints it with `hermes -p <profile> yui key`
-and pastes it into the page, and the app connects once the socket accepts.
+and pastes it into the Connection tab, and the app connects once the socket accepts.
 
 One display setting is required for a voice client, under `display.platforms.yui`: `show_reasoning: false`,
 which setup writes, because with it on the gateway prepends the reasoning to the reply text and the
@@ -99,7 +155,7 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same release as the app. The plugin's `ready` frame names its version, which is the app's, and `hermes plugins list` shows it. When the app is on another release, the connection stays up, and the status label and the Connection page say so.
+Run the plugin from the same release as the app. The plugin's `ready` frame names its version, which is the app's, and `hermes plugins list` shows it. When the app is on a different version, the connection stays up, and the status label and the Connection tab say so.
 
 ## Without an agent
 
@@ -111,10 +167,9 @@ A person who runs the commands by hand follows these steps on the computer where
    `hermes -p <profile> yui setup --port <port>`.
 3. Print the key with `hermes -p <profile> yui key`.
 4. Start the gateway, or restart it with `hermes -p <profile> gateway restart` when it runs.
-5. In YUI, open the Connection page, pick Hermes Agent and paste the key.
+5. In YUI, open the Connection tab, pick Hermes Agent and paste the key.
 
-The Connection page connects to the preset's address, `http://127.0.0.1:8646`. For another port, use its
-**Set it by hand** section to give the address.
+The Connection tab connects to the preset's address, `http://127.0.0.1:8646`. For another port, use its **Set up manually** group under **Advanced** to give the address.
 
 ## Development
 
@@ -128,8 +183,8 @@ ln -s "$PWD/integrations/hermes/platform/yui" "<Hermes home>/plugins/yui"
 
 Expose the WebSocket port, and only that port: the gateway's own API server is a separate
 service and this transport does not use it. Most tunnels forward WebSocket upgrades on an
-ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, "Set it by hand") is enough. Keep `host` at
-`127.0.0.1` with the tunnel connecting locally, and set `key` before the port leaves loopback.
+ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, Advanced, Set up manually) is enough. Keep `host` at
+`127.0.0.1` with the tunnel connecting locally.
 
 ## Not measured
 

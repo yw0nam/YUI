@@ -8,16 +8,41 @@
 import type { SignalGroup } from "../../contract";
 import { isAddressedEvent, userTurnSourceOf } from "./classify";
 import type { BusEnvelope } from "./event-bus";
+import { isRequestedReminder } from "./requested-reminder";
 import type { WaitingEntry, WaitingList } from "./waiting-list";
 
 /** The signal groups an envelope carries in `payload.signals`. */
 export const groupsOf = (env: BusEnvelope): SignalGroup[] =>
   Array.isArray(env.payload?.signals) ? (env.payload.signals as SignalGroup[]) : [];
 
-/** The envelope drained batched groups travel on alone, and the shape every restore hands back. */
-export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
+/** Whether an envelope is the turn of the reminders the user asked for. */
+export const isReminderTurn = (env: BusEnvelope): boolean =>
+  groupsOf(env).some(isRequestedReminder);
+
+/** The groups a cut or failed turn puts back: all of them, but no requested reminder once it spoke. */
+export const groupsToPutBack = (env: BusEnvelope, spoke: boolean): SignalGroup[] =>
+  groupsOf(env).filter((group) => !(spoke && isRequestedReminder(group)));
+
+/** The envelope with only the groups it puts back; `env` itself when that is all of them. */
+export function withoutSaid(env: BusEnvelope, spoke: boolean): BusEnvelope {
+  const signals = groupsToPutBack(env, spoke);
+  return signals.length === groupsOf(env).length
+    ? env
+    : { ...env, payload: { ...env.payload, signals } };
+}
+
+/** The envelope shape every restore hands back to the signal buffers. */
+export const restoreEnvelope = (signals: SignalGroup[], ts: number): BusEnvelope => ({
   source: "timer_scheduler",
-  event_name: "signals.catchup",
+  event_name: "signals.batch",
+  ts,
+  payload: { signals },
+});
+
+/** The urgent source's own catch-up envelope, for groups the dispatcher sends itself. */
+export const urgentCatchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
+  source: "urgent_signal_source",
+  event_name: "signals.urgent_catchup",
   ts,
   payload: { signals },
 });
@@ -63,11 +88,8 @@ export interface ReleaseInput {
   exchangeMax: () => number;
   /** Drained groups may join waiting entries: do-not-disturb is off. */
   groupsJoin: boolean;
-  /** Drained groups may go out alone: the edge into a free slot. */
-  catchupEdge: boolean;
   drain: () => SignalGroup[];
   drainUrgent?: () => SignalGroup[];
-  now: number;
 }
 
 /**
@@ -104,10 +126,8 @@ export function planRelease(input: ReleaseInput): {
     };
   }
   const [top, ...rest] = members;
-  const drains = top ? input.groupsJoin : input.catchupEdge;
-  const groups = drains ? input.drain() : [];
+  const groups = top && input.groupsJoin ? input.drain() : [];
   let trigger: BusEnvelope | undefined;
   if (top) trigger = withWaited(top.env, rest, groups);
-  else if (groups.length > 0) trigger = catchupOf(groups, input.now);
   return { trigger, members, groups, overCap };
 }

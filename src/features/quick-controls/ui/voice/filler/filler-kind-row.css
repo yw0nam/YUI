@@ -1,0 +1,223 @@
+/* Compact filler kind row: expandable phrase toggle, Try/Stop button, emotion Select, status note and textarea. */
+.yui-filler-kind {
+  padding: 0.3125rem 0.875rem 0.3125rem 0.5rem;
+}
+
+.yui-filler-kind__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.375rem 0.5rem;
+  min-height: 2.5rem;
+}
+
+.yui-filler-kind__toggle {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-filler-kind__toggle > .yui-chevron {
+  margin-top: 0.26em;
+  color: var(--yui-text-mute);
+}
+
+.yui-filler-kind__toggle[aria-expanded="true"] > .yui-chevron {
+  transform: rotate(90deg);
+}
+
+.yui-filler-kind__toggle:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-filler-kind__toggle:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-filler-kind__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0.125rem;
+}
+
+.yui-filler-kind__text > .yui-row__label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.yui-filler-kind__toggle:lang(ko) .yui-row__label {
+  word-break: keep-all;
+}
+
+.yui-filler-kind__preview {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--yui-fs-sub);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--yui-text-mute);
+}
+
+.yui-filler-kind__preview.is-custom {
+  color: var(--yui-text-dim);
+}
+
+.yui-filler-kind__controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  margin-left: auto;
+  padding-top: 0.125rem;
+  max-width: 100%;
+}
+
+.yui-filler-kind__try {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.yui-filler-kind__try svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.yui-filler-kind__try.is-playing {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Both Try and Stop share one grid track so toggling between them never shifts the row. */
+.yui-filler-kind__try-label {
+  display: inline-grid;
+  align-items: center;
+}
+
+.yui-filler-kind__try-label > span,
+.yui-filler-kind__try-label::after {
+  grid-area: 1 / 1;
+}
+
+.yui-filler-kind__try-label::after {
+  content: attr(data-other);
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Fixed per-row width over em + chevron padding so every emotion label fits and all 17 columns align. */
+.yui-filler-kind__select {
+  width: calc(7.5em + 2.5rem);
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.yui-filler-kind__select.is-empty {
+  color: var(--yui-text-dim);
+}
+
+.yui-filler-kind__live {
+  min-width: 0;
+}
+
+.yui-filler-kind__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0 0 0.375rem 1.625rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+
+.yui-filler-kind__status.is-error {
+  color: var(--yui-danger);
+  font-weight: 500;
+}
+
+.yui-filler-kind__status:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-filler-kind__status:lang(ja) {
+  line-break: strict;
+}
+
+.yui-filler-kind__panel {
+  padding: 0.25rem 0 0.5rem 1.625rem;
+}
+
+.yui-filler-kind__panel[hidden] {
+  display: none;
+}
+
+/* Narrow panel (880 x 640) or 140% text: Try collapses to icon-only so name, Try and Select share one line. */
+@container (width <= 35rem) {
+  .yui-filler-kind__try {
+    width: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+  }
+
+  .yui-filler-kind__try-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .yui-filler-kind__select {
+    width: calc(7.2em + 2.375rem);
+  }
+}
+
+.yui-quick[data-text-scale="1.4"] .yui-filler-kind__try {
+  width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+}
+
+.yui-quick[data-text-scale="1.4"] .yui-filler-kind__try-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.yui-quick[data-text-scale="1.4"] .yui-filler-kind__select {
+  width: calc(7.2em + 2.375rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-filler-kind__toggle {
+    transition: none;
+  }
+}

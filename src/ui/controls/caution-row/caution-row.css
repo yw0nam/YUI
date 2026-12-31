@@ -1,0 +1,115 @@
+/* ── Caution row — an amber box around its title; the details read on a plain sheet inside it ── */
+.yui-caution-row {
+  border: 1.5px solid var(--yui-caution-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-caution);
+  color: var(--yui-text);
+}
+
+.yui-caution-row:lang(ko) {
+  word-break: keep-all;
+}
+
+/* No line starts with a small kana. */
+.yui-caution-row:lang(ja) {
+  line-break: strict;
+}
+
+/* Among a row's fields it keeps its own edge on all sides. */
+.yui-disclosure-row__body > .yui-caution-row {
+  margin: 0.625rem 0.875rem;
+  border-top: 1.5px solid var(--yui-caution-edge);
+}
+
+.yui-caution-row__head {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.6875rem;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: calc(var(--yui-radius-row) - 1.5px);
+  list-style: none;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.yui-caution-row__head::-webkit-details-marker {
+  display: none;
+}
+
+.yui-caution-row__head > .yui-icon {
+  flex: none;
+}
+
+.yui-caution-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.yui-caution-row__head > .yui-chevron {
+  width: 1rem;
+  height: 1rem;
+}
+
+.yui-caution-row__head:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-caution-row__head:hover {
+    background: var(--yui-hover);
+  }
+}
+
+/* The box's corner less its edge and the sheet's margin. */
+.yui-caution-row__body {
+  container-type: inline-size;
+  margin: 0 0.375rem 0.375rem;
+  border-radius: calc(var(--yui-radius-row) - 1.5px - 0.375rem);
+  background: var(--yui-group-bg);
+}
+
+.yui-caution-row__body > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-caution-row__body > :is(p, dl) {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* A term over its answer; side by side where the sheet has room for both. */
+.yui-caution-row__body dt {
+  color: var(--yui-text-dim);
+  font-weight: 600;
+}
+
+.yui-caution-row__body dd {
+  margin: 0;
+}
+
+.yui-caution-row__body dd + dt {
+  margin-top: 0.5rem;
+}
+
+@container (width >= 28rem) {
+  .yui-caution-row__body > dl {
+    display: grid;
+    grid-template-columns: fit-content(10rem) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+  }
+
+  .yui-caution-row__body dd + dt {
+    margin-top: 0;
+  }
+}

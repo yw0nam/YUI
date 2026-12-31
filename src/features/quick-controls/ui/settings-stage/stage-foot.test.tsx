@@ -105,6 +105,22 @@ describe("StageFoot — Mood", () => {
     expect(button!.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("shows the Mood's label on the plate and keeps its reason for the popover", () => {
+    mountFoot({
+      read: () => ({
+        emotion_id: "happy",
+        band: "medium",
+        reason: "Quiet rain outside",
+        updated_at: 1000,
+        floor_at: Date.now() + 60_000,
+      }),
+      subscribe: () => () => {},
+    });
+
+    expect(screen.queryByText("Happy")?.tagName).toBe("SPAN");
+    expect(screen.queryByText("Quiet rain outside")).toBeNull();
+  });
+
   it("removes the Mood button when the reader notifies with null", () => {
     let current: ActiveMood | null = {
       emotion_id: "happy",

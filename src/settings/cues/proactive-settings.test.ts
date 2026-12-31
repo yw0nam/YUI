@@ -192,7 +192,16 @@ describe("createProactiveSettings — locale", () => {
     const store = createProactiveSettings({ storage: fakeStorage(null), locale: "ko" });
     store.syncLocale("en");
     expect(store.get().entries[0].label).toBe("Quick break");
-    expect(store.get().entries[0].context).toContain("fresh air");
+    expect(store.get().entries[0].context).toBe("");
+  });
+
+  it("seeds every entry with a label and an empty context", () => {
+    const store = createProactiveSettings({ storage: fakeStorage(null), locale: "en" });
+    expect(store.get().entries.map((e) => ({ label: e.label, context: e.context }))).toEqual([
+      { label: "Quick break", context: "" },
+      { label: "Check-in", context: "" },
+      { label: "Long focus", context: "" },
+    ]);
   });
 
   it("reseeds entries loaded from storage", () => {
@@ -239,9 +248,7 @@ describe("createProactiveSettings — locale", () => {
     const s = store.get();
     const shortBreak = s.entries.find((e) => e.id === "short_break")!;
     expect(shortBreak.label).toBe("Quick break");
-    expect(shortBreak.context).toBe(
-      "It's been quiet for over 5 minutes. Gently suggest looking up and getting a bit of fresh air.",
-    );
+    expect(shortBreak.context).toBe("");
   });
 
   it("fresh storage + locale: ja → Japanese seed entries", () => {
@@ -249,9 +256,7 @@ describe("createProactiveSettings — locale", () => {
     const s = store.get();
     const midCheck = s.entries.find((e) => e.id === "mid_check")!;
     expect(midCheck.label).toBe("そろそろチェック");
-    expect(midCheck.context).toBe(
-      "10分以上話してないね。作業が順調か気軽に聞いてみて。重くならないように。",
-    );
+    expect(midCheck.context).toBe("");
   });
 
   it("persisted settings + locale: en → persisted data wins, nothing overwritten", () => {

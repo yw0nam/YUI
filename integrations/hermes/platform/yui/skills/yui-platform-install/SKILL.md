@@ -1,14 +1,14 @@
 ---
 name: yui-platform-install
 description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with Hermes's own plugin installer. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
-version: 0.5.0
+version: 0.9.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
   commands: [hermes, git]
 metadata:
   hermes:
-    tags: [yui, platform, push, install, websocket]
+    tags: [yui, platform, install, websocket]
 ---
 
 # yui platform install
@@ -19,7 +19,7 @@ plugin installer clones with it).
 
 ## Conventions
 
-- From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`; the app and the
+- From the user's prompt, take the release tag in the skill's URL (such as `v0.9.0`; the app and the
   plugin must come from it) and the port (such as `8646`). The profile is the user's, if they run one.
 - Replace `<tag>`, `<port>` and `<profile>` in every command. When the user runs a profile, the
   `hermes` commands below are written with `-p <profile>`; without one, leave it out.
@@ -41,8 +41,8 @@ hermes --version
 
 Check: `config path` prints the full path of a file named `config.yaml`; its folder is `<hermes home>`.
 `--version` prints `Hermes Agent v1.0.0` or a later version; an older Hermes skips the plugin. On 1.0.0,
-steps 0, 1, 2 and 4 were checked; steps 3 and 5 were last run on 0.23.2. On any other version, tell the
-user it has not been checked there.
+steps 0, 2 and 4 were checked, and on 1.1.2 step 1's install; steps 3 and 5 were last run on 0.23.2. On
+any other version, tell the user it has not been checked there.
 
 ## 1. Install the plugin from the release
 
@@ -55,22 +55,23 @@ The plugins folder of the Hermes home may hold a development link named `yui`. C
 In PowerShell: `if ((Get-Item "<hermes home>/plugins/yui" -ErrorAction SilentlyContinue).LinkType) { "yui is a link" } else { "no link" }`.
 `yui is a link`: stop, nothing was changed. Tell the user, who removes the link or keeps it.
 
-Hermes's installer pins a plugin to a full commit SHA, not to a tag. Find the commit of the release
-tag:
+The plugin is published in `yw0nam/yui-hermes`, under the app's release tags, together with the skills
+the character uses. Hermes's installer pins a plugin to a full commit SHA, not to a tag. Find the
+commit of the release tag:
 
 ```bash
-git ls-remote https://github.com/yw0nam/YUI 'refs/tags/<tag>^{}'
+git ls-remote https://github.com/yw0nam/yui-hermes 'refs/tags/<tag>'
 ```
 
-Check: prints one line, a 40-character SHA and `refs/tags/<tag>^{}`. That SHA is `<sha>`. No line
-means the tag does not exist: check it.
+Check: prints one line, a 40-character SHA and `refs/tags/<tag>`. That SHA is `<sha>`. No line means
+the tag is not published there: check it. For `v0.9.0` and older, follow this skill at that tag instead.
 
 Install the plugin and enable it. `--yes-deps` answers the question about its Python dependency
 (`aiohttp`), and `--force` replaces a `yui` folder that is already there, from an older release or an
 earlier copy, and keeps it enabled:
 
 ```bash
-hermes -p <profile> plugins install yw0nam/YUI/integrations/hermes/platform/yui --ref <sha> --force --enable --yes-deps
+hermes -p <profile> plugins install yw0nam/yui-hermes --ref <sha> --force --enable --yes-deps
 ```
 
 Check: prints `Location: <hermes home>/plugins/yui`, then `✓ Plugin yui enabled.` on a first install
@@ -83,9 +84,22 @@ hermes -p <profile> plugins list
 
 To move to another release, run this step again with that release's tag. `hermes plugins update yui`
 does not move a pinned plugin: it exits 1 and prints the install command to run. The install also
-reloads the plugin inside a running gateway, while the connected YUI clients keep the copy the gateway
-loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run step 2
-too: it is safe to repeat.
+reloads the plugin inside a running gateway and restarts the yui platform, so a connected YUI client
+drops and connects again (measured on Hermes v1.1.2). After a replacement, run step 2 too: it is safe
+to repeat.
+
+The plugin brings six skills: `yui-speaking`, `yui-control`, `yui-daily-briefing`, `yui-routine`,
+`yui-own-time` and `thread-producer`. Hermes names them `yui:<skill>`, such as `yui:yui-routine`. Look
+for copies from an earlier setup:
+
+```bash
+ls "<hermes home>/skills"
+```
+
+Check: none of the six names is listed. When one is, leave it there and finish this skill. Then tell
+the user that the profile holds copies which no longer update, and offer the move in
+`https://github.com/yw0nam/YUI/blob/<tag>/integrations/hermes/platform/yui/docs/install.md`, section
+"Move from copied skills".
 
 ## 2. Configure the platform
 
@@ -101,7 +115,7 @@ hermes -p <profile> yui setup --port <port>
 Check: the command exits 0 and prints these two lines:
 
 ```
-Print the key for YUI's Connection page: hermes yui key
+Print the key for YUI's Connection tab: hermes yui key
 Restart the gateway for changes to take effect: hermes gateway restart
 ```
 
@@ -132,7 +146,7 @@ while sessions are live, interrupt the user's turns when forced, or start a gate
 In both cases, first note the local time: `date "+%Y-%m-%d %H:%M:%S"` (PowerShell:
 `Get-Date -Format "yyyy-MM-dd HH:mm:ss"`). Then ask, and wait until the user says the restart is done.
 
-After the restart, ask the user to paste the key in YUI, on the Connection page, in the row
+After the restart, ask the user to paste the key in YUI, on the Connection tab, in the row
 "Paste the key". Give the command that prints it: `hermes -p <profile> yui key` (leave out
 `-p <profile>` without a profile).
 
@@ -174,9 +188,9 @@ Say this to the user, in your words:
 | What you see | Cause | Fix |
 |---|---|---|
 | YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 1's `plugins list` check |
-| `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: run step 2 again with `--port <other port>`, then tell the user to set the same address in YUI under Connection, "Set it by hand". Then steps 3 and 4 |
+| `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: run step 2 again with `--port <other port>`, then tell the user to set the same address in YUI under Connection, "Set up manually". Then steps 3 and 4 |
 | `agent.log` says `yui: refused a hello for chat`, and the socket closes with code `4401` | The key pasted in YUI differs from the gateway's | The user prints it again with `hermes -p <profile> yui key` and pastes it; nothing changes on the gateway |
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then steps 2 and 3 |
-| `agent.log` says `yui: refusing to serve` with the host and no key | The host is not `127.0.0.1` and no key is set | Run step 2, which creates the key. Keep the host on `127.0.0.1` unless the user chose another: `hermes -p <profile> config set platforms.yui.extra.host 127.0.0.1`. Then steps 3 and 4 |
+| `agent.log` says `yui: refusing to serve without a key` | No key is set | Run step 2, which creates the key, then steps 3 and 4 |
 | After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
 | `agent.log` says `requires hermes >=1.0.0, running <version>` | Hermes is older than v1.0.0, so it skips the plugin | Update Hermes Agent to v1.0.0 or later, then step 3 |

@@ -3,10 +3,10 @@ import type { ControlEnvelope } from "../../contract";
 import { isSilenceToken } from "../../io/chat/stream/silence-token";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
-import type { PushCallDeps } from "./push-call";
+import type { WebSocketCallDeps } from "./websocket-call";
 
 /** The subset of `createBackendCaller`'s deps that settling a reply reads. */
-export interface SettleDeps extends Pick<PushCallDeps, "turnOutput"> {
+export interface SettleDeps extends Pick<WebSocketCallDeps, "turnOutput"> {
   /** B4 speech-gate outcome sink — whether the turn returned speech text, independent of TTS. */
   reportSpokeText?: (turnId: number, spoke: boolean) => void;
   /** render directive sink (applyDirective). */

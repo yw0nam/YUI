@@ -36,16 +36,16 @@ plugins or start a new session. Claude Code: `/plugin marketplace update yui`,
 `/plugin update yui-notify@yui`, `/reload-plugins`. Codex:
 `codex plugin marketplace upgrade yui`.
 
-YUI requires **Settings → Proactive → What she reacts to → External signals** on. The loopback
+YUI requires **Settings → Talk first → Advanced → Signals from other programs** on. The loopback
 listener defaults to port `8770`; switch and port changes take effect after restart.
 
 ## What it sends
 
 Lifecycle hooks send `PUT <endpoint>/threads/<id>` with source, title, label, state, and
 one entry when text is available. The body never carries an ask. The title is
-`<project> (<branch>)`, or `<project>`. The label joins the present host and tmux
-session/window with a comma, and is absent when neither is present (the title already names
-the project and branch); a pending command is sent in a ``` fence.
+`<project> (<branch>)`, or `<project>`. The label joins the SSH host and tmux
+session/window with a comma. A missing part is left out, and the label is absent when both are
+missing (the title already names the project and branch); a pending command is sent in a ``` fence.
 
 Claude Code ids are `claude-code:<host>:<claude pid>`. The messaging socket filename
 provides the PID first; hooks also accept `CLAUDE_PID`. Otherwise the producer walks
@@ -74,7 +74,7 @@ notification by that leading tag alone, so a typed prompt that starts the same w
 Entry text keeps at most 16384 code points, shortening the head with `…` when needed.
 The serialized body stays within 65536 bytes, including for Unicode text.
 
-Hooks name the sending agent from the payload first. A payload with `turn_id`, a null
+Hooks identify the sending agent from the payload first. A payload with `turn_id`, a null
 `transcript_path`, or a transcript whose first line is `session_meta` (a Codex rollout)
 comes from Codex, even in a shell that inherited `CLAUDECODE=1`. Otherwise `prompt_id`
 or `CLAUDECODE=1` names Claude Code, a remaining `SessionStart` is Codex's, and any other
@@ -109,7 +109,7 @@ and subagents).
 
 ## Configuration
 
-Read `$XDG_CONFIG_HOME/yui-notify/config.json`, or `~/.config/yui-notify/config.json`.
+yui-notify reads `$XDG_CONFIG_HOME/yui-notify/config.json`, or `~/.config/yui-notify/config.json`.
 A missing, unreadable, or invalid file uses defaults; invalid values use their key's default.
 
 | Key | Value | Default |

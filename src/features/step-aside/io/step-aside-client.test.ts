@@ -70,3 +70,17 @@ it("unlistens on dispose", async () => {
 
   expect(unlisten).toHaveBeenCalledOnce();
 });
+
+it("reports isAway while either manual or presentation hold is active", async () => {
+  const { client, fire } = setup(Promise.resolve({ manual: false, presentation: false }));
+  await flush();
+
+  expect(client.isAway()).toBe(false);
+  fire({ manual: true, presentation: false });
+  expect(client.isAway()).toBe(true);
+  fire({ manual: false, presentation: true });
+  expect(client.isAway()).toBe(true);
+  fire({ manual: false, presentation: false });
+  expect(client.isAway()).toBe(false);
+  client.dispose();
+});

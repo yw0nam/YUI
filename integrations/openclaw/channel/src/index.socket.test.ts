@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import entry from "./index.js";
 import {
   CHAT,
@@ -8,10 +8,15 @@ import {
   fixtures,
   gate,
   HELLO,
+  NO_DELEGATIONS,
+  MINTED,
   READY,
+  render,
+  SESSION,
   startYui,
   toolNamed,
   turn,
+  turnEnd,
   until,
   VERSION,
   type Yui,
@@ -21,6 +26,7 @@ let yui: Yui | undefined;
 afterEach(async () => {
   await yui?.close();
   yui = undefined;
+  vi.useRealTimers();
 });
 
 const SIZE = 300_000;
@@ -56,8 +62,6 @@ type OriginRow = {
   /** The handshake, as the row's title names it. */
   title: string;
   headers: Record<string, string | string[]>;
-  /** A keyed socket's key, which its hello also carries. */
-  key?: string;
 };
 
 /** What a browser or a client puts on the upgrade, refused by the allowlist. */
@@ -68,11 +72,6 @@ const REFUSED: OriginRow[] = [
   { title: "http://localhost.:1420", headers: { Origin: "http://localhost.:1420" } },
   { title: "http://evil@localhost:1420", headers: { Origin: "http://evil@localhost:1420" } },
   { title: "http://127.0.0.1:1420/path", headers: { Origin: "http://127.0.0.1:1420/path" } },
-  {
-    title: "https://evil.example on a keyed socket with the right key",
-    headers: { Origin: "https://evil.example" },
-    key: "right",
-  },
   { title: "two Origin values", headers: { Origin: ["tauri://localhost", "https://evil.example"] } },
   {
     title: "the legacy Sec-WebSocket-Origin header",
@@ -166,9 +165,12 @@ describe("the YUI socket", () => {
     expect(yui.dispatched[0]?.ctxPayload.message.body).toBe(text);
   });
 
-  it("closes a hello with the wrong key with 4401 and sends nothing", async () => {
+  it.each([
+    ["wrong", { type: "hello", chat_id: CHAT, key: "wrong" }],
+    ["missing", { type: "hello", chat_id: CHAT }],
+  ])("closes a hello with a $0 key with 4401 and sends nothing", async (_label, hello) => {
     yui = await startYui({ key: "right" });
-    const client = yui.connect({ type: "hello", chat_id: CHAT, key: "wrong" });
+    const client = yui.connect(hello);
     expect(await client.closed).toBe(4401);
     expect(await client.take(1, 100)).toEqual([]);
   });
@@ -188,9 +190,41 @@ describe("the YUI socket", () => {
     expect(await client.closed).toBe(1008);
   });
 
-  it.each(REFUSED)("refuses a handshake from $title", async ({ headers, key }) => {
-    yui = await startYui(key ? { key } : {});
-    expect(await yui.handshake(headers, { ...HELLO, ...(key ? { key } : {}) })).toEqual({ status: 403 });
+  it("drops a client that answers no ping within 60 s, keeps one that does, and gives the reply to the next socket", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    yui = await startYui();
+    const other = await yui.ready({ ...HELLO, chat_id: "yui-other" });
+    const silent = await yui.ready(HELLO, { autoPong: false });
+
+    vi.advanceTimersByTime(30_000);
+    // The pong of the live client is on the wire before the next ping.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    vi.advanceTimersByTime(30_000);
+    expect(await Promise.race([silent.closed, new Promise((resolve) => setTimeout(() => resolve("open"), 1000))])).toBe(1006);
+
+    await yui.sendText("Build finished.", SESSION);
+    const next = yui.connect();
+    expect(await next.take(4)).toEqual([READY, render(MINTED, ["Build finished."]), turnEnd(MINTED), NO_DELEGATIONS]);
+    expect(await Promise.race([other.closed, "open"])).toBe("open");
+  });
+
+  it("keeps a client whose pong is late behind a message it is still sending", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    yui = await startYui();
+    const client = await yui.ready(HELLO, { autoPong: false });
+
+    for (let tick = 0; tick < 3; tick++) {
+      vi.advanceTimersByTime(30_000);
+      await client.sendPart("x");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    expect(await Promise.race([client.closed, "open"])).toBe("open");
+  });
+
+  it.each(REFUSED)("refuses a handshake from $title", async ({ headers }) => {
+    yui = await startYui();
+    expect(await yui.handshake(headers, HELLO)).toEqual({ status: 403 });
   });
 
   it.each(ALLOWED)("answers ready to a handshake from $title", async ({ headers }) => {
@@ -198,11 +232,11 @@ describe("the YUI socket", () => {
     expect(await yui.handshake(headers)).toEqual({ type: "ready" });
   });
 
-  it("refuses to serve a host beyond loopback without a key", async () => {
+  it.each(["127.0.0.1", "0.0.0.0"])("refuses to serve %s without a key", async (host) => {
     const plugin = entry.channelPlugin;
-    const cfg = { channels: { yui: { host: "0.0.0.0", port: 0 } } };
+    const cfg = { channels: { yui: { host, port: 0 } } };
     const statuses: unknown[] = [];
-    const refusal = "yui: refusing to serve 0.0.0.0 without channels.yui.key";
+    const refusal = "yui: refusing to serve without channels.yui.key";
     await expect(
       plugin.gateway?.startAccount?.({
         cfg,

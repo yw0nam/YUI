@@ -1,6 +1,6 @@
 /** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known Backend command, and a sent /name args that names a known Skill command goes to the submit handlers as its args with the skill; any other text sends as chat. */
 import type { AttachedThread, SkillCall } from "../../contract";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { SubmitInterception } from "../input/text-input";
 import { createCommandList } from "./command-list";
@@ -20,11 +20,13 @@ export function createCommandInput({
   form,
   mount = form,
   label,
+  onOpen,
 }: {
   field: HTMLTextAreaElement;
   form: HTMLFormElement;
   mount?: HTMLElement;
   label?: () => string;
+  onOpen?: () => void;
 }) {
   let commands: BackendCommand[] = [];
   let skills: SkillCommand[] = [];
@@ -36,6 +38,7 @@ export function createCommandInput({
     commands: () => commands,
     skills: () => skills,
     label,
+    onOpen,
   });
   return {
     setCommands(next: BackendCommand[]): void {
@@ -73,6 +76,9 @@ export function createCommandInput({
       const args = typed[2]?.trim() ?? "";
       for (const cb of handlers) if (!cb(name, args)) return "refused";
       return "accepted";
+    },
+    closeList(): void {
+      list.close();
     },
     dispose(): void {
       list.dispose();

@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+/** wire-next-block.test.ts — the buttons under her question at a break's end, on her real bubble. */
+
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { UtteranceIdentity } from "../../../contract";
+import type { BubbleDisplay } from "../../../settings/appearance/bubble-display-settings";
+import { DWELL_MS, mountWindow, setUpFakeTime, tearDownFakeTime } from "./test-helpers";
+import { wireNextBlock } from "./wire-next-block";
+
+const BUTTONS = ["Another 25 min", "Not now"];
+
+beforeEach(setUpFakeTime);
+afterEach(tearDownFakeTime);
+
+/** Main's window right after the break of a finished Focus 25 ran out. */
+function afterBreak(display: BubbleDisplay = "recede") {
+  const w = mountWindow({ display });
+  w.register(
+    wireNextBlock({
+      bound: false,
+      voice: w.voice,
+      surfaces: w.surfaces,
+      activeHours: w.activeHours,
+      restSettings: w.restSettings,
+      log: { info: () => {} },
+    }),
+  );
+  w.restSettings.start("focus_25");
+  vi.advanceTimersByTime(30 * 60_000);
+
+  let turns = 0;
+  const next = (event_name = "focus.break_ended"): UtteranceIdentity => ({
+    turn_id: `t${++turns}`,
+    event_name,
+  });
+  /** The bubble shows a line's whole text while its voice plays. */
+  const begin = (event_name?: string): UtteranceIdentity => {
+    const identity = next(event_name);
+    w.surfaces.beginSpeech(identity);
+    w.surfaces.pushSpeech("Shall we do another one?", identity);
+    w.surfaces.endSpeech({ defer: true }, identity);
+    return identity;
+  };
+  const end = (identity: UtteranceIdentity, ended: "complete" | "interrupted" = "complete") => {
+    w.surfaces.finishSpeech({ played: true, failed: false });
+    w.endUtterance(identity, ended);
+  };
+  return { ...w, next, begin, end, ask: () => end(begin()) };
+}
+
+it("Another 25 min starts the same Focus and takes the buttons away", () => {
+  const w = afterBreak();
+  w.ask();
+  const offered = w.labels();
+
+  if (offered.length > 0) w.press("Another 25 min");
+
+  const running = w.restSettings.get();
+  expect([offered, running?.choice, w.labels()]).toEqual([BUTTONS, "focus_25", []]);
+});
+
+it("Not now hides the bubble and starts nothing", () => {
+  const w = afterBreak();
+  w.ask();
+  const offered = w.labels();
+
+  if (offered.length > 0) w.press("Not now");
+
+  expect([offered, w.isVisible(), w.restSettings.get()]).toEqual([BUTTONS, false, null]);
+});
+
+type Window = ReturnType<typeof afterBreak>;
+
+/** A line of the app's own takes the bubble, as an app notice does or, with `opts`, an Ask card's line. */
+function interrupt(w: Window, opts?: { aside: true; parks: "new" }): void {
+  w.surfaces.beginSpeech(undefined, opts);
+  w.surfaces.pushSpeech("Look at this.");
+  w.surfaces.endSpeech();
+}
+
+it.each<[string, BubbleDisplay, (w: Window) => void]>([
+  ["was cut off", "recede", (w) => w.end(w.begin(), "interrupted")],
+  ["answers another event", "recede", (w) => w.end(w.begin("signals.batch"))],
+  [
+    "ends after her next line began",
+    "recede",
+    (w) => {
+      const question = w.begin();
+      w.begin("signals.batch");
+      w.end(question);
+    },
+  ],
+  ...(["recede", "voice_only"] as const).flatMap(
+    (display): [string, BubbleDisplay, (w: Window) => void][] => [
+      [
+        "ends after an app notice replaced it",
+        display,
+        (w) => {
+          const question = w.begin();
+          interrupt(w);
+          w.end(question);
+        },
+      ],
+      [
+        "ends under an Ask card's line",
+        display,
+        (w) => {
+          const question = w.begin();
+          interrupt(w, { aside: true, parks: "new" });
+          w.end(question);
+        },
+      ],
+    ],
+  ),
+  [
+    "ends on an empty bubble, its text having gone to another window",
+    "recede",
+    (w) => {
+      w.surfaces.hideSpeech();
+      w.end(w.next());
+    },
+  ],
+  [
+    "ends after a Focus started by another way",
+    "recede",
+    (w) => {
+      const question = w.begin();
+      w.restSettings.start("focus_50");
+      w.end(question);
+    },
+  ],
+])("a question on her bubble shows the buttons, and a line that %s shows none (%s)", (_name, display, play) => {
+  const w = afterBreak(display);
+  w.ask();
+  const offered = w.labels();
+
+  play(w);
+
+  expect([offered, w.labels()]).toEqual([BUTTONS, []]);
+});
+
+it("the buttons leave after 60 s, and the bubble takes its dwell", () => {
+  const w = afterBreak();
+  w.ask();
+  vi.advanceTimersByTime(59_999);
+  const before = [w.labels(), w.isVisible()];
+  vi.advanceTimersByTime(1);
+  const after = [w.labels(), w.isVisible()];
+  vi.advanceTimersByTime(DWELL_MS + 5000);
+
+  expect([before, after, w.isVisible()]).toEqual([[BUTTONS, true], [[], true], false]);
+});
+
+it("a notice that replaces the question keeps its own button past the 60 s", () => {
+  const w = afterBreak();
+  w.ask();
+  const offered = w.labels();
+  vi.advanceTimersByTime(30_000);
+  w.surfaces.beginSpeech();
+  w.surfaces.pushSpeech("Something is off.");
+  w.surfaces.endSpeech();
+  w.surfaces.showSpeechActions([{ label: "Fix it", onClick: () => {} }]);
+
+  vi.advanceTimersByTime(60_000);
+
+  expect([offered, w.labels()]).toEqual([BUTTONS, ["Fix it"]]);
+});
+
+it("her thinking again in the question's own turn leaves the buttons in place", () => {
+  const w = afterBreak();
+  w.ask();
+
+  w.think({ text: "Anything else to say?", live: true });
+  const thinking = w.labels();
+  w.think({ text: "", live: false });
+
+  expect([thinking, w.labels()]).toEqual([BUTTONS, BUTTONS]);
+});
+
+it("a question after an Ask card's line still gets its buttons in Voice only", () => {
+  const w = afterBreak("voice_only");
+  interrupt(w, { aside: true, parks: "new" });
+
+  w.ask();
+
+  expect(w.labels()).toEqual(BUTTONS);
+});
+
+it("a Focus started by another way takes the buttons away", () => {
+  const w = afterBreak();
+  w.ask();
+  const offered = w.labels();
+
+  w.restSettings.start("focus_50");
+
+  expect([offered, w.labels()]).toEqual([BUTTONS, []]);
+});

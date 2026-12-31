@@ -26,6 +26,7 @@ export function classify(env: BusEnvelope): Classification {
     n === "user.drag_end" ||
     n === "user.tap" ||
     n === "user.tap_region" ||
+    n === "user.tap_spam" ||
     n === "user.pat_start" ||
     n === "user.pat_end" ||
     n === "user.window_sit_enter" ||
@@ -38,7 +39,11 @@ export function classify(env: BusEnvelope): Classification {
     n === "avatar.climb_start" ||
     n === "avatar.climb_end" ||
     n === "avatar.window_sit" ||
+    n === "avatar.armchair_sit" ||
+    n === "avatar.armchair_leave" ||
     n === "avatar.jump" ||
+    n === "avatar.fall_start" ||
+    n === "avatar.fall_end" ||
     n === "user.fall_land"
   ) {
     return { tier: 1, target: "tier1" };
@@ -95,31 +100,37 @@ export const isSignalsEvent = (env: BusEnvelope): boolean => {
   return f === "signals_timer_batch" || f === "signals_thread_reaction" || f === "signals_urgent";
 };
 
-/** A self-started candidate: a tier-2 envelope that is not a user turn, a signals event or a Focus end. */
+/** A self-started candidate: a tier-2 envelope that is not a user turn, a signals event or a Focus or break end. */
 export const isCandidate = (env: BusEnvelope): boolean => {
   const f = resolveTriggerFamily(env);
-  return f !== null && f !== "user_turn" && f !== "focus_ended" && !isSignalsEvent(env);
+  return f !== null && f !== "user_turn" && !isFocusTurn(env) && !isSignalsEvent(env);
 };
 
-/** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
+/** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly, and what the user asked for. */
 export const waitsForPresence = (env: BusEnvelope): boolean =>
-  familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
+  env.dnd_override !== true && familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
 
-export function focusPayloadOf(
-  env: Pick<BusEnvelope, "event_name" | "payload">,
-): TriggerMeta["focus"] | undefined {
-  if (!env.event_name.startsWith("focus.")) return undefined;
-  const { planned_min, elapsed_min, ended_early } = env.payload ?? {};
+export function focusPayloadOf(env: BusEnvelope): TriggerMeta["focus"] | undefined {
+  if (resolveTriggerFamily(env) !== "focus_ended") return undefined;
+  const { planned_min, elapsed_min, ended_early, break_min } = env.payload ?? {};
   if (
     (planned_min !== 25 && planned_min !== 50) ||
     typeof elapsed_min !== "number" ||
     !Number.isFinite(elapsed_min) ||
     elapsed_min < 0 ||
-    typeof ended_early !== "boolean"
+    typeof ended_early !== "boolean" ||
+    typeof break_min !== "number"
   ) {
     return undefined;
   }
-  return { planned_min, elapsed_min, ended_early };
+  return { planned_min, elapsed_min, ended_early, break_min };
+}
+
+export function focusBreakPayloadOf(env: BusEnvelope): TriggerMeta["focus_break_ended"] {
+  if (resolveTriggerFamily(env) !== "focus_break_ended") return undefined;
+  const planned_min = env.payload?.planned_min;
+  if (planned_min !== 25 && planned_min !== 50) return undefined;
+  return { planned_min };
 }
 
 /** Waiting-list rank of a candidate by its family. */
@@ -136,18 +147,30 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
 ]);
 
 /**
- * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
- * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
- * Client-only render policy; never sent to the backend.
+ * Instant replies are immediate reactions to physical interaction, to the user's answer in the
+ * Quit take, or to the kick at the Settings window — they skip the TTFT thinking filler, since a
+ * deliberative "thinking" bridge before an instant reply feels wrong. Client-only render policy;
+ * never sent to the backend.
  */
 export function isInstantReplyTurn(
   env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
 ): boolean {
   const family = resolveTriggerFamily(env);
   return (
-    (family === "gesture_reaction" || family === "self_fall_dropped") &&
-    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
+    family === "ui_quit_cancelled" ||
+    family === "window_kicked" ||
+    family === "fell" ||
+    family === "self_fall_dropped" ||
+    ((family === "touch" || family === "moved") &&
+      (env.event_name.startsWith("proactive.touch_") ||
+        INSTANT_REPLY_EVENT_NAMES.has(env.event_name)))
   );
+}
+
+/** A Focus or break end; it skips the thinking filler, so a retry with no backend makes no sound. */
+export function isFocusTurn(env: Pick<BusEnvelope, "source" | "event_name" | "payload">): boolean {
+  const family = resolveTriggerFamily(env);
+  return family === "focus_ended" || family === "focus_break_ended";
 }
 
 const USER_GESTURES = new Set(["user.tap", "user.tap_region", "user.pat_start", "user.drag_start"]);

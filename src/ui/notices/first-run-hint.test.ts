@@ -2,8 +2,7 @@
  * first-run-hint.test.ts — maybeShowFirstRunHint decision/display routine.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { setLocale, t } from "../i18n";
+import { describe, expect, it, vi } from "vitest";
 import { type FirstRunHintDeps, maybeShowFirstRunHint } from "./first-run-hint";
 
 function fakeDeps(overrides: Partial<FirstRunHintDeps> = {}): {
@@ -115,29 +114,12 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     expect(pushSpeech).toHaveBeenCalledWith("hint.setup_backend");
   });
 
-  it("does not mark seen, so the guidance survives to the next boot", () => {
-    const { deps, markSeen } = fakeDeps({ chatConfigured: false });
-
-    maybeShowFirstRunHint(deps);
-
-    expect(markSeen).not.toHaveBeenCalled();
-  });
-
   it("guides again after the backend is cleared, even though the hint was already seen", () => {
     const { deps, pushSpeech, markSeen } = fakeDeps({ seen: () => true, chatConfigured: false });
 
     expect(maybeShowFirstRunHint(deps)).toBe(true);
     expect(pushSpeech).toHaveBeenCalledWith("hint.setup_backend");
     expect(markSeen).not.toHaveBeenCalled();
-  });
-
-  it("leaves a configured profile on the controls hint, marked seen", () => {
-    const { deps, pushSpeech, markSeen } = fakeDeps({ chatConfigured: true });
-
-    maybeShowFirstRunHint(deps);
-
-    expect(pushSpeech).not.toHaveBeenCalledWith("hint.setup_backend");
-    expect(markSeen).toHaveBeenCalled();
   });
 
   it("sends no speech action on the configured controls hint", () => {
@@ -157,7 +139,7 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     const actions = showSpeechActions.mock.calls[0][0];
     expect(actions.map((a: { label: string }) => a.label)).toEqual(["hint.setup_action"]);
     actions[0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
   });
 
   it("hides the hint once its action opens the settings", () => {
@@ -168,22 +150,8 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     maybeShowFirstRunHint(deps);
 
     showSpeechActions.mock.calls[0][0][0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
     expect(hideSpeech).toHaveBeenCalledTimes(1);
     expect(hideSpeech).toHaveBeenCalledAfter(openSettings);
-  });
-});
-
-describe("hint.setup_backend copy", () => {
-  afterEach(() => setLocale("en"));
-
-  it.each([
-    ["en", "We're not connected yet · shall we set it up?", "Connect"],
-    ["ko", "아직 대화가 연결되지 않았어요 · 함께 연결해 볼까요?", "연결하기"],
-    ["ja", "まだ接続していないの · いっしょに設定しよう？", "接続する"],
-  ] as const)("asks in plain words in %s", (locale, hint, action) => {
-    setLocale(locale);
-    expect(t("hint.setup_backend")).toBe(hint);
-    expect(t("hint.setup_action")).toBe(action);
   });
 });

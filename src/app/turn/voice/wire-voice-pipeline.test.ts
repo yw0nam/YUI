@@ -7,7 +7,16 @@ const mocks = vi.hoisted(() => {
     >[0];
     sttVad?: import("../../../io/voice/stt-vad").SttVadOptions;
   } = {};
-  const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
+  const sink = {
+    play: vi.fn<
+      (
+        wav: ArrayBuffer,
+        onAmplitude?: (v: number) => void,
+        onStart?: (durationMs: number) => void,
+      ) => Promise<void>
+    >(async () => {}),
+    stop: vi.fn(),
+  };
   const sttVad = {
     start: vi.fn(async () => undefined),
     stop: vi.fn(),
@@ -76,6 +85,8 @@ import {
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
+import type { CustomEmotions } from "../../../settings/voice/filler-emotions";
+import type { VoiceInputStatusSnapshot } from "../../../ui/chips/voice-input-status";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
 const IDENTITY: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
@@ -96,6 +107,9 @@ function okResponse(): Response {
 function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: [],
+    sleep_talk: [],
+    wake_light: [],
+    wake_deep: [],
     repeat: [],
     long_wait: [],
     tool: {},
@@ -105,6 +119,10 @@ function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
     threads_raise: [],
     ask_allow: [],
     ask_choose: [],
+    ask_allow_interject: [],
+    ask_choose_interject: [],
+    resume: [],
+    quit_confirm: [],
     ...overrides,
   };
 }
@@ -157,9 +175,13 @@ async function drainTimers(cycles: number): Promise<void> {
 }
 
 type SetupOptions = {
+  isDozing?: () => boolean;
   isStrolling?: () => boolean;
+  isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
   ttsParams?: () => Record<string, Record<string, number>>;
+  emotions?: FillerConfig["emotions"];
+  customEmotions?: CustomEmotions;
 };
 
 const wired: VoicePipeline[] = [];
@@ -172,12 +194,14 @@ function setup(over: SetupOptions = {}) {
     max_repeats: 3,
     gap_growth: 2,
     long_wait_ms: 40000,
+    ...(over.emotions === undefined ? {} : { emotions: over.emotions }),
     pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
   };
   const fillerSettings = {
     enabled: true,
     language: "ja" as const,
     customPools: {},
+    customEmotions: over.customEmotions ?? {},
   };
   let ttsEnabled = true;
   let ttsApiKey = "tts-key";
@@ -189,13 +213,23 @@ function setup(over: SetupOptions = {}) {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+    showFaceIfResting: vi.fn((_signal: { id: string }) => ({
+      release: vi.fn(),
+      releaseAfterHold: vi.fn(),
+    })),
+    showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
     playMotion: vi.fn(() => null),
+    endStateMotion: vi.fn(),
+    setAttentionPhase: vi.fn(),
+    showReactionMark: vi.fn(),
   };
   const surfaces = {
     beginSpeech: vi.fn(),
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
+    restoreSpeech: vi.fn(),
+    speechPlayback: vi.fn(),
   };
   const getSttApiKey = async () => "stt-key";
   const onVoiceSegment = vi.fn();
@@ -203,7 +237,22 @@ function setup(over: SetupOptions = {}) {
   const onUtteranceEnd = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
-  const voiceInputStatus = { set: vi.fn() };
+  const voiceStatus = {
+    state: "idle" as VoiceInputStatusSnapshot["state"],
+    detail: "",
+    visible: false,
+  };
+  let voiceStatusListener: ((snapshot: VoiceInputStatusSnapshot) => void) | null = null;
+  const voiceInputStatus = {
+    set: vi.fn(),
+    get: () => ({ ...voiceStatus }),
+    subscribe: vi.fn((cb: (snapshot: VoiceInputStatusSnapshot) => void) => {
+      voiceStatusListener = cb;
+      return () => {
+        voiceStatusListener = null;
+      };
+    }),
+  };
 
   const voice = wireVoicePipeline({
     renderer,
@@ -221,6 +270,7 @@ function setup(over: SetupOptions = {}) {
     ttsParamsSettings: { get: over.ttsParams ?? (() => ({})) },
     vadSettings: { get: () => ({ silenceMs, bargeIn }) },
     speakerSelection: { getActive: over.getActive ?? (() => activeSpeaker) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
     voiceInputStatus,
@@ -229,7 +279,9 @@ function setup(over: SetupOptions = {}) {
     onUtteranceEnd,
     onBargeIn,
     onSpeechActive,
+    isDozing: over.isDozing ?? (() => false),
     isStrolling: over.isStrolling ?? (() => false),
+    isWritten: over.isWritten ?? (() => false),
   });
   wired.push(voice);
 
@@ -245,6 +297,14 @@ function setup(over: SetupOptions = {}) {
     onBargeIn,
     onSpeechActive,
     voiceInputStatus,
+    setVoiceStatus: (next: VoiceInputStatusSnapshot["state"]) => {
+      voiceStatus.state = next;
+      voiceStatusListener?.({
+        state: next,
+        detail: "",
+        visible: next !== "idle",
+      });
+    },
     setEndpoints: (next: EndpointsConfig) => {
       currentEndpoints = next;
     },
@@ -294,23 +354,43 @@ describe("wireVoicePipeline", () => {
     const { speechPlayback } = state.voice;
 
     // A filler phrase cached while TTS was on must still skip once TTS is switched off.
-    await speechPlayback.speakAsideAndWait("first");
+    await speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     state.setTtsEnabled(false);
-    await speechPlayback.speakAsideAndWait("first");
-    await speechPlayback.speakAsideAndWait("off");
+    await speechPlayback.speakAsideAndWait("first", "first");
+    await speechPlayback.speakAsideAndWait("off", "first");
 
     state.setTtsEnabled(true);
     state.setEndpoints(endpoints({ tts_base_url: "" }));
-    await speechPlayback.speakAsideAndWait("missing base");
+    await speechPlayback.speakAsideAndWait("missing base", "first");
 
     state.setEndpoints(endpoints());
     state.setActiveSpeaker({ id: "", ref_url: "/missing.wav" });
-    await speechPlayback.speakAsideAndWait("missing speaker");
+    await speechPlayback.speakAsideAndWait("missing speaker", "first");
 
     // None of the skip paths may have reached the network.
     expect(synthCalls()).toHaveLength(1);
+  });
+
+  it("writes the reply and the filler that open during a Focus, and speaks the next line after it", async () => {
+    let written = true;
+    const state = setup({ isWritten: () => written });
+
+    state.voice.speechPlayback.onSpeech("During.", IDENTITY);
+    state.voice.speechPlayback.speakAside("Hmm.", "first");
+    await drainTimers(5);
+    expect(state.surfaces.beginSpeech.mock.calls).toEqual([
+      [IDENTITY, { written: true }],
+      [undefined, { aside: true, written: true }],
+    ]);
+    expect(state.surfaces.pushSpeech.mock.calls.map(([text]) => text)).toEqual(["During.", "Hmm."]);
+    expect(synthCalls()).toEqual([]);
+
+    written = false;
+    state.voice.speechPlayback.onSpeech("After.", IDENTITY);
+    await drainTimers(5);
+    expect(synthInputs()).toEqual(["After."]);
   });
 
   it("reports voiceAvailable from TTS enabled, URL presence, and server reach", async () => {
@@ -331,12 +411,56 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(async () => {
       throw new TypeError("fetch failed");
     });
-    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
     expect(state.voice.voiceAvailable()).toBe(false);
 
     mocks.fetchImpl.mockImplementation(async () => okResponse());
     expect(await state.voice.reconnectTts()).toBe(true);
     expect(state.voice.voiceAvailable()).toBe(true);
+  });
+
+  it("reports voiceStatus as on, off, or unreachable", async () => {
+    const state = setup();
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    state.setTtsEnabled(false);
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    state.setTtsEnabled(true);
+
+    state.setEndpoints(endpoints({ tts_base_url: "" }));
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    state.setEndpoints(endpoints());
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
+    expect(state.voice.voiceStatus?.()).toBe("unreachable");
+  });
+
+  it("reports voice off once a sentence found no voice for her", async () => {
+    const state = setup();
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    // Nothing has looked for her voice yet: the list may still be on its way.
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    await state.voice.speechPlayback.speakAsideAndWait("Hello?", "first");
+
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    expect(state.voice.voiceAvailable()).toBe(false);
+  });
+
+  it("keeps voice unreachable while the server is down and no voice was found", async () => {
+    const state = setup();
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?", "first");
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    await state.voice.speechPlayback.speakAsideAndWait("Still there?", "first");
+
+    expect(state.voice.voiceStatus?.()).toBe("unreachable");
   });
 
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
@@ -368,7 +492,7 @@ describe("wireVoicePipeline", () => {
     const state = setup();
     state.setActiveSpeaker({ id: "ナツメ", ref_url: "/natsume.wav" });
 
-    await state.voice.speechPlayback.speakAsideAndWait("hello");
+    await state.voice.speechPlayback.speakAsideAndWait("hello", "first");
 
     expect(synthCalls()).toHaveLength(1);
     const [url, init] = synthCalls()[0];
@@ -385,19 +509,19 @@ describe("wireVoicePipeline", () => {
 
     // The key is resolved per request, not captured when the pipeline is wired.
     state.setTtsKey("tts-key-2");
-    await state.voice.speechPlayback.speakAsideAndWait("world");
+    await state.voice.speechPlayback.speakAsideAndWait("world", "first");
     const [, second] = synthCalls()[1];
     expect((second.headers as Record<string, string>).Authorization).toBe("Bearer tts-key-2");
   });
 
   it("a cue's voice reaches the next sentence's request body and not the one after", async () => {
     const state = setup();
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
-    state.voice.turnOutput.speak("hello. bye.", IDENTITY);
+    state.voice.turnOutput.cueWithSpeech({ voice: { style_caption: CAPTION } });
+    state.voice.turnOutput.speak("hello. Bye.", IDENTITY);
 
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     const bodies = synthCalls().map(([, init]) => JSON.parse(init.body as string));
-    expect(bodies[0].irodori).toEqual({ num_steps: 40, caption: CAPTION });
+    expect(bodies[0].irodori).toEqual({ num_steps: 40, style_caption: CAPTION });
     expect(bodies[1].irodori).toEqual({ num_steps: 40 });
   });
 
@@ -406,7 +530,7 @@ describe("wireVoicePipeline", () => {
     state.voice.turnOutput.cueWithSpeech({
       emotion_id: "happy",
       motion_id: "wave",
-      voice: { caption: 5 },
+      voice: { style_caption: 5 },
     } as unknown as ExpressArgs);
     state.voice.turnOutput.speak("hello.", IDENTITY);
 
@@ -417,31 +541,34 @@ describe("wireVoicePipeline", () => {
     expect(state.renderer.showFace).toHaveBeenCalledWith({ id: "happy" });
     expect(state.renderer.playMotion).toHaveBeenCalledWith({ id: "wave" });
 
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
+    state.voice.turnOutput.cueWithSpeech({ voice: { style_caption: CAPTION } });
     state.voice.turnOutput.speak("again.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
       num_steps: 40,
-      caption: CAPTION,
+      style_caption: CAPTION,
     });
   });
 
   it("sends the voice only when the cue's voice_spec_id matches the adapter's spec", async () => {
     const state = setup();
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION }, voice_spec_id: "stale" });
+    state.voice.turnOutput.cueWithSpeech({
+      voice: { style_caption: CAPTION },
+      voice_spec_id: "stale",
+    });
     state.voice.turnOutput.speak("hello.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
     expect(JSON.parse(synthCalls()[0][1].body as string).irodori).toEqual({ num_steps: 40 });
 
     state.voice.turnOutput.cueWithSpeech({
-      voice: { caption: CAPTION },
+      voice: { style_caption: CAPTION },
       voice_spec_id: TTS_ADAPTERS.irodori.voiceSpec({ model: "irodori-tts" })?.id,
     });
     state.voice.turnOutput.speak("again.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
       num_steps: 40,
-      caption: CAPTION,
+      style_caption: CAPTION,
     });
   });
 
@@ -462,12 +589,12 @@ describe("wireVoicePipeline", () => {
     },
   ])("re-synthesizes cached filler audio when $name", async ({ apply }) => {
     const state = setup();
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     apply(state);
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
   });
 
@@ -475,14 +602,14 @@ describe("wireVoicePipeline", () => {
     let stored: Record<string, Record<string, number>> = {};
     const state = setup({ ttsParams: () => stored });
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     stored = { irodori: { speed: 1.2, num_steps: 20 } };
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
     expect(JSON.parse(synthCalls()[1][1].body as string)).toEqual({
       input: "first",
@@ -536,8 +663,8 @@ describe("wireVoicePipeline", () => {
 
     const state = setup({ getActive: () => windowB.getActive() });
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(1);
 
     // Window A re-imports "myvoice" under the same name it is already active under — same id,
@@ -548,15 +675,15 @@ describe("wireVoicePipeline", () => {
     // The store must have notified its own subscribers — without that, nothing wakes window B.
     expect(windowAChanged).toBe(true);
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
   });
 
   it("drops cached filler audio only for the phrase an edit removed from the pool", async () => {
     const state = setup();
 
-    await state.voice.speechPlayback.speakAsideAndWait("first");
-    await state.voice.speechPlayback.speakAsideAndWait("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat", "repeat");
     expect(synthCalls()).toHaveLength(2);
 
     state.setFillerConfig({
@@ -569,7 +696,7 @@ describe("wireVoicePipeline", () => {
     });
 
     // The untouched phrase keeps its audio.
-    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first", "first");
     expect(synthCalls()).toHaveLength(2);
 
     // The edited-out phrase lost its audio: back in the pool, it synthesizes again.
@@ -581,7 +708,7 @@ describe("wireVoicePipeline", () => {
       long_wait_ms: 40000,
       pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
     });
-    await state.voice.speechPlayback.speakAsideAndWait("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat", "repeat");
     expect(synthCalls()).toHaveLength(3);
   });
 
@@ -597,11 +724,11 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(
       () => new Promise<Response>((resolve) => pending.push(resolve)),
     );
-    state.voice.turnOutput.speak("one. two.", IDENTITY);
+    state.voice.turnOutput.speak("one. Two.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
 
     state.setEndpoints(endpoints({ tts_max_inflight: 3 }));
-    state.voice.turnOutput.speak("three. four.", IDENTITY);
+    state.voice.turnOutput.speak("three. Four.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(3));
     for (const resolve of pending) resolve(okResponse());
 
@@ -632,6 +759,36 @@ describe("wireVoicePipeline", () => {
       await vi.waitFor(() => expect(synthInputs()).toEqual(["first"]));
       expect(state.surfaces.beginSpeech.mock.calls).toEqual([[undefined, { aside: true }]]);
       expect(state.onUtteranceStart).not.toHaveBeenCalled();
+      state.voice.turnOutput.thinkingEnd(1);
+    });
+
+    it.each([
+      { depth: "light" as const, wakeTier: "wake_light", wakeLine: "light waking line" },
+      { depth: "deep" as const, wakeTier: "wake_deep", wakeLine: "deep waking line" },
+    ])("speaks the sleep-talk line while dozing and $wakeTier only after wake", async ({
+      depth,
+      wakeTier,
+      wakeLine,
+    }) => {
+      const state = setup({ isDozing: () => true });
+      state.setFillerConfig({
+        gap_ms: 1_000,
+        gap_jitter_ms: 100,
+        max_repeats: 3,
+        gap_growth: 2,
+        long_wait_ms: 40000,
+        pools: {
+          ja: fillerPool({ sleep_talk: ["sleep talk line"], [wakeTier]: [wakeLine] }),
+        },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      expect(state.voice.turnOutput.hasFiller()).toBe(true);
+      await drainTimers(5);
+      expect(synthInputs()).toEqual(["sleep talk line"]);
+
+      state.voice.wake(depth);
+      await vi.waitFor(() => expect(synthInputs()).toEqual(["sleep talk line", wakeLine]));
       state.voice.turnOutput.thinkingEnd(1);
     });
   });
@@ -782,6 +939,7 @@ describe("wireVoicePipeline", () => {
 
     state.setBargeIn(true);
     state.voice.turnOutput.delta("여기 있어.", IDENTITY);
+    state.voice.turnOutput.end();
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
     expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(true);
 
@@ -809,6 +967,21 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
   });
 
+  it("holds the listening attention phase only while push-to-talk is held", () => {
+    const state = setup();
+
+    state.setVoiceStatus("listening");
+    state.setVoiceStatus("idle");
+    state.voice.setPushToTalkHeld(true);
+    state.voice.setPushToTalkHeld(false);
+    state.setVoiceStatus("listening");
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
   it("silences the sink when the pipeline is disposed", async () => {
     const { voice } = setup();
     voice.turnOutput.thinkingStart(1);
@@ -817,5 +990,84 @@ describe("wireVoicePipeline", () => {
     voice.dispose();
 
     expect(mocks.sink.stop).toHaveBeenCalledOnce();
+  });
+
+  it("drives the speaking attention phase from reportAudioOwed", async () => {
+    const state = setup();
+    state.voice.turnOutput.speak("hello.", IDENTITY);
+    await vi.waitFor(() => expect(state.surfaces.finishSpeech).toHaveBeenCalled());
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["speaking", false],
+      ["speaking", true],
+      ["speaking", false],
+      ["speaking", false],
+    ]);
+  });
+
+  it("drives the listening attention phase from the STT engine's user speech", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+    expect(typeof options.onUserSpeech).toBe("function");
+
+    options.onUserSpeech!(true);
+    options.onUserSpeech!(false);
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
+  it("keeps listening attention held while VAD speech or push-to-talk is active", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(false);
+    state.voice.setPushToTalkHeld(false);
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(false);
+    state.voice.dispose();
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
+  it("speaks a filler line with the character's own emotion in the synth request and on her face, and shows no line face for the doze and wake kinds", async () => {
+    const state = setup({
+      emotions: { first: "happy", sleep_talk: "sleepy", wake_light: "relaxed", wake_deep: "sad" },
+      customEmotions: { first: "sad" },
+    });
+    mocks.sink.play.mockImplementation(async (_wav, _onAmplitude, onStart) => {
+      onStart?.(1000);
+    });
+
+    await state.voice.speechPlayback.speakAsideAndWait("Hm.", "first");
+    expect(JSON.parse(synthCalls()[0][1].body as string).input).toBe("<soft>[sad]Hm.</soft>");
+    expect(state.renderer.showFaceIfResting.mock.calls).toEqual([[{ id: "sad" }]]);
+
+    for (const [tier, text, tagged] of [
+      ["sleep_talk", "Zzz.", "<soft>[sleepy, groggy]Zzz.</soft>"],
+      ["wake_light", "Morning.", "[relaxed]Morning."],
+      ["wake_deep", "Up.", "<soft>[sad]Up.</soft>"],
+    ] as const) {
+      await state.voice.speechPlayback.speakAsideAndWait(text, tier);
+      const calls = synthCalls();
+      expect(JSON.parse(calls[calls.length - 1][1].body as string).input).toBe(tagged);
+    }
+    expect(state.renderer.showFaceIfResting.mock.calls).toEqual([[{ id: "sad" }]]);
   });
 });

@@ -93,7 +93,7 @@ def test_session_start_warns_only_when_unreachable(tmp_path, server, capsys):
     assert capsys.readouterr().out == ""
     run_hook(tmp_path, "http://127.0.0.1:1", "claude-session-start.json")
     assert json.loads(capsys.readouterr().out) == {
-        "systemMessage": "yui-notify: YUI is not listening at http://127.0.0.1:1/threads/yui-notify-probe (External signals off, wrong port, or no tunnel)"
+        "systemMessage": "yui-notify: YUI is not listening at http://127.0.0.1:1/threads/yui-notify-probe (Signals from other programs off, wrong port, or no tunnel)"
     }
 
 
@@ -145,7 +145,7 @@ def test_probe_with_nothing_listening_reports_the_unreachable_line(tmp_path, cap
     assert main(["probe", "--endpoint", "http://127.0.0.1:1"], env={"XDG_CONFIG_HOME": str(tmp_path)}) == 1
     out = capsys.readouterr().out
     assert out.startswith("YUI is not listening at http://127.0.0.1:1/threads/yui-notify-probe")
-    assert out.endswith(" (External signals off, wrong port, or no tunnel)\n")
+    assert out.endswith(" (Signals from other programs off, wrong port, or no tunnel)\n")
 
 
 def test_the_test_command_posts_one_input_required_thread(tmp_path, server, capsys):

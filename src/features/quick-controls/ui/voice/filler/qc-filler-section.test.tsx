@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -24,8 +23,19 @@ afterEach(() => {
 });
 
 /** A filler store hydrated from storage with the given settings. */
-function seededFiller(settings: FillerSettings) {
-  return createFillerSettings({ storage: { load: () => settings, save: () => {} } });
+function seededFiller(
+  settings: Omit<FillerSettings, "customEmotions"> &
+    Partial<Pick<FillerSettings, "customEmotions">>,
+) {
+  let stored: FillerSettings = { customEmotions: {}, ...settings };
+  return createFillerSettings({
+    storage: {
+      load: () => stored,
+      save: (s) => {
+        stored = s;
+      },
+    },
+  });
 }
 
 describe("createQuickControls — thinking filler section", () => {
@@ -179,7 +189,7 @@ describe("createQuickControls — thinking filler section", () => {
     expect(btns[0].tabIndex).toBe(-1);
   });
 
-  it("editing the first-lines textarea calls setCustomPool with split first lines, preserving repeat", () => {
+  it("editing the first-lines textarea calls setCustomPool with the split first lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -195,22 +205,11 @@ describe("createQuickControls — thinking filler section", () => {
     first.value = "うーん\n\nそうだね\n";
     act(() => first.dispatchEvent(new Event("input", { bubbles: true })));
 
-    // Empty lines stripped; order preserved; every other field's current (empty) value written alongside.
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん", "そうだね"],
-      repeat: ["ええと"],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      tool: {},
-    });
+    // Empty lines stripped; order preserved.
+    expect(spy).toHaveBeenCalledWith("ja", { first: ["うーん", "そうだね"] });
   });
 
-  it("editing the repeat-lines textarea calls setCustomPool with split repeat lines, preserving first", () => {
+  it("editing the repeat-lines textarea calls setCustomPool with the split repeat lines alone", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -226,21 +225,10 @@ describe("createQuickControls — thinking filler section", () => {
     repeat.value = "ええと\n\nもう少し\n";
     act(() => repeat.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん"],
-      repeat: ["ええと", "もう少し"],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { repeat: ["ええと", "もう少し"] });
   });
 
-  it("clearing both textareas calls setCustomPool with empty lists", () => {
+  it("clearing a textarea calls setCustomPool with an empty list", () => {
     const fs = makeFillerSettings({ language: "ja" });
     const spy = vi.spyOn(fs, "setCustomPool");
     const qc = buildQc({ fillerSettings: fs });
@@ -252,18 +240,7 @@ describe("createQuickControls — thinking filler section", () => {
     first.value = "";
     act(() => first.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: [],
-      repeat: [],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { first: [] });
   });
 
   it("reflectFiller syncs both textareas from customPools for current language on open", () => {
@@ -312,15 +289,20 @@ describe("createQuickControls — thinking filler section", () => {
 
   // ── "More phrases" details (long_wait / timeout / unreachable / threads / tool) ─────────
 
-  it("wraps the eight extra tiers in a closed-by-default <details class='yui-more'>", () => {
+  it("opens the language and all seventeen pools in the row, with no second fold", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
-    const details = qc.el.querySelector<HTMLDetailsElement>(".yui-filler .yui-more")!;
-    expect(details).not.toBeNull();
-    expect(details.open).toBe(false);
-    expect(details.querySelector("summary")?.textContent).toBe("더 보기"); // ko locale — see beforeEach
+    const row = qc.el.querySelector<HTMLElement>(".yui-filler")!;
+    expect(row.classList.contains("yui-disclosure-row")).toBe(true);
+    expect(row.querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+    expect(row.querySelector(".yui-more")).toBeNull();
     for (const cls of [
+      ".yui-filler-first-textarea",
+      ".yui-filler-sleep-talk-textarea",
+      ".yui-filler-wake-light-textarea",
+      ".yui-filler-wake-deep-textarea",
+      ".yui-filler-repeat-textarea",
       ".yui-filler-long-wait-textarea",
       ".yui-filler-timeout-textarea",
       ".yui-filler-unreachable-textarea",
@@ -328,27 +310,27 @@ describe("createQuickControls — thinking filler section", () => {
       ".yui-filler-threads-raise-textarea",
       ".yui-filler-ask-allow-textarea",
       ".yui-filler-ask-choose-textarea",
+      ".yui-filler-ask-allow-interject-textarea",
+      ".yui-filler-ask-choose-interject-textarea",
+      ".yui-filler-resume-textarea",
+      ".yui-filler-quit-confirm-textarea",
       ".yui-filler-tool-textarea",
     ]) {
-      expect(details.querySelector(cls)).not.toBeNull();
+      expect(row.querySelector(cls)).not.toBeNull();
     }
   });
 
-  it("draws the more-phrases chevron as an inline svg with no text-glyph fallback in the css", () => {
+  it("draws the row's chevron as an inline svg", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
     const summary = qc.el
-      .querySelector<HTMLDetailsElement>(".yui-filler .yui-more")!
+      .querySelector<HTMLDetailsElement>(".yui-filler details")!
       .querySelector("summary")!;
-    expect(summary.querySelector("svg")).not.toBeNull();
-
-    const css = readFileSync("src/ui/controls/controls.css", "utf8");
-    expect(css).not.toContain('content: "\u203A"');
-    expect(css).not.toContain(".yui-more > summary::before");
+    expect(summary.querySelector("svg.yui-chevron")).not.toBeNull();
   });
 
-  it("editing the long_wait/timeout/unreachable textareas writes every other current field alongside", () => {
+  it("editing the long_wait/timeout/unreachable textareas writes only the edited kind", () => {
     const fs = seededFiller({
       enabled: true,
       language: "ja",
@@ -364,18 +346,7 @@ describe("createQuickControls — thinking filler section", () => {
     longWait.value = "まだかかりそう";
     act(() => longWait.dispatchEvent(new Event("input", { bubbles: true })));
 
-    expect(spy).toHaveBeenCalledWith("ja", {
-      first: ["うーん"],
-      repeat: ["ええと"],
-      long_wait: ["まだかかりそう"],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
-      tool: {},
-    });
+    expect(spy).toHaveBeenCalledWith("ja", { long_wait: ["まだかかりそう"] });
   });
 
   it("editing the tool textarea parses '_default' and 'tool_id = phrase' lines into the tool tier", () => {
@@ -389,15 +360,6 @@ describe("createQuickControls — thinking filler section", () => {
     act(() => tool.dispatchEvent(new Event("input", { bubbles: true })));
 
     expect(spy).toHaveBeenCalledWith("ja", {
-      first: [],
-      repeat: [],
-      long_wait: [],
-      timeout: [],
-      unreachable: [],
-      threads_open: [],
-      threads_raise: [],
-      ask_allow: [],
-      ask_choose: [],
       tool: { _default: ["checking..."], terminal: ["running it"] },
     });
   });

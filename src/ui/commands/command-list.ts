@@ -1,7 +1,7 @@
-/** The command listbox above the field: the matching Skill commands and Backend commands in two groups, the footer counts, and the pick and activation keys. */
+/** The command listbox above the field: the matching Skill commands and Backend commands in two groups, the active row's usage, and the pick and activation keys. */
 import "./command-list.css";
 import { createElement } from "react";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { subscribe, t } from "../i18n";
 import { createListbox } from "../listbox/listbox";
@@ -16,17 +16,19 @@ export function createCommandList({
   commands,
   skills = () => [],
   label = () => t("command.list_label"),
+  onOpen,
 }: {
   field: HTMLTextAreaElement;
   mount: HTMLElement;
   commands: () => BackendCommand[];
   skills?: () => SkillCommand[];
   label?: () => string;
+  onOpen?: () => void;
 }): { refresh(): void; close(): void; dispose(): void } {
   const root = document.createElement("div");
   root.className = "yui-cmd-list";
   root.hidden = true;
-  const draw = createDrawStore<CommandListDraw>({ groups: [], count: "", usage: "" });
+  const draw = createDrawStore<CommandListDraw>({ groups: [], usage: "" });
   const id = `yui-cmd-list-${crypto.randomUUID()}`;
   const view = mountReactRoot(root, createElement(CommandListView, { id, store: draw }), {
     name: "command-list",
@@ -75,20 +77,12 @@ export function createCommandList({
       close();
       return;
     }
-    const [skillCount, commandCount] = shown.map((group) => group.rows.length);
-    const counted = (key: string, n: number): string[] =>
-      n === 0 ? [] : [t(n === 1 ? `${key}_one` : key, { n })];
-    draw.set({
-      groups: shown,
-      label: label(),
-      count: [
-        ...counted("command.count_skills", skillCount!),
-        ...counted("command.count", commandCount!),
-      ].join(" · "),
-    });
+    draw.set({ groups: shown, label: label() });
     options = [...rows.querySelectorAll<HTMLElement>(".yui-cmd-list__row")];
     box.set(options.map((el, i) => ({ id: String(i), el })));
+    const wasOpen = box.isOpen();
     box.open();
+    if (!wasOpen) onOpen?.();
     box.activate(Math.min(active, matches.length - 1));
   }
   function pick(index: number): void {

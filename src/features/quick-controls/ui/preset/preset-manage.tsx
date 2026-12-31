@@ -1,6 +1,6 @@
 /**
- * Manage popover body — the preset rows with inline rename and two-step delete, and the new-preset
- * row that turns into a name field. Writes go to the registry; its notify re-renders the header.
+ * The manage row's list — the preset rows with inline rename and two-step delete, and the new-preset
+ * row that turns into a name field. Writes go to the registry; its notify re-renders the row.
  */
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -11,6 +11,8 @@ import { renameCharacter } from "../../../../settings/preset/character-rename";
 import type { PhotoCrop } from "../../../../settings/preset/photo-crop";
 import { DEFAULT_PRESET_ID } from "../../../../settings/preset/preset-keys";
 import { type PresetRegistry, RESERVED_NAMES } from "../../../../settings/preset/preset-registry";
+import { Button } from "../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../ui/controls/confirm-row/confirm-row";
 import { t } from "../../../../ui/i18n";
 import { editablePresetName, presetDisplayName } from "../../../../ui/preset-display-name";
 import { COPY_GLYPH, PHOTO_GLYPH, PLUS_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "../glyphs";
@@ -31,7 +33,7 @@ export interface PhotoRequest {
 }
 
 interface PresetManageProps {
-  /** The popover the body renders into. */
+  /** The element the list renders into. */
   root: RefObject<HTMLElement | null>;
   state: PresetState;
   registry: Registry;
@@ -74,7 +76,7 @@ export function PresetManage(p: PresetManageProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
-  // A picked photo the shell refused: the list says so until the next pick or the popover closes.
+  // A picked photo the shell refused: the list says so until the next pick.
   const [photoError, setPhotoError] = useState(false);
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -82,10 +84,12 @@ export function PresetManage(p: PresetManageProps) {
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
   const focusSel = useRef<string | null>(null);
+  const addBtn = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     if (!focusSel.current) return;
-    root.current?.querySelector<HTMLElement>(focusSel.current)?.focus();
+    if (focusSel.current === "add") addBtn.current?.focus();
+    else root.current?.querySelector<HTMLElement>(focusSel.current)?.focus();
     focusSel.current = null;
   });
 
@@ -154,18 +158,22 @@ export function PresetManage(p: PresetManageProps) {
         {open && <span className="yui-preset-row__badge">{t("preset.window_open")}</span>}
         <span className="yui-preset-row__acts">
           {p.pickPhoto && (
-            <button
+            <Button
+              variant="quiet"
+              size="sm"
+              iconOnly
               className="yui-preset-row__photo"
-              type="button"
               aria-label={t("preset.photo", { name })}
               onClick={() => photo(entry)}
             >
               {PHOTO_GLYPH}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="quiet"
+            size="sm"
+            iconOnly
             className="yui-preset-row__rename"
-            type="button"
             aria-label={t("preset.rename", { name })}
             onClick={() => {
               setRenamingId(entry.id);
@@ -175,42 +183,46 @@ export function PresetManage(p: PresetManageProps) {
             }}
           >
             {RENAME_GLYPH}
-          </button>
+          </Button>
           {removable && (
-            <button
+            <Button
+              variant="quiet"
+              size="sm"
+              iconOnly
               className="yui-preset-row__remove"
-              type="button"
               aria-label={t("preset.remove", { name })}
               onClick={() => {
                 setConfirmId(entry.id);
                 setRenamingId(null);
-                focusSel.current = ".yui-preset-row__confirm .yui-pill:not(.yui-pill--go)";
               }}
             >
               {REMOVE_GLYPH}
-            </button>
+            </Button>
           )}
           {entry.id !== active && (
             // The registry refuses a preset whose window is open; the button shows the rule.
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
               className="yui-preset-row__window"
               disabled={open}
               onClick={() => registry.activate(entry.id)}
             >
               {t("preset.use_in_main")}
-            </button>
+            </Button>
           )}
           {url && (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
+              iconOnly
               className="yui-preset-row__url"
               aria-label={t("preset.copy_url", { name })}
               title={t("reactions.restart_hint")}
               onClick={() => copy(entry.id, url)}
             >
               {COPY_GLYPH}
-            </button>
+            </Button>
           )}
         </span>
         {url && urlText[entry.id] === url && (
@@ -225,7 +237,7 @@ export function PresetManage(p: PresetManageProps) {
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
-      // Esc cancels the rename only; the popover and the panel stay open.
+      // Esc cancels the rename only; the window stays open.
       e.stopPropagation();
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
@@ -267,36 +279,25 @@ export function PresetManage(p: PresetManageProps) {
   function confirmRow(entry: PresetEntry) {
     const name = display(entry);
     return (
-      // biome-ignore lint/a11y/useSemanticElements: the confirm box the shared confirm CSS styles
-      <div
+      <ConfirmRow
         key={entry.id}
-        className="yui-confirm yui-preset-row__confirm"
-        role="group"
-        aria-label={t("preset.remove", { name })}
-      >
-        <span className="yui-confirm__q">{t("preset.confirm_q", { name })}</span>
-        <span className="yui-confirm__btns">
-          <button className="yui-pill" type="button" onClick={() => setConfirmId(null)}>
-            {t("preset.confirm_cancel")}
-          </button>
-          <button
-            className="yui-pill yui-pill--go"
-            type="button"
-            onClick={() => {
-              setConfirmId(null);
-              if (registry.remove(entry.id)) {
-                p.removeCardThumbnail?.(entry.id).catch((e) =>
-                  log.warn("thumbnail_remove_failed", { preset: entry.id, error: String(e) }),
-                );
-                log.info("preset_remove", { preset: entry.id });
-              }
-              focusSel.current = ".yui-add-btn";
-            }}
-          >
-            {t("preset.confirm_go")}
-          </button>
-        </span>
-      </div>
+        className="yui-preset-row__confirm"
+        label={t("preset.remove", { name })}
+        question={t("preset.confirm_q", { name })}
+        cancelLabel={t("preset.confirm_cancel")}
+        confirmLabel={t("preset.confirm_go")}
+        onCancel={() => setConfirmId(null)}
+        onConfirm={() => {
+          setConfirmId(null);
+          if (registry.remove(entry.id)) {
+            p.removeCardThumbnail?.(entry.id).catch((e) =>
+              log.warn("thumbnail_remove_failed", { preset: entry.id, error: String(e) }),
+            );
+            log.info("preset_remove", { preset: entry.id });
+          }
+          focusSel.current = "add";
+        }}
+      />
     );
   }
 
@@ -305,7 +306,7 @@ export function PresetManage(p: PresetManageProps) {
     const done = (): void => {
       setNaming(false);
       setDraft("");
-      focusSel.current = ".yui-add-btn";
+      focusSel.current = "add";
     };
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
@@ -356,34 +357,32 @@ export function PresetManage(p: PresetManageProps) {
 
   return (
     <>
-      <div className="yui-group">
-        {state.list.map((entry) =>
-          entry.id === renaming
-            ? renamingRow(entry)
-            : entry.id === confirming
-              ? confirmRow(entry)
-              : row(entry),
-        )}
-        {naming ? (
-          newField()
-        ) : (
-          <div className="yui-row yui-row--action">
-            <button
-              className="yui-add-btn"
-              type="button"
-              onClick={() => {
-                setNaming(true);
-                setRenamingId(null);
-                setConfirmId(null);
-                focusSel.current = "#yui-preset-new-name";
-              }}
-            >
-              {PLUS_GLYPH}
-              {t("preset.new")}
-            </button>
-          </div>
-        )}
-      </div>
+      {state.list.map((entry) =>
+        entry.id === renaming
+          ? renamingRow(entry)
+          : entry.id === confirming
+            ? confirmRow(entry)
+            : row(entry),
+      )}
+      {naming ? (
+        newField()
+      ) : (
+        <div className="yui-row yui-row--action">
+          <Button
+            ref={addBtn}
+            size="sm"
+            onClick={() => {
+              setNaming(true);
+              setRenamingId(null);
+              setConfirmId(null);
+              focusSel.current = "#yui-preset-new-name";
+            }}
+          >
+            {PLUS_GLYPH}
+            {t("preset.new")}
+          </Button>
+        </div>
+      )}
       {photoError && (
         <div className="yui-input-row is-invalid">
           <p className="yui-input-row__error" role="status">

@@ -2,9 +2,16 @@
 
 import { clsx } from "clsx";
 import { Glyph } from "../../../ui/glyph/glyph";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
-import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
+import { CHECK, CHEVRON, GLYPHS, iconOf, type MenuGlyph } from "./glyphs";
 import type { MenuItem } from "./items";
+import { ChoicesRow, QuestionRow } from "./step-rows";
+
+function PillGlyph({ glyph }: { glyph: MenuGlyph }) {
+  if ("icon" in glyph) return <Icon name={glyph.icon} size={24} />;
+  return <Glyph {...glyph} />;
+}
 
 interface ConfirmRowProps {
   item: MenuItem;
@@ -26,7 +33,7 @@ function ConfirmRow({ item }: ConfirmRowProps) {
         data-act="sure"
         aria-label={t("character_menu.sure_aria", { label: item.label })}
       >
-        {glyph && <Glyph {...glyph} />}
+        {glyph && <PillGlyph glyph={glyph} />}
         <span className="yui-cmenu__label">{t("character_menu.sure")}</span>
       </button>
       <button type="button" className="yui-cmenu__pill yui-cmenu__cancel" data-act="cancel">
@@ -38,12 +45,18 @@ function ConfirmRow({ item }: ConfirmRowProps) {
 
 interface MenuPillProps {
   item: MenuItem;
-  /** `confirm` draws the item's Sure?/Cancel row; `measure` shows every check and On text. */
+  /** `confirm` draws the item's Sure?/Cancel row; `measure` shows every check. */
   variant?: "pill" | "confirm" | "measure";
+  /** `resisted` plays the one-shot spring; while she holds Quit, `slot` is its dashed Put it back place and `dim` every other pill. */
+  state?: "resisted" | "slot" | "dim";
 }
 
-export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
+export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
   if (variant === "confirm") return <ConfirmRow item={item} />;
+  const icon = iconOf(item.glyph);
+  if (item.asks) return <QuestionRow choice={item.asks} />;
+  if (item.choices)
+    return <ChoicesRow id={item.id} label={item.label} icon={icon} choices={item.choices} />;
   if (item.role === "divider")
     return (
       // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive lint/a11y/useAriaPropsForRole: a static divider the menu's CSS draws, which the keyboard passes by
@@ -56,21 +69,21 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
         {item.label}
       </div>
     );
-  const measuring = variant === "measure";
+  const slot = state === "slot";
+  const label = slot ? t("character_menu.put_back") : item.label;
   const checkable = item.role === "toggle" || item.role === "choice";
-  // Talk's ON state is the open input itself; every other ON toggle names it in text.
-  const onText =
-    item.role === "toggle" ? item.id !== "talk" && (item.on || measuring) : item.onText === true;
-  const glyph = GLYPHS[item.glyph];
+  const glyph = slot ? undefined : (GLYPHS[item.glyph] ?? (icon && { icon }));
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is set only with the menuitemcheckbox and menuitemradio roles
     <button
       type="button"
       className={clsx(
         "yui-cmenu__pill",
-        (item.role === "toggle" || item.role === "list") && item.on === true && "is-on",
+        item.on && "is-on",
         item.role === "back" && "is-back",
-        item.role === "danger" && "is-danger",
+        item.role === "danger" && !slot && "is-danger",
+        item.tone && `is-${item.tone}`,
+        state && `is-${state}`,
       )}
       data-id={item.id}
       role={
@@ -81,15 +94,22 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
             : "menuitem"
       }
       aria-checked={checkable ? item.on === true : undefined}
+      aria-disabled={item.disabled || undefined}
       aria-haspopup={item.role === "list" ? "menu" : undefined}
-      aria-label={item.aria || undefined}
+      aria-label={slot ? label : item.aria}
+      title={
+        item.role === "toggle" ? undefined : (item.value ?? (item.named ? item.label : undefined))
+      }
+      inert={state === "dim"}
     >
-      {glyph && <Glyph {...glyph} />}
-      <span className="yui-cmenu__label">{item.label}</span>
-      {item.role === "list" && <Glyph {...CHEVRON} />}
-      {item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}
-      {item.badge !== undefined && <span className="yui-cmenu__badge">{item.badge}</span>}
-      {onText && <span className="yui-cmenu__on">{t("character_menu.on")}</span>}
+      {glyph && <PillGlyph glyph={glyph} />}
+      <span className="yui-cmenu__text">
+        <span className={clsx("yui-cmenu__label", item.named && "is-named")}>{label}</span>
+        {item.value !== undefined && <span className="yui-cmenu__value">{item.value}</span>}
+      </span>
+      {item.dot && <span className="yui-cmenu__dot" aria-hidden="true" />}
+      {(item.role === "list" || item.tone === "trouble") && <Glyph {...CHEVRON} />}
+      {item.role === "choice" && (item.on || variant === "measure") && <Glyph {...CHECK} />}
     </button>
   );
 }

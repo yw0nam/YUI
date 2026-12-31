@@ -108,6 +108,7 @@ it.each([
         startedAt: Date.now(),
         endsAt: new Date(2026, 10, 27, 8, 0).getTime(),
       }),
+      focusBreak: () => null,
       subscribeRest: () => () => {},
     },
     onEndRest() {},
@@ -193,4 +194,205 @@ it.each([
   expect(detail!.scrollWidth).toBeLessThanOrEqual(detail!.clientWidth + 1);
   expect(offRect.right).toBeLessThanOrEqual(revealedRect.right);
   expect(offRect.width).toBeGreaterThan(0);
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("reveals the screen-watch and capture details with their page actions inside 400px at 140%, beside a third icon (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const settings = createScreenshotSettings();
+  settings.setEnabled(true);
+  const screenSettings = createFlagSettings(true);
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount,
+    settings,
+    screenSettings,
+    voice,
+    onOpenSettings() {},
+  });
+  disposers.push(
+    () => statusLabel.dispose(),
+    () => screenSettings.dispose(),
+  );
+
+  voice.set("listening");
+  await settle();
+
+  const root = statusLabel.el;
+  for (const key of ["screen", "capture"] as const) {
+    root.querySelector<HTMLButtonElement>(`[data-status-btn="${key}"]`)!.click();
+    await settle();
+
+    const detail = root.querySelector<HTMLElement>(".yui-status__detail");
+    const action = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__action");
+    expect(detail).not.toBeNull();
+    expect(action).not.toBeNull();
+    const rect = root.getBoundingClientRect();
+    const actionRect = action!.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(400);
+    expect(rect.width).toBeLessThanOrEqual(377);
+    expect(detail!.scrollWidth).toBeLessThanOrEqual(detail!.clientWidth + 1);
+    expect(actionRect.right).toBeLessThanOrEqual(rect.right);
+    expect(actionRect.width).toBeGreaterThan(0);
+  }
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("reveals a break with End now whole inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice: createVoiceInputStatus(),
+    rest: {
+      rest: () => null,
+      focusBreak: () => ({ endsAt: Date.now() + 600_000 }),
+      subscribeRest: () => () => {},
+    },
+    onEndRest() {},
+  });
+  disposers.push(() => statusLabel.dispose());
+
+  statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')?.click();
+  await settle();
+
+  const label = statusLabel.el.querySelector<HTMLElement>(".yui-status__label");
+  const rect = statusLabel.el.getBoundingClientRect();
+  expect(label?.scrollWidth ?? Number.NaN).toBeLessThanOrEqual((label?.clientWidth ?? 0) + 1);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  expect(statusLabel.el.querySelector(".yui-status__action")).not.toBeNull();
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("keeps the running tool visible beside Voice off and an expanded Focus inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice: createVoiceInputStatus(),
+    rest: {
+      rest: () => ({
+        kind: "focus",
+        choice: "focus_25",
+        startedAt: Date.now(),
+        endsAt: Date.now() + 25 * 60_000,
+      }),
+      focusBreak: () => null,
+      subscribeRest: () => () => {},
+    },
+    onEndRest() {},
+    voiceOutput: {
+      get: () => ({ enabled: false }),
+      setEnabled: () => {},
+      subscribe: () => () => {},
+    },
+  });
+  disposers.push(() => statusLabel.dispose());
+
+  statusLabel.showTool("web_search");
+  await settle();
+  statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')!.click();
+  await settle();
+
+  const root = statusLabel.el;
+  expect(root.querySelector('[data-status-btn="tool"]')).not.toBeNull();
+  expect(root.querySelector('[data-status-btn="voiceOff"]')).not.toBeNull();
+  const restBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')!;
+  expect(restBtn.getAttribute("aria-expanded")).toBe("true");
+
+  const rect = root.getBoundingClientRect();
+  const detail = root.querySelector<HTMLElement>(".yui-status__detail")!;
+  const label = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__label")!;
+  const action = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")!;
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(400);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-status-btn]")) {
+    const btnRect = el.getBoundingClientRect();
+    expect(btnRect.left).toBeGreaterThanOrEqual(rect.left);
+    expect(btnRect.right).toBeLessThanOrEqual(rect.right);
+  }
+  expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth + 1);
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+  expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right);
+  expect(action.scrollWidth).toBeLessThanOrEqual(action.clientWidth + 1);
+});
+
+it.each([
+  ["en", "Today's free requests are used up", "Use another key"],
+  ["ko", "창 제목을 볼 수 없어요", "화면 기록 설정 열기"],
+  ["ja", "ウィンドウのタイトルが見えません", "画面収録の設定を開く"],
+] as const)("opens the notebook's trouble and its fix whole inside 400px at 140%, beside a second icon (%s)", async (locale, text, fix) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice,
+  });
+  disposers.push(() => statusLabel.dispose());
+  voice.set("listening");
+  statusLabel.setNoticing({
+    get: () => ({
+      look: "trouble",
+      text,
+      danger: true,
+      action: { label: fix, onClick() {} },
+      menuOpen: false,
+      coversScreen: false,
+    }),
+    subscribe: () => () => {},
+    onPress() {},
+  });
+  await settle();
+
+  const root = statusLabel.el;
+  const cut = [
+    ...root.querySelectorAll<HTMLElement>(".yui-status__label, .yui-status__action"),
+  ].map((el) => [el.textContent, el.scrollWidth > el.clientWidth + 1]);
+  const rect = root.getBoundingClientRect();
+  expect([cut, rect.left >= 0, rect.right <= 400]).toEqual([
+    [
+      [text, false],
+      [fix, false],
+    ],
+    true,
+    true,
+  ]);
+});
+
+it("anchors the settled status label at top 10px, centered inside a 600x600 window", async () => {
+  await page.viewport(600, 600);
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({ mount, voice });
+  disposers.push(() => statusLabel.dispose());
+
+  voice.set("listening");
+  await settle();
+  for (const animation of document.getAnimations()) {
+    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) {
+      animation.finish();
+    }
+  }
+  await new Promise(requestAnimationFrame);
+
+  const rect = statusLabel.el.getBoundingClientRect();
+  expect(Math.round(rect.top)).toBe(10);
+  expect(Math.round(rect.height)).toBe(28);
+  expect(Math.abs((rect.left + rect.right) / 2 - 300)).toBeLessThanOrEqual(1);
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(600);
 });

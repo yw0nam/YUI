@@ -5,6 +5,7 @@ import {
   CONTEXT_WORDING_FIELDS,
   type ContextWordingSettingsStore,
 } from "../../../../settings/backend/context-wording-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { useSnapshot } from "../../../../ui/use-snapshot/use-snapshot";
 import { WordingRow } from "./wording-row";
@@ -26,13 +27,9 @@ export function ContextWordingSection({ contextWordingSettings }: ContextWording
           {t("devtools.advanced.wording_heading")}
         </h2>
         {hasAnyOverride && (
-          <button
-            type="button"
-            className="yui-reset"
-            onClick={() => contextWordingSettings.resetAll()}
-          >
+          <Button variant="link" onClick={() => contextWordingSettings.resetAll()}>
             {t("devtools.advanced.wording_reset_all")}
-          </button>
+          </Button>
         )}
       </div>
       <p className="yui-context-wording__note">{t("devtools.advanced.wording_note")}</p>

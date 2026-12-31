@@ -1,14 +1,25 @@
-/** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, push transport, stop, and submit. */
+/** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
-import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
+import {
+  type EndpointsConfig,
+  isTimeSensitive,
+  isWebSocketApi,
+  SIGNALS_TIME_SENSITIVE_EVENT_NAME,
+  type SignalGroup,
+  type SkillCall,
+  type Usage,
+  type UtteranceIdentity,
+} from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
+import { signalsOf } from "../../dispatcher/backend/context-builder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
+import type { Turn } from "../../dispatcher/turn/turn";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { AskQueue } from "../../features/ask";
 import type { EffectiveHold } from "../../features/step-aside";
@@ -17,18 +28,18 @@ import type { DelegationHistory } from "../../io/bridge/delegations/delegation-h
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import type { SettingsBridge, VoiceSegment } from "../../io/bridge/settings-bridge";
-import type { PushSocket } from "../../io/chat/push/push-socket";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
-import { selectFetch } from "../../io/chat/stream/chat-client";
 import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/client-tools";
+import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
+import { selectFetch } from "../../io/http/select-fetch";
+import type { ServerVoiceSchemaReader } from "../../io/voice/tts/tts-synth";
+import { readServerVoiceSchema } from "../../io/voice/voices/voice-schema-store";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
-import { subscribeUserCloseness, userCloseness } from "../../settings/relations/user-closeness";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
-import { t } from "../../ui/i18n";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
 import type { ConversationStores } from "../settings/conversation-stores";
 import {
@@ -36,10 +47,7 @@ import {
   type wireSpeakerSelection,
   type wireVrmSelection,
 } from "../settings/wire-avatar";
-import { wireAskSession } from "./push/ask-session";
-import { wirePlayback } from "./push/playback";
-import { wireBackendCommands } from "./push/wire-backend-commands";
-import { wirePushTransport, wireStopButton } from "./push/wire-push";
+import type { MotionCatalogWiring } from "../settings/wire-motion-catalog";
 import { type VocabularyWiring, wireVocabulary } from "./vocabulary/wire-vocabulary";
 import { createUnifiedVoice } from "./voice/unified-voice";
 import {
@@ -48,6 +56,10 @@ import {
   type VoicePersistence,
   wireTurnVoice,
 } from "./voice/wire-voice";
+import { wireAskSession } from "./websocket/ask-session";
+import { wirePlayback } from "./websocket/playback";
+import { wireBackendCommands } from "./websocket/wire-backend-commands";
+import { wireStopButton, wireWebSocketTransport } from "./websocket/wire-websocket";
 import { type DispatcherSources, wireDispatcher } from "./wire-dispatcher";
 
 const log = createLogger("bootstrap");
@@ -64,7 +76,14 @@ export interface TurnCorePhase1 {
   /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
     WindowActiveHours,
-    "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest"
+    | "gapMs"
+    | "subscribeGap"
+    | "paceFactor"
+    | "dnd"
+    | "rest"
+    | "isFocusOn"
+    | "subscribeRest"
+    | "focusBreak"
   >;
   conversation: ConversationStores;
   bus: EventBus;
@@ -74,20 +93,24 @@ export interface TurnCorePhase1 {
   voiceInputStatus: VoiceInputStatus;
   vrm: ReturnType<typeof wireVrmSelection>;
   speaker: ReturnType<typeof wireSpeakerSelection>;
-  /** The push socket, when the chat protocol is push. The host owns its lifetime. */
-  pushSocket?: PushSocket;
-  /** The backend's delegations list, fed by the push socket's `delegations` frames. */
+  /** The WebSocket client, when the chat protocol is websocket. The host owns its lifetime. */
+  webSocketClient?: WebSocketClient;
+  /** The backend's delegations list, fed by the WebSocket client's `delegations` frames. */
   delegations: DelegationsStore;
   /** The persisted history every `delegations` frame folds into. */
   delegationHistory: DelegationHistory;
-  /** The backend's reasoning text, fed by the push socket's reasoning frames and the streaming path. */
+  /** The backend's reasoning text, fed by the WebSocket client's reasoning frames and the streaming path. */
   reasoning: ReasoningStore;
   getEndpoints(): EndpointsConfig;
   /** Effective guardrails — the editable caps layered on configs/guardrails.json. */
   getGuardrails(): GuardrailsConfig;
+  /** Effective push-to-talk shortcut: the stored value over the bundled hotkeys.push_to_talk. */
+  getPushToTalk(): string;
   /** Subscribes to the unified chat window's stop button or its answer to speech onset; every pet
    * window stops its running turn and speech. */
   onStopTurns(cb: () => void): () => void;
+  /** Subscribes to the settings window's motion Play previews for this preset. */
+  onMotionPreview: SettingsBridge["onMotionPreview"];
   /** Whether the unified chat window is shown; while it is, speech goes to it. */
   unifiedShown: Pick<UnifiedShown, "get">;
   /** Sends a recognized segment to the unified chat window. */
@@ -103,28 +126,60 @@ export interface TurnCorePhase1 {
 
 export interface TurnCore {
   voice: TurnVoice;
+  /** A turn's identity and whether the backend started it by itself over the WebSocket transport. */
+  turns: {
+    identity(turnId: string): UtteranceIdentity;
+    isUnsolicited(turnId: string): boolean;
+    /** The signal groups the current turn ran with, when `line` is its own line. */
+    signals(line: UtteranceIdentity): readonly SignalGroup[];
+  };
   /** A user turn's submit that reads a Skill command's body first; the routed source submits through it too. */
   submitUser: SkillTurnSubmit;
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   pacer: ProactivePacer;
+  /** The preset's transcript store, read by the noticing state. */
+  chatHistoryStore: ConversationStores["chatHistoryStore"];
+  /** The assembled card the backend caller reads, when this window sends one. */
+  getCardText?: DispatcherDeps["getCardText"];
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds whether the Focus armchair has her dozing, which picks the filler opening. */
+  bindDozing(get: () => boolean): void;
+  /** Calls `listener` with each turn the dispatcher admits. */
+  onTurnAdmitted(listener: (turn: Turn) => void): () => void;
   /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
+  /** Whether the tool panels are showing, which keeps the Focus armchair from dozing. */
+  isToolsActive(): boolean;
   /** Starts the dispatcher on the bus. */
   start(): void;
-  /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
+  /** Submits a recognized voice segment through the same route as open-mic STT. */
+  submitVoice: (text: string) => void;
+  /** Interrupts speech and cuts the reply, regardless of the VAD barge-in setting. */
+  bargeIn: () => void;
+  /** Loads the vocabulary, routes the WebSocket client, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
+    motionCatalog: MotionCatalogWiring;
   }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[]; cutTurn: () => string[] }>;
+}
+
+/** The modules wireTurnCore composes; a test substitutes them to isolate the turn core. */
+export interface TurnCoreCollaborators {
+  wireVoice?: typeof wireTurnVoice;
+  wireDispatcher?: typeof wireDispatcher;
+  wireVocabulary?: typeof wireVocabulary;
+  applyAvatarConfig?: typeof applyAvatarConfig;
+  wirePlayback?: typeof wirePlayback;
+  wireWebSocketTransport?: typeof wireWebSocketTransport;
 }
 
 /**
  * The chat turn every window that talks to the backend runs: voice, dispatcher, STT, the avatar,
- * the push transport, stop and submit. Built through the VRM load; the host runs
+ * the WebSocket transport, stop and submit. Built through the VRM load; the host runs
  * start() and connect() at the points its own wiring leaves for them.
  */
 export async function wireTurnCore(
@@ -147,16 +202,27 @@ export async function wireTurnCore(
     onTurnClosed?: DispatcherDeps["onTurnClosed"];
     /** The preset a turn's reply was addressed to, recorded on its transcript entry. */
     addressedTo?: (turnId: string) => string | undefined;
-    /** This pet window's ask queue; the push socket's Asks join it. */
+    /** This pet window's ask queue; the WebSocket client's Asks join it. */
     asks: Pick<AskQueue, "put" | "remove">;
     /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
     hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
     /** Reads a Skill command's body from the MCP host. */
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
+    /** Holds self-fired/proactive turns in waiting while true (launch Entrance). */
+    isDeferringProactive?: () => boolean;
+    collaborators?: TurnCoreCollaborators;
     register: (dispose: () => void) => void;
     ensureActive: () => void;
   },
 ): Promise<TurnCore> {
+  const {
+    wireVoice = wireTurnVoice,
+    wireDispatcher: createDispatcher = wireDispatcher,
+    wireVocabulary: createVocabulary = wireVocabulary,
+    applyAvatarConfig: applyAvatar = applyAvatarConfig,
+    wirePlayback: connectPlayback = wirePlayback,
+    wireWebSocketTransport: connectWebSocketTransport = wireWebSocketTransport,
+  } = deps.collaborators ?? {};
   const {
     config,
     renderer,
@@ -168,7 +234,7 @@ export async function wireTurnCore(
     voiceInputStatus,
     vrm,
     speaker,
-    pushSocket,
+    webSocketClient,
     delegations,
     delegationHistory,
     reasoning,
@@ -183,22 +249,19 @@ export async function wireTurnCore(
   });
   const {
     contextHistory,
-    sessionStore,
     sessionDiagnostics,
     chatHistoryStore,
     signalHistoryStore,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
   } = conversation;
-  const closenessStores = { relations: relationsStore, relationsSwitch: settings.relationsSwitch };
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
+  const getServerVoiceSchema: ServerVoiceSchemaReader = (eps, adapter) =>
+    readServerVoiceSchema(speaker.voiceSchemaStore, eps, adapter);
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
-  // Speech pulls the held tool panel back; the panel state is built with the feed below.
-  let onSpeech: () => void = () => {};
+  // Whether speech is still owed reaches the tool panels; the panel state is built with the feed below.
+  let onAudioOwed: (owed: boolean) => void = () => {};
 
   const attached = phase1.threadsAttach
     ? wireThreadsAttach({
@@ -220,15 +283,15 @@ export async function wireTurnCore(
     },
     emitSpeechOnset: phase1.emitSpeechOnset,
   });
-  const turnVoice = wireTurnVoice({
+  const turnVoice = wireVoice({
     renderer,
     surfaces,
     voiceInputStatus,
     voicePersistence: deps.voicePersistence,
     bound: phase1.bound,
     voiceHost: deps.voiceHost,
-    // The panel state arrives with the feed below, so accept speech now and reach it then.
-    onSpeech: () => onSpeech(),
+    // The panel state arrives with the feed below, so accept the report now and reach it then.
+    onAudioOwed: (owed) => onAudioOwed(owed),
     ttsSettings: settings.ttsSettings,
     oneVoiceSettings: settings.oneVoiceSettings,
     lipsyncSettings: settings.lipsyncSettings,
@@ -237,18 +300,22 @@ export async function wireTurnCore(
     ttsParamsSettings: settings.ttsParamsSettings,
     vadSettings: settings.vadSettings,
     speakerSelection,
+    getServerVoiceSchema,
     refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
+    isWritten: (identity) =>
+      phase1.activeHours.rest()?.voiceOff === true && !isTimeSensitive(identity),
     isHeld: () => deps.hold.held(),
+    isSuspended: () => deps.hold.suspended(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,
     onVoiceTurnStart: () => unifiedVoice.speechActive(),
     restoreThreads: attached?.restore,
     register,
   });
-  const { voice, voiceInput, voiceErrorDwell, turnLog, previousTurn, quotedTurn, pushTurns } =
+  const { voice, voiceInput, voiceErrorDwell, turnLog, previousTurn, quotedTurn, webSocketTurns } =
     turnVoice;
 
   // One consumer for both transports, so the readout means the same on either.
@@ -258,7 +325,7 @@ export async function wireTurnCore(
       getEndpoints().chat_model_context_window ?? null,
     );
 
-  const turnWiring = wireDispatcher({
+  const turnWiring = createDispatcher({
     onTurnDropped: deps.onTurnDropped,
     presenceSettings: settings.presenceSettings,
     bus,
@@ -270,19 +337,13 @@ export async function wireTurnCore(
     getConfig: () => config.get(),
     getSecret: (name) => config.secrets.get(name),
     getFetch: () => selectFetch(),
-    sessionStore,
     onUsage,
     chatHistoryStore,
     signalHistoryStore,
     contextHistory,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
     agentSettings: settings.agentSettings,
     contextWordingSettings: settings.contextWordingSettings,
-    relationsSwitch: settings.relationsSwitch,
-    moodSwitch: settings.moodSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
     toolPanelsSettings: settings.toolPanelsSettings,
@@ -299,8 +360,8 @@ export async function wireTurnCore(
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
-    pushSocket: pushSocket ?? null,
+    webSocketTurns,
+    webSocketClient: webSocketClient ?? null,
     getVocabulary: () => vocabulary!.vocabulary(),
     windowTools: deps.windowTools,
     onTurnClosed: deps.onTurnClosed,
@@ -310,26 +371,21 @@ export async function wireTurnCore(
     showVoiceError: voiceErrorDwell.show,
     appendTurnRecord: (record) => appendRecord(record),
     candidates: phase1.candidates,
-    t,
+    isDeferringProactive: deps.isDeferringProactive,
     register,
   });
   const { dispatcher, guardrails, pacer, turnFeed } = turnWiring;
-  onSpeech = turnWiring.toolPanels.speaking;
+  onAudioOwed = turnWiring.toolPanels.speechOwed;
 
   if (!phase1.bound) {
     const sttVad = await voice.createSttEngine();
     voiceInput.setStt(sttVad);
   }
   ensureActive();
-  applyAvatarConfig({
+  applyAvatar({
     cfg,
-    getConfig: () => config.get(),
     renderer,
-    idleMotionSettings: settings.idleMotionSettings,
-    getCloseness: () => userCloseness(closenessStores),
-    subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
     vrmSelection,
-    register,
   });
   // The refresh re-uploads missing user voices, so it runs on the migrated ids.
   void migrateVoiceIds().finally(refreshVoiceList);
@@ -338,43 +394,78 @@ export async function wireTurnCore(
 
   return {
     voice,
+    turns: {
+      identity: (turnId) => {
+        const current = turnLog.current();
+        if (!webSocketTurns.isOpened(turnId) && current !== null && String(current.id) === turnId) {
+          return { turn_id: turnId, event_name: current.trigger.event_name };
+        }
+        return webSocketTurns.identity(turnId);
+      },
+      isUnsolicited: (turnId) =>
+        isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
+      signals: (line) => {
+        const current = turnLog.current();
+        if (current === null || line.turn_id !== String(current.id)) return [];
+        // A reminder's line carries the time-sensitive mark in place of its turn's event name.
+        const { event_name } = current.trigger;
+        const isOwn =
+          line.event_name === event_name || event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
+        return isOwn ? (signalsOf(current.trigger) ?? []) : [];
+      },
+    },
     submitUser: skillTurns.submit,
     dispatcher,
     guardrails,
     pacer,
+    chatHistoryStore,
+    getCardText: deps.getCardText,
     setPeek: turnWiring.setPeek,
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
+    bindDozing: turnVoice.bindDozing,
+    onTurnAdmitted: turnWiring.onTurnAdmitted,
     setAvailability: turnWiring.setAvailability,
+    isToolsActive: () => turnWiring.toolPanels.isActive(),
     start: () => dispatcher.start(),
+    submitVoice: unifiedVoice.segment,
+    bargeIn: () => {
+      unifiedVoice.bargeIn();
+      voice.bargeIn();
+    },
     async connect(hooks) {
-      const published = wireVocabulary({
+      const published = createVocabulary({
         getConfig: config.get,
         getEndpoints,
         endpointsSettings: settings.endpointsSettings,
-        expressMotionSettings: settings.expressMotionSettings,
+        motionCatalog: hooks.motionCatalog,
+        getPosture: dispatcher.getPosture,
+        onPosture: dispatcher.onPosture,
+        canResolveEmotion: renderer.canResolveEmotion,
+        onVrmLoaded: phase1.vrm.onVrmLoaded,
+        voiceSchemaStore: speaker.voiceSchemaStore,
       });
       vocabulary = published;
       register(published.dispose);
       // The socket advertises the same vocabulary the tools declare; it diffs before it sends.
-      register(published.subscribe(() => pushSocket?.sendVocabulary()));
-      if (pushSocket) {
-        register(wirePlayback({ socket: pushSocket, previousTurn }));
-        register(wireAskSession({ socket: pushSocket, asks: deps.asks }));
+      register(published.subscribe(() => webSocketClient?.sendVocabulary()));
+      if (webSocketClient) {
+        register(connectPlayback({ socket: webSocketClient, previousTurn }));
+        register(wireAskSession({ socket: webSocketClient, asks: deps.asks }));
         register(
           wireBackendCommands({
-            socket: pushSocket,
+            socket: webSocketClient,
             surfaces,
             isBusy: () => dispatcher.inFlight() !== null,
           }),
         );
         register(
-          wirePushTransport({
-            socket: pushSocket,
+          connectWebSocketTransport({
+            socket: webSocketClient,
             tools: createClientToolRegistry(deps.windowTools ?? []),
             turnOutput: voice.turnOutput,
-            pushTurns,
+            webSocketTurns,
             delegations,
             delegationHistory,
             turnFeed,
@@ -383,15 +474,16 @@ export async function wireTurnCore(
             addressedTo: deps.addressedTo,
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
+            hold: deps.hold,
             onUsage,
             log,
           }),
         );
       }
       ensureActive();
-      // Queued speech outlives cancel(), so both cuts stop the push turns and interrupt speech too.
+      // Queued speech outlives cancel(), so both cuts stop the WebSocket turns and interrupt speech too.
       const cutPlayback = (): string[] => {
-        const cut = pushTurns.cut();
+        const cut = webSocketTurns.cut();
         voice.speechPlayback.interrupt();
         return cut;
       };
@@ -411,13 +503,14 @@ export async function wireTurnCore(
           register(phase1.onStopTurns(cb));
         },
         stopTurn,
-        socket: pushSocket,
+        socket: webSocketClient,
         log,
       });
       surfaces.onSubmit((text, images, threads, skill, files) => {
         skillTurns.submit(text, images, undefined, threads, skill, files);
         hooks.onSubmit();
       });
+      surfaces.onComposingChange((composing) => renderer.setAttentionPhase("composing", composing));
       return { vocabulary: published, stopTurn, cutTurn };
     },
   };

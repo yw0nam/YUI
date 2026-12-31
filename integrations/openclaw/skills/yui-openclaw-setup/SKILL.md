@@ -1,6 +1,6 @@
 ---
 name: yui-openclaw-setup
-description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its push socket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to the socket port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
+description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its WebSocket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to the socket port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -14,7 +14,7 @@ The install, the socket and the client tools were measured on OpenClaw 2026.11.1
 
 ## Conventions
 
-- From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`). The plugin version is that tag without the `v`: `0.7.0`. Replace `<version>` in every command with it.
+- From the user's prompt, take the release tag in the skill's URL (such as `v0.9.0`). The plugin version is that tag without the `v`: `0.9.0`. Replace `<version>` in every command with it.
 - The port is the one in the prompt's `Use port <n>.` line. When the prompt names none, the port is `18647`. Replace `<port>` with it.
 - The key belongs to the gateway and the user. Never print it into the chat. Decide from the words a block prints and from its exit status.
 - Steps marked **User** run in the user's own terminal, and the agent does not run them.
@@ -92,7 +92,7 @@ key="yui-$(openssl rand -hex 16)" && [ ${#key} -eq 36 ] && openclaw config set c
 
 The plugin's client tools, the sessions tools and `ask_user` go in `tools.alsoAllow`, which adds to the active tool profile (`tools/lobster.md`, `alsoAllow`). `tools.allow` does not widen the `minimal` profile, and config validation rejects `allow` and `alsoAllow` in the same scope (measured).
 
-The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_search_files`, `yui_write_file`, `yui_edit_file`, `yui_exec`, `yui_run`, `body_action` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
+The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `show_artifact`, `yui_read_file`, `yui_search_files`, `yui_write_file`, `yui_edit_file`, `yui_exec`, `yui_run`, `body_action` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
 
 Check for an allowlist that would take effect. Read `tools.allow` globally, and under the agent in use (`main` unless the user names another) at `agents.entries.<agentId>.tools.allow`:
 
@@ -123,6 +123,19 @@ openclaw config get tools.alsoAllow
 
 **Check:** the last `get` prints a list that holds every name above.
 
+## 3a. Copy the briefing, routine and own-time skills into the agent's workspace
+
+The user can ask the character to set up a morning briefing, a reminder before each meeting, or regular free time for itself. Each needs its skill in the agent's workspace. `<workspace>` is the workspace of the agent in use, in its row of `openclaw agents list` (`main` unless the user names another). The skills come from the archive of the same release, `v<version>`. The download is about 100 MB, and only these folders are written. It overwrites a folder that is there: ask first if the user edited one:
+
+```bash
+mkdir -p "<workspace>/skills"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/v<version>.tar.gz" | tar -xzf - -C "<workspace>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine" "YUI-<version>/skills/yui-own-time"
+```
+
+**Check:** `ls "<workspace>/skills"` lists `yui-daily-briefing`, `yui-routine` and `yui-own-time`, and
+`python3 "<workspace>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
+exits 0. The second needs Python 3 and no spool.
+
 ## 4. The gateway restart
 
 OpenClaw applies CLI plugin installs and channel config to a running gateway without a restart in most cases (`plugins/manage-plugins.md`, Apply changes and inspect; `gateway/configuration/hot-reload.md`, the `channels.*` row). The restart is still the safe path. Ask the user to restart the gateway in their own terminal: `openclaw gateway restart`, or, when they run it in the foreground, stop it and start it again with `openclaw gateway run`. Do not run either yourself. Wait until the user says it is done.
@@ -145,7 +158,7 @@ This loads the plugin module and lists its registered tools and hooks (`plugins/
 
 ## 6. In YUI
 
-Ask the user to open YUI: right-click the character, choose **Settings**, open **Connection**, and pick **OpenClaw** under "Which agent?". The page shows the socket address and the row "Paste the key", with this command:
+Ask the user to open YUI: right-click the character, choose **More**, then **Settings**, open **Connection**, and pick **OpenClaw** under "Who do you want to connect with?". The tab shows the step "2. Paste the key", with this command:
 
 ```bash
 openclaw config get channels.yui.key
@@ -176,10 +189,11 @@ Say this to the user, in your words:
 | The install reports that the package or version is not found | The release has not published `openclaw-yui` at this version | Report the error text. The fix is not verified here |
 | The install refuses an arbitrary npm source | The user has not trusted it, or `--force` is missing | Step 1 |
 | YUI keeps saying it is waiting | The gateway was not restarted, or the plugin is not installed | Step 4, then step 1's list |
-| The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n>`. The user sets the same port in YUI under **Set it by hand**. Then steps 4 and 5 |
-| The log holds `yui: refusing to serve <host> without channels.yui.key` | The host is not loopback and no key is set | Set `channels.yui.host` to `127.0.0.1` or provision a key (step 2), then steps 4 and 5 |
+| The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n>`. The user sets the same port in YUI under **Set up manually**. Then steps 4 and 5 |
+| The log holds `yui: refusing to serve without channels.yui.key` | No key is set | Provision a key (step 2), then steps 4 and 5 |
 | The log holds `yui: refused a hello for chat`, and the socket closes with `4401` | The key pasted in YUI differs from the gateway's | The user runs the step 6 command again and pastes the key it prints. Nothing changes on the gateway |
 | The character replies, but no expression changes, and no client tool runs | An allowlist leaves the tools out, or `tools.alsoAllow` lacks the names | Step 3 |
 | The character cannot see the screen, or says it cannot | `tools.alsoAllow` lacks `yui_look_screen` | Step 3 |
 | The character asks its question as plain text, and no Ask card shows | `tools.alsoAllow` lacks `ask_user` | Step 3 |
 | The plugin is missing from `plugins list`, or the gateway log shows a load error | The plugin failed to install or load | Report the error text from the gateway log. The fix is not verified |
+| `<workspace>/skills` lacks a skill that step 3a copies, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` is wrong | Run step 3a again and report the error text if it fails twice |

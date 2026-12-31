@@ -10,7 +10,7 @@
   line-height: 0;
 }
 
-/* Two classes, so a host's own icon rule (.yui-row__label svg, 1rem) cannot resize the slots. */
+/* Two classes, so a host's own glyph rule cannot resize the slots. */
 .yui-hearts .yui-hearts__slot {
   display: block;
   width: calc(var(--yui-hearts-size) * 0.6);

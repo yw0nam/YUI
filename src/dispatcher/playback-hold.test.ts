@@ -134,6 +134,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
         showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+        showFaceIfResting: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
         playMotion: vi.fn(() => null),
       },
       surfaces: {
@@ -141,6 +142,8 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         pushSpeech: vi.fn(),
         endSpeech: vi.fn(),
         finishSpeech: vi.fn(),
+        restoreSpeech: vi.fn(),
+        speechPlayback: vi.fn(),
       },
       pipeline: { synth: deferred.synth, sink: recorder.sink },
       reportAudioOwed: (owed) => turnLog.setAudioOwed(owed),
@@ -155,6 +158,8 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
       turnOutput: {
         interrupt: () => speechPlayback.interrupt(),
         hasFiller: () => false,
+        waitingStart: () => {},
+        waitingEnd: () => {},
         thinkingStart: () => {},
         thinkingEnd: () => {},
         delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
@@ -179,6 +184,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         applyDirective: vi.fn(),
         setPerchTarget: vi.fn(),
         setPeekTarget: vi.fn(),
+        cutArmchair: vi.fn(),
         playMotion: vi.fn(() => null),
         getCurrentMotion: vi.fn(() => null),
       },

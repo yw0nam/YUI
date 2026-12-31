@@ -7,12 +7,13 @@ const loaded = {
     guardrails: { rate_limit: { tier2_max: 7, urgent_max: 8 } },
     screen: { settle_ms: 400 },
     endpoints: {
-      chat_api: "push",
+      chat_api: "websocket",
       chat_base_url: "http://x",
       stt_base_url: "http://stt/v1",
       stt_model: "w",
     },
     persona: { framing: { en: "f" } },
+    hotkeys: { summon_global: "", push_to_talk: "Ctrl+Alt+K" },
     motions: {
       idle: { kind: "ambient" },
       wave: { kind: "gesture" },
@@ -40,9 +41,7 @@ describe("quickControlsConfigDefaults", () => {
       stt_model: "w",
       stt_language: "",
     });
-    expect(d.getDefaultChatApi()).toBe("push");
-    expect(d.getIdlePool()).toEqual({ kind: "ambient" });
-    expect(d.getExpressMotions()).toEqual(["wave"]);
+    expect(d.getDefaultChatApi()).toBe("websocket");
   });
 
   it("falls back when the config has not loaded", () => {
@@ -53,7 +52,10 @@ describe("quickControlsConfigDefaults", () => {
     expect(d.getEndpointDefaults()).toBeUndefined();
     expect(d.getSttServerDefaults()).toBeUndefined();
     expect(d.getDefaultChatApi()).toBeUndefined();
-    expect(d.getIdlePool()).toBeUndefined();
-    expect(d.getExpressMotions()).toEqual([]);
+  });
+
+  it("reads hotkeys.push_to_talk and falls back to empty before load", () => {
+    expect(quickControlsConfigDefaults(loaded).getPushToTalkDefault()).toBe("Ctrl+Alt+K");
+    expect(quickControlsConfigDefaults(unloaded).getPushToTalkDefault()).toBe("");
   });
 });

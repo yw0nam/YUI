@@ -16,6 +16,14 @@ function fakeHold(initial: { manual?: boolean; presentation?: boolean; locked?: 
     held: suspended,
     suspended,
     away,
+    awayKind: () =>
+      state.manual
+        ? "stepped_aside"
+        : state.presentation
+          ? "presenting"
+          : state.locked
+            ? "screen_locked"
+            : null,
     subscribe(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

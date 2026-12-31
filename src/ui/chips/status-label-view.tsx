@@ -3,9 +3,11 @@
 import { clsx } from "clsx";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
-import { Glyph } from "../glyph/glyph";
-import { ICON_ATTRS, PADLOCK_PATHS, WARN_PATHS } from "../glyph/glyph-markup";
+import { Button } from "../controls/button/button";
+import { Icon } from "../glyph/icon/icon";
+import type { IconName } from "../glyph/icon/icon-art";
 import type { DrawStore } from "../react-root/draw-store";
+import type { NoticingTell } from "./noticing-tell";
 import type { StatusDisclosureHandlers, StatusSegmentKey } from "./status-disclosure";
 
 export type ToolMark = "running" | "done" | "failed";
@@ -13,8 +15,6 @@ export type ToolMark = "running" | "done" | "failed";
 export interface StatusSegmentAction {
   label: string;
   onClick: () => void;
-  /** Small settings glyph beside Open mic settings on macOS. */
-  glyph?: boolean;
   className?: string;
 }
 
@@ -27,8 +27,14 @@ export interface StatusSegmentDraw {
   voiceState?: VoiceInputState;
   voiceToggle?: boolean;
   toolState?: ToolMark;
-  /** Own click action on the icon button (screen watch, capture, voice toggle); absent means click reveals detail. */
-  onIconClick?: () => void;
+  /** Draws Rest's segment with the break's cup. */
+  onBreak?: boolean;
+  /** Which notebook the noticing segment draws. */
+  look?: NoticingTell["look"];
+  /** The menu the icon button opens; absent on a segment with none. */
+  menuOpen?: boolean;
+  /** Own click action on the icon button (the voice toggle, the notebook's menu); absent means click reveals detail. */
+  onIconClick?: (button: HTMLElement) => void;
   action?: StatusSegmentAction;
 }
 
@@ -36,30 +42,32 @@ export interface StatusLabelDraw {
   segments: StatusSegmentDraw[];
 }
 
-const SCREEN_PATHS =
-  '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>';
-const CAPTURE_PATHS =
-  '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/>';
-const VOICE_PATHS =
-  '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>';
-const TOOL_PATHS = '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>';
-const DND_PATHS = '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>';
-const PASSTHROUGH_PATHS =
-  '<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>';
-const ACTION_PATHS =
-  '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.3v1.9M8 12.8v1.9M14.7 8h-1.9M3.2 8H1.3M12.74 3.26l-1.34 1.34M4.6 11.4l-1.34 1.34M12.74 12.74l-1.34-1.34M4.6 4.6L3.26 3.26"/>';
-
-const SEGMENT_PATHS: Record<StatusSegmentKey, string> = {
-  allCommands: PADLOCK_PATHS,
-  screen: SCREEN_PATHS,
-  capture: CAPTURE_PATHS,
-  voice: VOICE_PATHS,
-  tool: TOOL_PATHS,
-  rest: DND_PATHS,
-  passthrough: PASSTHROUGH_PATHS,
-  failure: WARN_PATHS,
-  info: WARN_PATHS,
+const NOTEBOOKS: Record<NoticingTell["look"], IconName> = {
+  on: "note",
+  paused: "note-paused",
+  trouble: "note-fail",
 };
+
+const SEGMENT_ICONS: Record<StatusSegmentKey, IconName> = {
+  noticing: "note",
+  allCommands: "padlock",
+  screen: "eye",
+  capture: "capture",
+  voice: "mic",
+  tool: "term",
+  voiceOff: "voice-off",
+  rest: "rest",
+  passthrough: "thru",
+  failure: "warn",
+  info: "conn",
+};
+
+function segmentIcon(seg: StatusSegmentDraw): IconName {
+  if (seg.look) return NOTEBOOKS[seg.look];
+  if (seg.key === "rest" && seg.onBreak) return "break";
+  if (seg.key === "voice" && seg.voiceState === "error") return "mic-off";
+  return SEGMENT_ICONS[seg.key];
+}
 
 function buttonClassOf(seg: StatusSegmentDraw): string {
   switch (seg.key) {
@@ -79,6 +87,8 @@ function buttonClassOf(seg: StatusSegmentDraw): string {
       return "yui-status__passthrough";
     case "failure":
       return "yui-status__failure";
+    case "noticing":
+    case "voiceOff":
     case "info":
       return "";
   }
@@ -119,7 +129,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
   return (
     <span
       ref={segRef}
-      className={clsx("yui-status__seg", seg.expanded && "is-open")}
+      className={clsx("yui-status__seg", (seg.expanded || seg.menuOpen) && "is-open")}
       data-status-seg={seg.key}
     >
       <button
@@ -129,14 +139,14 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         tabIndex={seg.tabIndex}
         aria-label={seg.ariaLabel}
         title={seg.ariaLabel}
-        aria-expanded={seg.expanded}
+        aria-haspopup={seg.menuOpen === undefined ? undefined : "menu"}
+        aria-expanded={seg.menuOpen ?? seg.expanded}
         data-voice={seg.voiceState}
-        onClick={seg.onIconClick ?? (() => disclosure.onReveal(seg.key))}
+        onClick={(e) =>
+          seg.onIconClick ? seg.onIconClick(e.currentTarget) : disclosure.onReveal(seg.key)
+        }
       >
-        <Glyph
-          attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
-          paths={SEGMENT_PATHS[seg.key]}
-        />
+        <Icon name={segmentIcon(seg)} size={18} />
         {seg.key === "capture" && <span className="yui-status__capture-dot" aria-hidden="true" />}
         {seg.key === "voice" && (
           <span className="yui-status__dot" data-voice={seg.voiceState} aria-hidden="true" />
@@ -149,24 +159,17 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         <span className="yui-status__detail">
           <span className="yui-status__label">{seg.detail}</span>
           {seg.action && (
-            <button
+            <Button
+              variant="link"
               className={clsx("yui-status__action", seg.action.className)}
-              type="button"
               tabIndex={seg.tabIndex}
-              onClick={seg.action.onClick}
+              // A double-click's second click may land on the next state's action, drawn in the same place.
+              onClick={(e) => {
+                if (e.detail <= 1) seg.action?.onClick();
+              }}
             >
               <span className="yui-status__action-label">{seg.action.label}</span>
-              {seg.action.glyph && (
-                <Glyph
-                  attrs={{
-                    className: "yui-status__action-glyph",
-                    ...ICON_ATTRS,
-                    viewBox: "0 0 16 16",
-                  }}
-                  paths={ACTION_PATHS}
-                />
-              )}
-            </button>
+            </Button>
           )}
         </span>
       )}

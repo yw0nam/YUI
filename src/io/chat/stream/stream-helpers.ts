@@ -44,7 +44,9 @@ export function normalizeExpressIntoEnvelope(
   express: ExpressArgs | undefined,
 ): void {
   if (!express) return;
-  if (express.emotion_id !== undefined) envelope.emotion = { id: express.emotion_id as EmotionId };
+  if (express.emotion_id !== undefined) {
+    envelope.emotion = { id: express.emotion_id as EmotionId, strength: express.strength };
+  }
   if (express.motion_id !== undefined) envelope.motion = { id: express.motion_id };
   if (isObject(express.voice)) envelope.voice = express.voice;
 }

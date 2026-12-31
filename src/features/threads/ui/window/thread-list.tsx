@@ -23,11 +23,14 @@ export const THREADS_LIST_ID = "yui-threads-list";
 function Row({
   thread,
   selected,
+  tab,
   now,
   onSelect,
 }: {
   thread: Thread;
   selected: boolean;
+  /** Under Waiting every row waits, so its state goes unsaid. */
+  tab: ThreadFilter["tab"];
   now: number;
   onSelect(id: string): void;
 }) {
@@ -41,7 +44,7 @@ function Row({
     >
       <span className="yui-threads-row__meta">
         <SourceLine source={thread.source} />
-        <StateWord thread={thread} />
+        {tab === "all" && <StateWord thread={thread} />}
         <time>{relativeTime(thread.updated_at, now)}</time>
       </span>
       <strong>{thread.title}</strong>
@@ -110,11 +113,13 @@ export function ThreadList({
         onValueChange={(tab) => onFilter({ ...filter, tab })}
       />
       {/* The popup renders inside the list, so a press on it keeps the medium overlay. */}
-      <Select
-        className="yui-threads-list__kind"
-        {...kindSelect({ view, filter, onFilter })}
-        container={nav}
-      />
+      {view.kinds.length > 1 && (
+        <Select
+          className="yui-threads-list__kind"
+          {...kindSelect({ view, filter, onFilter })}
+          container={nav}
+        />
+      )}
       <div ref={rows} className="yui-threads-list__rows" {...keepFocus}>
         {view.rows.length === 0 ? (
           <p className="yui-threads-list__empty">{emptyText(view, filter)}</p>
@@ -124,6 +129,7 @@ export function ThreadList({
               key={th.id}
               thread={th}
               selected={th.id === selected}
+              tab={filter.tab}
               now={now}
               onSelect={onSelect}
             />

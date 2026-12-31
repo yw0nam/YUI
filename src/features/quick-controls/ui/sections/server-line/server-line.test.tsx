@@ -2,7 +2,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { t } from "../../../../../ui/i18n";
 import { ServerLine, type ServerLineRun } from "./server-line";
 

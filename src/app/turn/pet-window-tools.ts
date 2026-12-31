@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { createLocalAccessTools, type LocalAccessToolsDeps } from "../../features/local-access";
 import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
+import type { ActivityClient } from "../../io/activity/activity-client";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { CandidateRecord } from "../../io/chat/record/turn-record-log";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
@@ -12,6 +13,8 @@ import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { createLookScreenTool } from "../../io/chat/tools/look-screen";
 import { createSetMoodTool } from "../../io/chat/tools/mood";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
+import { createActivityApi } from "../../io/chat/tools/run/activity-api";
+import { createLettersApi } from "../../io/chat/tools/run/letters-api";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
 import { createYuiRunTool, type YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
@@ -21,7 +24,9 @@ import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { LettersStore } from "../../settings/letters/letters-store";
 import type { MoodStore } from "../../settings/mood/mood-store";
+import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
@@ -49,6 +54,8 @@ export function createPetWindowTools(deps: {
   mood: Pick<MoodStore, "set" | "clear">;
   /** The Mood switch, read when a call runs. */
   moodEnabled: () => boolean;
+  /** This character's letters that yui.letters writes, lists and closes. */
+  letters: Pick<LettersStore, "open" | "past" | "write" | "close">;
   /** The other open presets rate_relation can name. */
   targets: () => PresetEntry[];
   /** Records the reply's recipient for the addressed producer; returns the id recorded earlier, if any. */
@@ -57,12 +64,18 @@ export function createPetWindowTools(deps: {
   mcpHost: McpHost;
   /** The window's Thread store reader; null outside main's window. */
   threads: Pick<ThreadsClient, "threads"> | null;
+  /** The activity record's search; null outside the desktop app. */
+  activity: Pick<ActivityClient, "search"> | null;
+  /** The noticing switch, read when a declaration or call runs; pause keeps the activity namespace. */
+  noticing: () => Pick<NoticingSettings, "enabled">;
   /** The Plugin request yui.plugins.add and remove ask with. */
   requestPlugin: RequestPlugin;
   /** What a yui_run script reaches. */
   run: YuiRunWindowPorts;
   /** The local read and search tools' ports. */
   localAccess: LocalAccessToolsDeps;
+  /** The read-only Artifact window's show_artifact tool (declared in Tauri windows only). */
+  artifactTool: ClientTool;
 }): {
   tools: ClientTool[];
   setLocomotion(locomotion: Locomotion): void;
@@ -95,8 +108,10 @@ export function createPetWindowTools(deps: {
     record: deps.recordAddressed,
   });
   if (!isTauri()) return { tools: [rate, mood, address], setLocomotion() {}, setWaiting() {} };
+  const activity = deps.activity;
   const namespaces = {
     guide: createGuideApi(),
+    letters: createLettersApi(deps.letters),
     terminal: createTerminalApi({ invoke }),
     plugins: createPluginsApi({
       host: deps.mcpHost,
@@ -104,6 +119,14 @@ export function createPetWindowTools(deps: {
     }),
     ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
+    ...(activity
+      ? {
+          activity: createActivityApi({
+            search: (query, limit) => activity.search(query, limit),
+            noticing: deps.noticing,
+          }),
+        }
+      : {}),
     waiting: createWaitingApi({
       waiting: () => waitingRows?.() ?? [],
       ended: async (sinceMs) => {
@@ -119,11 +142,26 @@ export function createPetWindowTools(deps: {
       },
     }),
   };
+  const displays = async () => (await deps.run.info()).monitors;
   const tools = [
     rate,
     mood,
     address,
-    ...(deps.bound ? [] : [...createAvatarTools(getExecutor), createLookScreenTool(screen)]),
+    ...(deps.bound
+      ? []
+      : [
+          ...createAvatarTools(getExecutor, displays),
+          createLookScreenTool(screen, {
+            displays,
+            recordingDenied: async () =>
+              (await deps.run.state()).permissions.screen_recording === "denied",
+            allow: async (why, signal) =>
+              (await deps.run.settings.write({ privacy: { screen_requests: true } }, why, signal))[
+                "privacy.screen_requests"
+              ],
+          }),
+        ]),
+    deps.artifactTool,
     createYuiRunTool({ ...deps.run, namespaces }),
     ...createLocalAccessTools(deps.localAccess),
   ];
