@@ -24,6 +24,9 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
     let (log_dir, log_offset) = app_log::init(app)?;
     crate::threads::setup(app, log_offset)?;
+    app.manage(std::sync::Arc::new(
+        crate::excluded_apps::ExcludedAppsPolicy::default(),
+    ));
     crate::activity_record::setup(app, log_offset)?;
     #[cfg(desktop)]
     let login_path = std::sync::Arc::new(crate::process::shell_path::LoginPath::platform());
