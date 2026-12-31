@@ -149,8 +149,8 @@ export function SettingsPanel({
               </TabPanel>
             );
           })}
-          <p className="yui-search__empty" hidden={!(searching && hits !== null && total === 0)}>
-            {t("search.no_match")}
+          <p className="yui-search__empty" role="status">
+            {searching && hits !== null && total === 0 ? t("search.no_match") : null}
           </p>
         </div>
       </TabsRoot>

@@ -79,7 +79,8 @@ export function PresetManage(p: PresetManageProps) {
   // A picked photo the shell refused: the list says so until the next pick.
   const [photoError, setPhotoError] = useState(false);
   const [draft, setDraft] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  // null: valid; "": empty name; non-empty: taken name.
+  const [renameError, setRenameError] = useState<string | null>(null);
   // Each row's URL shown as text where the clipboard refused it.
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
@@ -178,7 +179,7 @@ export function PresetManage(p: PresetManageProps) {
             onClick={() => {
               setRenamingId(entry.id);
               setConfirmId(null);
-              setInvalid(false);
+              setRenameError(null);
               focusSel.current = ".is-renaming input";
             }}
           >
@@ -234,6 +235,14 @@ export function PresetManage(p: PresetManageProps) {
 
   function renamingRow(entry: PresetEntry) {
     const initial = editablePresetName(entry, { card: cardFor(entry), persona });
+    const invalid = renameError !== null;
+    const errorId = "yui-preset-rename-error";
+    const errorText =
+      renameError === null
+        ? ""
+        : renameError === ""
+          ? t("preset.name_empty")
+          : t("preset.taken", { name: renameError });
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
@@ -242,7 +251,7 @@ export function PresetManage(p: PresetManageProps) {
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
         if (!renameCharacter({ entry, name: next, registry })) {
-          setInvalid(true);
+          setRenameError(next);
           return;
         }
         p.onRename?.(entry.id);
@@ -266,12 +275,19 @@ export function PresetManage(p: PresetManageProps) {
             type="text"
             aria-label={t("preset.name_aria")}
             aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
             defaultValue={initial}
-            onInput={(e) => setInvalid(isTaken(registry.get(), e.currentTarget.value, entry.id))}
+            onInput={(e) => {
+              const value = e.currentTarget.value;
+              setRenameError(isTaken(registry.get(), value, entry.id) ? value.trim() : null);
+            }}
             onKeyDown={onKeyDown}
           />
         </span>
         <Hint action="preset.hint_save" />
+        <p className="yui-input-row__error" id={errorId} role="status">
+          {errorText}
+        </p>
       </div>
     );
   }

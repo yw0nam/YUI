@@ -54,7 +54,7 @@ it("finds a group by its heading and shows its rows with it", () => {
   const pace = panel("talk").querySelector(".yui-base-pace-seg")!;
   expect(panel("talk").hidden).toBe(false);
   expect(pace.closest("[data-search-hidden]")).toBeNull();
-  expect(qc.el.querySelector<HTMLElement>(".yui-search__empty")!.hidden).toBe(true);
+  expect(qc.el.querySelector<HTMLElement>(".yui-search__empty")!.textContent).toBe("");
   qc.dispose();
 });
 

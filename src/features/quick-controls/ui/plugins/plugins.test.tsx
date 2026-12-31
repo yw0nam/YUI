@@ -791,4 +791,59 @@ describe("createPlugins", () => {
     expect(group(page.el, "calendar-ics").querySelector(".yui-plg-consent")).toBeNull();
     expect(manage.disable).toHaveBeenCalledWith("calendar-ics");
   });
+
+  it.each([
+    "Escape",
+    "Allow",
+    "OK",
+  ] as const)("returns focus to the plugin switch when the consent panel closes via %s", async (action) => {
+    const fresh = plugin({
+      id: "calendar-ics",
+      enabled: false,
+      consented: false,
+      servers: [server("calendar-ics", "calendar-ics", { status: "stopped" })],
+    });
+    const { page, manage, emit } = mountPage({ revision: 1, plugins: [fresh] });
+    manage.enable.mockImplementation(async () => {
+      emit({
+        revision: 2,
+        plugins: [
+          {
+            ...fresh,
+            enabled: true,
+            consented: true,
+            servers: [server("calendar-ics", "calendar-ics")],
+          },
+        ],
+      });
+    });
+    const row = group(page.el, "calendar-ics");
+    const toggle = within(row).getByRole("switch", { name: "calendar-ics" });
+    act(() => {
+      fireEvent.click(toggle);
+    });
+    const consent = () => row.querySelector<HTMLElement>(".yui-plg-consent")!;
+
+    if (action === "OK") {
+      await act(async () => {
+        fireEvent.click(within(consent()).getByRole("button", { name: "Allow" }));
+      });
+    }
+
+    const target = within(consent()).getByRole("button", {
+      name: action === "Escape" ? "Cancel" : action,
+    });
+    target.focus();
+    expect(document.activeElement).toBe(target);
+
+    await act(async () => {
+      if (action === "Escape") {
+        fireEvent.keyDown(target, { key: "Escape" });
+      } else {
+        fireEvent.click(target);
+      }
+    });
+
+    expect(document.activeElement).toBe(toggle);
+  });
 });

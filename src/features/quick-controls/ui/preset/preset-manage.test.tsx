@@ -148,7 +148,7 @@ it.each([
   registry.dispose();
 });
 
-it("a reserved name typed into a rename field shows as a taken one", () => {
+it("a rename field shows why a taken or empty name is invalid", () => {
   localStorage.clear();
   const registry = createPresetRegistry({ newId: () => "abcd1234" });
   registry.create("companion");
@@ -159,6 +159,22 @@ it("a reserved name typed into a rename field shows as a taken one", () => {
   typeInto(input, "everyone");
 
   expect(el.querySelector(".is-renaming")?.classList.contains("is-invalid")).toBe(true);
+  const error = el.querySelector<HTMLElement>(".is-renaming .yui-input-row__error");
+  expect(error?.getAttribute("role")).toBe("status");
+  expect(error?.textContent).toBe("everyone already exists");
+  expect(error?.id).not.toBe("");
+  expect(input.getAttribute("aria-describedby")).toBe(error?.id);
+
+  typeInto(input, "");
+  expect(el.querySelector(".is-renaming")?.classList.contains("is-invalid")).toBe(false);
+  expect(input.getAttribute("aria-describedby")).toBeNull();
+
+  act(() => {
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  expect(el.querySelector(".is-renaming")?.classList.contains("is-invalid")).toBe(true);
+  expect(error?.textContent).toBe("Enter a name");
+  expect(input.getAttribute("aria-describedby")).toBe(error?.id);
   registry.dispose();
 });
 

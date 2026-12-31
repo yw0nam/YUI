@@ -1,5 +1,6 @@
 /** The consent panel: step 1's facts, then the starting, started or failed step 2. */
 
+import { useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { Button } from "../../../../ui/controls/button/button";
@@ -169,18 +170,36 @@ function Failed({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
   );
 }
 
-export function ConsentPanel({
-  plugin,
-  flow,
-  state,
-}: {
+interface ConsentPanelProps {
   plugin: PluginHostPlugin;
   flow: NonNullable<PluginUi["flow"]>;
   state: PluginsState;
-}) {
-  if (flow === "step1") return <StepOne plugin={plugin} state={state} />;
+}
+
+export function ConsentPanel({ plugin, flow, state }: ConsentPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Return keyboard focus to the row's switch before the panel leaves the DOM.
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    return () => {
+      if (el?.contains(document.activeElement)) {
+        el.closest(".yui-disclosure-row")?.querySelector<HTMLElement>('[role="switch"]')?.focus();
+      }
+    };
+  }, []);
+
   const panel = flow === "enabling" ? "starting" : stepTwoPanel(plugin);
-  if (panel === "starting") return <Starting />;
-  if (panel === "started") return <Started plugin={plugin} state={state} />;
-  return <Failed plugin={plugin} state={state} />;
+  return (
+    <div ref={panelRef}>
+      {flow === "step1" ? (
+        <StepOne plugin={plugin} state={state} />
+      ) : panel === "starting" ? (
+        <Starting />
+      ) : panel === "started" ? (
+        <Started plugin={plugin} state={state} />
+      ) : (
+        <Failed plugin={plugin} state={state} />
+      )}
+    </div>
+  );
 }

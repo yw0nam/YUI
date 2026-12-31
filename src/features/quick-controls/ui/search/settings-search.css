@@ -39,10 +39,14 @@
 }
 
 .yui-search__empty {
-  margin: 0.5rem 0.25rem;
+  margin: 0;
   color: var(--yui-text-mute);
   font-size: var(--yui-fs-body);
   line-height: 1.5;
+}
+
+.yui-search__empty:not(:empty) {
+  margin: 0.5rem 0.25rem;
 }
 
 @container (width <= 35rem) {
