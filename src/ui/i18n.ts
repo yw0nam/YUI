@@ -50,6 +50,13 @@ function _hydrate(): Locale {
 
 let _locale: Locale = _hydrate();
 
+function _applyDocumentLanguage(): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = _locale;
+  }
+}
+_applyDocumentLanguage();
+
 const _subscribers = new Set<(l: Locale) => void>();
 
 export function getLocale(): Locale {
@@ -59,9 +66,7 @@ export function getLocale(): Locale {
 export function setLocale(l: Locale): void {
   _locale = l;
   _storage.save(l);
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = l;
-  }
+  _applyDocumentLanguage();
   for (const fn of _subscribers) fn(l);
 }
 
@@ -74,9 +79,7 @@ export function reloadFromStorage(): void {
   const next = _hydrate();
   if (next === _locale) return;
   _locale = next;
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = next;
-  }
+  _applyDocumentLanguage();
   for (const fn of _subscribers) fn(next);
 }
 
