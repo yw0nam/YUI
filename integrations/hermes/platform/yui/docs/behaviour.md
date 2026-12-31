@@ -149,7 +149,7 @@
 
 ## Client tools
 
-- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` from every Tauri pet window, and `body_action` and `yui_look_screen` from `main` alone.
+- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `show_artifact`, `yui_run`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` from every Tauri pet window, and `body_action` from `main` alone.
 - Client tools register at hello and at every turn start, and `generate_express` at plugin load and at every turn start with the chat's vocabulary; every registration happens again even when nothing changed.
 - A Hermes plugin reload drops them: they come back one second later for every connected chat, an idle chat first, the home chat after the other idle chats, and a chat whose turn runs last.
 - A name whose schema differs per chat is registered again at turn start with that chat's schema, because Hermes keeps one schema per tool name.

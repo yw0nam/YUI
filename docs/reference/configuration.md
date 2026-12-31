@@ -353,7 +353,7 @@ These are the device and per-character settings that noticing reads. Through `yu
 | `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on, under **Remembers what I'm doing** on **Talk first**. It stays off until a decision model key is accepted for the chosen provider |
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
 | `privacy.noticing.send_conversation` | `false` | Adds the last 10 messages of the current chat session to each decision request, oldest first, cut at 500 characters. The switch is **Send recent chat too**; while off the key is absent |
-| `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
+| `privacy.excluded_apps` | empty | Apps the activity record never writes or returns, that noticing skips, and that screen capture refuses: front-window and full-monitor capture both, while one is in front |
 | `character.speaking_reasons` | eight seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).

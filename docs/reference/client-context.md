@@ -292,22 +292,35 @@ The line is present only when automatic attachment is enabled (`screenshot.enabl
 
 The pixels never ride in the line. On Chat Completions they arrive as a separate `image_url` content part, alongside the text. On WebSocket, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
 
-When macOS denies Screen Recording permission, YUI sends the selected source line with `(not attached: the macOS Screen Recording permission is off)` and omits the screenshot image.
+When a capture is not attached, YUI sends the selected source line with `(not attached: <reason>)` and omits the screenshot image. A denied macOS Screen Recording permission reads `(not attached: the macOS Screen Recording permission is off)` instead.
 
-There is one line per `ScreenSource` kind:
+The line has one form per `ScreenSource` kind:
 
 ```text
 screenshot source: monitor 0 (Built-in Retina Display)
 screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)
-screenshot source: browser_tab Chrome — "GitHub" (github.com/yw0nam/YUI)
-screenshot source: window Cursor — "client-context.md"
+screenshot source: front_window Cursor — "client-context.md"
+screenshot source: front_window Orca
+screenshot source: front_window (not attached: app_excluded)
 ```
 
-#### The three kinds
+#### The two kinds
 
-`monitor` carries the display index and its optional label. `browser_tab` carries the browser name, the quoted tab title, and the optional URL. `window` carries the owning app and the quoted window title.
+`monitor` carries the display index and its optional label. `front_window` carries the owning app and the quoted window title. The title is left out when the window has none or when it equals the app name.
 
 `enabled: false` (the type allows it, though the client never currently produces it that way) omits the line entirely, same as the field being absent.
+
+#### Not attached
+
+The `not_attached` reason is one of these reserved tokens: `screen_recording_denied`, `app_excluded`, `no_user_window`, `window_hung`, `window_minimized`, `window_cloaked`, `window_access_denied`, `capture_policy_unavailable`, `unsupported_platform`, `window_capture_failed`, `screen_capture_failed`, `image_too_large` and `image_transport_unsupported`.
+
+The eleven capture failures come first in that list. `image_too_large` and `image_transport_unsupported` are the WebSocket turn drops below.
+
+A `front_window` line with a `not_attached` reason carries no app and no title. The persisted context history and the turn records keep no `screenshot.window.title`.
+
+On WebSocket, a turn drops its automatic screenshot and re-renders `client_context` with `image_transport_unsupported` when the backend states no `max_turn_bytes`. It uses `image_too_large` when the fitted image bytes exceed the room the backend states.
+
+`privacy.excluded_apps` blocks `front_window` capture and full-monitor capture while an excluded app is in front. Until `main` has synced the list, every capture fails closed with `capture_policy_unavailable`.
 
 ### `body`
 

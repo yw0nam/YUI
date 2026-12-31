@@ -2,20 +2,13 @@
 
 use std::ffi::c_void;
 use windows::Win32::{
-    Foundation::{CloseHandle, HANDLE, HWND, RECT},
+    Foundation::{HWND, RECT},
     Graphics::Gdi::{
         CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetWindowDC,
         ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
         HDC, HGDIOBJ,
     },
-    Security::{
-        GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
-        TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
-    },
     Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS},
-    System::Threading::{
-        GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
-    },
     UI::WindowsAndMessaging::{
         GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
         IsWindowVisible,
@@ -93,7 +86,7 @@ pub(super) fn capture_window(
     if unsafe { IsHungAppWindow(hwnd) }.as_bool() {
         return Err("window_hung".into());
     }
-    if higher_or_unaskable(target.pid) {
+    if crate::foreign_window::windows::higher_or_unaskable(target.pid) {
         return Err("window_access_denied".into());
     }
 
@@ -143,77 +136,6 @@ pub(super) fn capture_window(
         }
     }
     Ok(image)
-}
-
-/// The integrity RID in a process token.
-fn token_integrity_rid(token: HANDLE) -> Option<u32> {
-    let mut needed = 0u32;
-    let _ = unsafe { GetTokenInformation(token, TokenIntegrityLevel, None, 0, &mut needed) };
-    if needed == 0 {
-        return None;
-    }
-    let words = (needed as usize).div_ceil(std::mem::size_of::<u64>());
-    let mut buffer = vec![0u64; words];
-    unsafe {
-        GetTokenInformation(
-            token,
-            TokenIntegrityLevel,
-            Some(buffer.as_mut_ptr() as *mut c_void),
-            needed,
-            &mut needed,
-        )
-    }
-    .ok()?;
-    let label = unsafe { &*(buffer.as_ptr() as *const TOKEN_MANDATORY_LABEL) };
-    let sid = label.Label.Sid;
-    if sid.is_invalid() {
-        return None;
-    }
-    let count_ptr = unsafe { GetSidSubAuthorityCount(sid) };
-    if count_ptr.is_null() {
-        return None;
-    }
-    let count = unsafe { *count_ptr };
-    if count == 0 {
-        return None;
-    }
-    let rid_ptr = unsafe { GetSidSubAuthority(sid, (count - 1) as u32) };
-    if rid_ptr.is_null() {
-        return None;
-    }
-    Some(unsafe { *rid_ptr })
-}
-
-/// The integrity RID of `pid`'s process token.
-fn process_integrity_rid(pid: u32) -> Option<u32> {
-    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
-    let mut token = HANDLE::default();
-    let opened = unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) };
-    let _ = unsafe { CloseHandle(process) };
-    opened.ok()?;
-    let rid = token_integrity_rid(token);
-    let _ = unsafe { CloseHandle(token) };
-    rid
-}
-
-/// YUI's own integrity RID.
-fn own_integrity_rid() -> Option<u32> {
-    let mut token = HANDLE::default();
-    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.ok()?;
-    let rid = token_integrity_rid(token);
-    let _ = unsafe { CloseHandle(token) };
-    rid
-}
-
-/// True when the app runs higher than YUI, or its token cannot be read.
-fn higher_or_unaskable(pid: i32) -> bool {
-    let Some(target) = process_integrity_rid(pid as u32) else {
-        return true;
-    };
-    let Some(own) = own_integrity_rid() else {
-        return true;
-    };
-    target > own
 }
 
 /// Captures the window into the bitmap with `PrintWindow`, retrying without
