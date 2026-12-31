@@ -92,7 +92,7 @@ fn own_integrity_rid() -> Option<u32> {
 }
 
 /// True when the app runs higher than YUI, or its token cannot be read.
-fn higher_or_unaskable(pid: i32) -> bool {
+pub(crate) fn higher_or_unaskable(pid: i32) -> bool {
     let Some(target) = process_integrity_rid(pid as u32) else {
         return true;
     };
