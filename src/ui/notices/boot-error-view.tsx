@@ -28,6 +28,11 @@ export function BootErrorView({ content, onDismiss }: BootErrorViewProps) {
         <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
       </Button>
       <p className="yui-boot-error__guidance">{content.guidance}</p>
+      {content.retry && (
+        <Button className="yui-boot-error__retry" variant="soft" onClick={() => location.reload()}>
+          {t("boot.retry")}
+        </Button>
+      )}
       <Disclosure label={t("boot.error_detail")}>
         <p className="yui-boot-error__detail">{content.detail}</p>
       </Disclosure>

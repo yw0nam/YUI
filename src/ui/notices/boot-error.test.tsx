@@ -8,7 +8,7 @@
  * and the dismissible DOM notice itself.
  */
 
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./boot-error.css", () => ({}));
@@ -48,8 +48,8 @@ describe("showBootError — dismissible DOM notice", () => {
   let mount: HTMLElement;
   const teardowns: (() => void)[] = [];
 
-  const show = (err: unknown): HTMLElement =>
-    showBootError(mount, err, (dispose) => teardowns.push(dispose));
+  const show = (err: unknown, cause?: "graphics"): HTMLElement =>
+    showBootError(mount, err, (dispose) => teardowns.push(dispose), cause);
 
   beforeEach(() => {
     setLocale("en");
@@ -61,6 +61,7 @@ describe("showBootError — dismissible DOM notice", () => {
     act(() => {
       for (const dispose of teardowns.splice(0)) dispose();
     });
+    vi.unstubAllGlobals();
     document.body.innerHTML = "";
   });
 
@@ -101,5 +102,26 @@ describe("showBootError — dismissible DOM notice", () => {
     act(() => dispose());
     expect(mount.contains(el)).toBe(false);
     expect(() => dispose()).not.toThrow();
+  });
+
+  it("offers Try again for a graphics failure and reloads on press, but offers none for a VRM failure", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+
+    const vrmCard = show(new Error("missing vrm"));
+    expect(within(vrmCard).queryByRole("button", { name: "Try again" })).toBeNull();
+
+    const graphicsCard = show(new Error("WebGL context creation failed"), "graphics");
+    expect(graphicsCard.textContent).toContain(
+      "Graphics (WebGL) could not start, so the character cannot be drawn. If trying again does not help, restart the computer.",
+    );
+    const retry = within(graphicsCard).queryByRole<HTMLButtonElement>("button", {
+      name: "Try again",
+    });
+    expect(retry).not.toBeNull();
+    expect(retry?.dataset.variant).toBe("soft");
+
+    fireEvent.click(retry!);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

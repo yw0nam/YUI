@@ -35,6 +35,10 @@
   margin: 0.35rem 0 0;
 }
 
+.yui-boot-error__retry {
+  margin-top: 0.65rem;
+}
+
 .yui-boot-error__detail {
   margin: 0.35rem 0 0;
   font-size: calc(0.75rem * var(--yui-text-scale, 1));

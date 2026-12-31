@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The pet window's boot: what it mounts in `#app` when the configs fail to load.
 
+import { within } from "@testing-library/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 
@@ -11,6 +12,10 @@ const h = vi.hoisted(() => ({
   setTheme: vi.fn(async () => {}),
   /** Every native window created, by label and url. */
   created: [] as Array<{ label: string; url?: string }>,
+  /** Every `set_click_through` invoke's `ignore` argument. */
+  clickThrough: [] as boolean[],
+  /** When set, createStageRenderer throws this error. */
+  stageRendererError: null as Error | null,
 }));
 
 vi.mock("../logger", () => ({
@@ -20,16 +25,19 @@ vi.mock("../logger", () => ({
 // WebGL: the stage stays out of jsdom.
 vi.mock("../app/stage/stage-renderer", () => ({
   createStageRenderer: vi.fn<typeof import("../app/stage/stage-renderer").createStageRenderer>(
-    () => ({
-      renderer: {
-        onTick: () => () => {},
-        getCharacterAnchor: () => null,
-        setMouthOpen() {},
-        stopMouth() {},
-      } as never,
-      ambient: {} as never,
-      lockWheelZoom() {},
-    }),
+    () => {
+      if (h.stageRendererError) throw h.stageRendererError;
+      return {
+        renderer: {
+          onTick: () => () => {},
+          getCharacterAnchor: () => null,
+          setMouthOpen() {},
+          stopMouth() {},
+        } as never,
+        ambient: {} as never,
+        lockWheelZoom() {},
+      };
+    },
   ),
 }));
 // Any other native window call resolves to nothing; the test reads setTheme only.
@@ -38,9 +46,15 @@ vi.mock("@tauri-apps/api/window", () => ({
     new Proxy({ setTheme: h.setTheme }, { get: (t, k) => (t as never)[k] ?? (async () => {}) }),
 }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (command: string, args: { options?: { label?: string; url?: string } }) => {
-    if (command === "create_app_window" && args.options?.label) {
+  invoke: async (
+    command: string,
+    args?: { options?: { label?: string; url?: string }; ignore?: boolean },
+  ) => {
+    if (command === "create_app_window" && args?.options?.label) {
       h.created.push({ label: args.options.label, url: args.options.url });
+    }
+    if (command === "set_click_through" && typeof args?.ignore === "boolean") {
+      h.clickThrough.push(args.ignore);
     }
   },
 }));
@@ -53,6 +67,8 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 beforeEach(() => {
   vi.resetModules();
   h.created.length = 0;
+  h.clickThrough.length = 0;
+  h.stageRendererError = null;
   document.body.innerHTML = '<div id="app"></div>';
   // The configs never arrive, so the boot ends on the error card.
   vi.stubGlobal(
@@ -198,4 +214,23 @@ it("toggles voice input off from the status label's voice button", async () => {
 
   await vi.waitFor(() => expect(states.at(-1)).toBe("idle"));
   settings.dispose();
+});
+
+it("shows the graphics boot-failure card with Try again when createStageRenderer throws", async () => {
+  h.stageRendererError = new Error("WebGL context creation failed");
+  await bootToErrorCard();
+
+  const card = document.querySelector<HTMLElement>("#app .yui-boot-error")!;
+  expect(card.textContent).toContain(
+    "Graphics (WebGL) could not start, so the character cannot be drawn. If trying again does not help, restart the computer.",
+  );
+  expect(within(card).queryByRole("button", { name: "Try again" })).not.toBeNull();
+});
+
+it("asks the desktop shell to stop ignoring clicks when createStageRenderer throws", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  h.stageRendererError = new Error("WebGL context creation failed");
+  await bootToErrorCard();
+
+  expect(h.clickThrough).toEqual([false]);
 });

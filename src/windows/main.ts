@@ -68,6 +68,7 @@ import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
+import { createTauriHitTestWindow } from "../io/window/pet/hit-test";
 import { createLogger, initLogger } from "../logger";
 import {
   createClickThroughSettings,
@@ -155,11 +156,28 @@ async function bootstrap(): Promise<BootstrapHandle> {
   );
   const petConfig = createPetConfig({ ...settingsStores, log });
   const config = petConfig.config;
-  const { renderer, ambient, lockWheelZoom } = createStageRenderer({
-    stage,
-    settings: settingsStores,
-    register,
-  });
+  let stageRenderer: ReturnType<typeof createStageRenderer>;
+  try {
+    stageRenderer = createStageRenderer({
+      stage,
+      settings: settingsStores,
+      register,
+    });
+  } catch (err) {
+    if (isDisposed()) return { dispose };
+    log.error("renderer_init_failed", { error: String(err) });
+    if (isTauri()) {
+      // The OS click-through flag outlives a reload or crash, and no hit test runs on this path.
+      await createTauriHitTestWindow()
+        .setIgnoreCursorEvents(false)
+        .catch((ignoreErr) =>
+          log.warn("set_ignore_failed", { ignore: false, error: String(ignoreErr) }),
+        );
+    }
+    if (!isDisposed()) showBootError(root, err, register, "graphics");
+    return { dispose };
+  }
+  const { renderer, ambient, lockWheelZoom } = stageRenderer;
   const footprint = createFootprintReader({
     renderer,
     contentOrigin: () =>
