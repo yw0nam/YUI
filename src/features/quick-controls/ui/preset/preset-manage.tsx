@@ -79,9 +79,8 @@ export function PresetManage(p: PresetManageProps) {
   // A picked photo the shell refused: the list says so until the next pick.
   const [photoError, setPhotoError] = useState(false);
   const [draft, setDraft] = useState("");
-  const [renameError, setRenameError] = useState<
-    { kind: "taken"; name: string } | { kind: "empty" } | null
-  >(null);
+  // null: valid; "": empty name; non-empty: taken name.
+  const [renameError, setRenameError] = useState<string | null>(null);
   // Each row's URL shown as text where the clipboard refused it.
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
@@ -241,9 +240,9 @@ export function PresetManage(p: PresetManageProps) {
     const errorText =
       renameError === null
         ? ""
-        : renameError.kind === "empty"
+        : renameError === ""
           ? t("preset.name_empty")
-          : t("preset.taken", { name: renameError.name });
+          : t("preset.taken", { name: renameError });
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
@@ -252,14 +251,13 @@ export function PresetManage(p: PresetManageProps) {
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
         if (!renameCharacter({ entry, name: next, registry })) {
-          setRenameError(next === "" ? { kind: "empty" } : { kind: "taken", name: next });
+          setRenameError(next);
           return;
         }
         p.onRename?.(entry.id);
         log.info("preset_rename", { preset: entry.id });
       }
       setRenamingId(null);
-      setRenameError(null);
       focusSel.current = `[data-preset-id="${entry.id}"] .yui-preset-row__rename`;
     }
     return (
@@ -281,11 +279,7 @@ export function PresetManage(p: PresetManageProps) {
             defaultValue={initial}
             onInput={(e) => {
               const value = e.currentTarget.value;
-              setRenameError(
-                isTaken(registry.get(), value, entry.id)
-                  ? { kind: "taken", name: value.trim() }
-                  : null,
-              );
+              setRenameError(isTaken(registry.get(), value, entry.id) ? value.trim() : null);
             }}
             onKeyDown={onKeyDown}
           />

@@ -281,7 +281,9 @@ describe("PhotoDialog", () => {
     const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
     const img = stage.querySelector("img")!;
     const at = (type: string, x: number) =>
-      stage.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: 100, bubbles: true }));
+      stage.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: 100, isPrimary: true, bubbles: true }),
+      );
     const left0 = parseFloat(img.style.left);
 
     act(() => at("pointerdown", 100));
@@ -299,7 +301,7 @@ describe("PhotoDialog", () => {
     const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
     const img = stage.querySelector("img")!;
     expect(stage.tabIndex).toBe(0);
-    expect(stage.getAttribute("role")).toBe("group");
+    expect(stage.getAttribute("role")).toBe("application");
     expect(stage.getAttribute("aria-label")).toBe("Photo position");
     const left0 = parseFloat(img.style.left);
     const top0 = parseFloat(img.style.top);
@@ -317,6 +319,18 @@ describe("PhotoDialog", () => {
     expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
     expect(parseFloat(img.style.top)).toBeCloseTo(top0, 6);
 
+    const modified = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      stage.dispatchEvent(modified);
+    });
+    expect(modified.defaultPrevented).toBe(false);
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+
     act(() => {
       stage.dispatchEvent(
         new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
@@ -333,7 +347,9 @@ describe("PhotoDialog", () => {
     const img = stage.querySelector("img")!;
     stage.getBoundingClientRect = () => ({ left: 20, top: 10, width: 360, height: 360 }) as DOMRect;
     const at = (type: string, x: number, y: number) =>
-      stage.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }));
+      stage.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, isPrimary: true, bubbles: true }),
+      );
     const left0 = parseFloat(img.style.left);
     const top0 = parseFloat(img.style.top);
 

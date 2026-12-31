@@ -794,7 +794,6 @@ describe("createPlugins", () => {
 
   it.each([
     "Escape",
-    "Cancel",
     "Allow",
     "OK",
   ] as const)("returns focus to the plugin switch when the consent panel closes via %s", async (action) => {

@@ -385,7 +385,7 @@ const ko: Record<string, string> = {
   "preset.rename": "{name} 이름 바꾸기",
   "preset.photo": "{name}의 사진",
   "preset.photo_failed": "이 사진을 쓸 수 없어요. PNG 또는 JPEG를 골라 주세요.",
-  "photo.hint": "끌거나 누르거나 화살표 키로 옮기고, 확대해 얼굴을 맞추세요.",
+  "photo.hint": "끌거나 클릭하거나 화살표 키로 옮기고, 확대해 얼굴을 맞추세요.",
   "photo.stage": "사진 위치",
   "photo.zoom": "확대",
   "photo.fit_face": "얼굴에 맞추기",

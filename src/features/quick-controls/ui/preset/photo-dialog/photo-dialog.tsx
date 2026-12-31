@@ -253,21 +253,21 @@ export function PhotoDialog(props: PhotoDialogProps) {
       </div>
       <div className="yui-photo-dialog__body">
         <div className="yui-photo-dialog__stagecol">
-          {/* biome-ignore lint/a11y/useSemanticElements: interactive crop canvas, not a form fieldset */}
           <div
             className="yui-photo-dialog__stage"
-            role="group"
+            role="application"
             aria-label={t("photo.stage")}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: stage accepts arrow keys to position the photo
             tabIndex={0}
             onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+              if (e.metaKey || e.ctrlKey || e.altKey) return;
               const delta = ARROW_DELTAS[e.key];
               if (!delta || !stage || !size) return;
               e.preventDefault();
               setStage(moveStage(stage, delta[0], delta[1], size));
             }}
             onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
-              if (e.button !== 0 || e.isPrimary === false || !stage) return;
+              if (e.button !== 0 || !e.isPrimary || !stage) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, from: stage, moved: false };
             }}
@@ -284,13 +284,7 @@ export function PhotoDialog(props: PhotoDialogProps) {
             onPointerUp={(e) => {
               const current = drag.current;
               drag.current = null;
-              if (!current || !size) return;
-              if (
-                current.moved ||
-                Math.hypot(e.clientX - current.x, e.clientY - current.y) > CLICK_SLOP
-              ) {
-                return;
-              }
+              if (!current || current.moved || !size) return;
               const rect = e.currentTarget.getBoundingClientRect();
               const centre = MARGIN + CIRCLE / 2;
               setStage(

@@ -1,6 +1,6 @@
 /** The consent panel: step 1's facts, then the starting, started or failed step 2. */
 
-import { type Ref, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { Button } from "../../../../ui/controls/button/button";
@@ -57,22 +57,13 @@ function Foot({
   );
 }
 
-function StepOne({
-  plugin,
-  state,
-  ref,
-}: {
-  plugin: PluginHostPlugin;
-  state: PluginsState;
-  ref: Ref<HTMLDivElement>;
-}) {
+function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
   const question =
     plugin.enabled && !plugin.consented
       ? t("plugins.consent_q_reapprove")
       : t("plugins.consent_q", { id: plugin.id });
   return (
     <KeyedBlock
-      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.consent_aria", { id: plugin.id })}
@@ -120,9 +111,9 @@ function StepOne({
   );
 }
 
-function Starting({ ref }: { ref: Ref<HTMLDivElement> }) {
+function Starting() {
   return (
-    <KeyedBlock ref={ref} className="yui-plg-consent">
+    <KeyedBlock className="yui-plg-consent">
       <Step n={2} />
       <div className="yui-plg-wait" role="status">
         <Spinner />
@@ -132,15 +123,7 @@ function Starting({ ref }: { ref: Ref<HTMLDivElement> }) {
   );
 }
 
-function Started({
-  plugin,
-  state,
-  ref,
-}: {
-  plugin: PluginHostPlugin;
-  state: PluginsState;
-  ref: Ref<HTMLDivElement>;
-}) {
+function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
   const skills = visibleSkills(plugin).length;
   const any = plugin.tools.length || skills;
   const question = !any
@@ -150,7 +133,6 @@ function Started({
       : t("plugins.started_tools", { n: plugin.tools.length });
   return (
     <KeyedBlock
-      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.step2_aria", { id: plugin.id })}
@@ -164,18 +146,9 @@ function Started({
   );
 }
 
-function Failed({
-  plugin,
-  state,
-  ref,
-}: {
-  plugin: PluginHostPlugin;
-  state: PluginsState;
-  ref: Ref<HTMLDivElement>;
-}) {
+function Failed({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
   return (
     <KeyedBlock
-      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.failed_aria", { id: plugin.id })}
@@ -215,9 +188,18 @@ export function ConsentPanel({ plugin, flow, state }: ConsentPanelProps) {
     };
   }, []);
 
-  if (flow === "step1") return <StepOne ref={panelRef} plugin={plugin} state={state} />;
   const panel = flow === "enabling" ? "starting" : stepTwoPanel(plugin);
-  if (panel === "starting") return <Starting ref={panelRef} />;
-  if (panel === "started") return <Started ref={panelRef} plugin={plugin} state={state} />;
-  return <Failed ref={panelRef} plugin={plugin} state={state} />;
+  return (
+    <div ref={panelRef}>
+      {flow === "step1" ? (
+        <StepOne plugin={plugin} state={state} />
+      ) : panel === "starting" ? (
+        <Starting />
+      ) : panel === "started" ? (
+        <Started plugin={plugin} state={state} />
+      ) : (
+        <Failed plugin={plugin} state={state} />
+      )}
+    </div>
+  );
 }
