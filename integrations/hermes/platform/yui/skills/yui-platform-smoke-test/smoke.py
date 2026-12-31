@@ -124,9 +124,8 @@ async def read_socket(ws: aiohttp.ClientWebSocketResponse, chat: str, queue: asy
     while True:
         try:
             frame = await ws.receive_json()
-        except asyncio.TimeoutError:
-            continue
         except (aiohttp.ClientError, ConnectionError, TypeError):
+            await queue.put((chat, None))
             return
         await queue.put((chat, frame))
 
@@ -146,21 +145,23 @@ async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
         "yui",
         "--no-wrap-response",
     ]
-    try:
-        await asyncio.to_thread(
-            subprocess.run, command, check=True, capture_output=True, text=True, timeout=60
-        )
-    except subprocess.SubprocessError as exc:
-        stderr = getattr(exc, "stderr", None) or ""
-        return [f"job: cron create failed: {stderr.strip()}"]
     queue: asyncio.Queue = asyncio.Queue()
     readers = [asyncio.create_task(read_socket(ws, chat, queue)) for chat, ws in sockets.items()]
     called = set()
     called_by = None
+    disconnected = None
     render_turn = None
     stage = 0
-    deadline = time.monotonic() + timeout + 120
     try:
+        try:
+            await asyncio.to_thread(
+                subprocess.run, command, check=True, capture_output=True, text=True, timeout=60
+            )
+        except (subprocess.SubprocessError, OSError) as exc:
+            stderr = getattr(exc, "stderr", None)
+            text = stderr.strip() if isinstance(stderr, str) and stderr.strip() else str(exc)
+            return [f"job: cron create failed: {text}"]
+        deadline = time.monotonic() + timeout + 120
         while stage < 3:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -169,6 +170,9 @@ async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
                 # wait_for holds the absolute deadline even while a reader keeps handling pings.
                 chat, frame = await asyncio.wait_for(queue.get(), remaining)
             except asyncio.TimeoutError:
+                break
+            if frame is None:
+                disconnected = chat
                 break
             kind = frame.get("type")
             if kind == "tool_call":
@@ -185,6 +189,7 @@ async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
                         }
                     )
                 except (aiohttp.ClientError, ConnectionError):
+                    disconnected = chat
                     break
                 if stage == 0:
                     stage = 1
@@ -207,6 +212,8 @@ async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
         for reader in readers:
             reader.cancel()
         await asyncio.gather(*readers, return_exceptions=True)
+    if disconnected:
+        return [f"job: {disconnected} disconnected during the job phase"]
     failures = []
     if len(called) > 1:
         failures.append("job: both clients received a tool_call")

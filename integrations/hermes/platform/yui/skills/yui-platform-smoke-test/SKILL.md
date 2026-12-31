@@ -132,9 +132,12 @@ The script reads the gateway log written during the run. It fails when a turn en
 when a gate logs `dropped input`.
 
 After the turns the script creates a job due in one minute; the gateway's ticker starts it as it
-starts a character's job. The home chat's client gets one `address_character` call and answers
+starts a character's job. The home chat's client gets an `address_character` call and answers
 `ok`, then the same client gets a `render` carrying `yui-smoke-job-ok` and its `turn_end`; the
-other client gets no call. The job phase takes about three minutes.
+other client gets no call.
+
+A passing run takes under two minutes from the job's creation to the reply; a failing run waits
+`--timeout` plus 120 s.
 
 Check: the last line is `PASS`. For PR evidence, keep the printed cues and the `yui:` lines of
 `~/.hermes/profiles/<profile>/logs/agent.log`.
