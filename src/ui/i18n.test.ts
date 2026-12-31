@@ -90,6 +90,13 @@ describe("setLocale / getLocale — persistence and side effects", () => {
     expect(getLocale()).toBe("en");
   });
 
+  it("importing the module declares the stored locale on the document", async () => {
+    globalThis.localStorage?.setItem("yui.locale", JSON.stringify("ko"));
+    document.documentElement.lang = "en";
+    await import("./i18n");
+    expect(document.documentElement.lang).toBe("ko");
+  });
+
   it("setLocale sets document.documentElement.lang", async () => {
     const { setLocale } = await import("./i18n");
     setLocale("ja");

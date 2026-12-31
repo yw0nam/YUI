@@ -40,7 +40,6 @@ async function bootstrap(): Promise<void> {
   const { contextWordingSettings } = settingsStores;
 
   const labelWindow = () => {
-    document.documentElement.lang = getLocale();
     document.title = t("devtools.label");
   };
   labelWindow();
