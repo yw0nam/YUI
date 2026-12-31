@@ -5,6 +5,8 @@ import type { ScreenMonitor } from "../../window/geometry/screen-geometry";
 import { createLookScreenTool } from "./look-screen";
 import type { ScreenQueryPorts } from "./screen-query";
 
+const SHOT = "data:image/jpeg;base64,YQ==";
+
 const MONITORS: ScreenMonitor[] = [
   {
     bounds: { x: 0, y: 0, width: 1000, height: 800 },
@@ -39,7 +41,14 @@ function ports(): ScreenQueryPorts {
     allowRequests: () => true,
     getWindow: () => ({ frame: async () => ({ x: 750, y: 200, width: 400, height: 400 }) }),
     listMonitors: async () => MONITORS,
-    capturer: { captureAt: vi.fn(async () => ({ data_url: "data:image/jpeg;base64,YQ==" })) },
+    capturer: {
+      capture: vi.fn(async () => ({
+        ok: true as const,
+        data_url: SHOT,
+        window: { app: "Safari", title: "Docs" },
+      })),
+      captureAt: vi.fn(async () => ({ ok: true as const, data_url: SHOT })),
+    },
     footprint: async () => null,
     floorTolerancePx: () => 24,
   };
@@ -51,9 +60,17 @@ describe("createLookScreenTool", () => {
 
     expect(look.name).toBe("yui_look_screen");
     expect(look.definition.function.name).toBe("yui_look_screen");
+    expect(look.definition.function.description).toContain("focused window");
+    expect(look.definition.function.description).toContain('"front_window"');
     expect(look.definition.function.parameters).toEqual({
       type: "object",
       properties: {
+        source: {
+          type: "string",
+          enum: ["front_window", "monitor"],
+          description:
+            'what to capture: "front_window" for the focused window, or "monitor" (default) for a display',
+        },
         monitor: {
           type: ["integer", "string"],
           description:
@@ -77,7 +94,18 @@ describe("createLookScreenTool", () => {
 
     await expect(look.execute({ monitor: 1 })).resolves.toEqual({
       text: "screenshot of display 1",
-      images: ["data:image/jpeg;base64,YQ=="],
+      images: [SHOT],
+    });
+    expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
+  });
+
+  it("captures a display for source monitor", async () => {
+    const screen = ports();
+    const look = lookScreen(screen);
+
+    await expect(look.execute({ source: "monitor", monitor: 1 })).resolves.toEqual({
+      text: "screenshot of display 1",
+      images: [SHOT],
     });
     expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
   });
@@ -88,7 +116,7 @@ describe("createLookScreenTool", () => {
 
     await expect(look.execute({ monitor: null })).resolves.toEqual({
       text: "screenshot of display 0",
-      images: ["data:image/jpeg;base64,YQ=="],
+      images: [SHOT],
     });
     expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 950, y: 400 }, 2);
   });
@@ -210,6 +238,106 @@ describe("createLookScreenTool", () => {
     const screen = { ...ports(), allowRequests: () => false };
 
     await expect(lookScreen(screen, async () => answer).execute({})).resolves.toBe(result);
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {},
+    { monitor: null },
+  ])("captures the focused window for source front_window without reading displays (%j)", async (monitorArg) => {
+    const screen = ports();
+    const displays = vi.fn(async () => DISPLAYS);
+    const look = createLookScreenTool(screen, {
+      displays,
+      recordingDenied: async () => false,
+      allow: async () => "ok",
+    });
+
+    await expect(look.execute({ source: "front_window", ...monitorArg })).resolves.toEqual({
+      text: 'screenshot of front_window Safari — "Docs"',
+      images: [SHOT],
+    });
+    expect(screen.capturer.capture).toHaveBeenCalledExactlyOnceWith({ kind: "front_window" });
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+    expect(displays).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "window",
+    "",
+    1,
+  ])("refuses an invalid source %j before asking the user or reading displays", async (source) => {
+    const screen = { ...ports(), allowRequests: () => false };
+    const allow = vi.fn(async () => "ok");
+    const displays = vi.fn(async () => DISPLAYS);
+    const look = createLookScreenTool(screen, {
+      displays,
+      recordingDenied: async () => false,
+      allow,
+    });
+
+    await expect(look.execute({ source, monitor: 0 })).resolves.toBe("error: invalid field source");
+    expect(allow).not.toHaveBeenCalled();
+    expect(displays).not.toHaveBeenCalled();
+    expect(screen.capturer.capture).not.toHaveBeenCalled();
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    0,
+    1,
+    "LG",
+  ])("refuses monitor %j with source front_window before asking the user or reading displays", async (monitor) => {
+    const screen = { ...ports(), allowRequests: () => false };
+    const allow = vi.fn(async () => "ok");
+    const displays = vi.fn(async () => DISPLAYS);
+    const look = createLookScreenTool(screen, {
+      displays,
+      recordingDenied: async () => false,
+      allow,
+    });
+
+    await expect(look.execute({ source: "front_window", monitor })).resolves.toBe(
+      "error: monitor cannot be used with front_window",
+    );
+    expect(allow).not.toHaveBeenCalled();
+    expect(displays).not.toHaveBeenCalled();
+    expect(screen.capturer.capture).not.toHaveBeenCalled();
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+  });
+
+  it("asks the user for a front_window while screen requests are off, without reading displays", async () => {
+    let on = false;
+    const displays = vi.fn(async () => DISPLAYS);
+    const screen = { ...ports(), allowRequests: () => on };
+    const look = createLookScreenTool(screen, {
+      displays,
+      recordingDenied: async () => false,
+      allow: async () => {
+        on = true;
+        return "ok";
+      },
+    });
+
+    await expect(
+      look.execute({ source: "front_window", why: "to see the error" }),
+    ).resolves.toEqual({
+      text: 'screenshot of front_window Safari — "Docs"',
+      images: [SHOT],
+    });
+    expect(displays).not.toHaveBeenCalled();
+    expect(screen.capturer.capture).toHaveBeenCalledExactlyOnceWith({ kind: "front_window" });
+  });
+
+  it("returns a front_window capture failure as the tool error", async () => {
+    const screen = ports();
+    vi.mocked(screen.capturer.capture).mockResolvedValue({
+      ok: false,
+      reason: "no_user_window",
+    });
+    const look = lookScreen(screen);
+
+    await expect(look.execute({ source: "front_window" })).resolves.toBe("error: no_user_window");
     expect(screen.capturer.captureAt).not.toHaveBeenCalled();
   });
 });

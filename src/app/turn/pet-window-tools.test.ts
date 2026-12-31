@@ -111,8 +111,8 @@ async function scriptResult(tools: ClientTool[], code: string): Promise<unknown>
 it("reads the body, screen and waiting rows only once attached", async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 6, 12, 0) });
   const petTools = build({
-    captureAt: async () => ({ data_url: "data:image/png;base64,shot" }),
-    capture: async () => null,
+    captureAt: async () => ({ ok: true, data_url: "data:image/png;base64,shot" }),
+    capture: async () => ({ ok: false, reason: "unsupported_platform" }),
   });
 
   expect(await toolNamed(petTools.tools, "body_action").execute({ action: "stand" })).toBe(
@@ -162,12 +162,12 @@ it("reads the body, screen and waiting rows only once attached", async () => {
   ]);
 });
 
-it("declares yui_look_screen in main under Tauri and in no bound or browser window", () => {
+it("declares yui_look_screen in main and bound Tauri pet windows but not in browser windows", () => {
   const names = (bound: boolean) =>
     build(noopScreenCapturer, { bound }).tools.map((tool) => tool.name);
 
   expect(names(false)).toContain("yui_look_screen");
-  expect(names(true)).not.toContain("yui_look_screen");
+  expect(names(true)).toContain("yui_look_screen");
   env.tauri = false;
   expect(build().tools.map((tool) => tool.name)).not.toContain("yui_look_screen");
 });
