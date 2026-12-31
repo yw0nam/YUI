@@ -1,7 +1,14 @@
 /** Markup pieces the plugin rows and the catalog share. */
 
 import { clsx } from "clsx";
-import { createContext, type ReactNode, type RefObject, useContext, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useContext,
+  useState,
+} from "react";
 import type { PluginErrorCode, PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { readPresetEntry } from "../../../../settings/preset/active-preset";
 import { Glyph } from "../../../../ui/glyph/glyph";
@@ -134,6 +141,7 @@ export function KeyedEnterProvider({
 /** One block of the page, faded in when it mounts after the page's first commit. */
 export function KeyedBlock({
   className,
+  ref,
   children,
   ...rest
 }: {
@@ -141,12 +149,13 @@ export function KeyedBlock({
   "data-pid"?: string;
   role?: string;
   "aria-label"?: string;
+  ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
   const animate = useContext(EnterOnMount);
   const [enter] = useState(() => animate.current);
   return (
-    <div className={clsx(className, enter && "yui-keyed-enter")} {...rest}>
+    <div ref={ref} className={clsx(className, enter && "yui-keyed-enter")} {...rest}>
       {children}
     </div>
   );

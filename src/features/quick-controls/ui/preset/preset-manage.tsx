@@ -79,7 +79,9 @@ export function PresetManage(p: PresetManageProps) {
   // A picked photo the shell refused: the list says so until the next pick.
   const [photoError, setPhotoError] = useState(false);
   const [draft, setDraft] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const [renameError, setRenameError] = useState<
+    { kind: "taken"; name: string } | { kind: "empty" } | null
+  >(null);
   // Each row's URL shown as text where the clipboard refused it.
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
@@ -178,7 +180,7 @@ export function PresetManage(p: PresetManageProps) {
             onClick={() => {
               setRenamingId(entry.id);
               setConfirmId(null);
-              setInvalid(false);
+              setRenameError(null);
               focusSel.current = ".is-renaming input";
             }}
           >
@@ -234,6 +236,14 @@ export function PresetManage(p: PresetManageProps) {
 
   function renamingRow(entry: PresetEntry) {
     const initial = editablePresetName(entry, { card: cardFor(entry), persona });
+    const invalid = renameError !== null;
+    const errorId = "yui-preset-rename-error";
+    const errorText =
+      renameError === null
+        ? ""
+        : renameError.kind === "empty"
+          ? t("preset.name_empty")
+          : t("preset.taken", { name: renameError.name });
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
@@ -242,13 +252,14 @@ export function PresetManage(p: PresetManageProps) {
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
         if (!renameCharacter({ entry, name: next, registry })) {
-          setInvalid(true);
+          setRenameError(next === "" ? { kind: "empty" } : { kind: "taken", name: next });
           return;
         }
         p.onRename?.(entry.id);
         log.info("preset_rename", { preset: entry.id });
       }
       setRenamingId(null);
+      setRenameError(null);
       focusSel.current = `[data-preset-id="${entry.id}"] .yui-preset-row__rename`;
     }
     return (
@@ -266,12 +277,23 @@ export function PresetManage(p: PresetManageProps) {
             type="text"
             aria-label={t("preset.name_aria")}
             aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
             defaultValue={initial}
-            onInput={(e) => setInvalid(isTaken(registry.get(), e.currentTarget.value, entry.id))}
+            onInput={(e) => {
+              const value = e.currentTarget.value;
+              setRenameError(
+                isTaken(registry.get(), value, entry.id)
+                  ? { kind: "taken", name: value.trim() }
+                  : null,
+              );
+            }}
             onKeyDown={onKeyDown}
           />
         </span>
         <Hint action="preset.hint_save" />
+        <p className="yui-input-row__error" id={errorId} role="status">
+          {errorText}
+        </p>
       </div>
     );
   }

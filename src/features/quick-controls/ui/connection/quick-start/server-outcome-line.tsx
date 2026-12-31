@@ -6,9 +6,10 @@ import type { ServerOutcome } from "./use-server-connect";
 
 interface ServerOutcomeLineProps {
   outcome: ServerOutcome;
+  errorId?: string;
 }
 
-export function ServerOutcomeLine({ outcome }: ServerOutcomeLineProps) {
+export function ServerOutcomeLine({ outcome, errorId }: ServerOutcomeLineProps) {
   switch (outcome.kind) {
     case "idle":
       return null;
@@ -20,16 +21,29 @@ export function ServerOutcomeLine({ outcome }: ServerOutcomeLineProps) {
         </p>
       );
     case "need_url":
-      return <AgentError line={t("start.server_need_url")} />;
+      return <AgentError id={errorId} line={t("start.server_need_url")} />;
     case "bad_url":
-      return <AgentError line={t("start.server_bad_url")} />;
+      return <AgentError id={errorId} line={t("start.server_bad_url")} />;
     case "need_model":
-      return <AgentError line={t("start.server_no_list")} help={t("start.server_no_list_help")} />;
+      return (
+        <AgentError
+          id={errorId}
+          line={t("start.server_no_list")}
+          help={t("start.server_no_list_help")}
+        />
+      );
     case "refused":
-      return <AgentError line={t("start.server_refused")} help={t("start.server_refused_help")} />;
+      return (
+        <AgentError
+          id={errorId}
+          line={t("start.server_refused")}
+          help={t("start.server_refused_help")}
+        />
+      );
     case "no_answer":
       return (
         <AgentError
+          id={errorId}
           line={t("start.server_no_answer", { host: outcome.host })}
           help={t("start.server_check_help")}
         />
@@ -37,6 +51,7 @@ export function ServerOutcomeLine({ outcome }: ServerOutcomeLineProps) {
     case "error":
       return (
         <AgentError
+          id={errorId}
           line={t("start.server_error", { host: outcome.host, status: outcome.status })}
           help={t("start.server_check_help")}
         />

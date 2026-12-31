@@ -59,6 +59,10 @@
   min-width: 0;
 }
 
+.is-renaming > .yui-input-row__error {
+  flex-basis: 100%;
+}
+
 /* Delete — the session section's two-step confirm, in the row's place. */
 .yui-preset-row__confirm {
   flex-wrap: wrap;

@@ -13,6 +13,7 @@ interface ServerFieldProps {
   onChange(value: string): void;
   secret?: boolean;
   disabled: boolean;
+  errorId?: string;
   ref: Ref<HTMLInputElement>;
 }
 
@@ -24,6 +25,7 @@ export function ServerField({
   onChange,
   secret = false,
   disabled,
+  errorId,
   ref,
 }: ServerFieldProps) {
   const [revealed, setRevealed] = useState(false);
@@ -40,6 +42,8 @@ export function ServerField({
           autoCapitalize="off"
           spellCheck={false}
           disabled={disabled}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
           value={value}
           onChange={(e) => onChange(e.currentTarget.value)}
         />

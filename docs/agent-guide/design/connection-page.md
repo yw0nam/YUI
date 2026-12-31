@@ -17,7 +17,7 @@ What the user allows and the plugins join under the connect card once a chat ser
 | No answer, or an error; the line names the host and what to check | Connect |
 | No model list | A Model name field that joins the form |
 
-The model is the stored one while the address stays or the server lists it, else the first one listed.
+The model is the stored one while the address stays or the server lists it, else the first one listed. A field-specific outcome marks that input invalid, ties it to the alert line with `aria-describedby`, and clears when that field is edited.
 
 **The connection in use** (`connection/connected/`) is one row under "Connected agent" or "Connected server": a 34px icon, the agent's name or "Your server", its state under it, and a small soft `Button`, Change. The state is the status line's dot and words: "Connected · host", with the model's name on Chat Completions, Connecting…, Reconnecting in a number of seconds, or the failure; Reconnect or Connect now follows the words. Change shows the connect card above the row with the present choice picked and reads Keep this one, which closes the card again. Right after a connect, a done line ("Connected. You can start talking now.") stands over the row, and a "What's next?" row holds Give her a voice and a primary Talk to her, which shows her window with the input open. Both leave when the tab is entered again.
 

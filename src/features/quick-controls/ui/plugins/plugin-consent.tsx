@@ -1,5 +1,6 @@
 /** The consent panel: step 1's facts, then the starting, started or failed step 2. */
 
+import { type Ref, useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { Button } from "../../../../ui/controls/button/button";
@@ -56,13 +57,22 @@ function Foot({
   );
 }
 
-function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
+function StepOne({
+  plugin,
+  state,
+  ref,
+}: {
+  plugin: PluginHostPlugin;
+  state: PluginsState;
+  ref: Ref<HTMLDivElement>;
+}) {
   const question =
     plugin.enabled && !plugin.consented
       ? t("plugins.consent_q_reapprove")
       : t("plugins.consent_q", { id: plugin.id });
   return (
     <KeyedBlock
+      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.consent_aria", { id: plugin.id })}
@@ -110,9 +120,9 @@ function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSt
   );
 }
 
-function Starting() {
+function Starting({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
-    <KeyedBlock className="yui-plg-consent">
+    <KeyedBlock ref={ref} className="yui-plg-consent">
       <Step n={2} />
       <div className="yui-plg-wait" role="status">
         <Spinner />
@@ -122,7 +132,15 @@ function Starting() {
   );
 }
 
-function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
+function Started({
+  plugin,
+  state,
+  ref,
+}: {
+  plugin: PluginHostPlugin;
+  state: PluginsState;
+  ref: Ref<HTMLDivElement>;
+}) {
   const skills = visibleSkills(plugin).length;
   const any = plugin.tools.length || skills;
   const question = !any
@@ -132,6 +150,7 @@ function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSt
       : t("plugins.started_tools", { n: plugin.tools.length });
   return (
     <KeyedBlock
+      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.step2_aria", { id: plugin.id })}
@@ -145,9 +164,18 @@ function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSt
   );
 }
 
-function Failed({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
+function Failed({
+  plugin,
+  state,
+  ref,
+}: {
+  plugin: PluginHostPlugin;
+  state: PluginsState;
+  ref: Ref<HTMLDivElement>;
+}) {
   return (
     <KeyedBlock
+      ref={ref}
       className="yui-plg-consent"
       role="group"
       aria-label={t("plugins.failed_aria", { id: plugin.id })}
@@ -169,18 +197,27 @@ function Failed({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
   );
 }
 
-export function ConsentPanel({
-  plugin,
-  flow,
-  state,
-}: {
+interface ConsentPanelProps {
   plugin: PluginHostPlugin;
   flow: NonNullable<PluginUi["flow"]>;
   state: PluginsState;
-}) {
-  if (flow === "step1") return <StepOne plugin={plugin} state={state} />;
+}
+
+export function ConsentPanel({ plugin, flow, state }: ConsentPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Return keyboard focus to the row's switch before the panel leaves the DOM.
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    return () => {
+      if (el?.contains(document.activeElement)) {
+        el.closest(".yui-disclosure-row")?.querySelector<HTMLElement>('[role="switch"]')?.focus();
+      }
+    };
+  }, []);
+
+  if (flow === "step1") return <StepOne ref={panelRef} plugin={plugin} state={state} />;
   const panel = flow === "enabling" ? "starting" : stepTwoPanel(plugin);
-  if (panel === "starting") return <Starting />;
-  if (panel === "started") return <Started plugin={plugin} state={state} />;
-  return <Failed plugin={plugin} state={state} />;
+  if (panel === "starting") return <Starting ref={panelRef} />;
+  if (panel === "started") return <Started ref={panelRef} plugin={plugin} state={state} />;
+  return <Failed ref={panelRef} plugin={plugin} state={state} />;
 }
