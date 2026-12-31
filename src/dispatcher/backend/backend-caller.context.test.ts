@@ -341,7 +341,7 @@ describe("backend_caller — screenshot port", () => {
         allowRequests: false,
         source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
       },
-      "blocked",
+      { ok: false, reason: "screen_recording_denied" },
     );
     caller = createBackendCaller({
       config: CONFIG,

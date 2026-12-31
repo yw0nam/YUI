@@ -219,7 +219,7 @@ describe("applyPatch", () => {
 
   it("asks to switch a window source to a display, and reads that source as no display", async () => {
     const stores = createSettingsStores();
-    stores.screenshotSettings.setSource({ kind: "window", app: "Cursor", window_title: "a.md" });
+    stores.screenshotSettings.setSource({ kind: "front_window" });
 
     expect(readDocument(stores)).toMatchObject({ privacy: { screen_display: null } });
     const result = await applyPatch(stores, { privacy: { screen_display: 1 } });

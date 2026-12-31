@@ -10,6 +10,7 @@
 //! All functions must not panic; degrade gracefully.
 
 use super::{sanitise_window_title, WindowAtPoint};
+use crate::activity_record::cap_text;
 use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::thread;
@@ -189,6 +190,31 @@ fn foreground_window() -> Option<(HWND, u32)> {
     Some((hwnd, pid))
 }
 
+// ─── front window target ────────────────────────────────────────────────────
+
+/// One window identity considered for the frontmost target.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TargetCandidate {
+    pid: u32,
+    window_number: u32,
+}
+
+/// Picks the frontmost foreign window: a foreign foreground window, else the topmost foreign enumerated window.
+fn pick_frontmost_target(
+    foreground: Option<TargetCandidate>,
+    own_pid: u32,
+    enumerated: &[TargetCandidate],
+) -> Option<TargetCandidate> {
+    foreground
+        .filter(|w| w.pid != 0 && w.pid != own_pid)
+        .or_else(|| {
+            enumerated
+                .iter()
+                .find(|w| w.pid != 0 && w.pid != own_pid)
+                .cloned()
+        })
+}
+
 /// Owner app and title of the foreground window, `(None, None)` when there is
 /// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
 pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
@@ -297,6 +323,41 @@ pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
     Some((pid as i32, hwnd.0 as usize as u32))
 }
 
+/// The foreground window candidate, `None` when there is none or it is shell chrome.
+fn foreground_candidate() -> Option<TargetCandidate> {
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.0.is_null() || is_shell_chrome(hwnd) {
+        return None;
+    }
+    let mut pid: u32 = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    Some(TargetCandidate {
+        pid,
+        window_number: hwnd.0 as usize as u32,
+    })
+}
+
+/// The frontmost foreign window's identity and names, with own windows skipped.
+pub(crate) fn frontmost_window_target() -> Option<super::FrontWindowTarget> {
+    let enumerated: Vec<TargetCandidate> = enumerate_windows()
+        .into_iter()
+        .map(|w| TargetCandidate {
+            pid: w.pid as u32,
+            window_number: w.window_number,
+        })
+        .collect();
+    let picked = pick_frontmost_target(foreground_candidate(), std::process::id(), &enumerated)?;
+    let hwnd = window_handle(picked.window_number);
+    let executable = process_base_name(picked.pid);
+    Some(super::FrontWindowTarget {
+        pid: picked.pid as i32,
+        window_number: picked.window_number,
+        owner_name: cap_text(executable.clone()),
+        executable_name: executable,
+        title: cap_text(window_title(hwnd)),
+    })
+}
+
 /// The root owner of the foreground window, `None` when there is no foreground window.
 pub(crate) fn foreground_root_owner() -> Option<u32> {
     let (hwnd, _) = foreground_window()?;
@@ -378,7 +439,7 @@ fn is_shell_chrome(hwnd: HWND) -> bool {
 }
 
 /// True when DWM reports `hwnd` as cloaked (suspended UWP ghost window).
-fn is_cloaked(hwnd: HWND) -> bool {
+pub(crate) fn is_cloaked(hwnd: HWND) -> bool {
     let mut cloaked: u32 = 0;
     let result = unsafe {
         DwmGetWindowAttribute(
@@ -411,7 +472,7 @@ fn window_monitor_dpi(hwnd: HWND) -> u32 {
 
 /// Extended-frame-bounds rect (excludes Win10 invisible resize borders),
 /// falling back to `GetWindowRect` when the DWM call fails.
-fn extended_frame_bounds(hwnd: HWND) -> Option<RECT> {
+pub(crate) fn extended_frame_bounds(hwnd: HWND) -> Option<RECT> {
     let mut rect = RECT::default();
     let result = unsafe {
         DwmGetWindowAttribute(
@@ -760,5 +821,66 @@ mod tests {
     fn hwnd_from_number_sign_extends_the_32_bit_handle() {
         assert_eq!(hwnd_from_number(0x0001_0002), 0x10002);
         assert_eq!(hwnd_from_number(0xFFFF_FFF0), -16);
+    }
+
+    // ── pick_frontmost_target ────────────────────────────────────────────────
+
+    const OWN_PID: u32 = 5;
+
+    fn candidate(pid: u32, window_number: u32) -> TargetCandidate {
+        TargetCandidate { pid, window_number }
+    }
+
+    #[test]
+    fn pick_frontmost_target_takes_a_foreign_foreground_window() {
+        let picked = pick_frontmost_target(
+            Some(candidate(10, 100)),
+            OWN_PID,
+            &[candidate(20, 200), candidate(10, 100)],
+        );
+        assert_eq!(picked, Some(candidate(10, 100)));
+    }
+
+    #[test]
+    fn pick_frontmost_target_falls_back_from_own_foreground_to_topmost_foreign_window() {
+        let picked = pick_frontmost_target(
+            Some(candidate(OWN_PID, 100)),
+            OWN_PID,
+            &[
+                candidate(0, 1),
+                candidate(OWN_PID, 2),
+                candidate(20, 200),
+                candidate(30, 300),
+            ],
+        );
+        assert_eq!(picked, Some(candidate(20, 200)));
+    }
+
+    #[test]
+    fn pick_frontmost_target_skips_a_zero_pid_foreground_window() {
+        assert_eq!(
+            pick_frontmost_target(Some(candidate(0, 100)), OWN_PID, &[candidate(20, 200)]),
+            Some(candidate(20, 200))
+        );
+        assert_eq!(
+            pick_frontmost_target(Some(candidate(0, 100)), OWN_PID, &[]),
+            None
+        );
+    }
+
+    #[test]
+    fn pick_frontmost_target_is_none_when_only_own_windows_remain() {
+        assert_eq!(
+            pick_frontmost_target(
+                Some(candidate(OWN_PID, 100)),
+                OWN_PID,
+                &[candidate(OWN_PID, 200)]
+            ),
+            None
+        );
+        assert_eq!(
+            pick_frontmost_target(None, OWN_PID, &[candidate(OWN_PID, 1), candidate(0, 2)]),
+            None
+        );
     }
 }

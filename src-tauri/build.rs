@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "set_login_item",
     "capture_screen",
     "capture_screen_at",
+    "capture_front_window",
     "import_vrm_file",
     "remove_user_vrm",
     "import_vrma_files",
@@ -116,6 +117,9 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
+    }
     let manifest = tauri_build::AppManifest::new().commands(COMMANDS);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

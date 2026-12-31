@@ -4,7 +4,7 @@
  */
 
 import type { ScreenPoint, ScreenSource } from "../../../contract";
-import type { ScreenCapture } from "./screenshot-context";
+import type { ScreenCaptureResult } from "./screenshot-context";
 
 export interface MonitorInfo {
   index: number;
@@ -19,18 +19,18 @@ export interface ScreenSourceProvider {
 }
 
 export interface ScreenCapturer {
-  /** A capture, `"blocked"` when the OS refused for lack of permission, or `null` for any other failure. */
-  capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null>;
+  /** A capture of the selected source, or the reason none was taken. */
+  capture(source: ScreenSource): Promise<ScreenCaptureResult>;
   /** A capture at a screen point, with the scale of the monitor that holds it. */
-  captureAt(point: ScreenPoint, scale: number): Promise<ScreenCapture | "blocked" | null>;
+  captureAt(point: ScreenPoint, scale: number): Promise<ScreenCaptureResult>;
 }
 
 export const noopScreenCapturer: ScreenCapturer = {
-  captureAt(): Promise<ScreenCapture | "blocked" | null> {
-    return Promise.resolve(null);
+  captureAt(): Promise<ScreenCaptureResult> {
+    return Promise.resolve({ ok: false, reason: "unsupported_platform" });
   },
-  capture(_source: ScreenSource): Promise<ScreenCapture | "blocked" | null> {
-    return Promise.resolve(null);
+  capture(_source: ScreenSource): Promise<ScreenCaptureResult> {
+    return Promise.resolve({ ok: false, reason: "unsupported_platform" });
   },
 };
 

@@ -240,7 +240,7 @@ describe("recordSentTurn", () => {
 });
 
 describe("recordSentTurn — window titles leave the plain-text files", () => {
-  it("writes the context without frontmost titles and noticed windows to both history and the turn record", () => {
+  it("writes the context without window titles to both history and the turn record", () => {
     const a = setup();
     const clientContext = {
       env: {
@@ -262,7 +262,8 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
       },
       screenshot: {
         enabled: true,
-        source: { kind: "window", app: "Cursor", window_title: "contract.md" },
+        source: { kind: "front_window" },
+        window: { app: "Cursor", title: "contract.md" },
       },
       trigger: {
         kind: "noticed",
@@ -310,7 +311,8 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
       },
       screenshot: {
         enabled: true,
-        source: { kind: "window", app: "Cursor" },
+        source: { kind: "front_window" },
+        window: { app: "Cursor" },
       },
       trigger: {
         kind: "noticed",
@@ -354,11 +356,7 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
     expect(clientContext.env.frontmost?.window_title).toBe("Error 500");
     expect(clientContext.trigger.noticed?.window).toEqual({ app: "Safari", title: "Error 500" });
     expect(clientContext.body_state?.posture.perched_on?.window_title).toBe("contract.md");
-    expect(clientContext.screenshot?.source).toEqual({
-      kind: "window",
-      app: "Cursor",
-      window_title: "contract.md",
-    });
+    expect(clientContext.screenshot?.window).toEqual({ app: "Cursor", title: "contract.md" });
     expect(clientContext.trigger.landing?.window_title).toBe("contract.md");
   });
 });

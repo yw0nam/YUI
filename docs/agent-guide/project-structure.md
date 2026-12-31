@@ -459,6 +459,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       activity_record/               # The encrypted activity record: the transition detector, line cipher, keychain key, generation and day files, store and commands
       os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle sample, and the drop-release probe
       foreign_window/                # Another app's window as a push target: the native check, the sideways move and the macOS Accessibility permission
+      excluded_apps.rs               # The excluded-app list main syncs, and the check that refuses an excluded app in front for capture and the activity record
       login_item.rs                  # Start at login: reads and sets the login item (SMAppService on macOS, the Run key on Windows)
       step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process

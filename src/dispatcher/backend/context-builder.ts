@@ -555,9 +555,6 @@ function hideExcludedWindows(
     const { perched_on: _perched, ...keptPosture } = posture;
     out.body_state = { ...out.body_state!, posture: keptPosture };
   }
-  if (out.screenshot?.source.kind === "window" && hidden(out.screenshot.source.app)) {
-    delete out.screenshot;
-  }
   out.trigger = hideTriggerWindows(out.trigger, hidden);
   return out;
 }
@@ -597,7 +594,8 @@ export function buildClientContext(
     ? {
         enabled: ctx.screenshot.enabled,
         source: ctx.screenshot.source,
-        ...(ctx.screenshot.blocked ? { blocked: true as const } : {}),
+        ...(ctx.screenshot.window ? { window: ctx.screenshot.window } : {}),
+        ...(ctx.screenshot.not_attached ? { not_attached: ctx.screenshot.not_attached } : {}),
       }
     : undefined;
 
@@ -679,9 +677,6 @@ export async function buildContext(
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
   const hidden = providers.hiddenApp;
-  if (hidden && ctx.screenshot?.source.kind === "window" && hidden(ctx.screenshot.source.app)) {
-    ctx.screenshot = undefined;
-  }
   const built = buildClientContext(ctx, env, {
     body: core?.body,
     frontmost: core?.frontmost,

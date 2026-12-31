@@ -28,7 +28,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `show_artifact` | Shows or updates one read-only Markdown, code, text or HTML sheet in a zero-privilege companion window beside the character | Arguments `title`, `kind` (`markdown`, `code`, `text`, `html`), `content` (max 16 KiB UTF-8), optional `language` (`code` only), `artifact_id` (alone it opens an offered sheet) and `open` (default true). Result: `ok: shown <id>`, `ok: updated <id>`, `ok: offered <id>`, or `error: ...` ([details](#show_artifact)) | Chat Completions and WebSocket; every Tauri pet window | `none` | `createShowArtifactTool` in `src/features/artifacts/io/show-artifact-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
-| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index or name | Optional arguments `monitor` (a display's index or a part of its name) and `why`. Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, a `denied` answer, or an `error:` string ([details](#yui_look_screen)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `yui_look_screen` | Screenshots the focused window or a display for the model: the display she is on, or one named by index or name | Optional arguments `source` (`"front_window"` or `"monitor"`, default `"monitor"`), `monitor` (a display's index or a part of its name) and `why`. Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }` or the `front_window` text, a `denied` answer, or an `error:` string ([details](#yui_look_screen)) | Chat Completions and WebSocket; every Tauri pet window | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `terminal` (absent) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `yui_read_file` | Reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image | Arguments `path` (absolute), optional `offset` and `limit`, and optional `why`. Result: numbered lines, directory rows, or text with an image data URL; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_read_file` in `src-tauri/src/local_access` |
 | `yui_write_file` | Creates or overwrites a UTF-8 text file | Arguments `path` (absolute) and `content`, and optional `why`. Result: `wrote <n> bytes to <path>`; refusals and the `Read & edit` Ask are in [yui_write_file](#yui_write_file) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_write_file` in `src-tauri/src/local_access` |
@@ -55,12 +55,12 @@ The Panel column names the tool panel a call raises: `none` for her own acts, wh
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
-| Every pet window | `rate_relation`, `set_mood` and `address_character`, and under Tauri `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
-| `main` | the tools of every pet window, plus `body_action` and `yui_look_screen` |
-| A bound pet window | `rate_relation`, `set_mood`, `address_character`, and under Tauri `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| Every pet window | `rate_relation`, `set_mood` and `address_character`, and under Tauri `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| `main` | the tools of every pet window, plus `body_action` |
+| A bound pet window | `rate_relation`, `set_mood`, `address_character`, and under Tauri `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
 | The browser build | `rate_relation`, `set_mood` and `address_character` |
 
-`main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
+`main` alone creates the avatar executor and the Threads client, so only that window runs `body_action` and has the `yui.look` and `yui.threads` namespaces.
 
 Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and `yui.waiting`: the terminals are the Rust shell's, which holds every Terminal, and the plugins are the MCP host's. `yui.waiting` reads that window's own waiting list, buffered signal groups and ended candidates.
 
@@ -510,16 +510,17 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 
 ### yui_look_screen
 
-`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
+`yui_look_screen` runs in every Tauri pet window (`main` and `pet-*`) and returns the captured image.
 
-- `monitor` names the display by its index or by its name in any case, a whole name before a part of one, as `yui.info.read().monitors` lists them (`src/io/chat/tools/displays.ts`). Digits alone are an index.
-- With no `monitor`, the call captures the display under her feet or her window's centre.
-- A `monitor` that names no display, or more than one, answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
-- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) for it, with the optional `why`, and looks once the user allows it. The setting stays on afterwards, and a note the user wrote follows the result's text as `; the user's note: <note>`.
-- Deny answers `denied` or `denied: <note>`, and no answer in 60 s answers `denied: no answer in 60 s`. Neither takes a screenshot.
-- When macOS denies Screen Recording permission, the call answers `error: screen recording permission is off`, and raises no request.
+- `source` is `"front_window"` or `"monitor"` (default); other values return `error: invalid field source` before consent. Combining `monitor` with `front_window` returns `error: monitor cannot be used with front_window`.
+- Front-window text reads `screenshot of front_window <app> — "<title>"`, omitting empty or duplicate titles, or bare `screenshot of front_window`.
+- `monitor` matches index or name substring (case-insensitive, whole before part). Digits mean index. Omitting it captures her display.
+- Unknown or ambiguous `monitor` returns `error: no such display; displays: 0 "<name>", 1 "<name>"`.
+- When `privacy.screen_requests` is off, it raises the [Settings request](#settings-request) first. Any user note appends `; the user's note: <note>`.
+- Deny returns `denied` or `denied: <note>`; timeout (60 s) returns `denied: no answer in 60 s`. Neither captures.
+- Screen Recording denial returns `error: screen recording permission is off` without prompting. Other failures return `error: <reason>` using the eleven capture tokens in [Not attached](client-context.md#not-attached), plus `error: screen capture is off` and `error: screen capture failed`.
 
-The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The backend adapters wait 80 s.
+Client waits 75 s (60 s card + 15 s capture); backend adapters wait 80 s.
 
 ### body_action
 
