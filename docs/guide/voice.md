@@ -34,7 +34,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 ### Use an OpenAI-compatible TTS server
 
 1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI-compatible** as the **Provider**.
-2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`; the field starts empty. Set the **TTS model** your server expects (it starts at `tts-1`, the model openedai-speech serves).
+2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`; the field starts empty. Set the **TTS model** your server expects (it starts at `tts-1`, the model openedai-speech serves). Clear or replace the **TTS API key**: YUI sends the saved key to the server at this URL.
 3. Under the **Voice** row's list, paste a voice ID such as `ono_anna` into the **Paste a voice id** field and press **Enter** to save and select it. The list starts empty, and YUI keeps each URL's list and the character's pick for it.
 4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "Another provider or server already uses this voice ID".
 
