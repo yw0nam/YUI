@@ -20,6 +20,7 @@
     "core:window:allow-set-theme",
     "allow-primary-button-is-down",
     "allow-create-app-window",
+    "allow-front-window-capture-supported",
     "cors-fetch:default",
     "log:default",
     {

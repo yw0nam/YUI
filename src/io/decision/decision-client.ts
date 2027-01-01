@@ -1,6 +1,7 @@
 /** The decision model client: noul questions to the provider's model and its typed failure. */
 
 import { createLogger, type Logger } from "../../logger";
+import { NOTICING_TIMING_DEFAULTS } from "../../settings/noticing/noticing-timing-settings";
 import { createDeadlineSignal, untilAborted } from "../http/deadline";
 import { noRedirectInit } from "../http/no-redirect";
 import { isValidDecisionAddress } from "./alibaba";
@@ -16,14 +17,14 @@ import type {
 export type { DecisionAnswer, DecisionConnection, DecisionFailure, DecisionQuestion };
 export { isValidDecisionAddress };
 
-// 8 s: all questions of one call with no retry; a moment that waits this long has passed.
-const TIMEOUT_MS = 8_000;
 const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
 const CHECK_QUESTION = "Is this state the connection check?";
 
 export type DecisionDecideInput = {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
+  /** The JPEG data URL and the question ids that need the picture. */
+  image?: { url: string; questions: readonly string[] };
 };
 
 export interface DecisionClient {
@@ -38,10 +39,11 @@ type Sent = { ok: true; answer: DecisionAnswer } | { ok: false; failure: Decisio
 
 export function createDecisionClient(
   connection: DecisionConnection,
-  deps: { fetch?: typeof globalThis.fetch; logger?: Logger } = {},
+  deps: { fetch?: typeof globalThis.fetch; logger?: Logger; timeoutMs?: number } = {},
 ): DecisionClient {
   const log = deps.logger ?? createLogger("decision-client");
   const fetchImpl = deps.fetch ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? NOTICING_TIMING_DEFAULTS.response_timeout_ms;
   const adapter: DecisionProviderAdapter = DECISION_ADAPTERS[connection.provider];
 
   function logCall(
@@ -66,8 +68,13 @@ export function createDecisionClient(
     started: number,
     deadline: AbortSignal,
     signal?: AbortSignal,
+    image?: string,
   ): Promise<Sent> {
-    const request = adapter.request(connection, { state, questions });
+    const request = adapter.request(connection, {
+      state,
+      questions,
+      ...(image === undefined ? {} : { image }),
+    });
     const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const init = noRedirectInit({
       method: "POST",
@@ -113,15 +120,65 @@ export function createDecisionClient(
       logCall("warn", "refused", started, 0);
       return { kind: "refused" };
     }
-    const chunks: Record<string, DecisionQuestion>[] = [];
-    for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
-      chunks.push(Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)));
+    const chunks: { questions: Record<string, DecisionQuestion>; image?: string }[] = [];
+    if (input.image !== undefined && adapter.imagePerQuestion) {
+      const pictureIds = input.image.questions
+        .slice(0, adapter.maxQuestions)
+        .filter((id) => id in input.questions);
+      if (pictureIds.length > 0) {
+        chunks.push({
+          questions: Object.fromEntries(pictureIds.map((id) => [id, input.questions[id]!])),
+          image: input.image.url,
+        });
+      }
+      const rest = entries.filter(([id]) => !pictureIds.includes(id));
+      for (let i = 0; i < rest.length; i += adapter.maxQuestions) {
+        chunks.push({
+          questions: Object.fromEntries(rest.slice(i, i + adapter.maxQuestions)),
+        });
+      }
+    } else {
+      for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
+        chunks.push({
+          questions: Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)),
+          ...(i === 0 && input.image !== undefined ? { image: input.image.url } : {}),
+        });
+      }
     }
-    const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
+    const deadline = createDeadlineSignal(timeoutMs, "Decision model request timed out");
     try {
-      const sent = await Promise.all(
-        chunks.map((questions) => send(input.state, questions, started, deadline.signal, signal)),
+      const pictureIndex = chunks.findIndex((chunk) => chunk.image !== undefined);
+      const initial = chunks.map((chunk) =>
+        send(input.state, chunk.questions, started, deadline.signal, signal, chunk.image),
       );
+      let pictureAnswered = false;
+      let sent: Sent[];
+      if (pictureIndex >= 0) {
+        const picture = initial[pictureIndex]!.then(async (result): Promise<Sent> => {
+          if (result.ok) {
+            pictureAnswered = true;
+            return result;
+          }
+          if (result.failure.kind !== "unreachable" || deadline.signal.aborted || signal?.aborted) {
+            return result;
+          }
+          return send(
+            input.state,
+            chunks[pictureIndex]!.questions,
+            started,
+            deadline.signal,
+            signal,
+          );
+        });
+        sent = await Promise.all(
+          initial.map((promise, index) => (index === pictureIndex ? picture : promise)),
+        );
+        if (!sent[pictureIndex]!.ok) {
+          return sent[pictureIndex]!.failure;
+        }
+      } else {
+        sent = await Promise.all(initial);
+      }
       const answers: DecisionAnswer[] = [];
       let firstFailure: DecisionFailure | null = null;
       for (const result of sent) {
@@ -137,7 +194,11 @@ export function createDecisionClient(
         Object.assign(probabilities, answer.probabilities);
         inputTokens += answer.inputTokens;
       }
-      return { probabilities, inputTokens };
+      return {
+        probabilities,
+        inputTokens,
+        ...(pictureAnswered ? { imageRead: true as const } : {}),
+      };
     } finally {
       deadline.clear();
     }

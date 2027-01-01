@@ -591,6 +591,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
         agentConnected: () => agentConnected.get(),
+        screenCapturer: phase1.screenCapturer,
         subscribeAgentConnected: (cb) => agentConnected.subscribe(cb),
         register,
       });
@@ -916,6 +917,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       notice: phase1.turnNotice,
       noticing: noticingSource,
       frontApp: frontmostTracker.lastApp,
+      subscribeFrontApp: frontmostTracker.subscribe,
       agentConnected,
       getFetch: selectFetch,
       statusLabel: phase1.statusLabel,

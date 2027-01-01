@@ -15,10 +15,13 @@ Segments without their own click action reveal their detail on click as well as 
 - **Rest / Focus / Break / Quiet**: the `rest` icon (a moon) with no dot, and the `break` icon (a cup) in the break after a Focus; detail reads "Resting · until 08:00", "Resting", "Focus · 18 min left", "Break · 3 min left", "Quiet · until 12:00" or "Quiet", plus an inline `End now` button while a user-started Rest or Focus or a break runs. A break shows over a quiet span. The start of a Focus and the start of a break each auto-reveal the detail once for `--yui-dwell` (unless another segment is hovered or focused, or a failure's detail is open), taking the slot from an open neutral notice, then it folds to the icon; a window opened in the middle of one shows the icon alone.
 - **Click-through**: the `thru` icon with no dot; because Click-through ignores cursor events, turning it on auto-reveals its detail ("Click-through · Off in tray") through the shared disclosure for `--yui-dwell` (unless another segment is hovered or focused), then folds to the icon.
 
-The **notebook** shows while noticing is on, in every character's window. It draws three looks:
+The **notebook** shows while noticing is on, in every character's window. It draws four looks:
 - **Remembering**: the `note` icon, a notebook with a pencil. Detail reads "Remembering apps and windows".
+- **Remembering with window pictures**: the `note-pic` icon, a notebook with a rose frame, while window pictures are on and can be sent. Detail reads "Remembering apps and windows · with window pictures".
 - **Paused**: the `note-paused` icon, two bars on the page. Detail reads "Paused".
-- **Needs a look**: the `note-fail` icon, a warning on the page, for a refused key, a key not checked since it changed, a used-up quota, or blocked window titles. Its accessible name is "Needs attention", so `role="status"` does not read the words twice.
+- **Needs a look**: the `note-fail` icon, a warning on the page, for a refused key, a key not checked since it changed, a used-up quota, or screen recording turned off. Its accessible name is "Needs attention", so `role="status"` does not read the words twice.
+
+After the decision model reads a window picture, the `capture` icon joins folded without its dot for 5 s inside an `aria-live="off"` segment, so its coming and going is not announced; hover, focus or a press reveals "Last picture: {app}, {ago}". While the every-message capture sign or its Undo shows, that segment stays as it is and no second icon appears.
 
 A press on the notebook opens its menu beside her ([`character-menu.md`](character-menu.md#the-notebooks-menu)), so its button carries `aria-haspopup="menu"` and `aria-expanded`. While the menu is open the notebook keeps the Selected fill and shows no words. A trouble opens its detail on arrival with `data-wrap`, one line and its fix, and folds after `--yui-dwell`. It leaves the slot to a failure notice that is open. A used-up quota keeps the plain edge, since it ends by itself; every other trouble takes `has-failure`. No answer in time leaves the notebook as it is, and only its menu tells it.
 

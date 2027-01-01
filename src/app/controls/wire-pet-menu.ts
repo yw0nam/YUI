@@ -15,11 +15,13 @@ import type { StepAsideClient } from "../../features/step-aside";
 import { createActivityClient } from "../../io/activity/activity-client";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
+import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
 import { openHttpsUrl } from "../../io/window/open-https-url";
 import { windowLabel } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isMacOS, isTauri } from "../../tauri-env";
+import type { NoticingLastPicture } from "../../ui/chips/noticing-tell";
 import type { StatusLabel } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
@@ -48,9 +50,11 @@ export function wirePetMenu(deps: {
     | "unifiedChatSwitch"
     | "endpointsSettings"
     | "noticingSettings"
+    | "noticingTimingSettings"
     | "decisionHealthSettings"
     | "excludedAppsSettings"
     | "decisionKeySettings"
+    | "screenshotSettings"
   >;
   stepAside: StepAsideClient["stepAside"];
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
@@ -72,9 +76,15 @@ export function wirePetMenu(deps: {
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
   openThings: Parameters<typeof createCharacterMenuPorts>[0]["openThings"];
   notice: Pick<TurnNoticeStore, "show" | "clear">;
-  noticing: { takesOver(): boolean };
+  noticing: {
+    takesOver(): boolean;
+    readonly lastPicture: NoticingLastPicture | null;
+    subscribeLastPicture: (cb: () => void) => () => void;
+  };
   /** The app last in front that is not YUI. */
   frontApp: () => string | undefined;
+  /** Runs when the front app changes. */
+  subscribeFrontApp: (cb: () => void) => () => void;
   /** Whether the character's agent can write her lines now. */
   agentConnected: { get(): boolean; subscribe(cb: () => void): () => void };
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
@@ -90,6 +100,10 @@ export function wirePetMenu(deps: {
     activity: createActivityClient(),
     takesOver: deps.noticing.takesOver,
     frontApp: deps.frontApp,
+    subscribeFrontApp: deps.subscribeFrontApp,
+    frontWindowSupported: () => resolveScreenSourceProvider().frontWindowSupported(),
+    lastPicture: () => deps.noticing.lastPicture,
+    subscribeLastPicture: deps.noticing.subscribeLastPicture,
     agentConnected: deps.agentConnected,
     getFetch: deps.getFetch,
     openSettings: deps.openSettings,

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import "../../../styles.css";
 import type { ScreenRect } from "../../../contract";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
+import { type Locale, setLocale, t } from "../../../ui/i18n";
 import { createMenuWindowSession } from "../wire/menu-window-session";
 
 const WORK_AREA = { x: 0, y: 25, width: 1440, height: 875 };
@@ -14,50 +15,65 @@ const sessions: ReturnType<typeof createMenuWindowSession>[] = [];
 afterEach(() => {
   for (const session of sessions.splice(0)) session.dispose();
   document.documentElement.style.removeProperty("--yui-text-scale");
+  setLocale("en");
   document.body.innerHTML = "";
 });
 
-const NOTE = "What was already sent can't be called back.";
-const MENU: MenuRows = {
-  label: "Remembering menu",
-  rows: [
-    {
-      id: "fix",
-      icon: "focus",
-      label: "Couldn't reach Alibaba Cloud just now",
-      value: "Check again",
-      tone: "trouble",
-      closes: true,
-    },
-    { id: "pause", icon: "pause", label: "Pause" },
-    {
-      id: "forget",
-      icon: "bin",
-      label: "Delete memories",
-      choices: [
-        {
-          id: "hour",
-          label: "Last hour",
-          question: "Delete the last hour?",
-          note: NOTE,
-          confirm: "Delete",
-        },
-        {
-          id: "all",
-          label: "Everything",
-          question: "Delete everything?",
-          note: NOTE,
-          confirm: "Delete",
-        },
-      ],
-    },
-    { id: "app", icon: "hide", label: "Don't remember this app", value: "Sketchbook" },
-    { id: "settings", icon: "gear", label: "Settings", closes: true },
-  ],
-  announcement: "",
-};
+function buildMenu(): MenuRows {
+  return {
+    label: t("noticing.menu_label"),
+    rows: [
+      {
+        id: "fix",
+        icon: "focus",
+        label: t("noticing.trouble_unreachable", { company: "Alibaba Cloud" }),
+        value: t("noticing.check_again"),
+        tone: "trouble",
+        closes: true,
+      },
+      { id: "pause", icon: "pause", label: t("noticing.pause") },
+      {
+        id: "picture",
+        icon: "capture",
+        label: t("noticing.menu_pic_label"),
+        value: t("noticing.menu_pic_setup"),
+        closes: true,
+      },
+      {
+        id: "forget",
+        icon: "bin",
+        label: t("noticing.forget"),
+        choices: [
+          {
+            id: "hour",
+            label: t("noticing.forget_hour"),
+            question: t("noticing.forget_hour_question"),
+            note: t("noticing.forget_note"),
+            confirm: t("noticing.delete_go"),
+          },
+          {
+            id: "all",
+            label: t("noticing.forget_all"),
+            question: t("noticing.forget_all_question"),
+            note: t("noticing.forget_note"),
+            confirm: t("noticing.delete_go"),
+          },
+        ],
+      },
+      {
+        id: "app",
+        icon: "hide",
+        label: t("noticing.exclude_app"),
+        value: "Sketchbook",
+      },
+      { id: "settings", icon: "gear", label: t("character_menu.settings"), closes: true },
+    ],
+    announcement: "",
+  };
+}
 
-async function openRows(frame: ScreenRect, scale: string) {
+async function openRows(frame: ScreenRect, scale: string, locale: Locale = "en") {
+  setLocale(locale);
   document.documentElement.style.setProperty("--yui-text-scale", scale);
   const mount = document.createElement("div");
   mount.className = "yui-cmenu-box";
@@ -86,7 +102,7 @@ async function openRows(frame: ScreenRect, scale: string) {
     id: "main#1",
     kind: "main",
     name: "Yui",
-    state: MENU,
+    state: buildMenu(),
     frame,
     workArea: WORK_AREA,
     head: 29,
@@ -148,8 +164,13 @@ it.each([
   }
 });
 
-it.each(["1", "1.4"])("cuts no words of a row at any step (%s)", async (scale) => {
-  const { mount, everywhere } = await openRows(MID, scale);
+it.each(
+  (["en", "ko", "ja"] as const).flatMap((locale) => [
+    [locale, "1"] as const,
+    [locale, "1.4"] as const,
+  ]),
+)("cuts no words of a row at any step in %s (%s)", async (locale, scale) => {
+  const { mount, everywhere } = await openRows(MID, scale, locale);
   const texts =
     ".yui-cmenu__col :is(.yui-cmenu__label, .yui-cmenu__value, .yui-cmenu__asks, .yui-cmenu__note, button)";
 

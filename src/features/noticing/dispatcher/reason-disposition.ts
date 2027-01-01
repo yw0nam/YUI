@@ -16,7 +16,8 @@ import type { ReasonAsk, ReasonRows } from "./moment-slots";
 import type { MomentKind, WindowNow } from "./moments";
 import type { RepeatGuard } from "./no-repeat";
 import { askableRows, closestAnswer, pickAnswer } from "./reason-pick";
-import { buildReasonQuestions } from "./reason-questions";
+import { appliesQuestionId, buildReasonQuestions } from "./reason-questions";
+import type { WindowPicture } from "./window-picture";
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
 
@@ -38,6 +39,7 @@ export function createReasonDisposition(deps: {
   waiting: () => WaitingThread[];
   canStartNormal: () => boolean;
   push: (env: BusEnvelope) => boolean;
+  keepPicture: (seqId: number, picture: WindowPicture) => void;
   finished: { rememberMissed(ts: number, reason: string, threadKeys: readonly string[]): void };
 }) {
   const restLogged = new Map<string, string>();
@@ -52,6 +54,7 @@ export function createReasonDisposition(deps: {
     window: WindowNow,
     earlier: Earlier | undefined,
     threadKeys?: readonly string[],
+    picture?: WindowPicture,
   ): boolean {
     if (!windowsAllowed(window, earlier)) return false;
     if (deps.repeat.seen(reason, window, deps.now())) return false;
@@ -72,7 +75,10 @@ export function createReasonDisposition(deps: {
       },
     };
     if (reason.id === "missed") deps.finished.rememberMissed(ts, reason.id, threadKeys ?? []);
-    deps.push(env);
+    const accepted = deps.push(env);
+    if (accepted && picture !== undefined && env.seq_id !== undefined) {
+      deps.keepPicture(env.seq_id, picture);
+    }
     return true;
   }
 
@@ -122,6 +128,7 @@ export function createReasonDisposition(deps: {
       if (askable.rows.length === 0) return null;
       return {
         questions: buildReasonQuestions(askable.rows),
+        imageQuestions: askable.rows.map((row) => appliesQuestionId(row.id)),
         data: { rows: askable.rows, waiting: deps.waiting() },
       };
     },
@@ -133,6 +140,7 @@ export function createReasonDisposition(deps: {
         asked: number;
         context: { window: WindowNow; similar: readonly ActivityEntry[] };
         data: { rows: readonly SpeakingReason[]; waiting: readonly WaitingThread[] };
+        picture?: WindowPicture;
       };
       currentWindow: WindowNow | null;
       held: HeldController;
@@ -172,7 +180,14 @@ export function createReasonDisposition(deps: {
       }
       if (current.timing !== "urgent" && !deps.canStartNormal()) return "requeue";
       if (held.get()) held.drop("replaced");
-      return push(current, ask.moment, window, earlier, outcome.data.waiting.map(threadKey))
+      return push(
+        current,
+        ask.moment,
+        window,
+        earlier,
+        outcome.data.waiting.map(threadKey),
+        outcome.picture,
+      )
         ? "sent"
         : "dropped";
     },

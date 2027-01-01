@@ -62,6 +62,7 @@ describe("createDecisionCheck", () => {
       settings: stores.noticingSettings,
       keys: stores.decisionKeySettings,
       health: stores.decisionHealthSettings,
+      timeoutMs: () => 8_000,
       getFetch: async () => fetchImpl,
     });
 

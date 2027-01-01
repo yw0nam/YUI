@@ -2025,4 +2025,84 @@ describe("the notebook of the noticing feature", () => {
       "Watching screen changes",
     ]);
   });
+
+  it("draws the note-pic icon and shows a folded 5 s capture icon inside aria-live=off after a picture is read", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const PIC: NoticingTell = {
+      ...ON,
+      look: "pic",
+      text: "Remembering apps and windows · with window pictures",
+      lastPicture: null,
+    };
+    const p = noticing(PIC);
+    const liveTextOutsideOff = (): string => {
+      const clone = p.root().cloneNode(true) as HTMLElement;
+      for (const off of clone.querySelectorAll('[aria-live="off"]')) off.remove();
+      return (clone.textContent ?? "").trim();
+    };
+    const before = liveTextOutsideOff();
+    expect([p.icon(), p.btn("capture")]).toEqual(["note-pic", null]);
+
+    p.tell({ ...PIC, lastPicture: { app: "VS Code", at: Date.now() } });
+    const seg = p.seg("capture");
+    const capBtn = p.btn("capture");
+    expect([
+      seg?.getAttribute("aria-live"),
+      capBtn?.getAttribute("aria-expanded"),
+      capBtn?.querySelector(".yui-status__capture-dot"),
+      p.detail(),
+      liveTextOutsideOff(),
+    ]).toEqual(["off", "false", null, null, before]);
+
+    capBtn?.focus();
+    expect([
+      capBtn?.getAttribute("aria-expanded"),
+      p.label()?.textContent,
+      liveTextOutsideOff(),
+    ]).toEqual(["true", "Last picture: VS Code, just now", before]);
+
+    vi.advanceTimersByTime(5000);
+    expect([p.btn("capture") !== null, p.label()?.textContent]).toEqual([
+      true,
+      "Last picture: VS Code, just now",
+    ]);
+
+    capBtn?.blur();
+    expect([p.btn("capture"), liveTextOutsideOff()]).toEqual([null, before]);
+
+    p.tell({ ...PIC, lastPicture: { app: "Safari", at: Date.now() + 10 } });
+    p.hover("capture");
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("capture")).not.toBeNull();
+    window.dispatchEvent(new Event("blur"));
+    expect(p.btn("capture")).toBeNull();
+  });
+
+  it("adds no second capture icon while the every-message sign or its Undo shows", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const PIC: NoticingTell = {
+      ...ON,
+      look: "pic",
+      text: "Remembering apps and windows · with window pictures",
+      lastPicture: null,
+    };
+    const p = noticing(PIC, { capture: true });
+    p.settings.setSource({ kind: "front_window" });
+
+    p.tell({ ...PIC, lastPicture: { app: "VS Code", at: Date.now() } });
+    expect([
+      p.mount.querySelectorAll('[data-status-btn="capture"]').length,
+      p.seg("capture")?.getAttribute("aria-live"),
+      p.btn("capture")?.querySelector(".yui-status__capture-dot") !== null,
+    ]).toEqual([1, null, true]);
+
+    p.btn("capture")!.click();
+    p.actions()[0]!.click();
+    p.tell({ ...PIC, lastPicture: { app: "Safari", at: Date.now() + 1 } });
+    expect([
+      p.mount.querySelectorAll('[data-status-btn="capture"]').length,
+      p.label()?.textContent,
+      p.actions().map((b) => b.textContent),
+    ]).toEqual([1, "Screen with each message turned off", ["Undo"]]);
+  });
 });

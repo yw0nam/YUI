@@ -6,7 +6,7 @@ import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { t } from "../i18n";
-import type { NoticingTell } from "./noticing-tell";
+import { formatLastPicture, type NoticingLastPicture, type NoticingTell } from "./noticing-tell";
 import type { StatusSegmentKey } from "./status-disclosure";
 import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
 import type { TurnNotice } from "./turn-notice";
@@ -29,7 +29,7 @@ export interface FailureInputs {
   onOpenMicSettings?: () => void;
 }
 
-export type CaptureSegmentMode = "off" | "display" | "window" | "turned_off";
+export type CaptureSegmentMode = "off" | "display" | "window" | "turned_off" | "picture";
 
 export interface StatusSegmentsInput {
   /** The noticing feature's notebook; null while it is off. */
@@ -39,6 +39,8 @@ export interface StatusSegmentsInput {
   turnOffAllCommands: () => void;
   screenOn: boolean;
   capture: CaptureSegmentMode;
+  /** The recent noticing picture shown while capture is `"picture"`. */
+  pictureCue?: NoticingLastPicture | null;
   onTurnOffCapture?: (keyboard?: boolean) => void;
   onUndoCapture?: (keyboard?: boolean) => void;
   voice: VoiceInputStatusSnapshot;
@@ -194,6 +196,7 @@ export function buildStatusSegments({
   turnOffAllCommands,
   screenOn,
   capture,
+  pictureCue,
   onTurnOffCapture,
   onUndoCapture,
   voice,
@@ -263,38 +266,53 @@ export function buildStatusSegments({
     });
   }
   if (capture !== "off") {
-    const openConn = onOpenSettings
-      ? {
-          label: t("capture.action_open_page"),
-          onClick: () => onOpenSettings("connection", "permissions"),
-        }
-      : null;
-    const label =
-      capture === "turned_off"
-        ? t("capture.turned_off")
-        : capture === "window"
-          ? t("capture.watching_window")
-          : t("capture.watching");
-    const actions =
-      capture === "turned_off"
-        ? onUndoCapture
-          ? [{ label: t("status.undo"), onClick: onUndoCapture }]
-          : []
-        : [
-            ...(capture === "window" && onTurnOffCapture
-              ? [{ label: t("status.turn_off"), onClick: onTurnOffCapture }]
-              : []),
-            ...(openConn ? [openConn] : []),
-          ];
-    segments.push({
-      key: "capture",
-      ariaLabel: label,
-      detail: label,
-      expanded: expanded === "capture",
-      tabIndex: 0,
-      captureDot: capture !== "turned_off",
-      actions: actions.length > 0 ? actions : undefined,
-    });
+    if (capture === "picture") {
+      if (pictureCue) {
+        const label = formatLastPicture(pictureCue);
+        segments.push({
+          key: "capture",
+          ariaLabel: label,
+          detail: label,
+          expanded: expanded === "capture",
+          tabIndex: 0,
+          captureDot: false,
+          liveOff: true,
+        });
+      }
+    } else {
+      const openConn = onOpenSettings
+        ? {
+            label: t("capture.action_open_page"),
+            onClick: () => onOpenSettings("connection", "permissions"),
+          }
+        : null;
+      const label =
+        capture === "turned_off"
+          ? t("capture.turned_off")
+          : capture === "window"
+            ? t("capture.watching_window")
+            : t("capture.watching");
+      const actions =
+        capture === "turned_off"
+          ? onUndoCapture
+            ? [{ label: t("status.undo"), onClick: onUndoCapture }]
+            : []
+          : [
+              ...(capture === "window" && onTurnOffCapture
+                ? [{ label: t("status.turn_off"), onClick: onTurnOffCapture }]
+                : []),
+              ...(openConn ? [openConn] : []),
+            ];
+      segments.push({
+        key: "capture",
+        ariaLabel: label,
+        detail: label,
+        expanded: expanded === "capture",
+        tabIndex: 0,
+        captureDot: capture !== "turned_off",
+        actions: actions.length > 0 ? actions : undefined,
+      });
+    }
   }
   if (voice.visible) {
     segments.push({

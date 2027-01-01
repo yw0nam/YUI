@@ -33,6 +33,13 @@ import { createUserNameSettings, MAX_LEN } from "../identity/user-name-settings"
 import { createDecisionKeySettings } from "../noticing/decision-key-settings";
 import { createNoticingSettings } from "../noticing/noticing-settings";
 import {
+  createNoticingTimingSettings,
+  NOTICING_TIMING_FIELDS,
+  type NoticingTiming,
+  type NoticingTimingFieldSpec,
+  noticingTimingRefusal,
+} from "../noticing/noticing-timing-settings";
+import {
   createSpeakingReasonsSettings,
   type SpeakingReason,
 } from "../noticing/speaking-reasons-settings";
@@ -98,6 +105,8 @@ export interface SettingRow {
   unit?: { per: number; suffixKey: string };
   /** True when a stored 0 means YUI's default rather than zero. */
   zeroIsDefault?: boolean;
+  /** The fixed default in stored units, shown beside "Default" on the Ask card when 0 is formatted. */
+  defaultValue?: number;
   /** What a written 0 means, when it is neither zero nor YUI's default. */
   zeroNote?: string;
   /** Label key naming a 0-based index as the settings window does, `{n}` its 1-based number. */
@@ -135,6 +144,32 @@ const voiceOutputOf = (stores: SettingsStores) =>
     ttsSettings: stores.ttsSettings,
     restSettings: stores.restSettings,
   });
+
+function timingRow(range: NoticingTimingFieldSpec): SettingRow {
+  const { field } = range;
+  const minutes = range.unitMs === 60_000;
+  return row({
+    path: `privacy.noticing.${field}`,
+    store: "noticingTimingSettings",
+    field: [field],
+    scope: "global",
+    access: "allow",
+    labelKey: range.labelKey,
+    min: range.min * range.unitMs,
+    max: range.max * range.unitMs,
+    integer: true,
+    unit: {
+      per: range.unitMs,
+      suffixKey: minutes ? "screen.minutes_suffix" : "screen.seconds_suffix",
+    },
+    zeroIsDefault: true,
+    defaultValue: range.defaultMs,
+    valid: (_stores, value) => noticingTimingRefusal(field, value) ?? true,
+    write: (stores, value) =>
+      stores.noticingTimingSettings.set({ [field]: value as number } as Partial<NoticingTiming>),
+    factory: (storage) => createNoticingTimingSettings({ storage }),
+  });
+}
 
 export const ROWS: readonly SettingRow[] = [
   row({
@@ -594,6 +629,7 @@ export const ROWS: readonly SettingRow[] = [
     write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
     factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
   }),
+  ...NOTICING_TIMING_FIELDS.map(timingRow),
   row({
     path: "privacy.excluded_apps",
     store: "excludedAppsSettings",

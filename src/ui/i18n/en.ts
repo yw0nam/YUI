@@ -1157,6 +1157,7 @@ const en: Record<string, string> = {
   "settings_request.change": "{label} ({from} → {to})",
   "settings_request.amount": "{n} {unit}",
   "settings_request.default": "Default",
+  "settings_request.default_value": "Default ({value})",
   "settings_request.none": "None",
   "settings_request.why": "“{why}”",
   "settings_request.allow": "Allow",
@@ -1657,6 +1658,20 @@ const en: Record<string, string> = {
   "noticing.paused_label": "Pause remembering",
   "noticing.talk_label": "Send recent chat too",
   "noticing.talk_sub": "Helps her tell when you're stuck",
+  "noticing.timing_title": "Timing",
+  "noticing.timing_default": "Default",
+  "noticing.timing_changed": "{n} changed",
+  "noticing.timing_picture_interval": "Time between pictures of the same window",
+  "noticing.timing_pic_off": "Turn on window pictures to use this.",
+  "noticing.timing_settle": "Time on a window before she checks",
+  "noticing.timing_away": "Time away to count as coming back",
+  "noticing.timing_break_wait": "Max wait for a break",
+  "noticing.timing_break_wait_sub": "Reasons set to On a break drop after this.",
+  "noticing.timing_response_timeout": "Wait for the AI's answer",
+  "noticing.timing_response_timeout_sub": "Skips this check if the AI takes longer.",
+  "noticing.timing_range_kept_min": "Use {min} to {max} min. Kept {kept} min.",
+  "noticing.timing_range_kept_sec": "Use {min} to {max} s. Kept {kept} s.",
+  "noticing.timing_reset_announce": "Timing reset to defaults.",
   "noticing.title": "Remembers what I'm doing",
   "noticing.state_off": "Off",
   "noticing.state_on": "On",
@@ -1734,8 +1749,6 @@ const en: Record<string, string> = {
   "noticing.rest_until":
     "Until then she speaks the way she did before you turned this on. Apps and windows are still recorded.",
   "noticing.rest_unreachable": "It'll try again later. Apps and windows are still recorded.",
-  "noticing.rest_titles":
-    "Only app names are recorded, so she can't tell which file or page it was.",
   "noticing.rest_agent": "She can't speak right now. Apps and windows are still recorded.",
   "noticing.delete_go": "Delete",
   "noticing.forget_retry": "Try again",
@@ -1759,7 +1772,6 @@ const en: Record<string, string> = {
   "noticing.trouble_unreachable": "Couldn't connect to {company}",
   "noticing.trouble_record": "Can't store what she remembers",
   "noticing.rest_record": "Turn remembering off and on again.",
-  "noticing.trouble_titles": "Can't see window titles",
   "noticing.fix_refused": "Change key",
   "noticing.fix_unchecked": "Check the key",
   "noticing.forget": "Delete memories",
@@ -1776,6 +1788,38 @@ const en: Record<string, string> = {
   "noticing.include_app": "Remember this app again",
   "noticing.app_excluded": "Excluded: {app}",
   "noticing.app_included": "Remembering again: {app}",
+
+  // window pictures in noticing
+  "noticing.pic_label": "Send a picture of the window you're using",
+  "noticing.pic_sub":
+    "Goes to {company} after {seconds} seconds on a window. YUI doesn't save it on this computer.",
+  "noticing.pic_needs_perm": "Needs screen recording permission",
+  "noticing.caution_pic_add": "{base}. A window picture goes to {company} and your agent.",
+  "noticing.asks_pic_add": "{base} A picture goes after {seconds} seconds on a window.",
+  "noticing.sends_pic": "A picture of the window you're using, after {seconds} seconds on a window",
+  "noticing.not_sent_pic_add":
+    "{base}. YUI's own windows are never in a window picture. Anything visible inside the window you're using appears in its picture.",
+  "noticing.stays_pic_add":
+    "{base} YUI doesn't save window pictures on this computer. {company} and your agent may keep what they receive.",
+  "noticing.agent_gets_pic_add":
+    "{base} If she has a reason to speak right then, she may also get a larger copy of that window picture.",
+  "noticing.sign_on_pic": "Remembering apps and windows · with window pictures",
+  "noticing.menu_pic_label": "Window picture",
+  "noticing.menu_pic_setup": "Off · Set up in Settings",
+  "noticing.menu_pic_on": "On",
+  "noticing.menu_pic_off": "Off",
+  "noticing.menu_pic_paused": "Paused",
+  "noticing.menu_pic_excluded": "Not for {app}",
+  "noticing.menu_pic_blocked": "Needs permission",
+  "noticing.last_pic": "Last picture: {app}, {ago}",
+  "noticing.ago_now": "just now",
+  "noticing.announce_pic_on": "Window pictures on",
+  "noticing.announce_pic_off": "Window pictures off",
+  "noticing.announce_pic_off_every":
+    "Window pictures off · Your screen still goes with each message",
+  "noticing.announce_paused_every": "Paused · Your screen still goes with each message",
+  "perm.rest_titles":
+    "Only app names are recorded, so she can't tell which file or page it was, and window pictures stay off.",
 
   // Letters: the sheet, the mark beside her, and the Character menu entry
   "letters.title": "Letters",

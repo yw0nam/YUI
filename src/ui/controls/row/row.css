@@ -33,6 +33,10 @@
   line-height: 1.35;
 }
 
+.yui-row.is-disabled .yui-row__label {
+  color: var(--yui-text-mute);
+}
+
 .yui-row__sub,
 .yui-gain__sub {
   display: block;
@@ -40,6 +44,10 @@
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
   color: var(--yui-text-mute);
+}
+
+.yui-row__sub:empty {
+  margin-top: 0;
 }
 
 /* Stacked row — label and sub above a full-width control. */

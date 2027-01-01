@@ -55,6 +55,20 @@ it.each([
     "Wait after a conversation (5 min → 0 min)",
   ],
   [
+    "privacy.noticing.picture_interval_ms",
+    "noticing.timing_picture_interval",
+    0,
+    600_000,
+    "Time between pictures of the same window (Default (3 min) → 10 min)",
+  ],
+  [
+    "privacy.noticing.picture_interval_ms",
+    "noticing.timing_picture_interval",
+    600_000,
+    0,
+    "Time between pictures of the same window (10 min → Default (3 min))",
+  ],
+  [
     "privacy.screen_display",
     "screenshot.source_label",
     0,

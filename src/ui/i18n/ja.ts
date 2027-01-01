@@ -1167,6 +1167,7 @@ const ja: Record<string, string> = {
   "settings_request.change": "{label}（{from} → {to}）",
   "settings_request.amount": "{n}{unit}",
   "settings_request.default": "既定値",
+  "settings_request.default_value": "既定値（{value}）",
   "settings_request.none": "なし",
   "settings_request.why": "「{why}」",
   "settings_request.allow": "許可",
@@ -1671,6 +1672,20 @@ const ja: Record<string, string> = {
   "noticing.paused_label": "覚えるのを一時停止",
   "noticing.talk_label": "最近の会話も送る",
   "noticing.talk_sub": "行き詰まったときに気づきやすくなります",
+  "noticing.timing_title": "タイミング",
+  "noticing.timing_default": "デフォルト",
+  "noticing.timing_changed": "{n}件変更",
+  "noticing.timing_picture_interval": "同じウィンドウを次に撮るまで",
+  "noticing.timing_pic_off": "ウィンドウ画像をオンにすると使えます。",
+  "noticing.timing_settle": "同じウィンドウを見てから判断するまで",
+  "noticing.timing_away": "戻ったとみなす離席時間",
+  "noticing.timing_break_wait": "ひと息つくまで待つ時間",
+  "noticing.timing_break_wait_sub": "この時間を過ぎてもひと息つかないと、その話題は流します。",
+  "noticing.timing_response_timeout": "AIの返事を待つ時間",
+  "noticing.timing_response_timeout_sub": "この時間内に返事がなければ、今回は見送ります。",
+  "noticing.timing_range_kept_min": "{min}〜{max}分で入力してください。{kept}分のままにしました。",
+  "noticing.timing_range_kept_sec": "{min}〜{max}秒で入力してください。{kept}秒のままにしました。",
+  "noticing.timing_reset_announce": "タイミングをデフォルトに戻しました。",
   "noticing.title": "していたことを覚える",
   "noticing.state_off": "オフ",
   "noticing.state_on": "オン",
@@ -1747,7 +1762,6 @@ const ja: Record<string, string> = {
   "noticing.rest_until":
     "それまでは、この機能をオンにする前と同じように話しかけます。アプリとウィンドウは引き続き覚えます。",
   "noticing.rest_unreachable": "あとでもう一度試します。アプリとウィンドウは引き続き覚えます。",
-  "noticing.rest_titles": "アプリ名だけを覚えます。どのファイルやページだったかはわかりません。",
   "noticing.rest_agent": "今は話しかけられません。アプリとウィンドウは引き続き覚えます。",
   "noticing.delete_go": "削除",
   "noticing.forget_retry": "もう一度試す",
@@ -1771,7 +1785,6 @@ const ja: Record<string, string> = {
   "noticing.trouble_unreachable": "{company} に接続できませんでした",
   "noticing.trouble_record": "記憶を保存できません",
   "noticing.rest_record": "記憶をオフにしてから、もう一度オンにしてください。",
-  "noticing.trouble_titles": "ウィンドウのタイトルが見えません",
   "noticing.fix_refused": "キーを変更",
   "noticing.fix_unchecked": "キーを確認",
   "noticing.forget": "記憶を削除",
@@ -1788,6 +1801,38 @@ const ja: Record<string, string> = {
   "noticing.include_app": "このアプリの除外を解除",
   "noticing.app_excluded": "除外したアプリ: {app}",
   "noticing.app_included": "除外を解除したアプリ: {app}",
+
+  // window pictures in noticing
+  "noticing.pic_label": "使用中のウィンドウの画像も送る",
+  "noticing.pic_sub":
+    "同じウィンドウに{seconds}秒とどまると {company} に送ります。YUIはこのコンピューターに保存しません。",
+  "noticing.pic_needs_perm": "画面収録の許可が必要です",
+  "noticing.caution_pic_add":
+    "{base}。使用中のウィンドウの画像は {company} とエージェントに送信されます",
+  "noticing.asks_pic_add": "{base}同じウィンドウに{seconds}秒とどまると画像も送ります。",
+  "noticing.sends_pic": "同じウィンドウに{seconds}秒とどまったときの、使用中のウィンドウの画像",
+  "noticing.not_sent_pic_add":
+    "{base}。YUI自身のウィンドウは写りません。使用中のウィンドウ内に見えている内容は画像に写ります。",
+  "noticing.stays_pic_add":
+    "{base}YUIはウィンドウ画像をこのコンピューターに保存しません。{company} やエージェントは受け取った内容を保持する場合があります。",
+  "noticing.agent_gets_pic_add":
+    "{base}その場で話しかける理由があるときは、そのウィンドウ画像の大きめのコピーも渡すことがあります。",
+  "noticing.sign_on_pic": "アプリとウィンドウを記憶中 · ウィンドウ画像あり",
+  "noticing.menu_pic_label": "ウィンドウ画像",
+  "noticing.menu_pic_setup": "オフ · 設定でオンにする",
+  "noticing.menu_pic_on": "オン",
+  "noticing.menu_pic_off": "オフ",
+  "noticing.menu_pic_paused": "一時停止中",
+  "noticing.menu_pic_excluded": "{app}は対象外",
+  "noticing.menu_pic_blocked": "許可が必要",
+  "noticing.last_pic": "最後の画像: {app}、{ago}",
+  "noticing.ago_now": "たった今",
+  "noticing.announce_pic_on": "ウィンドウ画像をオンにしました",
+  "noticing.announce_pic_off": "ウィンドウ画像をオフにしました",
+  "noticing.announce_pic_off_every": "ウィンドウ画像オフ · 話すたびの画面送信は続きます",
+  "noticing.announce_paused_every": "一時停止中 · 話すたびの画面送信は続きます",
+  "perm.rest_titles":
+    "アプリ名だけを覚えます。どのファイルやページだったかはわからず、ウィンドウ画像もオフのままです。",
 
   // Letters: the sheet, the mark beside her, and the Character menu entry
   "letters.title": "手紙",

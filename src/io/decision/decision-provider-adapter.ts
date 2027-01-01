@@ -21,6 +21,8 @@ export type DecisionFailure = {
 export type DecisionAnswer = {
   probabilities: Record<string, number>;
   inputTokens: number;
+  /** Present when the request part that carried the image was answered. */
+  imageRead?: true;
 };
 
 /** One yes-or-no question, alone or with what yes and no mean. */
@@ -28,15 +30,25 @@ export type DecisionQuestion =
   | string
   | { instructions: string; criteria: { true: string; false: string } };
 
+/** The base64 payload of a data URL. */
+export function imageBase64(dataUrl: string): string {
+  const comma = dataUrl.indexOf(",");
+  return comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
+}
+
 /** The request inputs shared by every provider. */
 export interface DecisionRequestInput {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
+  /** A JPEG data URL the model reads with the state. */
+  image?: string;
 }
 
 export abstract class DecisionProviderAdapter {
   /** Most questions this provider takes in one request. */
   abstract readonly maxQuestions: number;
+  /** Whether the provider counts a picture once per question in the request. */
+  abstract readonly imagePerQuestion: boolean;
   /** Whether the connection holds an address this provider may send a key to. */
   abstract accepts(connection: DecisionConnection): boolean;
   abstract request(

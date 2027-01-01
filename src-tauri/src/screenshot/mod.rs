@@ -379,9 +379,11 @@ pub async fn capture_front_window(
             let raw = platform_capture_window(&blocked_target)?;
             let after = crate::os_event_watcher::frontmost_window_target();
             let app = revalidate_front_window(&excluded, &blocked_target, after.as_ref())?;
-            let title = after
-                .and_then(|w| w.title)
-                .and_then(|t| crate::os_event_watcher::sanitise_window_title(&t));
+            let title = crate::activity_record::cap_text(
+                after
+                    .and_then(|w| w.title)
+                    .and_then(|t| crate::os_event_watcher::sanitise_window_title(&t)),
+            );
             let data_url = encode_capture(raw, max_edge)?;
             Ok(WindowCaptureDto {
                 data_url,

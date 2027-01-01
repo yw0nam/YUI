@@ -81,6 +81,7 @@ describe("createSettingsStores", () => {
       "excludedAppsSettings",
       "pushToTalkSettings",
       "noticingSettings",
+      "noticingTimingSettings",
       "decisionKeySettings",
       "decisionHealthSettings",
       "speakingReasonsSettings",
@@ -381,6 +382,7 @@ describe("createSettingsStores", () => {
     const stores = createSettingsStores();
 
     expect(broadcastSyncStores(stores)).toContain(stores.noticingSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.noticingTimingSettings);
     expect(broadcastSyncStores(stores)).toContain(stores.decisionKeySettings);
     expect(broadcastSyncStores(stores)).toContain(stores.decisionHealthSettings);
     expect(broadcastSyncStores(stores)).toContain(stores.speakingReasonsSettings);

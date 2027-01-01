@@ -1,5 +1,5 @@
 # Character menu
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, deletes it, leaves out the app in front, or opens Settings.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, toggles window pictures, deletes memories, leaves out the app in front, or opens Settings.
 
 The menu renders with React, in its own root. Left click stays the tap gesture, and there is no long-press. Esc, a click outside the menu, a click in another app, or a closing action closes it. It never times out.
 
@@ -59,11 +59,12 @@ Focus goes to the first pill when the menu opens, to the current choice or the f
 
 A press on the notebook above her head ([`status-label.md`](status-label.md)) opens a second menu in the same window: one column beside her, on her right, or on her left where the right has no room. It has no name plate. The column's top is level with the notebook, and it grows from it. The width is 236px at 100% and scales with the text size, and labels wrap.
 
-A small line over the pills tells the state, "Remembering apps and windows" or "Paused". While something is wrong, a pill with a Danger-soft edge takes the line's place: what is wrong, with its fix as an underlined Accent-ink line. A press closes the menu and runs the fix. After no answer in time that pill leads with the stopwatch.
+A small line over the pills tells the state: "Remembering apps and windows", "Remembering apps and windows · with window pictures", "Paused", or live notice that every-message screen sharing stays on when pictures or remembering are off. After a picture was read, a muted subline reads "Last picture: {app}, {ago}". While something is wrong, a pill with a Danger-soft edge takes the line's place: what is wrong, with its fix as an underlined Accent-ink line. A press closes the menu and runs the fix. After no answer in time that pill leads with the stopwatch.
 
 | Pill | Icon | Does |
 | --- | --- | --- |
 | Pause, or Resume | `pause`, `play` | Pauses or resumes remembering in every window; the menu stays open |
+| Window picture | `capture` | Until first enabled, "Off · Set up in Settings" closes the menu and opens Settings at the switch; after that, a `menuitemcheckbox` toggling pictures in place (`true` takes the rose fill; `"mixed"` is on globally but Paused, Not for {app}, or Needs permission). Absent where unsupported |
 | Delete memories | `bin` | Turns into "Last hour" and "Everything" in its place |
 | Exclude this app, or Remember this app again | `hide` | Leaves out the app that was in front before the menu opened, named in the value line; absent when none was seen |
 | Settings | `gear` | Closes the menu and opens the page that holds the noticing settings |

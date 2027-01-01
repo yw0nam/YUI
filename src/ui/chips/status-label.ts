@@ -171,6 +171,7 @@ export function createStatusLabel({
   function render(): void {
     const allCommandsOn = allCommandsCue.on();
     const tell = noticing?.get() ?? null;
+    captureCue?.notePicture(tell?.lastPicture ?? null);
     const screenOn = (screenSettings?.get().enabled ?? false) && !tell?.coversScreen;
     const capture = captureCue?.mode() ?? "off";
     const captureOn = capture !== "off";
@@ -273,6 +274,7 @@ export function createStatusLabel({
       turnOffAllCommands: allCommandsCue.turnOff,
       screenOn,
       capture,
+      pictureCue: captureCue?.picture() ?? null,
       onTurnOffCapture: settings ? (keyboard) => captureCue?.turnOff(keyboard) : undefined,
       onUndoCapture: settings ? (keyboard) => captureCue?.undo(keyboard) : undefined,
       voice: snapshot,

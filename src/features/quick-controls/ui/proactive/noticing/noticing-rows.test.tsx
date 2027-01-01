@@ -6,7 +6,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../../../../../settings/settings-stores";
 import { setLocale } from "../../../../../ui/i18n";
-import { inView } from "../../tabs/rest-test-helpers";
+import { inView, rowNamed } from "../../tabs/rest-test-helpers";
 import {
   ACCEPTED,
   closePanels,
@@ -27,6 +27,7 @@ const SCREEN = "On app switches and long stretches";
 const LOCK = '"Remembers what I\'m doing" handles this';
 const AI = "AI that decides when to speak";
 const TALK = "Send recent chat too";
+const PICTURE = "Send a picture of the window you're using";
 const GOOGLE = "Google · Gemini Decision 2";
 const ALIBABA = "Alibaba Cloud · Decision Model";
 
@@ -217,6 +218,253 @@ describe("Remembers what I'm doing — what is sent", () => {
     const lines = statement(row.el);
     expect(lines).toContain("- Your last 10 chat messages");
     expect(lines).toContain("Message text, excluded apps");
+  });
+
+  it("stores the window-picture switch in noticingSettings", async () => {
+    const { sees, stores } = await openPanel({ stores: running });
+    const row = sees();
+    expect(row.hasSwitch(PICTURE)).toBe(true);
+    expect(row.toggle(PICTURE)).toEqual({ on: false, disabled: false });
+
+    await row.click("switch", PICTURE);
+    expect(stores.noticingSettings.get().sendWindowImage).toBe(true);
+    expect(stores.noticingSettings.get().windowImageSetUp).toBe(true);
+  });
+
+  it.each([
+    [
+      "on",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+        },
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Goes to Google after 20 seconds on a window. YUI doesn't save it on this computer.",
+        title:
+          "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
+        picInStatement: true,
+      },
+    ],
+    [
+      "paused",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+          s.noticingSettings.setPaused(true);
+        },
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Goes to Google after 20 seconds on a window. YUI doesn't save it on this computer.",
+        title:
+          "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
+        picInStatement: true,
+      },
+    ],
+    [
+      "denied in setup",
+      {
+        stores: (s: Stores) => {
+          s.noticingSettings.setSendWindowImage(true);
+        },
+        titlesReadable: false,
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Needs screen recording permission",
+        title: "App names and message titles are sent to Google",
+        picInStatement: false,
+      },
+    ],
+    [
+      "not supported with a stored on",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+        },
+        frontWindowSupported: false,
+      },
+      {
+        checked: "false",
+        ariaDisabled: "true",
+        sub: "Needs macOS 14 or newer.",
+        title: "App names, window titles, and message titles are sent to Google",
+        picInStatement: false,
+      },
+    ],
+  ])("updates the Statement and the line under the picture switch when %s", async (_name, opts, expected) => {
+    const { sees } = await openPanel(opts);
+    const row = sees();
+    const sw = within(row.el).getByRole<HTMLButtonElement>("switch", { name: PICTURE });
+    const sub = sw.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null;
+    const lines = statement(row.el);
+
+    expect([
+      sw.getAttribute("aria-checked"),
+      sw.getAttribute("aria-disabled"),
+      sub,
+      cautionTitle(row.el),
+      lines.includes("- A picture of the window you're using, after 20 seconds on a window"),
+      lines.some((line) =>
+        line.includes(
+          "If she has a reason to speak right then, she may also get a larger copy of that window picture.",
+        ),
+      ),
+    ]).toEqual([
+      expected.checked,
+      expected.ariaDisabled,
+      expected.sub,
+      expected.title,
+      expected.picInStatement,
+      expected.picInStatement,
+    ]);
+  });
+
+  const PIC_INTERVAL = "Time between pictures of the same window";
+  const SETTLE_TIME = "Time on a window before she checks";
+
+  it("stores a changed picture interval, snaps an out-of-range value back with its range, and resets to default", async () => {
+    const { sees, stores, open, value, inside } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    expect(value("Timing", row.el)).toBe("Default");
+
+    const timing = inside(open("Timing", row.el));
+    expect(timing.button("Reset to default")).toBeNull();
+
+    const input = timing.field(PIC_INTERVAL);
+    expect(input.value).toBe("3");
+    const hintEl = timing.el.querySelector<HTMLElement>(`#${input.id}-hint`);
+    expect(hintEl?.getAttribute("role")).toBe("status");
+    expect(hintEl?.textContent).toBe("");
+    expect(input.getAttribute("aria-describedby")).toBeNull();
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "10" } });
+    act(() => input.blur());
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(600_000);
+    expect(value("Timing", row.el)).toBe("1 changed");
+    expect(timing.button("Reset to default")).not.toBeNull();
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "90" } });
+    act(() => input.blur());
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(600_000);
+    expect(input.value).toBe("10");
+    expect(hintEl?.textContent).toBe("Use 1 to 60 min. Kept 10 min.");
+    expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-hint`);
+
+    // A change from an agent or another window drops the stale refusal hint.
+    act(() => stores.noticingTimingSettings.set({ picture_interval_ms: 15 * 60_000 }));
+    expect(input.value).toBe("15");
+    expect(hintEl?.textContent).toBe("");
+    expect(input.getAttribute("aria-describedby")).toBeNull();
+
+    await timing.click("button", "Reset to default", 0);
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(0);
+    expect(input.value).toBe("3");
+    expect(value("Timing", row.el)).toBe("Default");
+    expect(timing.button("Reset to default")).toBeNull();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("does not re-announce an old delete result when timing is reset and then edited again", async () => {
+    const { sees, open, inside, tab } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    const forget = inside(open("Delete memories", row.el));
+    await forget.click("button", "Last hour");
+    await forget.click("button", "Delete");
+
+    const liveTexts = () =>
+      [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")].map((el) => el.textContent);
+    const deleteRegion = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")].find(
+      (el) => el.textContent === "Deleted the last hour",
+    );
+    expect(deleteRegion).toBeDefined();
+
+    const timing = inside(open("Timing", row.el));
+    const input = timing.field(PIC_INTERVAL);
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "10" } });
+    act(() => input.blur());
+
+    await timing.click("button", "Reset to default", 1);
+    expect(deleteRegion?.textContent).toBe("Deleted the last hour");
+    expect(liveTexts()).toContain("Timing reset to defaults.");
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "12" } });
+    act(() => input.blur());
+    expect(deleteRegion?.textContent).toBe("Deleted the last hour");
+    expect(liveTexts()).not.toContain("Timing reset to defaults.");
+  });
+
+  it("disables the picture interval field with its reason while window pictures are off, and hides Timing in setup", async () => {
+    const setup = await openPanel();
+    expect(rowNamed(setup.sees().el, "Timing")).toBeUndefined();
+    closePanels();
+
+    const { sees, open, inside } = await openPanel({ stores: running });
+    const timing = inside(open("Timing", sees().el));
+    const input = timing.field(PIC_INTERVAL);
+    const describedBy = input.getAttribute("aria-describedby");
+    const reason = describedBy
+      ? describedBy
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent ?? "")
+          .join(" ")
+          .trim()
+      : "";
+
+    expect(input.disabled).toBe(true);
+    expect(reason).toBe("Turn on window pictures to use this.");
+    expect(timing.field(SETTLE_TIME).disabled).toBe(false);
+  });
+
+  it("shows a changed settle time in seconds in the picture switch line and in the Statement", async () => {
+    const { sees, stores, open, inside } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    const timing = inside(open("Timing", row.el));
+    const settleField = timing.field(SETTLE_TIME);
+
+    act(() => settleField.focus());
+    fireEvent.change(settleField, { target: { value: "90" } });
+    act(() => settleField.blur());
+
+    expect(stores.noticingTimingSettings.get().settle_ms).toBe(90_000);
+    const sw = within(row.el).getByRole<HTMLButtonElement>("switch", { name: PICTURE });
+    const sub = sw.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null;
+    const lines = statement(row.el);
+
+    expect(sub).toBe(
+      "Goes to Google after 90 seconds on a window. YUI doesn't save it on this computer.",
+    );
+    expect(
+      lines.some((line) => line.includes("A picture goes after 90 seconds on a window.")),
+    ).toBe(true);
+    expect(lines).toContain("- A picture of the window you're using, after 90 seconds on a window");
   });
 });
 
@@ -456,7 +704,8 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
       titlesReadable: false,
     });
     const row = sees();
-    expect(row.text()).toContain("Can't see window titles");
+    const blocked = "Screen recording is off for YUI. Turn it on, then quit and reopen YUI.";
+    expect(row.text()).toContain(blocked);
     expect(value(SEES)).toBe("Needs attention");
     await row.click("button", "Open screen settings");
     expect(openScreenSettings).toHaveBeenCalledOnce();
@@ -464,7 +713,7 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
     activity.readable = true;
     fireEvent.focus(window);
     await settle();
-    expect(row.text()).not.toContain("Can't see window titles");
+    expect(row.text()).not.toContain(blocked);
     expect(value(SEES)).toBe("On");
   });
 
@@ -486,10 +735,10 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
 });
 
 describe("Remembers what I'm doing — deleting", () => {
-  /** The one region that reads results out, with whether anything hides it. */
+  /** The delete live region (alongside the separate timing-reset one), with whether anything hides it. */
   const live = (tab: HTMLElement) => {
     const regions = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")];
-    expect(regions).toHaveLength(1);
+    expect(regions).toHaveLength(2);
     const [el] = regions;
     return { el: el!, seen: !el!.closest("[hidden], details:not([open])") };
   };
@@ -634,6 +883,7 @@ describe("Remembers what I'm doing — a request that lands on it", () => {
     ["the key while it is not set up", undefined, "noticing", "Google key"],
     ["the switch once it is", running, "noticing", REMEMBER],
     ["the key when the key is asked for", running, "noticing_key", "Google key"],
+    ["the picture switch when the picture is asked for", running, "noticing_picture", PICTURE],
   ] as const)("opens the row on %s", async (_name, stores, focus, target) => {
     const { tab } = await openPanel({
       stores,

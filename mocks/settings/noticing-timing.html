@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noticing timing settings · Option A (built) vs Option B · #2923</title>
+<!--
+  Issue #2923.
+  Standalone interactive HTML mock comparing two placements for Noticing timing settings:
+    - Option A (built): closed "Timing" DisclosureRow inside "Remembers what I'm doing", after "Excluded apps"
+    - Option B: dedicated "Remembering timing" group inside Settings > Talk first > Advanced
+    - Plus the existing SettingsRequestCard in the 458 px Ask window for changing Value 1 (3 -> 10 min)
+
+  Opens straight from disk (file://) with zero build step and zero external network calls.
+  Links YUI's real tokens and component stylesheets by relative path and reuses real class names.
+-->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/glyph/icon/icon.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/switch/switch.css">
+<link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
+<link rel="stylesheet" href="../../src/ui/controls/select/select.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure/chevron.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure-row/disclosure-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/caution-row/caution-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/toggletip/toggletip.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/tabs/tabs.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/tabs/talk/talk-tab.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/noticing/noticing-rows.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/excluded-apps/excluded-apps.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/voice/server/voice-server-section.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Mock page staging (strictly outside drawn YUI windows) */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--yui-panel-bg); }
+body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+header { display: grid; gap: 6px; }
+h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 68ch;
+  font-size: var(--yui-fs-body);
+  text-wrap: pretty;
+}
+.mute {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+
+/* Toolbar (reused from approved front-window-capture.html) */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.bar__group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.bar__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  overflow: hidden;
+  width: fit-content;
+}
+.seg button {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.seg button + button { border-left: 1px solid var(--yui-edge); }
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover:not([aria-pressed="true"]) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.seg button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: -2px; }
+
+.bar__frames { margin-left: auto; }
+.mock-step {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-step:hover:not(:disabled) { background: var(--yui-hover); }
+}
+.mock-step:active:not(:disabled) { transform: scale(0.97); }
+.mock-step:disabled {
+  border-color: transparent;
+  background: var(--yui-selected);
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+.mock-step:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-count {
+  min-width: 58px;
+  text-align: center;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clickable storyboard frame index */
+.frame-index {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.frame-index__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.frame-index__group {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  min-width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.frame-pill {
+  font: inherit;
+  font-size: var(--yui-fs-caption);
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .frame-pill:hover { background: var(--yui-hover); color: var(--yui-text); }
+}
+.frame-pill:active { transform: scale(0.97); }
+.frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent-soft);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.frame-pill:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+
+/* Frame header caption */
+.frame-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  max-width: 72ch;
+}
+.frame-cap__title {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.frame-cap__tag {
+  padding: 1px 8px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+#stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.mock-surface-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+.mock-surface-lbl {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* External mock staging bar (strictly outside YUI windows) */
+.mock-staging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-group-bg);
+  max-width: 100%;
+}
+.mock-staging__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-staging__val {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+/* Real Settings window frame (1160 x 680 default, 880 x 640 minimum) */
+.mock-settings-win {
+  position: relative;
+  display: flex;
+  width: 1160px;
+  height: 680px;
+  max-width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+  --yui-stage-spot-w: 400px;
+  --yui-stage-spot-h: 600px;
+}
+.mock-settings-win[data-size="min"] {
+  width: 880px;
+  height: 640px;
+  --yui-stage-spot-w: 360px;
+  --yui-stage-spot-h: 560px;
+}
+.mock-settings-win .yui-settings-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.mock-stage-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mock-stage-char {
+  width: 92%;
+  max-width: 360px;
+  height: auto;
+  object-fit: contain;
+  transform: translateY(10px);
+  user-select: none;
+}
+
+.mock-face-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 12);
+  display: grid;
+  place-items: center;
+}
+.mock-face-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+/* Disabled NumberRow state (token-only, zero opacity drop, >= 4.5:1 contrast in Dawn and Hearth) */
+.yui-row.is-disabled .yui-row__label {
+  color: var(--yui-text-mute);
+}
+.yui-num-input:disabled {
+  border-color: var(--yui-edge);
+  background: var(--yui-selected);
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+.yui-num-input:disabled:hover {
+  border-color: var(--yui-edge);
+}
+
+/* Keep Reset to default aligned cleanly beneath a hairline inside both Option A and Option B */
+.yui-timing-reset {
+  padding: 0.5rem 0.875rem 0.625rem;
+}
+.yui-timing-reset:has(> [hidden]) {
+  display: none;
+}
+.yui-timing-reset [data-variant="link"] {
+  margin-left: -0.25rem;
+}
+
+/* Ensure [hidden] always wins over component display rules */
+.yui-row__sub[hidden],
+.yui-btn[hidden],
+.yui-settings-card__note[hidden] {
+  display: none !important;
+}
+
+/* Natural Japanese line wrapping on titles and headings */
+.yui-caution-row__title:lang(ja),
+.yui-tabpanel__title:lang(ja),
+.yui-tabgroup__title:lang(ja),
+.yui-row__label:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* Toggletip inline anchor wrapper (matches front-window-capture.html) */
+.mock-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.mock-tip-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: min(19rem, 60vw);
+  z-index: 40;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(-2px);
+  transform-origin: top left;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+.mock-tip-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+
+/* Desktop backdrop for Frame 8 (real 458 px Ask window beside side inspector) */
+.mock-desk {
+  --desk-a: oklch(0.89 0.015 62);
+  --desk-b: oklch(0.84 0.018 45);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(140deg, var(--desk-a), var(--desk-b));
+  max-width: 100%;
+}
+:root[data-theme="hearth"] .mock-desk {
+  --desk-a: oklch(0.21 0.018 295);
+  --desk-b: oklch(0.17 0.022 308);
+}
+
+/* Real 458 px Ask window footprint with 24 px shadow/icon margin (ask-window.md) */
+.mock-ask-win {
+  flex: none;
+  width: 458px;
+  max-width: 100%;
+  padding: 24px;
+}
+
+.mock-ask-face {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 12);
+  display: inline-grid;
+  place-items: center;
+}
+.mock-ask-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+/* Side inspector beside Ask window (strictly outside YUI window) */
+.mock-aside {
+  flex: 1 1 260px;
+  min-width: 240px;
+  max-width: 380px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-aside__title {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.mock-aside__box {
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  min-height: 2.4rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.mock-aside__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--yui-ok);
+}
+.mock-aside__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-aside__note {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  line-height: 1.5;
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+/* Non-blocking action toast below frame note */
+.mock-action-log {
+  display: inline-block;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  padding: 4px 10px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  max-width: 68ch;
+}
+
+/* Reduced motion: OS media query + manual toggle */
+@media (prefers-reduced-motion: reduce) {
+  .mock-step:active:not(:disabled),
+  .frame-pill:active,
+  .yui-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .mock-tip-pop,
+  .mock-tip-pop.is-open {
+    transform: none;
+  }
+}
+
+:root[data-reduced-motion="true"] .yui-switch,
+:root[data-reduced-motion="true"] .yui-switch::after,
+:root[data-reduced-motion="true"] .yui-chevron,
+:root[data-reduced-motion="true"] .yui-num-input {
+  transition: none !important;
+}
+:root[data-reduced-motion="true"] .mock-tip-pop,
+:root[data-reduced-motion="true"] .mock-tip-pop.is-open {
+  transform: none !important;
+}
+:root[data-reduced-motion="true"] .mock-step:active:not(:disabled),
+:root[data-reduced-motion="true"] .frame-pill:active,
+:root[data-reduced-motion="true"] .yui-btn:active:not(:disabled) {
+  transform: none !important;
+  scale: 1 !important;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Noticing timing settings · Option A (built) vs Option B</h1>
+    <p class="lede">
+      Interactive comparison for #2923 of two places for the five timing values of "Remembers what I'm doing":
+      Option A (built — closed Timing row inside Remembers what I'm doing, after Excluded apps) and Option B (a group under Talk first › Advanced),
+      plus the existing Settings request Ask card when her agent asks to change Value 1 from 3 to 10 min.
+    </p>
+  </header>
+
+  <section class="bar" aria-label="Mock controls">
+    <div class="bar__group">
+      <span class="bar__lbl">Theme</span>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Text</span>
+      <div class="seg" role="group" aria-label="Text scale">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Motion</span>
+      <div class="seg" role="group" aria-label="Motion">
+        <button type="button" data-motion-pick="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-motion-pick="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Locale</span>
+      <div class="seg" role="group" aria-label="Locale">
+        <button type="button" data-lang-pick="en" aria-pressed="true">en</button>
+        <button type="button" data-lang-pick="ko" aria-pressed="false">ko</button>
+        <button type="button" data-lang-pick="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Settings</span>
+      <div class="seg" role="group" aria-label="Settings window size">
+        <button type="button" data-size-pick="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-size-pick="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+
+    <div class="bar__group bar__frames">
+      <button type="button" class="mock-step" id="btn-prev">Back</button>
+      <span class="mock-count" id="frame-count">1 / 8</span>
+      <button type="button" class="mock-step" id="btn-next">Next</button>
+    </div>
+  </section>
+
+  <nav class="frame-index" aria-label="Storyboard frames" id="frame-index"></nav>
+
+  <div class="frame-cap" id="frame-cap"></div>
+  <p class="note" id="frame-note"></p>
+  <div id="action-log-host" aria-live="polite"></div>
+
+  <main id="stage"></main>
+  <p id="live-status" class="yui-noticing__live" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+"use strict";
+
+/* Real YUI sticker icon art (copied verbatim from src/ui/glyph/icon/icon-art.ts) */
+const ICON_ART = {
+  proactive: '<path d="M13.8 8.6c-5.1 0-8.6 3.2-8.6 7.5 0 2.6 1.3 4.7 3.6 6l-.7 4.2 4.4-2.6c.4.1.9.1 1.3.1 5.1 0 8.6-3.4 8.6-7.7s-3.5-7.5-8.6-7.5z" fill="var(--yui-icon-peach)"/><g fill="var(--yui-icon-line)" stroke="none"><circle cx="10.8" cy="14.8" r="1.5"/><circle cx="16.8" cy="14.8" r="1.5"/></g><path d="M11.2 18.4c1.2 1.5 4 1.5 5.2 0" stroke-width="2"/><path d="M20.4 7.2l1-2M23.6 10.2l2.2-1.5M25 14.2l1.8-.2" stroke="var(--yui-icon-rose)" stroke-width="2.4"/>',
+  voice: '<path d="M5.5 13h4.3l6.4-5v16l-6.4-5H5.5z" fill="var(--yui-icon-lilac)"/><path d="M20 12.3a5.2 5.2 0 0 1 0 7.4M23.2 9.2a9.6 9.6 0 0 1 0 13.6" stroke="var(--yui-icon-rose)" stroke-width="2.4"/>',
+  char: '<path d="M14.2 14.4C11.4 9.6 5.6 8 5.6 11.4v7.4c0 3.4 5.8 1.9 8.6-1.2zM17.8 14.4c2.8-4.8 8.6-6.4 8.6-3v7.4c0 3.4-5.8 1.9-8.6-1.2z" fill="var(--yui-icon-rose)"/><path d="M14 18.6l-3.2 7 3.4-.8 1.2 1.6 1-7.2zM18 18.6l3.2 7-3.4-.8-1.2 1.6-1-7.2z" fill="var(--yui-icon-blush)"/><rect x="13.1" y="12.4" width="5.8" height="7" rx="2.2" fill="var(--yui-icon-blush)"/>',
+  move: '<path d="M5.8 11.2c1.8 1.4 4.3 1 5.4-1.4l6.3 5.8c2.4 2 5.4 2 7.5 2.8 1.6.6 1.8 2 1.8 3.8H5.8z" fill="var(--yui-icon-mint)"/><path d="M5.4 21.4h21.4v1.8a2.2 2.2 0 0 1-2.2 2.2H7.6a2.2 2.2 0 0 1-2.2-2.2z" fill="var(--yui-icon-cream)"/><path d="M14 13.2l-2 2M16.8 15.6l-2 2" stroke="var(--yui-icon-rose)" stroke-width="2.2"/>',
+  conn: '<path d="M12.4 5.6V11M19.6 5.6V11" stroke-width="2.6"/><path d="M8 11h16v3.6a8 8 0 0 1-16 0z" fill="var(--yui-icon-sky)"/><path d="M16 22.6v4.2" stroke-width="2.6"/><path d="M16 18.8c-1.8-1.3-2.7-2.2-2.7-3.4a1.5 1.5 0 0 1 2.7-.7 1.5 1.5 0 0 1 2.7.7c0 1.2-.9 2.1-2.7 3.4z" fill="var(--yui-icon-rose)" stroke="none"/>',
+  general: '<rect x="5.2" y="6.8" width="21.6" height="8" rx="4" fill="var(--yui-icon-mint)"/><circle cx="22.6" cy="10.8" r="2.7" fill="var(--yui-icon-cream)"/><rect x="5.2" y="17.4" width="21.6" height="8" rx="4" fill="var(--yui-icon-butter)"/><circle cx="9.4" cy="21.4" r="2.7" fill="var(--yui-icon-cream)"/>',
+  gear: '<path d="M24.0 14.1L26.7 14.2L26.7 17.8L24.0 17.9L23.0 20.3L24.9 22.3L22.3 24.9L20.3 23.0L17.9 24.0L17.8 26.7L14.2 26.7L14.1 24.0L11.7 23.0L9.7 24.9L7.1 22.3L9.0 20.3L8.0 17.9L5.3 17.8L5.3 14.2L8.0 14.1L9.0 11.7L7.1 9.7L9.7 7.1L11.7 9.0L14.1 8.0L14.2 5.3L17.8 5.3L17.9 8.0L20.3 9.0L22.3 7.1L24.9 9.7L23.0 11.7Z" fill="var(--yui-icon-butter)"/><circle cx="16" cy="16" r="3.4" fill="var(--yui-icon-cream)"/>',
+  warn: '<path d="M14.1 6.7a2.2 2.2 0 0 1 3.8 0l9 15.7a2.2 2.2 0 0 1-1.9 3.3H7a2.2 2.2 0 0 1-1.9-3.3z" fill="var(--yui-icon-ember)"/><path d="M16 12.2v5.8" stroke="var(--yui-icon-cream)" stroke-width="2.8"/><circle cx="16" cy="21.8" r="1.6" fill="var(--yui-icon-cream)" stroke="none"/>',
+};
+
+function iconSvg(name, size = 20) {
+  const art = ICON_ART[name] || "";
+  return `<svg class="yui-icon" data-icon="${name}" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><g class="yui-icon__outline">${art}</g><g>${art}</g></svg>`;
+}
+
+const CHEVRON_SVG = `<svg class="yui-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>`;
+const HELP_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.4 6.2a1.7 1.7 0 0 1 3.2.7c0 1-1.3 1.3-1.6 2"/><circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none"/></svg>`;
+
+/* The five Noticing timing values: defaults, units, and valid ranges */
+const TIMING_FIELDS = [
+  {
+    key: "picWait",
+    id: "yui-noticing-pic-wait",
+    labelKey: "timing.pic_wait_label",
+    subKey: null,
+    disabledSubKey: "timing.pic_wait_off",
+    unitKey: "reactions.minutes_suffix",
+    defaultValue: 3,
+    min: 1,
+    max: 60,
+    needsPictures: true,
+  },
+  {
+    key: "windowStay",
+    id: "yui-noticing-window-stay",
+    labelKey: "timing.window_stay_label",
+    subKey: null,
+    unitKey: "reactions.seconds_suffix",
+    defaultValue: 20,
+    min: 5,
+    max: 600,
+  },
+  {
+    key: "awayReturn",
+    id: "yui-noticing-away-return",
+    labelKey: "timing.away_return_label",
+    subKey: null,
+    unitKey: "reactions.minutes_suffix",
+    defaultValue: 5,
+    min: 1,
+    max: 60,
+  },
+  {
+    key: "breakWait",
+    id: "yui-noticing-break-wait",
+    labelKey: "timing.break_wait_label",
+    subKey: "timing.break_wait_sub",
+    unitKey: "reactions.minutes_suffix",
+    defaultValue: 30,
+    min: 1,
+    max: 240,
+  },
+  {
+    key: "aiWait",
+    id: "yui-noticing-ai-wait",
+    labelKey: "timing.ai_wait_label",
+    subKey: "timing.ai_wait_sub",
+    unitKey: "reactions.seconds_suffix",
+    defaultValue: 8,
+    min: 3,
+    max: 30,
+  },
+];
+
+function defaultTimings() {
+  const out = {};
+  for (const f of TIMING_FIELDS) out[f.key] = f.defaultValue;
+  return out;
+}
+
+/* Shipped i18n strings (verbatim from src/ui/i18n/{en,ko,ja}.ts) plus the proposed timing words.
+   Zero em dashes; short, plain, user-view words; Korean uses haeyoche. */
+const STRINGS = {
+  en: {
+    "tabs.talk": "Talk first",
+    "tabs.voice": "Voice",
+    "tabs.character": "Character",
+    "tabs.movement": "Movement",
+    "tabs.connection": "Connection",
+    "tabs.general": "General",
+    "search.placeholder": "Search",
+    "scope.every": "Applies to every character",
+    "preset.in_use": "Main window",
+    "settings.about": "About {title}",
+    "settings.advanced": "Advanced · {n}",
+    "base_pace.title": "How often she speaks up",
+    "active_hours.pace_low": "Less",
+    "active_hours.pace_normal": "Normal",
+    "active_hours.pace_high": "More",
+    "active_hours.reset": "Reset to default",
+    "talk.group_when": "When she speaks up",
+    "talk.group_counts": "Counts and pauses",
+    "talk.group_signals": "Signals from other programs",
+    "cue.schedule_title": "Greetings",
+    "cue.proactive_title": "Quiet for a while",
+    "screen.label": "On app switches and long stretches",
+    "threadReactions.label": "Sit on Threads when they pile up",
+    "noticing.stands_in": '"Remembers what I\'m doing" handles this',
+    "speaking_reasons.title": "Why {name} speaks up",
+    "noticing.title": "Remembers what I'm doing",
+    "noticing.label": "Remember open apps and windows",
+    "noticing.state_off": "Off",
+    "noticing.state_on": "On",
+    "noticing.on_sub": "Remembering",
+    "noticing.pause": "Pause",
+    "noticing.who_label": "AI that decides when to speak",
+    "excluded_apps.label": "Excluded apps",
+    "noticing.forget": "Delete memories",
+    "noticing.talk_label": "Send recent chat too",
+    "noticing.talk_sub": "Helps her tell when you're stuck",
+    "noticing.pic_label": "Send a picture of the window you're using",
+    "noticing.pic_sub": "Goes to {company} after 20 seconds on a window. Not saved on this computer.",
+    "noticing.caution": "App names, window titles, and message titles are sent to {company}",
+    "noticing.caution_pic": "App names, window titles, message titles, and a window picture go to {company} and your agent",
+    "reactions.minutes_suffix": "min",
+    "reactions.seconds_suffix": "s",
+    "reactions.pacer_gap_label": "Wait after a conversation",
+    "reactions.pacer_gap_sub": "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.",
+    "reactions.pacer_gap_hint": "0 lets every source speak up without waiting.",
+    "reactions.presence_label": "Treat me as present for",
+    "reactions.rate_tier2_label": "Max times she speaks up per hour",
+    "reactions.rate_tier2_sub": "The hourly limit counts greetings, quiet stretches, app switches and long stretches, signals, and replies to other characters together.",
+    "reactions.rate_urgent_label": "Max urgent signal turns per hour",
+    "reactions.rate_addressed_label": "Max replies between characters",
+    "reactions.rate_addressed_sub": "Replies between characters are counted in a row, per character, until you speak again.",
+    "agentNotify.label": "Signals from other programs",
+    "workflows.title": "Workflows",
+    "workflows.none": "None",
+
+    // Existing Settings request card strings (verbatim from src/ui/i18n/en.ts)
+    "settings_request.title": "{name} wants to change settings",
+    "settings_request.shared": "Applies to every character",
+    "settings_request.change": "{label} ({from} → {to})",
+    "settings_request.amount": "{n} {unit}",
+    "settings_request.why": "“{why}”",
+    "settings_request.allow": "Allow",
+    "settings_request.deny": "Deny",
+    "settings_request.label": "Settings request waiting for your answer",
+    "settings_request.add_note": "Add a note",
+    "settings_request.note_placeholder": "Tell her why (optional)",
+    "settings_request.note_aria": "Note for {name}",
+    "ask_window.later": "Later",
+    "ask.time_left": "{time} left",
+
+    // Proposed Noticing timing words
+    "timing.row_title": "Timing",
+    "timing.group_title": "Remembering timing",
+    "timing.value_default": "Default",
+    "timing.value_changed": "{n} changed",
+    "timing.pic_wait_label": "Time between pictures of the same window",
+    "timing.pic_wait_off": "Turn on window pictures to use this.",
+    "timing.window_stay_label": "Time on a window before she checks",
+    "timing.away_return_label": "Time away to count as coming back",
+    "timing.break_wait_label": "Max wait for a break",
+    "timing.break_wait_sub": "Reasons set to On a break drop after this.",
+    "timing.ai_wait_label": "Wait for the AI's answer",
+    "timing.ai_wait_sub": "Skips this check if the AI takes longer.",
+    "timing.range_kept": "Use {min} to {max} {unit}. Kept {kept} {unit}.",
+    "timing.reset_announce": "Timing reset to defaults.",
+    "timing.ask_why": "You've been reading one document for a while, so fewer pictures are enough.",
+  },
+
+  ko: {
+    "tabs.talk": "말걸기",
+    "tabs.voice": "목소리",
+    "tabs.character": "캐릭터",
+    "tabs.movement": "움직임",
+    "tabs.connection": "연결",
+    "tabs.general": "일반",
+    "search.placeholder": "검색",
+    "scope.every": "모든 캐릭터에 적용",
+    "preset.in_use": "기본 창",
+    "settings.about": "{title} 도움말",
+    "settings.advanced": "고급 설정 · {n}",
+    "base_pace.title": "먼저 말 거는 빈도",
+    "active_hours.pace_low": "적게",
+    "active_hours.pace_normal": "보통",
+    "active_hours.pace_high": "많이",
+    "active_hours.reset": "기본값으로 되돌리기",
+    "talk.group_when": "이럴 때 말을 걸어요",
+    "talk.group_counts": "횟수와 쉬는 시간",
+    "talk.group_signals": "다른 프로그램의 신호",
+    "cue.schedule_title": "인사",
+    "cue.proactive_title": "한동안 조용할 때",
+    "screen.label": "앱을 옮기거나 오래 볼 때",
+    "threadReactions.label": "스레드가 쌓이면 창에 앉기",
+    "noticing.stands_in": '"내가 하던 일 기억하기"가 대신하는 중',
+    "speaking_reasons.title": "{name}이(가) 말 거는 이유",
+    "noticing.title": "내가 하던 일 기억하기",
+    "noticing.label": "열어 둔 앱과 창 기억하기",
+    "noticing.state_off": "꺼짐",
+    "noticing.state_on": "켜짐",
+    "noticing.on_sub": "기억하는 중",
+    "noticing.pause": "일시정지",
+    "noticing.who_label": "말 걸지 판단할 AI",
+    "excluded_apps.label": "제외할 앱",
+    "noticing.forget": "기억 지우기",
+    "noticing.talk_label": "최근 대화도 보내기",
+    "noticing.talk_sub": "막혔을 때 더 잘 알아채요",
+    "noticing.pic_label": "지금 보는 창 사진도 보내기",
+    "noticing.pic_sub": "한 창에 20초 머문 뒤 {company}로 보내요. 이 컴퓨터에는 저장하지 않아요.",
+    "noticing.caution": "앱 이름과 창·메시지 제목이 {company}로 전송돼요",
+    "noticing.caution_pic": "앱 이름, 창·메시지 제목, 지금 보는 창 사진이 {company}와 내 에이전트로 전송돼요",
+    "reactions.minutes_suffix": "분",
+    "reactions.seconds_suffix": "초",
+    "reactions.pacer_gap_label": "대화 뒤 기다리는 시간",
+    "reactions.pacer_gap_sub": "대화가 오간 뒤 먼저 말을 걸기까지 기다리는 시간이에요. '보통'은 이 값을 쓰고, '적게'와 '많이'는 늘리거나 줄여요.",
+    "reactions.pacer_gap_hint": "0으로 두면 기다리지 않고 바로 말을 걸어요.",
+    "reactions.presence_label": "자리에 있다고 보는 시간",
+    "reactions.rate_tier2_label": "한 시간에 먼저 말 거는 최대 횟수",
+    "reactions.rate_tier2_sub": "시간당 횟수는 인사, 한동안 조용할 때, 앱을 옮기거나 오래 볼 때, 신호, 다른 캐릭터에게 하는 답을 모두 합친 횟수예요.",
+    "reactions.rate_urgent_label": "한 시간 긴급 신호 최대 횟수",
+    "reactions.rate_addressed_label": "캐릭터끼리 연속 답장 최대",
+    "reactions.rate_addressed_sub": "캐릭터끼리 연속 답장은 내가 다시 말하기 전까지 캐릭터마다 이어서 답한 횟수예요.",
+    "agentNotify.label": "다른 프로그램의 신호 받기",
+    "workflows.title": "워크플로",
+    "workflows.none": "없음",
+
+    // Existing Settings request card strings (verbatim from src/ui/i18n/ko.ts)
+    "settings_request.title": "{name}이(가) 설정을 바꾸려고 해요",
+    "settings_request.shared": "모든 캐릭터에 적용돼요",
+    "settings_request.change": "{label} ({from} → {to})",
+    "settings_request.amount": "{n}{unit}",
+    "settings_request.why": "“{why}”",
+    "settings_request.allow": "허용",
+    "settings_request.deny": "거부",
+    "settings_request.label": "답을 기다리는 설정 변경 요청",
+    "settings_request.add_note": "메모 남기기",
+    "settings_request.note_placeholder": "이유를 알려 주세요 (선택)",
+    "settings_request.note_aria": "{name}에게 남길 메모",
+    "ask_window.later": "나중에",
+    "ask.time_left": "{time} 남음",
+
+    // Proposed Noticing timing words (haeyoche)
+    "timing.row_title": "시간 조절",
+    "timing.group_title": "기억하기 시간 조절",
+    "timing.value_default": "기본값",
+    "timing.value_changed": "{n}개 바뀜",
+    "timing.pic_wait_label": "같은 창 사진을 다시 찍기까지",
+    "timing.pic_wait_off": "창 사진 보내기를 켜면 바꿀 수 있어요.",
+    "timing.window_stay_label": "한 창에 머문 뒤 살펴보기까지",
+    "timing.away_return_label": "돌아온 걸로 보는 자리 비움 시간",
+    "timing.break_wait_label": "한숨 돌릴 때까지 기다리는 시간",
+    "timing.break_wait_sub": "이 시간이 지나도 쉴 틈이 없으면 그 말은 넘겨요.",
+    "timing.ai_wait_label": "AI 답을 기다리는 시간",
+    "timing.ai_wait_sub": "이 시간 안에 답이 없으면 이번 확인은 넘겨요.",
+    "timing.range_kept": "{min}~{max}{unit} 사이로 입력해 주세요. {kept}{unit_with} 유지했어요.",
+    "timing.reset_announce": "시간 조절을 기본값으로 되돌렸어요.",
+    "timing.ask_why": "한 문서를 오래 보고 계셔서 사진을 덜 자주 찍어도 괜찮아요.",
+  },
+
+  ja: {
+    "tabs.talk": "話しかけ",
+    "tabs.voice": "声",
+    "tabs.character": "キャラクター",
+    "tabs.movement": "動き",
+    "tabs.connection": "接続",
+    "tabs.general": "一般",
+    "search.placeholder": "検索",
+    "scope.every": "すべてのキャラクターに適用",
+    "preset.in_use": "メインウィンドウ",
+    "settings.about": "{title}について",
+    "settings.advanced": "詳細設定 · {n}",
+    "base_pace.title": "話しかける頻度",
+    "active_hours.pace_low": "少なめ",
+    "active_hours.pace_normal": "ふつう",
+    "active_hours.pace_high": "多い",
+    "active_hours.reset": "デフォルトに戻す",
+    "talk.group_when": "こんなとき話しかける",
+    "talk.group_counts": "回数と休み",
+    "talk.group_signals": "他のプログラムのシグナル",
+    "cue.schedule_title": "あいさつ",
+    "cue.proactive_title": "しばらく静かなとき",
+    "screen.label": "アプリ切替・長時間のとき",
+    "threadReactions.label": "スレッドがたまったら座る",
+    "noticing.stands_in": "「していたことを覚える」で対応中",
+    "speaking_reasons.title": "{name}が話しかける理由",
+    "noticing.title": "していたことを覚える",
+    "noticing.label": "開いたアプリとウィンドウを覚える",
+    "noticing.state_off": "オフ",
+    "noticing.state_on": "オン",
+    "noticing.on_sub": "覚えています",
+    "noticing.pause": "一時停止",
+    "noticing.who_label": "話しかけるか判断するAI",
+    "excluded_apps.label": "除外するアプリ",
+    "noticing.forget": "記憶を削除",
+    "noticing.talk_label": "最近の会話も送る",
+    "noticing.talk_sub": "行き詰まったときに気づきやすくなります",
+    "noticing.pic_label": "使用中のウィンドウの画像も送る",
+    "noticing.pic_sub": "同じウィンドウに20秒とどまると {company} に送ります。このコンピューターには保存しません。",
+    "noticing.caution": "アプリ名とウィンドウ・メッセージのタイトルが {company} に送信されます",
+    "noticing.caution_pic": "アプリ名、ウィンドウ・メッセージのタイトル、使用中のウィンドウの画像が {company} とエージェントに送信されます",
+    "reactions.minutes_suffix": "分",
+    "reactions.seconds_suffix": "秒",
+    "reactions.pacer_gap_label": "会話のあとの待ち時間",
+    "reactions.pacer_gap_sub": "会話のあと、自分から話しかけるまで待つ時間です。「ふつう」はこの値を使い、「少なめ」と「多い」で伸び縮みします。",
+    "reactions.pacer_gap_hint": "0 にすると待たずにすぐ話しかけます。",
+    "reactions.presence_label": "在席とみなす時間",
+    "reactions.rate_tier2_label": "1時間あたりの話しかけ上限",
+    "reactions.rate_tier2_sub": "1時間あたりの上限は、あいさつ、しばらく静かなとき、アプリ切替・長時間のとき、シグナル、他のキャラクターへの返事を合わせて数えます。",
+    "reactions.rate_urgent_label": "1時間あたりの緊急シグナル上限",
+    "reactions.rate_addressed_label": "キャラ同士の返事の上限",
+    "reactions.rate_addressed_sub": "キャラ同士の返事は、あなたが次に話すまでに続けて返した回数をキャラクターごとに数えます。",
+    "agentNotify.label": "他のプログラムのシグナル",
+    "workflows.title": "ワークフロー",
+    "workflows.none": "なし",
+
+    // Existing Settings request card strings (verbatim from src/ui/i18n/ja.ts)
+    "settings_request.title": "{name}が設定を変えようとしています",
+    "settings_request.shared": "すべてのキャラクターに適用されます",
+    "settings_request.change": "{label}（{from} → {to}）",
+    "settings_request.amount": "{n}{unit}",
+    "settings_request.why": "「{why}」",
+    "settings_request.allow": "許可",
+    "settings_request.deny": "拒否",
+    "settings_request.label": "回答を待っている設定の変更",
+    "settings_request.add_note": "メモを添える",
+    "settings_request.note_placeholder": "理由を伝える（任意）",
+    "settings_request.note_aria": "{name}へのメモ",
+    "ask_window.later": "あとで",
+    "ask.time_left": "残り {time}",
+
+    // Proposed Noticing timing words
+    "timing.row_title": "タイミング",
+    "timing.group_title": "覚える機能のタイミング",
+    "timing.value_default": "デフォルト",
+    "timing.value_changed": "{n}件変更",
+    "timing.pic_wait_label": "同じウィンドウを次に撮るまで",
+    "timing.pic_wait_off": "ウィンドウ画像をオンにすると使えます。",
+    "timing.window_stay_label": "同じウィンドウを見てから判断するまで",
+    "timing.away_return_label": "戻ったとみなす離席時間",
+    "timing.break_wait_label": "ひと息つくまで待つ時間",
+    "timing.break_wait_sub": "この時間を過ぎてもひと息つかないと、その話題は流します。",
+    "timing.ai_wait_label": "AIの返事を待つ時間",
+    "timing.ai_wait_sub": "この時間内に返事がなければ、今回は見送ります。",
+    "timing.range_kept": "{min}〜{max}{unit}で入力してください。{kept}{unit}のままにしました。",
+    "timing.reset_announce": "タイミングをデフォルトに戻しました。",
+    "timing.ask_why": "同じ資料を長く見ているので、写真を撮る回数を減らしても大丈夫そうです。",
+  },
+};
+
+const state = {
+  theme: "dawn",
+  scale: "1",
+  reducedMotion: false,
+  lang: "en",
+  winSize: "default",
+  frameIdx: 0,
+  actionNotice: "",
+  local: {},
+};
+
+function t(key, params = {}) {
+  const dict = STRINGS[state.lang] || STRINGS.en;
+  let str = dict[key] ?? STRINGS.en[key] ?? key;
+  for (const [k, v] of Object.entries(params)) {
+    str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
+function esc(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function setActionNotice(msg) {
+  state.actionNotice = msg;
+  const host = document.getElementById("action-log-host");
+  host.innerHTML = msg ? `<span class="mock-action-log">${esc(msg)}</span>` : "";
+}
+
+function announce(msg) {
+  const el = document.getElementById("live-status");
+  if (!el) return;
+  el.textContent = "";
+  if (!msg) return;
+  requestAnimationFrame(() => {
+    el.textContent = msg;
+  });
+}
+
+function koUnitWithParticle(unitKey) {
+  return unitKey === "reactions.minutes_suffix" ? "분으로" : "초로";
+}
+
+function rangeKeptMessage(field, kept) {
+  const unit = t(field.unitKey);
+  return t("timing.range_kept", {
+    min: field.min,
+    max: field.max,
+    unit,
+    kept,
+    unit_with: koUnitWithParticle(field.unitKey),
+  });
+}
+
+function changedCount(values) {
+  let n = 0;
+  for (const f of TIMING_FIELDS) {
+    if (values[f.key] !== f.defaultValue) n++;
+  }
+  return n;
+}
+
+/* ── Shared Settings Window Shell (reused from approved front-window-capture.html) ── */
+function settingsShellHtml(bodyHtml) {
+  const tabs = [
+    { id: "talk", icon: "proactive", label: t("tabs.talk") },
+    { id: "voice", icon: "voice", label: t("tabs.voice") },
+    { id: "character", icon: "char", label: t("tabs.character") },
+    { id: "movement", icon: "move", label: t("tabs.movement") },
+    { id: "connection", icon: "conn", label: t("tabs.connection") },
+    { id: "general", icon: "general", label: t("tabs.general") },
+  ];
+  const title = t("tabs.talk");
+  const scope = t("scope.every");
+  const dimLabel = state.winSize === "min" ? "880 × 640 (minimum)" : "1160 × 680 (default)";
+
+  return `
+    <div class="mock-surface-block" data-surface="settings">
+      <p class="mock-surface-lbl" data-bind="settings-lbl">Settings window · ${dimLabel} · ${esc(title)}</p>
+      <div class="mock-settings-win" data-size="${state.winSize}">
+        <aside class="yui-settings-stage" aria-label="Character stage">
+          <div class="mock-stage-spot">
+            <img class="mock-stage-char" src="./filler-emotion-assets/idle.webp" alt="Yui standing in her room">
+          </div>
+          <div class="yui-settings-stage__foot">
+            <div class="yui-settings-stage__plate">
+              <div class="mock-face-dot" aria-hidden="true">
+                <img src="./filler-emotion-assets/idle.webp" alt="">
+              </div>
+              <div class="yui-settings-stage__text">
+                <span class="yui-settings-stage__name">Yui</span>
+                <span class="yui-settings-stage__line">
+                  <span class="yui-settings-stage__meta">${esc(t("preset.in_use"))}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="yui-settings-panel">
+          <div class="yui-quick" data-text-scale="${state.scale}">
+            <div class="yui-quick__panel">
+              <div class="yui-tabs" role="tablist" aria-label="Settings tabs">
+                ${tabs
+                  .map(
+                    (tab) => `
+                  <button type="button" class="yui-tabs__tab" role="tab" aria-selected="${tab.id === "talk"}">
+                    ${iconSvg(tab.icon, 26)}
+                    <span class="yui-tabs__label">${esc(tab.label)}</span>
+                  </button>`,
+                  )
+                  .join("")}
+              </div>
+
+              <div class="yui-quick__heading">
+                <h2 class="yui-tabpanel__title">${esc(title)}</h2>
+                <p class="yui-tabpanel__scope">${esc(scope)}</p>
+                <input class="yui-search__input" type="search" placeholder="${esc(t("search.placeholder"))}" aria-label="${esc(t("search.placeholder"))}" readonly>
+              </div>
+
+              <div class="yui-quick__body">
+                <div class="yui-tabpanel">
+                  ${bodyHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
+/* ── Real NumberRow list (existing Row + NumberField markup, no new component) ── */
+function timingRowsHtml(s, prefix) {
+  const rows = TIMING_FIELDS.map((field) => {
+    const inputId = `${prefix}-${field.id}`;
+    const unit = t(field.unitKey);
+    return `
+      <div class="yui-row" data-timing-row="${field.key}">
+        <div class="yui-row__main">
+          <label class="yui-row__label" for="${inputId}">${esc(t(field.labelKey))}</label>
+          <span class="yui-row__sub" data-bind="sub-${field.key}" hidden></span>
+          <span class="yui-row__sub" data-bind="hint-${field.key}" role="status" hidden></span>
+        </div>
+        <div class="yui-num">
+          <input
+            id="${inputId}"
+            type="text"
+            inputmode="numeric"
+            class="yui-num-input"
+            autocomplete="off"
+            spellcheck="false"
+            aria-valuemin="${field.min}"
+            aria-valuemax="${field.max}"
+            data-timing-input="${field.key}"
+          >
+          <span class="yui-num__unit">${esc(unit)}</span>
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    ${rows}
+    <div class="yui-timing-reset">
+      <button type="button" class="yui-btn" data-variant="link" data-act="reset-timing" data-bind="reset-timing-btn" hidden>${esc(t("active_hours.reset"))}</button>
+    </div>
+  `;
+}
+
+function syncTimingRows(root, s) {
+  const nChanged = changedCount(s.values);
+
+  const summaryEl = root.querySelector('[data-bind="timing-summary"]');
+  if (summaryEl) {
+    summaryEl.textContent =
+      nChanged > 0 ? t("timing.value_changed", { n: nChanged }) : t("timing.value_default");
+  }
+
+  for (const field of TIMING_FIELDS) {
+    const rowEl = root.querySelector(`[data-timing-row="${field.key}"]`);
+    const inputEl = root.querySelector(`[data-timing-input="${field.key}"]`);
+    const subEl = root.querySelector(`[data-bind="sub-${field.key}"]`);
+    const hintEl = root.querySelector(`[data-bind="hint-${field.key}"]`);
+    if (!rowEl || !inputEl) continue;
+
+    const disabled = Boolean(field.needsPictures && !s.sendImage);
+    rowEl.classList.toggle("is-disabled", disabled);
+    inputEl.disabled = disabled;
+
+    const val = s.values[field.key];
+    const hasDraft = s.drafts && Object.hasOwn(s.drafts, field.key);
+    const displayVal = hasDraft ? s.drafts[field.key] : String(val);
+    if (document.activeElement !== inputEl || hasDraft) {
+      if (inputEl.value !== displayVal) inputEl.value = displayVal;
+    }
+    inputEl.setAttribute("aria-valuenow", String(val));
+
+    if (subEl) {
+      const subText = disabled
+        ? t(field.disabledSubKey)
+        : field.subKey
+          ? t(field.subKey)
+          : "";
+      subEl.textContent = subText;
+      subEl.hidden = !subText;
+    }
+
+    if (hintEl) {
+      const hintText = !disabled && s.hints && s.hints[field.key] ? s.hints[field.key] : "";
+      hintEl.textContent = hintText;
+      hintEl.hidden = !hintText;
+    }
+  }
+
+  const resetBtn = root.querySelector('[data-bind="reset-timing-btn"]');
+  if (resetBtn) {
+    resetBtn.hidden = nChanged === 0;
+  }
+
+  const swImg = root.querySelector('[data-bind="sw-image"]');
+  if (swImg) swImg.setAttribute("aria-checked", String(Boolean(s.sendImage)));
+
+  const stmtTitle = root.querySelector('[data-bind="stmt-title"]');
+  if (stmtTitle) {
+    stmtTitle.textContent = t(s.sendImage ? "noticing.caution_pic" : "noticing.caution", {
+      company: "Google",
+    });
+  }
+
+  const countsTipBtn = root.querySelector('[data-bind="counts-tip-btn"]');
+  const countsTipPop = root.querySelector('[data-bind="counts-tip-pop"]');
+  if (countsTipBtn && countsTipPop) {
+    const open = Boolean(s.countsHelpOpen);
+    countsTipBtn.setAttribute("aria-expanded", String(open));
+    countsTipBtn.toggleAttribute("data-popup-open", open);
+    countsTipPop.classList.toggle("is-open", open);
+  }
+}
+
+/* ── Talk first tab shell for Option A and Option B ── */
+function talkTabHtml(s, opts) {
+  const option = opts.option; // "A" | "B"
+  const advCount = option === "B" ? 12 : 7;
+  const countsHelp = [
+    t("reactions.pacer_gap_sub"),
+    t("reactions.pacer_gap_hint"),
+    t("reactions.rate_tier2_sub"),
+    t("reactions.rate_addressed_sub"),
+  ].join(" ");
+  const countsHelpLabel = t("settings.about", { title: t("talk.group_counts") });
+
+  const timingDisclosureInA =
+    option === "A"
+      ? `
+      <div class="yui-disclosure-row" data-bind="timing-row-wrap">
+        <details data-act="toggle-timing" data-bind="timing-details" ${s.timingOpen ? "open" : ""}>
+          <summary class="yui-disclosure-row__head">
+            <span class="yui-disclosure-row__text">
+              <span class="yui-row__label">${esc(t("timing.row_title"))}</span>
+              <span class="yui-disclosure-row__value" data-bind="timing-summary"></span>
+            </span>
+            ${CHEVRON_SVG}
+          </summary>
+          <div class="yui-disclosure-row__body">
+            ${timingRowsHtml(s, "opt-a")}
+          </div>
+        </details>
+      </div>`
+      : "";
+
+  const timingGroupInB =
+    option === "B"
+      ? `
+      <div class="yui-tabgroup" data-bind="timing-group-b">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("timing.group_title"))}</h3>
+        </div>
+        <div class="yui-group">
+          ${timingRowsHtml(s, "opt-b")}
+        </div>
+      </div>`
+      : "";
+
+  return `
+    <div class="yui-tab-stack yui-talk">
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("base_pace.title"))}</h3>
+        </div>
+        <div class="yui-seg yui-base-pace-seg" role="radiogroup" aria-label="${esc(t("base_pace.title"))}">
+          <button type="button" class="yui-seg__btn" role="radio" aria-checked="false">${esc(t("active_hours.pace_low"))}</button>
+          <button type="button" class="yui-seg__btn" role="radio" aria-checked="true">${esc(t("active_hours.pace_normal"))}</button>
+          <button type="button" class="yui-seg__btn" role="radio" aria-checked="false">${esc(t("active_hours.pace_high"))}</button>
+        </div>
+      </div>
+
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("talk.group_when"))}</h3>
+        </div>
+        <div class="yui-group">
+          <div class="yui-disclosure-row">
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("cue.schedule_title"))}</span>
+                  <span class="yui-disclosure-row__value">09:00, 18:30</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+          <div class="yui-disclosure-row">
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("cue.proactive_title"))}</span>
+                  <span class="yui-disclosure-row__value">45 ${esc(t("reactions.minutes_suffix"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+          <div class="yui-disclosure-row">
+            <div class="yui-disclosure-row__switch">
+              <button type="button" class="yui-switch" role="switch" aria-checked="false" disabled aria-label="${esc(t("screen.label"))}"></button>
+            </div>
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("screen.label"))}</span>
+                  <span class="yui-disclosure-row__value">${esc(t("noticing.stands_in"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+          <div class="yui-disclosure-row">
+            <div class="yui-disclosure-row__switch">
+              <button type="button" class="yui-switch" role="switch" aria-checked="true" aria-label="${esc(t("threadReactions.label"))}"></button>
+            </div>
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("threadReactions.label"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-tabgroup">
+        <div class="yui-group yui-noticing" data-bind="noticing-group">
+          <div class="yui-disclosure-row">
+            <details data-act="toggle-noticing" ${s.noticingOpen ? "open" : ""}>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("noticing.title"))}</span>
+                  <span class="yui-disclosure-row__value">${esc(t("noticing.state_on"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+              <div class="yui-disclosure-row__body">
+                <div class="yui-row yui-noticing-switch">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${esc(t("noticing.label"))}</span>
+                    <span class="yui-row__sub"><span>${esc(t("noticing.on_sub"))} </span><button type="button" class="yui-btn" data-variant="link">${esc(t("noticing.pause"))}</button></span>
+                  </div>
+                  <button type="button" class="yui-switch" role="switch" aria-checked="true" aria-label="${esc(t("noticing.label"))}"></button>
+                </div>
+
+                <div class="yui-disclosure-row">
+                  <details>
+                    <summary class="yui-disclosure-row__head">
+                      <span class="yui-disclosure-row__text">
+                        <span class="yui-row__label">${esc(t("noticing.who_label"))}</span>
+                        <span class="yui-disclosure-row__value">Google · Gemini Decision 2</span>
+                      </span>
+                      ${CHEVRON_SVG}
+                    </summary>
+                  </details>
+                </div>
+
+                <div class="yui-disclosure-row" data-bind="excluded-row">
+                  <details>
+                    <summary class="yui-disclosure-row__head">
+                      <span class="yui-disclosure-row__text">
+                        <span class="yui-row__label">${esc(t("excluded_apps.label"))}</span>
+                        <span class="yui-disclosure-row__value">1Password, Slack</span>
+                      </span>
+                      ${CHEVRON_SVG}
+                    </summary>
+                  </details>
+                </div>
+
+                ${timingDisclosureInA}
+
+                <div class="yui-disclosure-row">
+                  <details>
+                    <summary class="yui-disclosure-row__head">
+                      <span class="yui-disclosure-row__text">
+                        <span class="yui-row__label">${esc(t("noticing.forget"))}</span>
+                      </span>
+                      ${CHEVRON_SVG}
+                    </summary>
+                  </details>
+                </div>
+
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${esc(t("noticing.talk_label"))}</span>
+                    <span class="yui-row__sub">${esc(t("noticing.talk_sub"))}</span>
+                  </div>
+                  <button type="button" class="yui-switch" role="switch" aria-checked="false" aria-label="${esc(t("noticing.talk_label"))}"></button>
+                </div>
+
+                <div class="yui-row" data-bind="pic-switch-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${esc(t("noticing.pic_label"))}</span>
+                    <span class="yui-row__sub">${esc(t("noticing.pic_sub", { company: "Google" }))}</span>
+                  </div>
+                  <button type="button" class="yui-switch" role="switch" aria-checked="${Boolean(s.sendImage)}" aria-label="${esc(t("noticing.pic_label"))}" data-act="toggle-image" data-bind="sw-image"></button>
+                </div>
+
+                <details class="yui-caution-row">
+                  <summary class="yui-caution-row__head">
+                    ${iconSvg("warn", 26)}
+                    <span class="yui-caution-row__title" data-bind="stmt-title"></span>
+                    ${CHEVRON_SVG}
+                  </summary>
+                </details>
+              </div>
+            </details>
+          </div>
+
+          <div class="yui-disclosure-row">
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("speaking_reasons.title", { name: "Yui" }))}</span>
+                  <span class="yui-disclosure-row__value">3</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-tabadvanced" data-bind="advanced-wrap">
+        <details class="yui-more yui-tabadvanced__fold" data-act="toggle-advanced" ${s.advancedOpen ? "open" : ""}>
+          <summary>
+            ${CHEVRON_SVG}
+            ${esc(t("settings.advanced", { n: advCount }))}
+          </summary>
+
+          <div class="yui-tabgroup" data-bind="counts-group">
+            <div class="yui-tabgroup__head">
+              <h3 class="yui-tabgroup__title">${esc(t("talk.group_counts"))}</h3>
+              <span class="mock-tip-wrap">
+                <button type="button" class="yui-btn yui-toggletip" data-variant="quiet" data-size="sm" data-icon-only aria-label="${esc(countsHelpLabel)}" aria-expanded="false" data-act="toggle-counts-help" data-bind="counts-tip-btn">${HELP_SVG}</button>
+                <div class="yui-toggletip__popup mock-tip-pop" role="dialog" aria-label="${esc(countsHelpLabel)}" data-bind="counts-tip-pop">
+                  <p class="yui-toggletip__text">${esc(countsHelp)}</p>
+                </div>
+              </span>
+            </div>
+            <div class="yui-group">
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="yui-pacer-gap">${esc(t("reactions.pacer_gap_label"))}</label>
+                </div>
+                <div class="yui-num">
+                  <input id="yui-pacer-gap" type="text" inputmode="numeric" class="yui-num-input" value="15" readonly>
+                  <span class="yui-num__unit">${esc(t("reactions.minutes_suffix"))}</span>
+                </div>
+              </div>
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="yui-presence">${esc(t("reactions.presence_label"))}</label>
+                </div>
+                <div class="yui-num">
+                  <input id="yui-presence" type="text" inputmode="numeric" class="yui-num-input" value="60" readonly>
+                  <span class="yui-num__unit">${esc(t("reactions.seconds_suffix"))}</span>
+                </div>
+              </div>
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="yui-rate-tier2">${esc(t("reactions.rate_tier2_label"))}</label>
+                </div>
+                <div class="yui-num">
+                  <input id="yui-rate-tier2" type="text" inputmode="numeric" class="yui-num-input" value="6" readonly>
+                  <span class="yui-num__unit"></span>
+                </div>
+              </div>
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="yui-rate-urgent">${esc(t("reactions.rate_urgent_label"))}</label>
+                </div>
+                <div class="yui-num">
+                  <input id="yui-rate-urgent" type="text" inputmode="numeric" class="yui-num-input" value="10" readonly>
+                  <span class="yui-num__unit"></span>
+                </div>
+              </div>
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="yui-rate-addressed">${esc(t("reactions.rate_addressed_label"))}</label>
+                </div>
+                <div class="yui-num">
+                  <input id="yui-rate-addressed" type="text" inputmode="numeric" class="yui-num-input" value="3" readonly>
+                  <span class="yui-num__unit"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${timingGroupInB}
+
+          <div class="yui-tabgroup">
+            <div class="yui-tabgroup__head">
+              <h3 class="yui-tabgroup__title">${esc(t("talk.group_signals"))}</h3>
+            </div>
+            <div class="yui-group">
+              <div class="yui-disclosure-row">
+                <div class="yui-disclosure-row__switch">
+                  <button type="button" class="yui-switch" role="switch" aria-checked="false" aria-label="${esc(t("agentNotify.label"))}"></button>
+                </div>
+                <details>
+                  <summary class="yui-disclosure-row__head">
+                    <span class="yui-disclosure-row__text">
+                      <span class="yui-row__label">${esc(t("agentNotify.label"))}</span>
+                    </span>
+                    ${CHEVRON_SVG}
+                  </summary>
+                </details>
+              </div>
+              <div class="yui-disclosure-row">
+                <details>
+                  <summary class="yui-disclosure-row__head">
+                    <span class="yui-disclosure-row__text">
+                      <span class="yui-row__label">${esc(t("workflows.title"))}</span>
+                      <span class="yui-disclosure-row__value">${esc(t("workflows.none"))}</span>
+                    </span>
+                    ${CHEVRON_SVG}
+                  </summary>
+                </details>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  `;
+}
+
+/* External staging bar for Option B (so reviewer can toggle window pictures off/on without scrolling up) */
+function optionBStagingHtml(s) {
+  return `
+    <div class="mock-staging" data-staging="opt-b">
+      <span class="mock-staging__lbl">Mock staging (outside YUI window)</span>
+      <button type="button" class="yui-btn" data-size="sm" data-act="toggle-image" data-bind="staging-pic-btn"></button>
+      <span class="mock-staging__val" data-bind="staging-pic-state"></span>
+    </div>
+  `;
+}
+
+function syncOptionBStaging(root, s) {
+  const btn = root.querySelector('[data-bind="staging-pic-btn"]');
+  const val = root.querySelector('[data-bind="staging-pic-state"]');
+  if (btn) btn.textContent = s.sendImage ? "Turn window pictures off" : "Turn window pictures on";
+  if (val) {
+    val.textContent = s.sendImage
+      ? "Window pictures: On (Value 1 editable)"
+      : "Window pictures: Off (Value 1 greyed with reason)";
+  }
+}
+
+/* ── Frame 8: Existing SettingsRequestCard inside the real 458 px Ask window ── */
+function askCardHtml(s) {
+  const unit = t("reactions.minutes_suffix");
+  const fromStr = t("settings_request.amount", { n: 3, unit });
+  const toStr = t("settings_request.amount", { n: 10, unit });
+  const changeText = t("settings_request.change", {
+    label: t("timing.pic_wait_label"),
+    from: fromStr,
+    to: toStr,
+  });
+  const whyText = t("settings_request.why", { why: t("timing.ask_why") });
+
+  return `
+    <div class="mock-surface-block" data-surface="ask-card">
+      <p class="mock-surface-lbl">Ask window · 458 px · Existing Settings request card</p>
+      <div class="mock-desk">
+        <div class="mock-ask-win">
+          <div class="yui-card-window yui-ask-window is-entered" data-side="right">
+            <div class="yui-card-window__head yui-ask-window__head" data-kind="settings">
+              <span class="yui-card-window__kind">${iconSvg("gear", 60)}</span>
+              <div class="yui-card-window__titles">
+                <div class="yui-card-window__title-row">
+                  <div class="yui-card-window__title yui-ask-window__title" tabindex="-1">${esc(t("settings_request.title", { name: "Yui" }))}</div>
+                  <button type="button" class="yui-btn yui-ask-window__later" data-variant="quiet" data-size="sm" data-act="ask-later">${esc(t("ask_window.later"))}</button>
+                </div>
+                <div class="yui-card-window__meta">
+                  <span class="mock-ask-face" aria-hidden="true">
+                    <img src="./filler-emotion-assets/idle.webp" alt="">
+                  </span>
+                  <span class="yui-ask-window__time-slot">
+                    <span class="yui-ask-window__time" role="timer">${esc(t("ask.time_left", { time: "1:45" }))}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="yui-ask-window__pages">
+              <section class="yui-ask-card yui-settings-card" aria-label="${esc(t("settings_request.label"))}">
+                <div class="yui-settings-card__body">
+                  <p class="yui-ask-card__fact yui-settings-card__change">${esc(changeText)}</p>
+                  <p class="yui-settings-card__why">${esc(whyText)}</p>
+                  <p class="yui-settings-card__shared">${esc(t("settings_request.shared"))}</p>
+                </div>
+
+                <div class="yui-settings-card__note" data-bind="ask-note-wrap" ${s.noteOpen ? "" : "hidden"}>
+                  <textarea
+                    class="yui-settings-card__field"
+                    rows="1"
+                    placeholder="${esc(t("settings_request.note_placeholder"))}"
+                    aria-label="${esc(t("settings_request.note_aria", { name: "Yui" }))}"
+                    data-bind="ask-note-field"
+                  >${esc(s.noteText || "")}</textarea>
+                </div>
+
+                <div class="yui-ask-card__actions">
+                  <button type="button" class="yui-btn" data-act="ask-deny">${esc(t("settings_request.deny"))}</button>
+                  <button type="button" class="yui-btn" data-variant="outline" data-act="ask-allow">${esc(t("settings_request.allow"))}</button>
+                  <button type="button" class="yui-btn" data-variant="link" data-act="ask-add-note" data-bind="ask-add-note-btn" ${s.noteOpen ? "hidden" : ""}>${esc(t("settings_request.add_note"))}</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <aside class="mock-aside" aria-label="Settings request inspector">
+          <p class="mock-aside__title">Existing Settings request card</p>
+          <div class="mock-aside__box">
+            <span class="mock-aside__dot" aria-hidden="true"></span>
+            <span data-bind="ask-result">Waiting for your answer (Deny, Allow, Later, or Add a note).</span>
+          </div>
+          <div class="mock-aside__btns">
+            <button type="button" class="yui-btn" data-size="sm" data-act="ask-reset">Reset card</button>
+          </div>
+          <p class="mock-aside__note">
+            Uses the shipped SettingsRequestCard and changeLine() verbatim: lilac settings head with 60 px gear icon, single change in the fact box as "{label} ({from} → {to})", quoted why line, "Applies to every character", soft Deny, outline Allow, and optional note.
+          </p>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function syncAskCard(root, s) {
+  const wrap = root.querySelector('[data-bind="ask-note-wrap"]');
+  const addBtn = root.querySelector('[data-bind="ask-add-note-btn"]');
+  const res = root.querySelector('[data-bind="ask-result"]');
+  if (wrap) wrap.hidden = !s.noteOpen;
+  if (addBtn) addBtn.hidden = Boolean(s.noteOpen);
+  if (res) {
+    res.textContent = s.askOutcome || "Waiting for your answer (Deny, Allow, Later, or Add a note).";
+  }
+}
+
+/* ── 8 Storyboard Frames ── */
+const FRAMES = [
+  {
+    id: "a-closed",
+    group: "Option A",
+    pill: "A closed",
+    tag: "Option A · Closed",
+    title: "Option A: Closed Timing row inside Remembers what I'm doing",
+    note: "Timing sits directly after Excluded apps as a closed DisclosureRow showing Default (or N changed when edited). Click Timing to open the five rows in place, or toggle Send a picture of the window you're using below.",
+    autoScrollTo: '[data-bind="noticing-group"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: false,
+      advancedOpen: false,
+      sendImage: true,
+      values: defaultTimings(),
+      drafts: {},
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "a-open-defaults",
+    group: "Option A",
+    pill: "A open (defaults)",
+    tag: "Option A · Defaults",
+    title: "Option A: Timing opened with all five defaults",
+    note: "All five values use the existing NumberRow control: 3 min (1 to 60), 20 s (5 to 600), 5 min (1 to 60), 30 min (1 to 240), and 8 s (3 to 30). Only rows 4 and 5 carry a one-line help text; Reset to default stays hidden while at defaults.",
+    autoScrollTo: '[data-bind="timing-row-wrap"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: true,
+      advancedOpen: false,
+      sendImage: true,
+      values: defaultTimings(),
+      drafts: {},
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "a-open-pic-off",
+    group: "Option A",
+    pill: "A open (pictures off)",
+    tag: "Option A · Pictures off",
+    title: "Option A: Value 1 greyed with one reason while window pictures are off",
+    note: "While Send a picture of the window you're using is off, Value 1 is disabled with muted ink and the single reason below its label. Values 2 through 5 stay editable. Flip the switch below to watch Value 1 re-enable in place.",
+    autoScrollTo: '[data-bind="timing-row-wrap"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: true,
+      advancedOpen: false,
+      sendImage: false,
+      values: defaultTimings(),
+      drafts: {},
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "a-changed",
+    group: "Option A",
+    pill: "A changed + reset",
+    tag: "Option A · Changed",
+    title: "Option A: One value changed and the way back to the default",
+    note: "Value 1 was changed from 3 to 10 min. The Timing summary updates to 1 changed and Reset to default appears as a link button at the foot of the rows (same pattern as Voice tuning and Active hours). Click Reset to default to restore all five values.",
+    autoScrollTo: '[data-bind="timing-row-wrap"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: true,
+      advancedOpen: false,
+      sendImage: true,
+      values: { ...defaultTimings(), picWait: 10 },
+      drafts: {},
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "a-oor-typing",
+    group: "Option A",
+    pill: "A out of range (typing)",
+    tag: "Option A · Typing",
+    title: "Option A: Number out of range while typing (90 in 1 to 60)",
+    note: "Matching NumberField (allowOutOfRange, commit on blur or Enter), typing 90 keeps the text in the focused field without yanking the caret or flashing a red error mid-keystroke. Press Tab or Enter (or see Frame 6) to watch it leave the field.",
+    autoScrollTo: '[data-bind="timing-row-wrap"]',
+    focusSelector: '[data-timing-input="picWait"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: true,
+      advancedOpen: false,
+      sendImage: true,
+      values: defaultTimings(),
+      drafts: { picWait: "90" },
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "a-oor-blur",
+    group: "Option A",
+    pill: "A out of range (after blur)",
+    tag: "Option A · After blur",
+    title: "Option A: After leaving the out-of-range field (snapped back to 3 min)",
+    note: "On blur or Enter, the store rejects 90 (outside 1 to 60), snaps the field back to its last valid value (3), and uses NumberRow's existing hint slot to explain the allowed range and kept value until the next valid edit.",
+    autoScrollTo: '[data-bind="timing-row-wrap"]',
+    init: () => ({
+      noticingOpen: true,
+      timingOpen: true,
+      advancedOpen: false,
+      sendImage: true,
+      values: defaultTimings(),
+      drafts: {},
+      hints: { picWait: "__oor_3__" },
+    }),
+    mount: (el, s) => {
+      if (s.hints.picWait === "__oor_3__") {
+        s.hints.picWait = rangeKeptMessage(TIMING_FIELDS[0], s.values.picWait);
+      }
+      el.innerHTML = settingsShellHtml(talkTabHtml(s, { option: "A" }));
+      syncTimingRows(el, s);
+    },
+    sync: (el, s) => syncTimingRows(el, s),
+  },
+  {
+    id: "b-open-defaults",
+    group: "Option B",
+    pill: "B open (defaults)",
+    tag: "Option B · Advanced",
+    title: "Option B: Dedicated group under Talk first › Advanced (beside Counts and pauses)",
+    note: "Remembers what I'm doing keeps no Timing row; instead, Advanced · 12 holds a dedicated Remembering timing group directly under Counts and pauses with the same five NumberRows. Use the staging button above to test window pictures off/on.",
+    autoScrollTo: '[data-bind="timing-group-b"]',
+    scrollOffset: 56,
+    init: () => ({
+      noticingOpen: false,
+      timingOpen: false,
+      advancedOpen: true,
+      sendImage: true,
+      countsHelpOpen: false,
+      values: defaultTimings(),
+      drafts: {},
+      hints: {},
+    }),
+    mount: (el, s) => {
+      el.innerHTML = optionBStagingHtml(s) + settingsShellHtml(talkTabHtml(s, { option: "B" }));
+      syncTimingRows(el, s);
+      syncOptionBStaging(el, s);
+    },
+    sync: (el, s) => {
+      syncTimingRows(el, s);
+      syncOptionBStaging(el, s);
+    },
+  },
+  {
+    id: "ask-card",
+    group: "Ask card",
+    pill: "Ask card (3 → 10 min)",
+    tag: "Ask window · Settings request",
+    title: "Ask card: Her agent wants to change Value 1 from 3 to 10 min",
+    note: "Uses the shipped SettingsRequestCard as it is today: single change in the fact box as label (from → to), quoted why line, Applies to every character, soft Deny, outline Allow, and optional Add a note.",
+    init: () => ({
+      noteOpen: false,
+      noteText: "",
+      askOutcome: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML = askCardHtml(s);
+      syncAskCard(el, s);
+    },
+    sync: (el, s) => syncAskCard(el, s),
+  },
+];
+
+/* ── Root Preferences & Mounting ── */
+function applyRootPrefs() {
+  const root = document.documentElement;
+  if (state.theme === "hearth") root.setAttribute("data-theme", "hearth");
+  else root.removeAttribute("data-theme");
+  root.style.setProperty("--yui-text-scale", state.scale);
+  root.lang = state.lang;
+  if (state.reducedMotion) root.setAttribute("data-reduced-motion", "true");
+  else root.removeAttribute("data-reduced-motion");
+
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
+  });
+  document.querySelectorAll("[data-scale-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.scalePick === state.scale));
+  });
+  document.querySelectorAll("[data-motion-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String((b.dataset.motionPick === "reduced") === state.reducedMotion));
+  });
+  document.querySelectorAll("[data-lang-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.langPick === state.lang));
+  });
+  document.querySelectorAll("[data-size-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.sizePick === state.winSize));
+  });
+
+  document.querySelectorAll(".yui-quick").forEach((el) => {
+    el.setAttribute("data-text-scale", state.scale);
+  });
+  document.querySelectorAll(".mock-settings-win").forEach((el) => {
+    el.setAttribute("data-size", state.winSize);
+  });
+  document.querySelectorAll('[data-bind="settings-lbl"]').forEach((el) => {
+    const dimLabel = state.winSize === "min" ? "880 × 640 (minimum)" : "1160 × 680 (default)";
+    const parts = el.textContent.split(" · ");
+    if (parts.length >= 3) {
+      el.textContent = `${parts[0]} · ${dimLabel} · ${parts.slice(2).join(" · ")}`;
+    }
+  });
+}
+
+function buildFrameIndex() {
+  const nav = document.getElementById("frame-index");
+  const groups = ["Option A", "Option B", "Ask card"];
+  nav.innerHTML = groups
+    .map((group) => {
+      const items = FRAMES.map((f, idx) => ({ f, idx })).filter(({ f }) => f.group === group);
+      return `
+        <div class="frame-index__row">
+          <span class="frame-index__group">${esc(group)}</span>
+          ${items
+            .map(
+              ({ f, idx }) => `
+            <button type="button" class="frame-pill" data-frame="${idx}" aria-current="${idx === state.frameIdx ? "step" : "false"}">
+              ${idx + 1}. ${esc(f.pill)}
+            </button>`,
+            )
+            .join("")}
+        </div>`;
+    })
+    .join("");
+}
+
+function mountCurrentFrame(opts = {}) {
+  applyRootPrefs();
+  const frame = FRAMES[state.frameIdx];
+  document.getElementById("frame-count").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+  document.getElementById("btn-prev").disabled = state.frameIdx === 0;
+  document.getElementById("btn-next").disabled = state.frameIdx === FRAMES.length - 1;
+  buildFrameIndex();
+
+  document.getElementById("frame-cap").innerHTML = `
+    <span class="frame-cap__tag">${esc(frame.tag)}</span>
+    <span class="frame-cap__title">${esc(frame.title)}</span>
+    <span class="mute">Frame ${state.frameIdx + 1} of ${FRAMES.length}</span>
+  `;
+  document.getElementById("frame-note").textContent = frame.note;
+
+  const stageEl = document.getElementById("stage");
+  const prevScrollTop = opts.preserveScroll ? (stageEl.querySelector(".yui-quick__body")?.scrollTop ?? 0) : 0;
+
+  // Re-localize active out-of-range hint on locale change
+  if (opts.relocalizeHints && state.local.hints) {
+    for (const field of TIMING_FIELDS) {
+      if (state.local.hints[field.key]) {
+        state.local.hints[field.key] = rangeKeptMessage(field, state.local.values[field.key]);
+      }
+    }
+  }
+
+  frame.mount(stageEl, state.local);
+
+  const bodyEl = stageEl.querySelector(".yui-quick__body");
+  if (bodyEl) {
+    if (opts.autoScroll && frame.autoScrollTo) {
+      const target = bodyEl.querySelector(frame.autoScrollTo);
+      if (target && typeof target.getBoundingClientRect === "function") {
+        const delta = target.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top;
+        const pad = frame.scrollOffset ?? 4;
+        bodyEl.scrollTop = Math.max(0, bodyEl.scrollTop + delta - pad);
+      }
+    } else if (opts.preserveScroll) {
+      bodyEl.scrollTop = prevScrollTop;
+    }
+  }
+
+  if (frame.focusSelector && !opts.preserveScroll) {
+    const focusEl = stageEl.querySelector(frame.focusSelector);
+    if (focusEl) {
+      focusEl.focus({ preventScroll: true });
+      if (focusEl instanceof HTMLInputElement) {
+        const len = focusEl.value.length;
+        focusEl.setSelectionRange(len, len);
+      }
+    }
+  }
+}
+
+function syncCurrentFrame() {
+  const stageEl = document.getElementById("stage");
+  FRAMES[state.frameIdx].sync(stageEl, state.local);
+}
+
+function selectFrame(idx) {
+  const clamped = Math.max(0, Math.min(FRAMES.length - 1, idx));
+  state.frameIdx = clamped;
+  state.local = FRAMES[clamped].init();
+  setActionNotice("");
+  announce("");
+  mountCurrentFrame({ autoScroll: true });
+}
+
+/* ── Live NumberField commit logic (mirrors src/ui/controls/number-field/number-field.tsx + ClampedIntSettingsStore) ── */
+function commitTimingInput(inputEl) {
+  const key = inputEl.dataset.timingInput;
+  const field = TIMING_FIELDS.find((f) => f.key === key);
+  if (!field || !state.local.values) return;
+
+  const raw = inputEl.value.trim();
+  const parsed = raw !== "" && /^-?\d+$/.test(raw) ? Number(raw) : NaN;
+  const valid = Number.isInteger(parsed) && parsed >= field.min && parsed <= field.max;
+
+  delete state.local.drafts[key];
+
+  if (valid) {
+    state.local.values[key] = parsed;
+    delete state.local.hints[key];
+    setActionNotice("");
+  } else {
+    const kept = state.local.values[key];
+    inputEl.value = String(kept);
+    const msg = rangeKeptMessage(field, kept);
+    state.local.hints[key] = msg;
+    announce(msg);
+  }
+  syncCurrentFrame();
+}
+
+document.addEventListener("input", (e) => {
+  const target = e.target;
+  if (target instanceof HTMLInputElement && target.dataset.timingInput) {
+    state.local.drafts[target.dataset.timingInput] = target.value;
+    return;
+  }
+  if (target instanceof HTMLTextAreaElement && target.dataset.bind === "ask-note-field") {
+    state.local.noteText = target.value;
+    target.style.height = "auto";
+    target.style.height = target.value ? `${target.scrollHeight + 2}px` : "";
+  }
+});
+
+document.addEventListener(
+  "blur",
+  (e) => {
+    const target = e.target;
+    if (target instanceof HTMLInputElement && target.dataset.timingInput) {
+      commitTimingInput(target);
+    }
+  },
+  true,
+);
+
+document.addEventListener("keydown", (e) => {
+  const active = document.activeElement;
+
+  // NumberField keyboard handling (Enter commits while keeping focus; ArrowUp/ArrowDown steps within range)
+  if (active instanceof HTMLInputElement && active.dataset.timingInput) {
+    const key = active.dataset.timingInput;
+    const field = TIMING_FIELDS.find((f) => f.key === key);
+    if (!field) return;
+
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      commitTimingInput(active);
+      active.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const cur = state.local.values[key];
+      const next = Math.max(field.min, Math.min(field.max, cur + (e.key === "ArrowUp" ? 1 : -1)));
+      state.local.values[key] = next;
+      delete state.local.drafts[key];
+      delete state.local.hints[key];
+      active.value = String(next);
+      syncCurrentFrame();
+      return;
+    }
+    return;
+  }
+
+  // Ask card note textarea Enter submits Deny (matches settings-request-card.tsx single-change behavior)
+  if (active instanceof HTMLTextAreaElement && active.dataset.bind === "ask-note-field") {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      const note = active.value.trim();
+      state.local.askOutcome = note ? `Denied with note: "${note}"` : "Denied (no change made).";
+      setActionNotice(state.local.askOutcome);
+      syncCurrentFrame();
+    }
+    return;
+  }
+
+  if (e.key === "Escape" && state.local.countsHelpOpen) {
+    e.preventDefault();
+    state.local.countsHelpOpen = false;
+    syncCurrentFrame();
+    const trigger = document.querySelector('#stage [data-bind="counts-tip-btn"]');
+    if (trigger) trigger.focus({ preventScroll: true });
+    return;
+  }
+
+  // Guard ArrowLeft/ArrowRight so frame stepping never steals keyboard control from widgets
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const inControl =
+    active &&
+    active !== document.body &&
+    active !== document.documentElement &&
+    active.id !== "btn-prev" &&
+    active.id !== "btn-next" &&
+    Boolean(active.closest("button, summary, a, input, textarea, [role], [tabindex], #stage, .seg, .frame-index"));
+  if (inControl) return;
+
+  if (e.key === "ArrowLeft" && state.frameIdx > 0) selectFrame(state.frameIdx - 1);
+  if (e.key === "ArrowRight" && state.frameIdx < FRAMES.length - 1) selectFrame(state.frameIdx + 1);
+});
+
+document.addEventListener("click", (e) => {
+  if (state.local.countsHelpOpen && !(e.target instanceof Element && e.target.closest(".mock-tip-wrap"))) {
+    state.local.countsHelpOpen = false;
+    syncCurrentFrame();
+  }
+
+  const btn = e.target instanceof Element ? e.target.closest("button") : null;
+  if (!btn) return;
+
+  if (btn.dataset.themePick) {
+    state.theme = btn.dataset.themePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.scalePick) {
+    state.scale = btn.dataset.scalePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.motionPick) {
+    state.reducedMotion = btn.dataset.motionPick === "reduced";
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.langPick) {
+    state.lang = btn.dataset.langPick;
+    mountCurrentFrame({ preserveScroll: true, relocalizeHints: true });
+    return;
+  }
+  if (btn.dataset.sizePick) {
+    state.winSize = btn.dataset.sizePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.id === "btn-prev") {
+    selectFrame(state.frameIdx - 1);
+    return;
+  }
+  if (btn.id === "btn-next") {
+    selectFrame(state.frameIdx + 1);
+    return;
+  }
+  if (btn.dataset.frame !== undefined) {
+    selectFrame(Number(btn.dataset.frame));
+    return;
+  }
+
+  const act = btn.dataset.act;
+  if (!act) return;
+  const s = state.local;
+
+  switch (act) {
+    case "toggle-image":
+      s.sendImage = !s.sendImage;
+      if (!s.sendImage && s.hints) delete s.hints.picWait;
+      syncCurrentFrame();
+      break;
+    case "reset-timing":
+      s.values = defaultTimings();
+      s.drafts = {};
+      s.hints = {};
+      announce(t("timing.reset_announce"));
+      setActionNotice(t("timing.reset_announce"));
+      syncCurrentFrame();
+      {
+        const firstEnabled = document.querySelector('#stage [data-timing-input]:not(:disabled)');
+        if (firstEnabled) firstEnabled.focus({ preventScroll: true });
+      }
+      break;
+    case "toggle-counts-help":
+      s.countsHelpOpen = !s.countsHelpOpen;
+      syncCurrentFrame();
+      break;
+    case "ask-add-note":
+      s.noteOpen = true;
+      syncCurrentFrame();
+      {
+        const field = document.querySelector('#stage [data-bind="ask-note-field"]');
+        if (field) field.focus({ preventScroll: true });
+      }
+      break;
+    case "ask-allow": {
+      const note = (s.noteText || "").trim();
+      s.askOutcome = note
+        ? `Allowed: changed to 10 min (note: "${note}").`
+        : "Allowed: Time between pictures of the same window changed from 3 min to 10 min.";
+      setActionNotice(s.askOutcome);
+      announce(s.askOutcome);
+      syncCurrentFrame();
+      break;
+    }
+    case "ask-deny": {
+      const note = (s.noteText || "").trim();
+      s.askOutcome = note
+        ? `Denied (kept 3 min, note: "${note}").`
+        : "Denied: kept 3 min.";
+      setActionNotice(s.askOutcome);
+      announce(s.askOutcome);
+      syncCurrentFrame();
+      break;
+    }
+    case "ask-later":
+      s.askOutcome = "Hidden for now (Ask chip stays beside Yui until answered or expired).";
+      setActionNotice(s.askOutcome);
+      syncCurrentFrame();
+      break;
+    case "ask-reset":
+      s.noteOpen = false;
+      s.noteText = "";
+      s.askOutcome = "";
+      setActionNotice("");
+      mountCurrentFrame();
+      break;
+  }
+});
+
+document.addEventListener(
+  "toggle",
+  (e) => {
+    const det = e.target;
+    if (!(det instanceof HTMLDetailsElement)) return;
+    if (det.dataset.act === "toggle-noticing") state.local.noticingOpen = det.open;
+    if (det.dataset.act === "toggle-timing") state.local.timingOpen = det.open;
+    if (det.dataset.act === "toggle-advanced") state.local.advancedOpen = det.open;
+  },
+  true,
+);
+
+(function initFromQuery() {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get("theme") === "hearth") state.theme = "hearth";
+  if (q.get("scale") === "1.4") state.scale = "1.4";
+  if (q.get("motion") === "reduced") state.reducedMotion = true;
+  if (["en", "ko", "ja"].includes(q.get("lang"))) state.lang = q.get("lang");
+  if (q.get("size") === "min") state.winSize = "min";
+  let startIdx = 0;
+  const f = q.get("frame");
+  if (f) {
+    const byId = FRAMES.findIndex((fr) => fr.id === f);
+    if (byId !== -1) startIdx = byId;
+    else if (/^\d+$/.test(f)) startIdx = Math.max(0, Math.min(FRAMES.length - 1, Number(f) - 1));
+  }
+  selectFrame(startIdx);
+})();
+</script>
+</body>
+</html>

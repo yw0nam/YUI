@@ -27,6 +27,7 @@ import type { Turn, TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import type { WindowActiveHours } from "../../features/active-hours";
+import { type WindowPicture, windowPictureScreenshot } from "../../features/noticing";
 import type { EffectiveHold } from "../../features/step-aside";
 import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
@@ -74,6 +75,7 @@ export type DispatcherSources = {
   noticing?: {
     onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
     maySend?(env: BusEnvelope): boolean;
+    pictureFor?(seqId: number | undefined): WindowPicture | null;
   };
 };
 
@@ -266,11 +268,16 @@ export function wireDispatcher(deps: {
     turnFeed,
     contextProviders: {
       ...contextProviders,
-      getScreenshot: async () => {
+      getScreenshot: async (env) => {
         const screenshot = screenshotSettings.get();
-        if (!screenshot.enabled) return undefined;
-        const capture = await screenCapturer.capture(screenshot.source);
-        return buildScreenshotBlock(screenshot, capture);
+        if (screenshot.enabled) {
+          const capture = await screenCapturer.capture(screenshot.source);
+          return buildScreenshotBlock(screenshot, capture);
+        }
+        const picture = sources?.noticing?.pictureFor?.(env.seq_id);
+        return picture === null || picture === undefined
+          ? undefined
+          : windowPictureScreenshot(picture);
       },
       getPrevious: previousTurn.get,
       getToolSwitches: () => turnTools().switches(),
