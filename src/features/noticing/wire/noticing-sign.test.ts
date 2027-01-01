@@ -6,6 +6,7 @@ import { createScreenshotSettings } from "../../../settings/capture/screenshot-s
 import { createDecisionHealthSettings } from "../../../settings/noticing/decision-health-settings";
 import { createDecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
 import { createNoticingSettings } from "../../../settings/noticing/noticing-settings";
+import { createNoticingTimingSettings } from "../../../settings/noticing/noticing-timing-settings";
 import { createExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createNoticingSign } from "./noticing-sign";
@@ -104,6 +105,7 @@ function world(
   const sign = createNoticingSign({
     settings: {
       noticingSettings,
+      noticingTimingSettings: createNoticingTimingSettings(),
       decisionHealthSettings,
       excludedAppsSettings,
       decisionKeySettings: keys,

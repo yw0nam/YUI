@@ -7,7 +7,6 @@ import type { Logger } from "../../../logger";
 import { normalizeTitle } from "../../../settings/noticing/title-normalize";
 import type { WindowNow } from "./moments";
 
-const REPEAT_MS = 180_000;
 const SMALL_EDGE = 768;
 
 export interface WindowPicture {
@@ -20,6 +19,7 @@ export interface WindowPicture {
 export interface WindowPictureDeps {
   capture: () => Promise<ScreenCaptureResult>;
   now: () => number;
+  pictureIntervalMs: () => number;
   log: Logger;
 }
 
@@ -71,7 +71,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
     },
     async take(window: WindowNow): Promise<WindowPicture | null> {
       const readAtMs = readAt.get(pairOf(window));
-      if (readAtMs !== undefined && deps.now() - readAtMs < REPEAT_MS) {
+      if (readAtMs !== undefined && deps.now() - readAtMs < deps.pictureIntervalMs()) {
         logPicture(false, "recent");
         return null;
       }

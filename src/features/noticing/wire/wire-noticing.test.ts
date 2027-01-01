@@ -163,6 +163,15 @@ function setup(
       },
       excludedAppsSettings: excludedApps,
       presenceSettings: { get: () => ({ value: 180_000 }) },
+      noticingTimingSettings: {
+        get: () => ({
+          picture_interval_ms: 0,
+          settle_ms: 0,
+          away_ms: 0,
+          break_wait_ms: 0,
+          response_timeout_ms: 0,
+        }),
+      },
     },
     threads: null,
     chatHistory: { entriesAfterLastBoundary: () => [] },
@@ -307,7 +316,7 @@ describe("wireNoticing", () => {
 
     expect(createDecisionClient).toHaveBeenCalledWith(
       { provider: "google", address: "", key: "key-1" },
-      { fetch: fakeFetch, logger: undefined },
+      { fetch: fakeFetch, logger: undefined, timeoutMs: 8_000 },
     );
     expect(decide).toHaveBeenCalledOnce();
     h.dispose();

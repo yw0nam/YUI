@@ -8,9 +8,7 @@ import {
 import { keepIncluded } from "./exclude";
 import type { MomentKind, WindowNow } from "./moments";
 
-export const BREAK_DROP_MS = 30 * 60_000;
-
-export type HeldDropWhy = "after 30 minutes" | "row gone" | "excluded" | "replaced" | "deleted";
+export type HeldDropWhy = "waited too long" | "row gone" | "excluded" | "replaced" | "deleted";
 
 export interface HeldReason {
   reason: SpeakingReason;
@@ -23,6 +21,7 @@ export interface HeldReason {
 
 export interface HeldReasonDeps {
   now(): number;
+  breakWaitMs(): number;
   lull: Pick<Lull, "isInLull">;
   isExcluded: (app: string | null | undefined) => boolean;
   row(id: string): SpeakingReason | undefined;
@@ -67,9 +66,9 @@ export function createHeldReason(deps: HeldReasonDeps) {
       return held?.reason.id === reasonId;
     },
     prune,
-    /** Drops a held reason once it has waited 30 minutes. */
+    /** Drops a held reason once it has waited past its break wait. */
     expire(): void {
-      if (held && deps.now() - held.pickedAt >= BREAK_DROP_MS) dropCurrent("after 30 minutes");
+      if (held && deps.now() - held.pickedAt >= deps.breakWaitMs()) dropCurrent("waited too long");
     },
     drop(why: HeldDropWhy): void {
       dropCurrent(why);

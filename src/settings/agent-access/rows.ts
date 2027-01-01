@@ -33,6 +33,14 @@ import { createUserNameSettings, MAX_LEN } from "../identity/user-name-settings"
 import { createDecisionKeySettings } from "../noticing/decision-key-settings";
 import { createNoticingSettings } from "../noticing/noticing-settings";
 import {
+  createNoticingTimingSettings,
+  NOTICING_TIMING_FIELDS,
+  type NoticingTiming,
+  type NoticingTimingField,
+  type NoticingTimingFieldSpec,
+  noticingTimingRefusal,
+} from "../noticing/noticing-timing-settings";
+import {
   createSpeakingReasonsSettings,
   type SpeakingReason,
 } from "../noticing/speaking-reasons-settings";
@@ -135,6 +143,39 @@ const voiceOutputOf = (stores: SettingsStores) =>
     ttsSettings: stores.ttsSettings,
     restSettings: stores.restSettings,
   });
+
+const TIMING_LABELS: Record<NoticingTimingField, string> = {
+  picture_interval_ms: "noticing.timing_picture_interval",
+  settle_ms: "noticing.timing_settle",
+  away_ms: "noticing.timing_away",
+  break_wait_ms: "noticing.timing_break_wait",
+  response_timeout_ms: "noticing.timing_response_timeout",
+};
+
+function timingRow(range: NoticingTimingFieldSpec): SettingRow {
+  const { field } = range;
+  const minutes = range.unitMs === 60_000;
+  return row({
+    path: `privacy.noticing.${field}`,
+    store: "noticingTimingSettings",
+    field: [field],
+    scope: "global",
+    access: "allow",
+    labelKey: TIMING_LABELS[field],
+    min: range.min * range.unitMs,
+    max: range.max * range.unitMs,
+    integer: true,
+    unit: {
+      per: range.unitMs,
+      suffixKey: minutes ? "screen.minutes_suffix" : "screen.seconds_suffix",
+    },
+    zeroIsDefault: true,
+    valid: (_stores, value) => noticingTimingRefusal(field, value) ?? true,
+    write: (stores, value) =>
+      stores.noticingTimingSettings.set({ [field]: value as number } as Partial<NoticingTiming>),
+    factory: (storage) => createNoticingTimingSettings({ storage }),
+  });
+}
 
 export const ROWS: readonly SettingRow[] = [
   row({
@@ -594,6 +635,7 @@ export const ROWS: readonly SettingRow[] = [
     write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
     factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
   }),
+  ...NOTICING_TIMING_FIELDS.map(timingRow),
   row({
     path: "privacy.excluded_apps",
     store: "excludedAppsSettings",

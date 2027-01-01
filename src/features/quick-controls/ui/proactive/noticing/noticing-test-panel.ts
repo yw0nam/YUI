@@ -112,6 +112,7 @@ export async function openPanel(o: PanelOptions = {}) {
       settings: stores.noticingSettings,
       keys: stores.decisionKeySettings,
       health: stores.decisionHealthSettings,
+      timing: stores.noticingTimingSettings,
       reasons: stores.speakingReasonsSettings,
       activity: {
         status: async () => status(),

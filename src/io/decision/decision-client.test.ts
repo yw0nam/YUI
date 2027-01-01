@@ -202,16 +202,76 @@ describe("createDecisionClient", () => {
     });
   });
 
-  it("leaves imageRead out when only the text part of an Alibaba split was answered", async () => {
-    const { questions, appliesIds, skipsIds } = pictureQuestions(10, 8);
+  it.each([
+    ["Alibaba Cloud", alibaba(), 3],
+    ["Google", google(), 2],
+  ] as const)("asks the picture questions once more without the picture when the picture request is unreachable on %s", async (_name, connection, totalCalls) => {
+    const { questions, appliesIds } = pictureQuestions(10, 8);
     const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
-    let call = 0;
+    const hasImage = (body: Record<string, unknown> | undefined) =>
+      connection.provider === "alibaba" ? "image" in (body ?? {}) : Array.isArray(body?.input);
     const { fetchImpl, calls } = recordFetch((body) => {
-      call++;
-      if (call === 1) return new Response("server error", { status: 500 });
+      if (hasImage(body)) return new Response("bad image", { status: 400 });
       const ids = Object.keys((body?.questions as object) ?? {});
       return jsonResponse({
-        answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.4 }])),
+        answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.5 }])),
+        usage: { input_tokens: ids.length, total_input_tokens: ids.length },
+      });
+    });
+
+    const result = await createDecisionClient(connection, { fetch: fetchImpl }).decide(
+      { state: {}, questions, image },
+      signal,
+    );
+
+    expect(calls).toHaveLength(totalCalls);
+    expect(calls.filter((call) => hasImage(call.body))).toHaveLength(1);
+    const retried = calls.at(-1)!;
+    expect(hasImage(retried.body)).toBe(false);
+    expect(Object.keys(retried.body?.questions as object)).toEqual(
+      connection.provider === "alibaba" ? appliesIds : Object.keys(questions),
+    );
+    expect(result).toEqual({
+      probabilities: Object.fromEntries(Object.keys(questions).map((id) => [id, 0.5])),
+      inputTokens: 18,
+    });
+  });
+
+  it("returns the picture failure when the retry fails too, even when another part answered", async () => {
+    const { questions, appliesIds } = pictureQuestions(10, 8);
+    const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
+    const { fetchImpl, calls } = recordFetch((body) => {
+      const ids = Object.keys((body?.questions as object) ?? {});
+      if (ids.every((id) => id.startsWith("skips:"))) {
+        return jsonResponse({
+          answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.4 }])),
+          usage: { input_tokens: ids.length },
+        });
+      }
+      return new Response("bad request", { status: 400 });
+    });
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state: {}, questions, image },
+      signal,
+    );
+
+    expect(calls).toHaveLength(3);
+    expect(result).toEqual({ kind: "unreachable" });
+  });
+
+  it("does not ask again after a used-up picture request", async () => {
+    const { questions, appliesIds } = pictureQuestions(10, 8);
+    const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
+    const { fetchImpl, calls } = recordFetch((body) => {
+      if ("image" in (body ?? {})) {
+        return new Response(JSON.stringify({ error: { code: "insufficient_quota" } }), {
+          status: 429,
+        });
+      }
+      const ids = Object.keys((body?.questions as object) ?? {});
+      return jsonResponse({
+        answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.5 }])),
         usage: { input_tokens: ids.length },
       });
     });
@@ -222,12 +282,8 @@ describe("createDecisionClient", () => {
     );
 
     expect(calls).toHaveLength(2);
-    expect(calls[0]!.body).toMatchObject({ image: { data_base64: "AAAA" } });
-    expect(calls[1]!.body).not.toHaveProperty("image");
-    expect(result).toEqual({
-      probabilities: Object.fromEntries(skipsIds.map((id) => [id, 0.4])),
-      inputTokens: skipsIds.length,
-    });
+    expect(calls.filter((call) => "image" in (call.body ?? {}))).toHaveLength(1);
+    expect(result).toEqual({ kind: "used_up" });
   });
 
   it("sends Google all 18 questions in one request with the state text and image blocks", async () => {
@@ -252,6 +308,25 @@ describe("createDecisionClient", () => {
         Object.entries(questions).map(([id, text]) => [id, { type: "noul", instructions: text }]),
       ),
     });
+  });
+
+  it("uses the response limit given when the client is made", async () => {
+    vi.useFakeTimers();
+    const fetchImpl: typeof globalThis.fetch = () => new Promise(() => {});
+    const pending = createDecisionClient(alibaba(), { fetch: fetchImpl, timeoutMs: 3_000 }).decide(
+      { state: {}, questions: QUESTIONS },
+      signal,
+    );
+    let outcome: unknown;
+    void pending.then((value) => {
+      outcome = value;
+    });
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(outcome).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(outcome).toEqual({ kind: "unreachable" });
   });
 
   it("requests the address origin plus the systemone path when the address has a path", async () => {

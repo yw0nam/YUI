@@ -34,7 +34,7 @@ flowchart TB
   timing -->|"urgent or now"| push
   timing -->|"break"| hold
   hold -->|"at a lull"| push
-  hold -->|"30 minutes"| none
+  hold -->|"break wait (30 min default)"| none
 ```
 
 ## Moments
@@ -43,12 +43,12 @@ A moment is a change that may ask the model.
 
 | Moment | Happens when |
 | --- | --- |
-| `settle` | The front app and title have not changed for 20 seconds, while you are present |
-| `came_back` | You are present again after at least 5 minutes away |
+| `settle` | The front app and title have not changed for the settle time (20 seconds by default), while you are present |
+| `came_back` | You are present again after at least the away time (5 minutes by default) away |
 
 A due idle cue is not a moment: it asks one question of its own, below. You are present when the idle time is at or below the presence setting.
 
-Only a `settle` moment can send a picture of the front window. A `came_back` moment never does.
+Only a `settle` moment can send a picture of the front window. A `came_back` moment never does. The away time governs `came_back`; the shared lull below keeps its own 60 seconds and 5 minutes.
 
 ## When the model is asked
 
@@ -89,7 +89,9 @@ Each request carries the state:
 
 ### The window picture
 
-A picture the model read holds the same app and normalised title out of later asks for 3 minutes. Each character counts its own 3 minutes. A pause does not reset them, and a failed request does not start them. The kept picture lives in memory only; switching off or pausing drops it, and a delete forgets it.
+A picture the model read holds the same app and normalised title out of later asks for its picture interval, 3 minutes by default. Each character counts its own wait.
+
+A pause does not reset it, and a failed request does not start it. The kept picture lives in memory only; switching off or pausing drops it, and a delete forgets it.
 
 ### The questions
 
@@ -143,11 +145,11 @@ With a picture, Alibaba sends one request holding the first 16 questions that ne
 
 `imageRead` is set only when the request with the picture answered. More questions than one request takes go out in parallel requests under one deadline; their answers and tokens are summed, and when some fail the others count.
 
-When all fail, the first failure is returned.
+When all fail, the first failure is returned. When the request with the picture is `unreachable`, its questions are asked once more without the picture, within the same deadline; `imageRead` stays unset. If those questions stay unanswered, the call returns that failure, even when other parts answered. `refused` and `used_up` are not asked again.
 
 ## Deciding
 
-- Each call has an 8-second limit and no retry. Redirects are refused.
+- Each call has its response limit, 8 seconds by default. Redirects are refused. A call retries only a picture request that fails as unreachable: its questions are asked once more without the picture, within the same deadline.
 - An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
 - A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it.
 - Of the rows that count, an urgent row goes first, then the one with the highest probability above its bar; a tie goes to list order.
@@ -171,7 +173,7 @@ A waiting Thread with an unsent signal group is left out, since news timing tell
 - **Urgent** (`timing: "urgent"`): the `noticed_urgent` family. It is not paced by the proactive gap, is held by do-not-disturb and a Focus, waits for presence, and is dispatched directly like urgent signals rather than waiting in the list. It is dropped with a `reason_ended` line when it cannot start at once.
 - Only the user sets an urgent timing. An agent write keeps a row urgent only on the same id, with `applies`, `skips` and `readiness` unchanged, and does not switch it on.
 - **Now** (`timing: "now"`): pushed after the answer as `proactive.noticed`. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
-- **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
+- **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after its break wait, 30 minutes by default.
 - **Rest** (`rest_until`): a row with a `rest_until` after today is not asked, and `reason_rested { reason }` is logged once a local day. A `rest_until` of today or earlier is dropped when the list is read.
 - **Before a held reason goes out**: its row is on and unedited, its app and `earlier` app are not excluded, and a turn may start.
 
@@ -205,7 +207,7 @@ While the key is refused or the quota is used up, noticing does not take over. T
 - **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of provider, key or address resets it, and so does a key check that succeeds.
 - **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
 - **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the provider, key or address changes, or the next local day begins.
-- **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
+- **Unreachable.** Timeouts, other errors, and answers that cannot be read. A picture request that fails this way asks its questions once more without the picture, within the same deadline, and the call fails if they stay unanswered. Asks again at the next moment.
 - A good answer clears the state.
 
 ## The notebook above her head
@@ -220,7 +222,7 @@ The failures above show there with their fix. So do a key not checked since it c
 
 - `decision`, one per answer. Fields: `moment`, `reason` (a reason id, `welcome` for a sent idle cue, or `none`), `probability`, `tokens`, `ms` and `asked`. An idle cue under 0.75 logs `none`; a failed call logs `kind` with probability 0 and tokens 0.
 - When speaking reasons were asked and none is picked, `decision` also has `closest_reason` and `closest_probability`: the row whose applies answer is highest relative to its readiness bar (answer minus bar), even if its skips answer ruled it out, and that answer. `closest_skips` is its skips answer, if any. With no applies answer, all three are absent.
-- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 30 minutes`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
+- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `waited too long`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
 - `reason_rested`, once a local day when a resting row is left out. Field: `reason`.
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.

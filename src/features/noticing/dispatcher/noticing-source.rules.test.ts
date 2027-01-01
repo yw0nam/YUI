@@ -8,6 +8,7 @@ import type { DecisionAnswer, DecisionDecideInput } from "../../../io/decision/d
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import { NOTICING_TIMING_DEFAULTS } from "../../../settings/noticing/noticing-timing-settings";
 import type {
   SpeakingReason,
   SpeakingReasonsSettings,
@@ -177,6 +178,7 @@ function make(over: Partial<RulesDeps> = {}) {
     lull: lull.lull,
     agentConnected: () => connected,
     capture: vi.fn(async () => ({ ok: false as const, reason: "window_capture_failed" as const })),
+    timing: () => NOTICING_TIMING_DEFAULTS,
     ...over,
   });
   return {
@@ -290,7 +292,7 @@ describe("noticing source — break reasons wait for a lull", () => {
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
       outcome: "dropped",
-      why: "after 30 minutes",
+      why: "waited too long",
     });
     expect(h.pushed).toEqual([]);
   });

@@ -34,9 +34,14 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const now = deps.now ?? Date.now;
   const log = deps.logger ?? createLogger("noticing-source");
   const health = createNoticingHealth({ get: deps.health.get, set: deps.health.set, now });
-  const pictures = createWindowPicture({ capture: deps.capture, now, log });
-  const settle = createSettleDetector();
-  const presence = createPresenceTracker();
+  const pictures = createWindowPicture({
+    capture: deps.capture,
+    now,
+    pictureIntervalMs: () => deps.timing().picture_interval_ms,
+    log,
+  });
+  const settle = createSettleDetector(() => deps.timing().settle_ms);
+  const presence = createPresenceTracker(() => deps.timing().away_ms);
   const finished = createFinishedTurn({
     now,
     log,
@@ -78,6 +83,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
   const held = createHeldReason({
     now,
+    breakWaitMs: () => deps.timing().break_wait_ms,
     lull: deps.lull,
     isExcluded: deps.isExcluded,
     row: (id) => deps.reasons().entries.find((row) => row.id === id),
@@ -151,6 +157,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     getWaitingTitles: () => waitingNow().map((thread) => thread.title),
     canSend: () => active() && agentReady() && !excludedFront(),
     isWindowImageOn: () => isWindowImageOn(deps.settings()),
+    isSettled: (window) => settle.isSettled(window),
     takePicture: (window) => pictures.take(window),
   });
   async function askCue(cue: IdleCue, current: NoticingInFlight): Promise<void> {

@@ -476,6 +476,10 @@ Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the sto
 
 `privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
 
+`privacy.noticing.picture_interval_ms`, `privacy.noticing.settle_ms`, `privacy.noticing.away_ms`, `privacy.noticing.break_wait_ms` and `privacy.noticing.response_timeout_ms` are allow rows for the noticing times. Each holds `0` (YUI's default) or a whole number of its unit in range; `0` resets to the default.
+
+Ranges in ms: picture interval 60000 to 3600000 (whole minutes), settle 5000 to 600000 (whole seconds), away 60000 to 3600000 (whole minutes), break wait 60000 to 14400000 (whole minutes), response limit 3000 to 30000 (whole seconds). A value outside the range or part of a unit answers the row's refusal sentence.
+
 Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; a list with an untrimmed, blank or repeated name, or more than 64 names, is refused.
 
 The decision model's provider, address, keys and acceptance have no row. A patch naming one answers `error: unknown <path>`, and the document holds none of them.

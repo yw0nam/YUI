@@ -34,6 +34,8 @@ export interface DecisionAskingDeps {
   canSend: () => boolean;
   /** Noticing is active and the window-picture switch is on. */
   isWindowImageOn: () => boolean;
+  /** Whether this window is the one the settle detector reported and still has in front. */
+  isSettled: (window: WindowNow) => boolean;
   takePicture: (window: WindowNow) => Promise<WindowPicture | null>;
 }
 
@@ -117,7 +119,7 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
         const prepared = request.prepare({ window, recent, similar, threadTitles });
         if (!prepared) return { kind: "skipped" };
         let picture: WindowPicture | null = null;
-        if (request.moment === "settle" && deps.isWindowImageOn()) {
+        if (request.moment === "settle" && deps.isWindowImageOn() && deps.isSettled(window)) {
           request.onPicture?.(true);
           picture = await deps.takePicture(window);
           if (request.signal.aborted) return { kind: "aborted" };

@@ -40,6 +40,7 @@ export function wirePetSources(deps: {
     | "lastTogetherSettings"
     | "threadTurnsSettings"
     | "noticingSettings"
+    | "noticingTimingSettings"
     | "decisionKeySettings"
     | "decisionHealthSettings"
     | "speakingReasonsSettings"
@@ -136,6 +137,7 @@ export function wirePetSources(deps: {
     withdrawWaiting: deps.dispatcher.withdrawWaiting,
     settings: {
       noticingSettings: settings.noticingSettings,
+      noticingTimingSettings: settings.noticingTimingSettings,
       decisionKeySettings: settings.decisionKeySettings,
       decisionHealthSettings: settings.decisionHealthSettings,
       speakingReasonsSettings: settings.speakingReasonsSettings,

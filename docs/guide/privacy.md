@@ -25,7 +25,7 @@ This goes to the agent or server on **Connection**.
 | App names and window titles from the activity record | When she looks something up while **Remembers what I'm doing** is on. She does not ask first |
 | The app and title of a similar window from an earlier day | When she speaks first because of one of her reasons |
 | A picture of your screen | When a screen switch is on |
-| A picture of the window you are using | When **Send a picture of the window you're using** is on and a settled window asks the decision model; her agent gets the larger copy only when she speaks right then, not for a reason that waits for a lull |
+| A picture of the window you are using | When **Send a picture of the window you're using** is on and a settled window asks the decision model; her agent gets the larger copy only when a turn is sent to her right then, even if she stays silent, not for a reason that waits for a lull |
 
 With more than one character, each one's agent also hears the latest lines you exchanged with the others.
 
@@ -37,7 +37,7 @@ With more than one character, each one's agent also hears the latest lines you e
 | The text of her replies | The voice server on **Voice** | When she speaks |
 | A voice clip you import | The voice server on **Voice** | When you import it |
 | App names, window and message titles | Google or Alibaba Cloud, on your own key | While **Remembers what I'm doing** is on and not paused |
-| A picture of the window you are using | Google or Alibaba Cloud, on your own key | While **Remembers what I'm doing** is on and not paused, with **Send a picture of the window you're using** on; the smaller copy goes to the model, and the larger copy reaches her agent only when she speaks right then |
+| A picture of the window you are using | Google or Alibaba Cloud, on your own key | While **Remembers what I'm doing** is on and not paused, with **Send a picture of the window you're using** on; the smaller copy goes to the model, and the larger copy reaches her agent only when a turn is sent to her right then, even if she stays silent |
 
 With a free Fish Audio key, sent text may be used to train Fish Audio.
 
@@ -74,9 +74,9 @@ Each question carries:
 - the app names and titles of your recent windows, and of similar ones from earlier days
 - the titles of waiting messages, where they came from and how often
 - her character card, with your name when the card uses it, and her reasons to speak
-- a picture of the window you are using on a settled question, while its switch is on and the model has not read it in the last 3 minutes
+- a picture of the window you are using on a settled question, while its switch is on and the model has not read it in the last 3 minutes by default
 
-**Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own and keeps her own 3 minutes. [Noticing](../reference/noticing.md) has the full list.
+**Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own and keeps her own wait (3 minutes by default). [Noticing](../reference/noticing.md) has the full list.
 
 **Excluded apps** keeps an app out of the record, the questions and the notes about the app in front while **Remembers what I'm doing** is on; playful reactions skip those apps either way. An excluded app in front stops a screen picture, though one visible behind another window can still appear in a picture of a display.
 

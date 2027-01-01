@@ -348,15 +348,24 @@ Each pace is a factor: Less 3, Normal 1, More 0.5. An Off span contributes 1, so
 
 These are the device and per-character settings that noticing reads. Through `yui_run` the agent writes the `character.speaking_reasons` row directly, and the `privacy.` rows only after you allow it. The rules are in [Noticing](noticing.md) and [Activity record](activity-record.md).
 
+### Noticing rows
+
 | Row | Shipped default | Meaning |
 | --- | --- | --- |
 | `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on, under **Remembers what I'm doing** on **Talk first**. It stays off until a decision model key is accepted for the chosen provider |
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
 | `privacy.noticing.send_conversation` | `false` | Adds the last 10 messages of the current chat session to each decision request, oldest first, cut at 500 characters. The switch is **Send recent chat too**; while off the key is absent |
+| `privacy.noticing.picture_interval_ms` | `180000` (3 min) | No second picture of the same window within this wait. 1 to 60 whole minutes, or `0` for the default |
+| `privacy.noticing.settle_ms` | `20000` (20 s) | A window counts as settled after this long. 5 to 600 whole seconds, or `0` for the default |
+| `privacy.noticing.away_ms` | `300000` (5 min) | `came_back` counts after being away this long; the shared lull keeps its own 5 minutes. 1 to 60 whole minutes, or `0` for the default |
+| `privacy.noticing.break_wait_ms` | `1800000` (30 min) | A reason waiting for a break is dropped after this wait. 1 to 240 whole minutes, or `0` for the default |
+| `privacy.noticing.response_timeout_ms` | `8000` (8 s) | The decision model may take this long. 3 to 30 whole seconds, or `0` for the default |
 | `privacy.excluded_apps` | empty | Apps the activity record never writes or returns, that noticing skips, and that screen capture refuses: front-window and full-monitor capture both, while one is in front |
 | `character.speaking_reasons` | eight seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
 
 The window-picture switch is stored in `yui.noticing` as `sendWindowImage` (default `false`), with `windowImageSetUp` marking that it was turned on once. It has no agent row.
+
+The five timing rows are allow rows stored in `yui.noticing-timing`; they accept 0 or a whole number of the unit shown, inside their range. The shared lull's 60 seconds and 5 minutes are not settings.
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 
