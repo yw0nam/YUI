@@ -146,8 +146,6 @@ def persist_home_channel(home: HomeChannel, *, enabled_if_new: bool = False) -> 
     """The real one writes config.yaml; here the call itself is the observable."""
     PERSISTED_HOMES.append(home)
     platform = STUB_CONFIG.setdefault("platforms", {}).setdefault(home.platform.value, {})
-    if enabled_if_new:
-        platform.setdefault("enabled", True)
     platform["home_channel"] = home.to_dict()
 
 

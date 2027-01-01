@@ -543,7 +543,9 @@ class YuiAdapter(BasePlatformAdapter):
 
     def _adopt_home_channel(self, chat_id: str) -> None:
         """The saved config decides which chat is the home channel, because Hermes re-reads
-        config.yaml and may leave the live home empty. A chat becomes home only when none is saved."""
+        config.yaml and may leave the live home empty. A chat becomes home only when none is saved.
+        The home is where cron results and cross-platform messages go, and without one the gateway
+        asks for `/sethome`."""
         if getattr(self.config, "home_channel", None) is not None:
             return
         try:
@@ -553,7 +555,7 @@ class YuiAdapter(BasePlatformAdapter):
             saved = ((load_config().get("platforms") or {}).get(self.platform.value) or {}).get(
                 "home_channel"
             )
-            if saved:
+            if isinstance(saved, dict):
                 self.config.home_channel = HomeChannel.from_dict(saved)
                 return
             home = HomeChannel(platform=self.platform, chat_id=chat_id, name="YUI")
