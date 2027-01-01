@@ -140,15 +140,9 @@ export function createDecisionClient(
       );
       const answers: DecisionAnswer[] = [];
       let firstFailure: DecisionFailure | null = null;
-      let imageRead = false;
-      for (let index = 0; index < sent.length; index++) {
-        const result = sent[index]!;
-        if (result.ok) {
-          answers.push(result.answer);
-          if (index === 0 && input.image !== undefined) imageRead = true;
-        } else {
-          firstFailure ??= result.failure;
-        }
+      for (const result of sent) {
+        if (result.ok) answers.push(result.answer);
+        else firstFailure ??= result.failure;
       }
       if (answers.length === 0) {
         return firstFailure ?? { kind: "unreachable" };
@@ -162,7 +156,7 @@ export function createDecisionClient(
       return {
         probabilities,
         inputTokens,
-        ...(imageRead ? { imageRead: true as const } : {}),
+        ...(input.image !== undefined && sent[0]?.ok ? { imageRead: true as const } : {}),
       };
     } finally {
       deadline.clear();

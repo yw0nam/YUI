@@ -74,7 +74,7 @@ export interface NoticingSource {
   /** The kept picture of a turn, emptied when taken. */
   pictureFor(seqId: number | undefined): WindowPicture | null;
   /** The app of the last picture the model read and when. */
-  readonly last: { app: string; at: number } | null;
+  readonly lastPicture: { app: string; at: number } | null;
 }
 
 /** One decision request in flight. */

@@ -78,7 +78,7 @@ Each request carries the state:
 
 - The local time and weekday.
 - The current window: app and title.
-- With the window-picture switch on, a JPEG picture of the front window, long edge up to 768 px, captured at 1280 px. After the model reads it, her agent's turn gets the 1280 px copy.
+- With the window-picture switch on, a JPEG picture of the front window, long edge up to 768 px, captured at 1280 px. After the model reads it and a picked reason is sent at once, her agent's turn gets the 1280 px copy.
 - Up to 20 windows of the last 30 minutes, each with its minutes ago.
 - Up to 5 similar windows from earlier days, each with its day.
 - Up to 10 waiting Thread titles, only those she has not spoken about in a `missed` turn.
@@ -89,7 +89,7 @@ Each request carries the state:
 
 ### The window picture
 
-A picture the model read holds the same app and normalised title out of later asks for 3 minutes. Each character counts its own 3 minutes. A pause does not reset them, and a failed request does not start them. The kept picture lives in memory until its turn reads it or the switch turns off.
+A picture the model read holds the same app and normalised title out of later asks for 3 minutes. Each character counts its own 3 minutes. A pause does not reset them, and a failed request does not start them. The kept picture lives in memory only; switching off or pausing drops it, and a delete forgets it.
 
 ### The questions
 
@@ -109,7 +109,7 @@ A change of provider, key or address aborts and forgets the request in flight. I
 
 Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it or the conversation.
 
-No picture is sent for a `came_back` moment, for a reason held for a lull, or for a noticed trigger that rides on another turn. The picture is never written to disk, the turn records or the context history.
+No picture goes to her agent for a `came_back` moment, for a reason held for a lull, or for a noticed trigger that rides on another turn. The picture is never written to disk, the turn records or the context history.
 
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
 
@@ -221,10 +221,10 @@ The failures above show there with their fix. So do a key not checked since it c
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `decision_failed`, when asking throws: `error` and `moment`.
-- `window_picture`, one per capture attempt. Fields: `taken`, and `reason` when not taken: `recent`, `another_window`, `encode_failed`, `capture_failed`, or the capture failure reason. It holds no app, title or image.
+- `window_picture`, one per picture attempt. Fields: `taken`, and `reason` when not taken: `recent`, `another_window`, `encode_failed`, `capture_failed`, or the capture failure reason. It holds no app, title or image.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
 
-### Retention
+### Levels and what the lines hold
 
 These lines are written at `warn`, and a successful `decision_call` at `info`. Release builds keep only `warn` and above, which hold the week of use.
 

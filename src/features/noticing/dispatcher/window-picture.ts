@@ -1,7 +1,7 @@
 /** The front-window picture a settled moment may send: capture, shrink, keep for its turn and drop. */
 
 import type { InputContext } from "../../../contract";
-import { encodeJpeg } from "../../../io/image/jpeg-encode";
+import { decodeJpeg, encodeJpeg } from "../../../io/image/jpeg-codec";
 import type { ScreenCaptureResult } from "../../../io/window/capture/screenshot-context";
 import type { Logger } from "../../../logger";
 import { normalizeTitle } from "../../../settings/noticing/title-normalize";
@@ -37,14 +37,6 @@ export function windowPictureScreenshot(
 
 const pairOf = (window: WindowNow): string => `${window.app}\n${normalizeTitle(window.title)}`;
 
-async function decodeJpeg(dataUrl: string): Promise<ImageBitmap> {
-  const comma = dataUrl.indexOf(",");
-  const raw = atob(dataUrl.slice(comma + 1));
-  const bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  return createImageBitmap(new Blob([bytes]));
-}
-
 function smallOf(large: string, bitmap: ImageBitmap): string {
   const longEdge = Math.max(bitmap.width, bitmap.height);
   if (longEdge <= SMALL_EDGE) {
@@ -62,15 +54,15 @@ function smallOf(large: string, bitmap: ImageBitmap): string {
 export function createWindowPicture(deps: WindowPictureDeps) {
   const readAt = new Map<string, number>();
   let slot: { seqId: number; picture: WindowPicture } | null = null;
-  let last: { app: string; at: number } | null = null;
+  let lastPicture: { app: string; at: number } | null = null;
 
   function logPicture(taken: boolean, reason?: string): void {
     deps.log.warn("window_picture", { taken, ...(reason === undefined ? {} : { reason }) });
   }
 
   return {
-    get last(): { app: string; at: number } | null {
-      return last;
+    get lastPicture(): { app: string; at: number } | null {
+      return lastPicture;
     },
     async take(window: WindowNow): Promise<WindowPicture | null> {
       const readAtMs = readAt.get(pairOf(window));
@@ -111,7 +103,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
     read(picture: WindowPicture): void {
       const at = deps.now();
       readAt.set(pairOf(picture), at);
-      last = { app: picture.app, at };
+      lastPicture = { app: picture.app, at };
     },
     keep(seqId: number, picture: WindowPicture): void {
       slot = { seqId, picture };
@@ -128,7 +120,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
     forget(): void {
       slot = null;
       readAt.clear();
-      last = null;
+      lastPicture = null;
     },
   };
 }

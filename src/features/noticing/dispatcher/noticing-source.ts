@@ -316,8 +316,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       finished.clear();
     },
     pictureFor: (seqId) => pictures.pictureFor(seqId),
-    get last() {
-      return pictures.last;
+    get lastPicture() {
+      return pictures.lastPicture;
     },
   };
 }

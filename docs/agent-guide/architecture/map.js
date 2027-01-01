@@ -145,7 +145,7 @@ globalThis.YUI_MAP =
     {"id":"io/bridge/inbox","module":"tools","label":"inbox","role":"Subscriptions to the shell's signals and avatar RPC channels, the avatar executor for body commands, and the relations RPC.","paths":["src/io/bridge/inbox"]},
     {"id":"io/assets","module":"settings","label":"assets","role":"VRM selection and import, the custom motion clip import, and the card's file steps: the picker and dropped-file import, card and preset exports, and the thumbnail URL.","paths":["src/io/assets"]},
     {"id":"io/guide","module":"settings","label":"guide docs","role":"The bundled guide docs: yui.guide.read returns one; the guide: block names it on an Ask press.","paths":["src/io/guide"]},
-    {"id":"io/image","module":"transport","label":"image encode","role":"JPEG encoding of images sent to the backend.","paths":["src/io/image"]},
+    {"id":"io/image","module":"transport","label":"image codec","role":"JPEG encoding and data-URL decoding shared by the image paths.","paths":["src/io/image"]},
     {"id":"io/locks","module":"window","label":"window locks","role":"The exclusive Web Lock a window holds, shared by the voice gate and the turn gate.","paths":["src/io/locks"]},
     {"id":"io/stage","module":"input","label":"stage pointer","role":"Press travel every stage surface shares.","paths":["src/io/stage"]},
     {"id":"dispatcher","module":"dispatcher","label":"dispatcher","role":"The router: pumps the bus, classifies each envelope, parks self-started candidates that cannot speak now, and runs one backend call at a time, taking the cross-window turn lock first.","paths":["src/dispatcher"]},

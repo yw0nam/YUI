@@ -1,6 +1,6 @@
 /** Shrinks a turn's images to the byte budget the backend stated for the frame. */
 
-import { encodeJpeg } from "../../image/jpeg-encode";
+import { decodeJpeg, encodeJpeg } from "../../image/jpeg-codec";
 
 /** Two quotes and a comma around each entry in the JSON frame. */
 const JSON_OVERHEAD_BYTES = 3;
@@ -31,11 +31,7 @@ async function fitOne(image: string, share: number): Promise<string> {
 
 async function reencode(image: string, share: number): Promise<string | null> {
   try {
-    const comma = image.indexOf(",");
-    const raw = atob(image.slice(comma + 1));
-    const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const bitmap = await decodeJpeg(image);
     // Area, hence each edge, shrinks by the square root of the byte overage.
     const scale = Math.sqrt(share / image.length) * 0.9;
     return encodeJpeg(
