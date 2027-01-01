@@ -37,6 +37,7 @@ import {
   NOTICING_TIMING_FIELDS,
   type NoticingTiming,
   type NoticingTimingField,
+  type NoticingTimingFieldSpec,
   noticingTimingRefusal,
 } from "../noticing/noticing-timing-settings";
 import {
@@ -151,8 +152,8 @@ const TIMING_LABELS: Record<NoticingTimingField, string> = {
   response_timeout_ms: "noticing.timing_response_timeout",
 };
 
-function timingRow(field: NoticingTimingField): SettingRow {
-  const range = NOTICING_TIMING_FIELDS[field];
+function timingRow(range: NoticingTimingFieldSpec): SettingRow {
+  const { field } = range;
   const minutes = range.unitMs === 60_000;
   return row({
     path: `privacy.noticing.${field}`,
@@ -175,14 +176,6 @@ function timingRow(field: NoticingTimingField): SettingRow {
     factory: (storage) => createNoticingTimingSettings({ storage }),
   });
 }
-
-const TIMING_FIELDS: readonly NoticingTimingField[] = [
-  "picture_interval_ms",
-  "settle_ms",
-  "away_ms",
-  "break_wait_ms",
-  "response_timeout_ms",
-];
 
 export const ROWS: readonly SettingRow[] = [
   row({
@@ -642,7 +635,7 @@ export const ROWS: readonly SettingRow[] = [
     write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
     factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
   }),
-  ...TIMING_FIELDS.map(timingRow),
+  ...NOTICING_TIMING_FIELDS.map(timingRow),
   row({
     path: "privacy.excluded_apps",
     store: "excludedAppsSettings",
