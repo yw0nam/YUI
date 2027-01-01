@@ -15,6 +15,7 @@ import type { DecisionHealth } from "../../../settings/noticing/decision-health-
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { NoticingTiming } from "../../../settings/noticing/noticing-timing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
+import type { NoticingLastPicture } from "../../../ui/chips/noticing-tell";
 import type { WaitingThread } from "./finished-turn";
 import type { Ask } from "./moment-slots";
 import type { IdleCue } from "./moments";
@@ -77,7 +78,7 @@ export interface NoticingSource {
   /** The kept picture of a turn, emptied when taken. */
   pictureFor(seqId: number | undefined): WindowPicture | null;
   /** The app of the last picture the model read and when. */
-  readonly lastPicture: { app: string; at: number } | null;
+  readonly lastPicture: NoticingLastPicture | null;
   /** Runs when `lastPicture` is updated or cleared. */
   subscribeLastPicture(cb: () => void): () => void;
 }

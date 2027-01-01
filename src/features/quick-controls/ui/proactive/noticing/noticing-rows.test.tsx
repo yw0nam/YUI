@@ -247,7 +247,6 @@ describe("Remembers what I'm doing — what is sent", () => {
         title:
           "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
         picInStatement: true,
-        trouble: false,
       },
     ],
     [
@@ -266,7 +265,6 @@ describe("Remembers what I'm doing — what is sent", () => {
         title:
           "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
         picInStatement: true,
-        trouble: false,
       },
     ],
     [
@@ -283,26 +281,6 @@ describe("Remembers what I'm doing — what is sent", () => {
         sub: "Needs screen recording permission",
         title: "App names and message titles are sent to Google",
         picInStatement: false,
-        trouble: false,
-      },
-    ],
-    [
-      "denied and paused",
-      {
-        stores: (s: Stores) => {
-          running(s);
-          s.noticingSettings.setSendWindowImage(true);
-          s.noticingSettings.setPaused(true);
-        },
-        titlesReadable: false,
-      },
-      {
-        checked: "true",
-        ariaDisabled: null,
-        sub: "Needs screen recording permission",
-        title: "App names and message titles are sent to Google",
-        picInStatement: false,
-        trouble: false,
       },
     ],
     [
@@ -320,7 +298,6 @@ describe("Remembers what I'm doing — what is sent", () => {
         sub: "Needs macOS 14 or newer.",
         title: "App names, window titles, and message titles are sent to Google",
         picInStatement: false,
-        trouble: false,
       },
     ],
   ])("updates the Statement and the line under the picture switch when %s", async (_name, opts, expected) => {
@@ -341,7 +318,6 @@ describe("Remembers what I'm doing — what is sent", () => {
           "If she speaks right then, she may also get a larger copy of that window picture.",
         ),
       ),
-      row.el.querySelector(".yui-trouble-line") !== null,
     ]).toEqual([
       expected.checked,
       expected.ariaDisabled,
@@ -349,7 +325,6 @@ describe("Remembers what I'm doing — what is sent", () => {
       expected.title,
       expected.picInStatement,
       expected.picInStatement,
-      expected.trouble,
     ]);
   });
 

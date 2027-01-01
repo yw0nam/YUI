@@ -21,6 +21,7 @@ import { windowLabel } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isMacOS, isTauri } from "../../tauri-env";
+import type { NoticingLastPicture } from "../../ui/chips/noticing-tell";
 import type { StatusLabel } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
@@ -53,8 +54,8 @@ export function wirePetMenu(deps: {
     | "decisionHealthSettings"
     | "excludedAppsSettings"
     | "decisionKeySettings"
-  > &
-    Partial<Pick<SettingsStores, "screenshotSettings">>;
+    | "screenshotSettings"
+  >;
   stepAside: StepAsideClient["stepAside"];
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
   voiceInputStatus: Parameters<typeof createCharacterMenuPorts>[0]["voiceInputStatus"];
@@ -77,13 +78,13 @@ export function wirePetMenu(deps: {
   notice: Pick<TurnNoticeStore, "show" | "clear">;
   noticing: {
     takesOver(): boolean;
-    readonly lastPicture?: { app: string; at: number } | null;
-    subscribeLastPicture?: (cb: () => void) => () => void;
+    readonly lastPicture: NoticingLastPicture | null;
+    subscribeLastPicture: (cb: () => void) => () => void;
   };
   /** The app last in front that is not YUI. */
   frontApp: () => string | undefined;
   /** Runs when the front app changes. */
-  subscribeFrontApp?: (cb: () => void) => () => void;
+  subscribeFrontApp: (cb: () => void) => () => void;
   /** Whether the character's agent can write her lines now. */
   agentConnected: { get(): boolean; subscribe(cb: () => void): () => void };
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
@@ -101,7 +102,7 @@ export function wirePetMenu(deps: {
     frontApp: deps.frontApp,
     subscribeFrontApp: deps.subscribeFrontApp,
     frontWindowSupported: () => resolveScreenSourceProvider().frontWindowSupported(),
-    lastPicture: () => deps.noticing.lastPicture ?? null,
+    lastPicture: () => deps.noticing.lastPicture,
     subscribeLastPicture: deps.noticing.subscribeLastPicture,
     agentConnected: deps.agentConnected,
     getFetch: deps.getFetch,

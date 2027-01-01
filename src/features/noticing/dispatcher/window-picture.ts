@@ -5,6 +5,7 @@ import { decodeJpeg, encodeJpeg } from "../../../io/image/jpeg-codec";
 import type { ScreenCaptureResult } from "../../../io/window/capture/screenshot-context";
 import type { Logger } from "../../../logger";
 import { normalizeTitle } from "../../../settings/noticing/title-normalize";
+import type { NoticingLastPicture } from "../../../ui/chips/noticing-tell";
 import type { WindowNow } from "./moments";
 
 const SMALL_EDGE = 768;
@@ -55,7 +56,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
   const readAt = new Map<string, number>();
   const listeners = new Set<() => void>();
   let slot: { seqId: number; picture: WindowPicture } | null = null;
-  let lastPicture: { app: string; at: number } | null = null;
+  let lastPicture: NoticingLastPicture | null = null;
 
   function notify(): void {
     for (const cb of listeners) cb();
@@ -66,7 +67,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
   }
 
   return {
-    get lastPicture(): { app: string; at: number } | null {
+    get lastPicture(): NoticingLastPicture | null {
       return lastPicture;
     },
     async take(window: WindowNow): Promise<WindowPicture | null> {

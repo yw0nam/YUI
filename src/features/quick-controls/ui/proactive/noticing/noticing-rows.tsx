@@ -40,7 +40,7 @@ export interface NoticingRowsProps {
   excludedApps: ExcludedAppsListProps["excludedApps"];
   listOpenApps: ExcludedAppsListProps["listOpenApps"];
   /** Whether front-window capture works on this OS. */
-  frontWindowSupported?: () => Promise<boolean>;
+  frontWindowSupported: () => Promise<boolean>;
   /** Whether the edited character's agent can write her lines. */
   agent: AgentConnected;
   openConnection(): void;
@@ -76,7 +76,7 @@ export function NoticingRows({
   const [supported, setSupported] = useState(true);
   useEffect(() => {
     let active = true;
-    void frontWindowSupported?.().then(
+    void frontWindowSupported().then(
       (ok) => {
         if (active) setSupported(ok);
       },

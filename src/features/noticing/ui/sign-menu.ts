@@ -71,18 +71,22 @@ function pictureRow(picture: WindowPictureState, appName: string | undefined): M
   return row("picture", "capture", label, { value, checked });
 }
 
+/** The remembering state words: paused, remembering with pictures, or remembering. */
+export function signStateText(paused: boolean, picture: WindowPictureState): string {
+  if (paused) return t("noticing.sign_paused");
+  return t(picture === "on" ? "noticing.sign_on_pic" : "noticing.sign_on");
+}
+
 function statusOf(
   paused: boolean,
   picture: WindowPictureState,
   everyMessageShare: boolean,
 ): string {
-  if (paused) {
-    return t(everyMessageShare ? "noticing.announce_paused_every" : "noticing.sign_paused");
-  }
-  if ((picture === "off" || picture === "setup") && everyMessageShare) {
+  if (paused && everyMessageShare) return t("noticing.announce_paused_every");
+  if (!paused && (picture === "off" || picture === "setup") && everyMessageShare) {
     return t("noticing.announce_pic_off_every");
   }
-  return t(picture === "on" ? "noticing.sign_on_pic" : "noticing.sign_on");
+  return signStateText(paused, picture);
 }
 
 export function signMenu({

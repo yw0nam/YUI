@@ -9,6 +9,7 @@ import { createDecisionKeySettings } from "../../../settings/noticing/decision-k
 import { createNoticingSettings } from "../../../settings/noticing/noticing-settings";
 import { createNoticingTimingSettings } from "../../../settings/noticing/noticing-timing-settings";
 import { createExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
+import type { NoticingLastPicture } from "../../../ui/chips/noticing-tell";
 import { setLocale } from "../../../ui/i18n";
 import { createNoticingSign } from "./noticing-sign";
 
@@ -41,7 +42,7 @@ function world(
     agentConnected?: boolean;
     supported?: boolean;
     everyMessage?: boolean;
-    lastPicture?: { app: string; at: number } | null;
+    lastPicture?: NoticingLastPicture | null;
     answer?: () => Response | Promise<Response>;
   } = {},
 ) {
@@ -125,7 +126,7 @@ function world(
     titles_readable: opts.titles ?? true,
   });
   const statusListeners = new Set<(status: ActivityStatus) => void>();
-  const lastPic: { current: { app: string; at: number } | null } = {
+  const lastPic: { current: NoticingLastPicture | null } = {
     current: opts.lastPicture ?? null,
   };
   const sign = createNoticingSign({
@@ -153,6 +154,7 @@ function world(
     subscribeFrontApp: tracker.subscribe,
     frontWindowSupported: async () => opts.supported ?? true,
     lastPicture: () => lastPic.current,
+    subscribeLastPicture: () => () => {},
     openSettings: (page, focus) =>
       void did.push(focus ? `settings ${page} ${focus}` : `settings ${page}`),
     openScreenSettings: () => void did.push("screen settings"),
