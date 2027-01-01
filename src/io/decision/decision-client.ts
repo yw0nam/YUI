@@ -147,11 +147,38 @@ export function createDecisionClient(
     }
     const deadline = createDeadlineSignal(timeoutMs, "Decision model request timed out");
     try {
-      const sent = await Promise.all(
-        chunks.map((chunk) =>
-          send(input.state, chunk.questions, started, deadline.signal, signal, chunk.image),
-        ),
+      const pictureIndex = chunks.findIndex((chunk) => chunk.image !== undefined);
+      const initial = chunks.map((chunk) =>
+        send(input.state, chunk.questions, started, deadline.signal, signal, chunk.image),
       );
+      let pictureAnswered = false;
+      let sent: Sent[];
+      if (pictureIndex >= 0) {
+        const picture = initial[pictureIndex]!.then(async (result): Promise<Sent> => {
+          if (result.ok) {
+            pictureAnswered = true;
+            return result;
+          }
+          if (result.failure.kind !== "unreachable" || deadline.signal.aborted || signal?.aborted) {
+            return result;
+          }
+          return send(
+            input.state,
+            chunks[pictureIndex]!.questions,
+            started,
+            deadline.signal,
+            signal,
+          );
+        });
+        sent = await Promise.all(
+          initial.map((promise, index) => (index === pictureIndex ? picture : promise)),
+        );
+        if (!sent[pictureIndex]!.ok) {
+          return sent[pictureIndex]!.failure;
+        }
+      } else {
+        sent = await Promise.all(initial);
+      }
       const answers: DecisionAnswer[] = [];
       let firstFailure: DecisionFailure | null = null;
       for (const result of sent) {
@@ -170,7 +197,7 @@ export function createDecisionClient(
       return {
         probabilities,
         inputTokens,
-        ...(chunks[0]?.image !== undefined && sent[0]?.ok ? { imageRead: true as const } : {}),
+        ...(pictureAnswered ? { imageRead: true as const } : {}),
       };
     } finally {
       deadline.clear();

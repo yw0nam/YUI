@@ -145,11 +145,11 @@ With a picture, Alibaba sends one request holding the first 16 questions that ne
 
 `imageRead` is set only when the request with the picture answered. More questions than one request takes go out in parallel requests under one deadline; their answers and tokens are summed, and when some fail the others count.
 
-When all fail, the first failure is returned.
+When all fail, the first failure is returned. When the request with the picture is `unreachable`, its questions are asked once more without the picture, within the same deadline; `imageRead` stays unset. If those questions stay unanswered, the call returns that failure, even when other parts answered. `refused` and `used_up` are not asked again.
 
 ## Deciding
 
-- Each call has its response limit, 8 seconds by default, and no retry. Redirects are refused.
+- Each call has its response limit, 8 seconds by default. Redirects are refused. A call retries only a picture request that fails as unreachable: its questions are asked once more without the picture, within the same deadline.
 - An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
 - A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it.
 - Of the rows that count, an urgent row goes first, then the one with the highest probability above its bar; a tie goes to list order.
@@ -207,7 +207,7 @@ While the key is refused or the quota is used up, noticing does not take over. T
 - **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of provider, key or address resets it, and so does a key check that succeeds.
 - **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
 - **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the provider, key or address changes, or the next local day begins.
-- **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
+- **Unreachable.** Timeouts, other errors, and answers that cannot be read. A picture request that fails this way asks its questions once more without the picture, within the same deadline, and the call fails if they stay unanswered. Asks again at the next moment.
 - A good answer clears the state.
 
 ## The notebook above her head

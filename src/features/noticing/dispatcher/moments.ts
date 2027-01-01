@@ -36,6 +36,15 @@ export function createSettleDetector(settleMs: () => number) {
       }
       return null;
     },
+    /** Whether `window` is the one this detector reported and has not left since. */
+    isSettled(window: WindowNow | null): boolean {
+      return (
+        window !== null &&
+        seen?.reported === true &&
+        seen.app === window.app &&
+        seen.title === window.title
+      );
+    },
     reset(): void {
       seen = null;
     },

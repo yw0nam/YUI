@@ -157,6 +157,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     getWaitingTitles: () => waitingNow().map((thread) => thread.title),
     canSend: () => active() && agentReady() && !excludedFront(),
     isWindowImageOn: () => isWindowImageOn(deps.settings()),
+    isSettled: (window) => settle.isSettled(window),
     takePicture: (window) => pictures.take(window),
   });
   async function askCue(cue: IdleCue, current: NoticingInFlight): Promise<void> {

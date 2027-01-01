@@ -1548,17 +1548,60 @@ describe("noticing source — window pictures", () => {
       expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
       expect(capture).toHaveBeenCalledOnce();
       await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
-      expect(
-        (
-          h.source as unknown as {
-            pictureFor(seqId?: number): unknown;
-          }
-        ).pictureFor?.(h.pushed[0]!.seq_id),
-      ).toEqual({ app: "A", title: "Doc", small: SMALL, large: LARGE });
+      expect(h.source.pictureFor(h.pushed[0]!.seq_id)).toEqual({
+        app: "A",
+        title: "Doc",
+        small: SMALL,
+        large: LARGE,
+      });
     } else {
       expect(h.decide.mock.calls[0]![0].image).toBeUndefined();
       expect(capture).not.toHaveBeenCalled();
     }
+  });
+
+  it("does not picture a window that replaced a pending settle before it settled", async () => {
+    stubJpeg();
+    const { h, capture, decide } = pictureMake(true, async () => ({
+      ok: true,
+      data_url: LARGE,
+      window: { app: "B", title: "Mail" },
+    }));
+    await h.source.start();
+    h.canStart = false;
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await macrotask();
+    expect(h.decide).not.toHaveBeenCalled();
+
+    h.canStart = true;
+    h.now = T0 + 21_000;
+    h.emit("B", "Mail");
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+
+    expect(decide.mock.calls[0]![0].image).toBeUndefined();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("pictures the same window still in front after the wait", async () => {
+    stubJpeg();
+    const { h, capture } = pictureMake(true);
+    await h.source.start();
+    h.canStart = false;
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await macrotask();
+    expect(h.decide).not.toHaveBeenCalled();
+
+    h.canStart = true;
+    h.now = T0 + 21_000;
+    h.emit("A", "Doc");
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+
+    expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
+    expect(capture).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -1659,11 +1702,7 @@ describe("noticing source — window pictures", () => {
     await settle(h, T0 + 60_000, 1, asked.app, asked.title);
     expect(decide.mock.calls[0]![0].image).toBeUndefined();
     await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
-    expect(
-      (h.source as unknown as { pictureFor(seqId?: number): unknown }).pictureFor?.(
-        h.pushed[0]!.seq_id,
-      ),
-    ).toBeNull();
+    expect(h.source.pictureFor(h.pushed[0]!.seq_id)).toBeNull();
   });
 
   it("aborts a request carrying a picture when the switch turns off and asks again without it", async () => {
@@ -1703,10 +1742,46 @@ describe("noticing source — window pictures", () => {
     expect(decide.mock.calls[1]![0].image).toBeUndefined();
     expect(capture).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
-    expect(
-      (h.source as unknown as { pictureFor(seqId?: number): unknown }).pictureFor?.(
-        h.pushed[0]!.seq_id,
-      ),
-    ).toBeNull();
+    expect(h.source.pictureFor(h.pushed[0]!.seq_id)).toBeNull();
+  });
+
+  it.each([
+    [
+      "switch off",
+      (h: ReturnType<typeof make>) => {
+        h.settings.sendWindowImage = false;
+        h.source.settingsChanged();
+      },
+    ],
+    [
+      "pause",
+      (h: ReturnType<typeof make>) => {
+        h.settings.paused = true;
+        h.source.settingsChanged();
+      },
+    ],
+    [
+      "exclusion",
+      (h: ReturnType<typeof make>) => {
+        h.excluded.add("A");
+        h.source.settingsChanged();
+      },
+    ],
+    ["connection change", (h: ReturnType<typeof make>) => h.source.connectionChanged()],
+    ["record deleted", (h: ReturnType<typeof make>) => h.source.activityDeleted()],
+    ["stop", (h: ReturnType<typeof make>) => h.source.stop()],
+  ] as const)("drops the kept picture on %s", async (_name, drop) => {
+    stubJpeg();
+    const { h } = pictureMake(true);
+    await h.source.start();
+    await settle(h, T0 + 60_000);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+    const seqId = h.pushed[0]!.seq_id;
+    expect(seqId).toBeTypeOf("number");
+
+    drop(h);
+
+    expect(h.source.pictureFor(seqId)).toBeNull();
+    h.source.stop();
   });
 });
