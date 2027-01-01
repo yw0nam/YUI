@@ -44,7 +44,7 @@ A key being edited shows no line until it is saved. No answer leaves the row's v
 
 One line stands under the switch at a time: the record first, then the agent, then the titles. While the record is not open, no line says that she remembers.
 
-One live region outside the rows reads the result of a delete or a timing reset out. It is always in the page and only visually hidden.
+Two live regions outside the rows read results out, one for a delete and one for a timing reset. They are always in the page and only visually hidden.
 
 **Landing:** `focus=noticing` opens the row on its switch, or on the key while there is no switch to turn; `focus=noticing_key` opens it on the key; `focus=noticing_picture` opens it on the window-picture switch.
 
