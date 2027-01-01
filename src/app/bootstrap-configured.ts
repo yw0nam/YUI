@@ -917,6 +917,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       notice: phase1.turnNotice,
       noticing: noticingSource,
       frontApp: frontmostTracker.lastApp,
+      subscribeFrontApp: frontmostTracker.subscribe,
       agentConnected,
       getFetch: selectFetch,
       statusLabel: phase1.statusLabel,

@@ -44,7 +44,7 @@ export interface MenuItem {
     | "choices"
     | "question";
   /** A toggle's state, a choice that is the current one, or Rest running. */
-  on?: boolean;
+  on?: boolean | "mixed";
   /** The small second line under the label: what is chosen, what is left, or On. */
   value?: string;
   /** A dot after the value marks something new; decorative, as the value says it in words. */

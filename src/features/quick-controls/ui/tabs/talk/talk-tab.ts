@@ -31,6 +31,7 @@ export function createTalkTab(ctx: TabContext): TabController {
       deps: o.noticing,
       excludedApps: o.excludedAppsSettings,
       listOpenApps: o.listOpenApps ?? (async () => []),
+      frontWindowSupported: () => o.sourceProvider.frontWindowSupported(),
       agent: createAgentConnected(o),
       openConnection: () => ctx.selectTab("connection"),
     },

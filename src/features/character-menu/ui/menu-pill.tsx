@@ -66,7 +66,14 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
     return (
       // biome-ignore lint/a11y/useFocusableInteractive: a disabled status row the keyboard passes by
       <div className="yui-cmenu__status" role="menuitem" aria-disabled="true">
-        {item.label}
+        {item.value === undefined ? (
+          item.label
+        ) : (
+          <>
+            <span>{item.label}</span>
+            <span className="yui-cmenu__substatus">{item.value}</span>
+          </>
+        )}
       </div>
     );
   const slot = state === "slot";
@@ -79,7 +86,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
       type="button"
       className={clsx(
         "yui-cmenu__pill",
-        item.on && "is-on",
+        item.on === true && "is-on",
         item.role === "back" && "is-back",
         item.role === "danger" && !slot && "is-danger",
         item.tone && `is-${item.tone}`,
@@ -93,7 +100,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
             ? "menuitemradio"
             : "menuitem"
       }
-      aria-checked={checkable ? item.on === true : undefined}
+      aria-checked={checkable ? (item.on === "mixed" ? "mixed" : item.on === true) : undefined}
       aria-disabled={item.disabled || undefined}
       aria-haspopup={item.role === "list" ? "menu" : undefined}
       aria-label={slot ? label : item.aria}
@@ -109,7 +116,9 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
       </span>
       {item.dot && <span className="yui-cmenu__dot" aria-hidden="true" />}
       {(item.role === "list" || item.tone === "trouble") && <Glyph {...CHEVRON} />}
-      {item.role === "choice" && (item.on || variant === "measure") && <Glyph {...CHECK} />}
+      {item.role === "choice" && (item.on === true || variant === "measure") && (
+        <Glyph {...CHECK} />
+      )}
     </button>
   );
 }

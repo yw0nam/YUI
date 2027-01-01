@@ -396,6 +396,50 @@ it.each([
   ]);
 });
 
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("fits the note-pic notebook and quiet picture capture icon inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice,
+  });
+  disposers.push(() => statusLabel.dispose());
+  statusLabel.setNoticing({
+    get: () => ({
+      look: "pic",
+      text: "Remembering",
+      danger: false,
+      menuOpen: false,
+      coversScreen: true,
+      lastPicture: { app: "VS Code", at: Date.now() },
+    }),
+    subscribe: () => () => {},
+    onPress() {},
+  });
+  await settle();
+
+  const root = statusLabel.el;
+  const capBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')!;
+  expect(root.querySelector('[data-status-btn="noticing"] [data-icon="note-pic"]')).not.toBeNull();
+  expect(capBtn.getAttribute("aria-expanded")).toBe("false");
+  capBtn.click();
+  await settle();
+
+  const label = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__label")!;
+  const rect = root.getBoundingClientRect();
+  expect([
+    label.scrollWidth <= label.clientWidth + 1,
+    rect.left >= 0,
+    rect.right <= 400,
+    rect.width <= 377,
+  ]).toEqual([true, true, true, true]);
+});
+
 it("anchors the settled status label at top 10px, centered inside a 600x600 window", async () => {
   await page.viewport(600, 600);
   const mount = document.querySelector<HTMLElement>(".yui-root")!;

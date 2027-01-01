@@ -27,6 +27,7 @@ const SCREEN = "On app switches and long stretches";
 const LOCK = '"Remembers what I\'m doing" handles this';
 const AI = "AI that decides when to speak";
 const TALK = "Send recent chat too";
+const PICTURE = "Send a picture of the window you're using";
 const GOOGLE = "Google · Gemini Decision 2";
 const ALIBABA = "Alibaba Cloud · Decision Model";
 
@@ -217,6 +218,139 @@ describe("Remembers what I'm doing — what is sent", () => {
     const lines = statement(row.el);
     expect(lines).toContain("- Your last 10 chat messages");
     expect(lines).toContain("Message text, excluded apps");
+  });
+
+  it("stores the window-picture switch in noticingSettings", async () => {
+    const { sees, stores } = await openPanel({ stores: running });
+    const row = sees();
+    expect(row.hasSwitch(PICTURE)).toBe(true);
+    expect(row.toggle(PICTURE)).toEqual({ on: false, disabled: false });
+
+    await row.click("switch", PICTURE);
+    expect(stores.noticingSettings.get().sendWindowImage).toBe(true);
+    expect(stores.noticingSettings.get().windowImageSetUp).toBe(true);
+  });
+
+  it.each([
+    [
+      "on",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+        },
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Goes to Google after 20 seconds on a window. Not saved on this computer.",
+        title:
+          "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
+        picInStatement: true,
+        trouble: false,
+      },
+    ],
+    [
+      "paused",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+          s.noticingSettings.setPaused(true);
+        },
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Goes to Google after 20 seconds on a window. Not saved on this computer.",
+        title:
+          "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
+        picInStatement: true,
+        trouble: false,
+      },
+    ],
+    [
+      "denied in setup",
+      {
+        stores: (s: Stores) => {
+          s.noticingSettings.setSendWindowImage(true);
+        },
+        titlesReadable: false,
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Needs screen recording permission",
+        title: "App names and message titles are sent to Google",
+        picInStatement: false,
+        trouble: false,
+      },
+    ],
+    [
+      "denied and paused",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+          s.noticingSettings.setPaused(true);
+        },
+        titlesReadable: false,
+      },
+      {
+        checked: "true",
+        ariaDisabled: null,
+        sub: "Needs screen recording permission",
+        title: "App names and message titles are sent to Google",
+        picInStatement: false,
+        trouble: false,
+      },
+    ],
+    [
+      "not supported with a stored on",
+      {
+        stores: (s: Stores) => {
+          running(s);
+          s.noticingSettings.setSendWindowImage(true);
+        },
+        frontWindowSupported: false,
+      },
+      {
+        checked: "false",
+        ariaDisabled: "true",
+        sub: "Needs macOS 14 or newer.",
+        title: "App names, window titles, and message titles are sent to Google",
+        picInStatement: false,
+        trouble: false,
+      },
+    ],
+  ])("updates the Statement and the line under the picture switch when %s", async (_name, opts, expected) => {
+    const { sees } = await openPanel(opts);
+    const row = sees();
+    const sw = within(row.el).getByRole<HTMLButtonElement>("switch", { name: PICTURE });
+    const sub = sw.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null;
+    const lines = statement(row.el);
+
+    expect([
+      sw.getAttribute("aria-checked"),
+      sw.getAttribute("aria-disabled"),
+      sub,
+      cautionTitle(row.el),
+      lines.includes("- A picture of the window you're using, after 20 seconds on a window"),
+      lines.some((line) =>
+        line.includes(
+          "If she speaks right then, she may also get a larger copy of that window picture.",
+        ),
+      ),
+      row.el.querySelector(".yui-trouble-line") !== null,
+    ]).toEqual([
+      expected.checked,
+      expected.ariaDisabled,
+      expected.sub,
+      expected.title,
+      expected.picInStatement,
+      expected.picInStatement,
+      expected.trouble,
+    ]);
   });
 });
 
@@ -456,7 +590,8 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
       titlesReadable: false,
     });
     const row = sees();
-    expect(row.text()).toContain("Can't see window titles");
+    const blocked = "Screen recording is off for YUI. Turn it on, then quit and reopen YUI.";
+    expect(row.text()).toContain(blocked);
     expect(value(SEES)).toBe("Needs attention");
     await row.click("button", "Open screen settings");
     expect(openScreenSettings).toHaveBeenCalledOnce();
@@ -464,7 +599,7 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
     activity.readable = true;
     fireEvent.focus(window);
     await settle();
-    expect(row.text()).not.toContain("Can't see window titles");
+    expect(row.text()).not.toContain(blocked);
     expect(value(SEES)).toBe("On");
   });
 
@@ -634,6 +769,7 @@ describe("Remembers what I'm doing — a request that lands on it", () => {
     ["the key while it is not set up", undefined, "noticing", "Google key"],
     ["the switch once it is", running, "noticing", REMEMBER],
     ["the key when the key is asked for", running, "noticing_key", "Google key"],
+    ["the picture switch when the picture is asked for", running, "noticing_picture", PICTURE],
   ] as const)("opens the row on %s", async (_name, stores, focus, target) => {
     const { tab } = await openPanel({
       stores,

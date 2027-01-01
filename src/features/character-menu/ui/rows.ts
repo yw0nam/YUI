@@ -9,16 +9,17 @@ function rowItems(menu: MenuRows, step: string | null): MenuItem[] {
   const status: MenuItem[] =
     menu.status === undefined
       ? []
-      : [{ id: "status", label: menu.status, glyph: "", role: "status" }];
+      : [{ id: "status", label: menu.status, value: menu.substatus, glyph: "", role: "status" }];
   return [
     ...status,
     ...menu.rows.map((row): MenuItem => {
       const asks = row.choices?.find((c) => c.id === step);
-      const { id, label, icon: glyph, value, tone, choices } = row;
+      const { id, label, icon: glyph, value, tone, checked, choices } = row;
       if (asks) return { id: asks.id, label: asks.question, glyph, role: "question", asks };
-      return choices && id === step
-        ? { id, label, glyph, role: "choices", choices }
-        : { id, label, glyph, role: "action", value, tone };
+      if (choices && id === step) return { id, label, glyph, role: "choices", choices };
+      return checked === undefined
+        ? { id, label, glyph, role: "action", value, tone }
+        : { id, label, glyph, role: "toggle", on: checked, value, tone };
     }),
   ];
 }

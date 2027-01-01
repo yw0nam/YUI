@@ -1,10 +1,14 @@
 /** Two folded rows: what she remembers and who picks the moment, for every character, and why the edited one speaks up. */
 
-import { type ReactNode, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Logger } from "../../../../../logger";
 import { mayAsk } from "../../../../../settings/noticing/decision-health-settings";
-import { decisionModelName } from "../../../../../settings/noticing/decision-providers";
+import {
+  DECISION_PROVIDER_INFO,
+  decisionModelName,
+} from "../../../../../settings/noticing/decision-providers";
+import { SETTLE_MS, windowPictureState } from "../../../../../settings/noticing/noticing-settings";
 import { firstBlockedTrouble } from "../../../../../settings/noticing/trouble-order";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
@@ -33,6 +37,8 @@ export interface NoticingRowsProps {
   deps: NoticingDeps;
   excludedApps: ExcludedAppsListProps["excludedApps"];
   listOpenApps: ExcludedAppsListProps["listOpenApps"];
+  /** Whether front-window capture works on this OS. */
+  frontWindowSupported?: () => Promise<boolean>;
   /** Whether the edited character's agent can write her lines. */
   agent: AgentConnected;
   openConnection(): void;
@@ -45,21 +51,34 @@ export function NoticingRows({
   deps,
   excludedApps,
   listOpenApps,
+  frontWindowSupported,
   agent,
   openConnection,
   revision,
   log,
 }: NoticingRowsProps) {
   const { settings, reasons, activity, openScreenSettings } = deps;
-  const { enabled, paused, setUp, sendConversation } = useSnapshot(
-    settings.get,
-    settings.subscribe,
-  );
+  const { enabled, paused, setUp, sendConversation, sendWindowImage, windowImageSetUp } =
+    useSnapshot(settings.get, settings.subscribe);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
   const forget = useForget(activity, log);
   const group = useRef<HTMLDivElement>(null);
   const { provider, accepted } = connection;
+
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void frontWindowSupported?.().then(
+      (ok) => {
+        if (active) setSupported(ok);
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [frontWindowSupported]);
 
   const running = enabled && !paused;
   const { recordOpen, titlesReadable } = useActivityStatus(activity, revision);
@@ -72,8 +91,23 @@ export function NoticingRows({
     openAndFocus(group.current?.querySelector(target));
   };
 
+  const settleSeconds = SETTLE_MS / 1000;
+  const picState = windowPictureState({
+    sendWindowImage,
+    windowImageSetUp,
+    supported,
+    titlesReadable,
+  });
+
   const statement = (
-    <Statement provider={provider} titlesReadable={titlesReadable} talk={sendConversation} />
+    <Statement
+      provider={provider}
+      titlesReadable={titlesReadable}
+      talk={sendConversation}
+      sendWindowImage={sendWindowImage}
+      supported={supported}
+      seconds={settleSeconds}
+    />
   );
   const talk = (
     <SwitchRow
@@ -84,12 +118,33 @@ export function NoticingRows({
       onCheckedChange={settings.setSendConversation}
     />
   );
+  const picture = (
+    <SwitchRow
+      className="yui-noticing-picture-switch"
+      label={t("noticing.pic_label")}
+      ariaLabel={t("noticing.pic_label")}
+      sub={
+        picState === "unsupported"
+          ? t("noticing.pic_unsupported")
+          : !titlesReadable
+            ? t("noticing.pic_needs_perm")
+            : t("noticing.pic_sub", {
+                company: DECISION_PROVIDER_INFO[provider].company,
+                seconds: settleSeconds,
+              })
+      }
+      checked={picState !== "unsupported" && sendWindowImage}
+      ariaDisabled={picState === "unsupported"}
+      onCheckedChange={settings.setSendWindowImage}
+    />
+  );
 
   const setup = (
     <>
       <ConnectionFields connection={connection} named />
       <KeyTrouble connection={connection} running={false} remembers={false} />
       {talk}
+      {picture}
       {statement}
       <div className="yui-noticing__start">
         <Button
@@ -136,11 +191,10 @@ export function NoticingRows({
       />
     );
   } else if (blockedKind === "titles") {
-    const text = t("noticing.trouble_titles");
     blocked = (
       <TroubleLine
         danger
-        text={text}
+        text={t("screenshot.permission_off")}
         fix={
           openScreenSettings ? (
             <Button variant="link" onClick={openScreenSettings}>
@@ -148,8 +202,8 @@ export function NoticingRows({
             </Button>
           ) : null
         }
-        rest={t("noticing.rest_titles")}
-        restLabel={t("settings.about", { title: text })}
+        rest={t("perm.rest_titles")}
+        restLabel={t("settings.about", { title: t("capture.blocked") })}
       />
     );
   }
@@ -174,7 +228,6 @@ export function NoticingRows({
         remembers={running && recordOpen}
         onKey={() => land(DECISION_KEY_TARGET)}
       />
-      {talk}
       <ExcludedAppsRow
         excludedApps={excludedApps}
         listOpenApps={listOpenApps}
@@ -182,6 +235,8 @@ export function NoticingRows({
         note={t("noticing.excluded_note")}
       />
       <ForgetRow forget={forget} />
+      {talk}
+      {picture}
       {statement}
     </>
   );

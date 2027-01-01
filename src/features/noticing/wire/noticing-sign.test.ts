@@ -2,6 +2,7 @@
 // The notebook and its menu over the real settings stores and a fake activity record.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ActivityStatus } from "../../../io/activity/activity-client";
+import { createScreenshotSettings } from "../../../settings/capture/screenshot-settings";
 import { createDecisionHealthSettings } from "../../../settings/noticing/decision-health-settings";
 import { createDecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
 import { createNoticingSettings } from "../../../settings/noticing/noticing-settings";
@@ -36,6 +37,9 @@ function world(
     /** Whether the activity record opened; false simulates a keychain save refusal. */
     recordOn?: boolean;
     agentConnected?: boolean;
+    supported?: boolean;
+    everyMessage?: boolean;
+    lastPicture?: { app: string; at: number } | null;
     answer?: () => Response | Promise<Response>;
   } = {},
 ) {
@@ -43,6 +47,8 @@ function world(
   const noticingSettings = createNoticingSettings({ keys });
   const decisionHealthSettings = createDecisionHealthSettings();
   const excludedAppsSettings = createExcludedAppsSettings();
+  const screenshotSettings = createScreenshotSettings();
+  if (opts.everyMessage) screenshotSettings.setEnabled(true);
   const provider = opts.provider ?? "google";
   noticingSettings.setProvider(provider);
   noticingSettings.setKey(provider, "example-key-0000");
@@ -92,12 +98,16 @@ function world(
     titles_readable: opts.titles ?? true,
   });
   const statusListeners = new Set<(status: ActivityStatus) => void>();
+  const lastPic: { current: { app: string; at: number } | null } = {
+    current: opts.lastPicture ?? null,
+  };
   const sign = createNoticingSign({
     settings: {
       noticingSettings,
       decisionHealthSettings,
       excludedAppsSettings,
       decisionKeySettings: keys,
+      screenshotSettings,
     },
     activity: {
       onStatus(listener) {
@@ -112,6 +122,8 @@ function world(
     agentConnected: agent,
     getFetch: async () => fetchImpl,
     frontApp: () => front.app,
+    frontWindowSupported: async () => opts.supported ?? true,
+    lastPicture: () => lastPic.current,
     openSettings: (page, focus) =>
       void did.push(focus ? `settings ${page} ${focus}` : `settings ${page}`),
     openScreenSettings: () => void did.push("screen settings"),
@@ -125,8 +137,10 @@ function world(
     noticingSettings,
     decisionHealthSettings,
     excludedAppsSettings,
+    screenshotSettings,
     keys,
     front,
+    lastPic,
     did,
     requests,
     agent,
@@ -149,12 +163,13 @@ function world(
 
 const IDLE_ROWS = [
   ["pause", "Pause"],
+  ["picture", "Window picture", "Off · Set up in Settings"],
   ["forget", "Delete memories"],
   ["app", "Exclude this app", "Sketchbook"],
   ["settings", "Settings"],
 ];
 
-it("tells nothing while noticing is off, and the remembering line with four pills while it is on", async () => {
+it("tells nothing while noticing is off, and the remembering line with five pills while it is on", async () => {
   const off = world({ on: false });
   expect(off.tell.get()).toBeNull();
 
@@ -204,7 +219,7 @@ it.each([
   const running = w.sign.menu.pick(pick);
   void w.sign.menu.pick(pick);
   const busy = w.sign.menu.read();
-  expect([w.did, w.rows()[1], busy.rows[1]?.choices, busy.announcement]).toEqual([
+  expect([w.did, w.rows()[2], busy.rows[2]?.choices, busy.announcement]).toEqual([
     [asked],
     ["forget", "Delete memories", "Deleting…"],
     undefined,
@@ -214,7 +229,7 @@ it.each([
   await w.settle(true);
   await running;
   const after = w.sign.menu.read();
-  expect([w.rows()[1], after.rows[1]?.tone, after.announcement]).toEqual([
+  expect([w.rows()[2], after.rows[2]?.tone, after.announcement]).toEqual([
     ["forget", "Delete memories", done],
     undefined,
     done,
@@ -229,7 +244,7 @@ it("tells that not everything was deleted, logs the span and starts clean at the
   await w.settle(false);
 
   const failed = w.sign.menu.read();
-  expect([w.rows()[1], failed.rows[1]?.tone, failed.announcement]).toEqual([
+  expect([w.rows()[2], failed.rows[2]?.tone, failed.announcement]).toEqual([
     ["forget", "Delete memories", "Some of it couldn't be deleted"],
     "failed",
     "Some of it couldn't be deleted",
@@ -253,7 +268,7 @@ it("keeps a result that arrived after the menu closed for the next open", async 
 
   w.sign.menu.opened();
 
-  expect(w.rows()[1]).toEqual(["forget", "Delete memories", "Some of it couldn't be deleted"]);
+  expect(w.rows()[2]).toEqual(["forget", "Delete memories", "Some of it couldn't be deleted"]);
 });
 
 it("leaves the app out that was in front before the menu opened, and takes it back", async () => {
@@ -262,21 +277,21 @@ it("leaves the app out that was in front before the menu opened, and takes it ba
   w.front.app = "Notes";
 
   await w.sign.menu.pick("app");
-  expect([w.excludedAppsSettings.get(), w.rows()[2], w.sign.menu.read().announcement]).toEqual([
+  expect([w.excludedAppsSettings.get(), w.rows()[3], w.sign.menu.read().announcement]).toEqual([
     ["Sketchbook"],
     ["app", "Remember this app again", "Sketchbook"],
     "Excluded: Sketchbook",
   ]);
 
   await w.sign.menu.pick("app");
-  expect([w.excludedAppsSettings.get(), w.rows()[2]]).toEqual([[], IDLE_ROWS[2]]);
+  expect([w.excludedAppsSettings.get(), w.rows()[3]]).toEqual([[], IDLE_ROWS[3]]);
 });
 
 it("offers no app pill when no app was seen in front", () => {
   const w = world();
   w.front.app = undefined;
   w.sign.menu.opened();
-  expect(w.rows().map(([id]) => id)).toEqual(["pause", "forget", "settings"]);
+  expect(w.rows().map(([id]) => id)).toEqual(["pause", "picture", "forget", "settings"]);
 });
 
 const TROUBLES = [
@@ -317,7 +332,7 @@ const TROUBLES = [
     set: () => {},
     look: "trouble",
     danger: true,
-    text: "Can't see window titles",
+    text: "Screen recording is off for YUI",
     fix: "Open screen settings",
     does: "screen settings",
   },
@@ -351,7 +366,7 @@ it.each(
   ]);
   expect([status, rows.length, rows[0]]).toEqual([
     undefined,
-    5,
+    6,
     {
       id: "fix",
       icon: "note-fail",
@@ -540,5 +555,116 @@ it.each<[string, () => Response, string[], "on" | "trouble", string | undefined,
     true,
     status,
     firstRow,
+  ]);
+});
+
+it.each([
+  [
+    "not set up",
+    {},
+    () => {},
+    { value: "Off · Set up in Settings", checked: undefined, closes: true, look: "on" },
+  ],
+  [
+    "off",
+    {},
+    (w: ReturnType<typeof world>) => {
+      w.noticingSettings.setSendWindowImage(true);
+      w.noticingSettings.setSendWindowImage(false);
+    },
+    { value: "Off", checked: false, closes: undefined, look: "on" },
+  ],
+  [
+    "on",
+    {},
+    (w: ReturnType<typeof world>) => w.noticingSettings.setSendWindowImage(true),
+    { value: "On", checked: true, closes: undefined, look: "pic" },
+  ],
+  [
+    "paused",
+    {},
+    (w: ReturnType<typeof world>) => {
+      w.noticingSettings.setSendWindowImage(true);
+      w.noticingSettings.setPaused(true);
+    },
+    { value: "Paused", checked: "mixed", closes: undefined, look: "paused" },
+  ],
+  [
+    "excluded app",
+    {},
+    (w: ReturnType<typeof world>) => {
+      w.noticingSettings.setSendWindowImage(true);
+      w.excludedAppsSettings.add("Sketchbook");
+    },
+    { value: "Not for Sketchbook", checked: "mixed", closes: undefined, look: "on" },
+  ],
+  [
+    "blocked",
+    { titles: false },
+    (w: ReturnType<typeof world>) => w.noticingSettings.setSendWindowImage(true),
+    { value: "Needs permission", checked: "mixed", closes: undefined, look: "trouble" },
+  ],
+  [
+    "not supported",
+    { supported: false },
+    (w: ReturnType<typeof world>) => w.noticingSettings.setSendWindowImage(true),
+    null,
+  ],
+] as const)("shows the Window picture pill by state: %s", async (_name, opts, setup, expected) => {
+  const w = world(opts);
+  setup(w);
+  await w.ready();
+  w.sign.menu.opened();
+
+  const pill = w.sign.menu.read().rows.find((row) => row.id === "picture");
+  if (expected === null) {
+    expect([pill, w.tell.get()?.look]).toEqual([undefined, "on"]);
+    return;
+  }
+  expect([pill?.label, pill?.value, pill?.checked, pill?.closes, w.tell.get()?.look]).toEqual([
+    "Window picture",
+    expected.value,
+    expected.checked,
+    expected.closes,
+    expected.look,
+  ]);
+});
+
+it("opens Settings at the picture switch on first press, then toggles in place and names live every-message share", async () => {
+  const w = world({
+    everyMessage: true,
+    lastPicture: { app: "VS Code", at: NOW - 120_000 },
+  });
+  await w.ready();
+  w.sign.menu.opened();
+
+  await w.sign.menu.pick("picture");
+  expect([w.did, w.noticingSettings.get().sendWindowImage]).toEqual([
+    ["settings talk noticing_picture"],
+    false,
+  ]);
+
+  w.noticingSettings.setSendWindowImage(true);
+  const activeMenu = w.sign.menu.read();
+  expect([activeMenu.status, activeMenu.substatus]).toEqual([
+    "Remembering apps and windows · with window pictures",
+    "Last picture: VS Code, 2 min. ago",
+  ]);
+
+  await w.sign.menu.pick("picture");
+  expect([
+    w.noticingSettings.get().sendWindowImage,
+    w.sign.menu.read().status,
+    w.sign.menu.read().announcement,
+  ]).toEqual([
+    false,
+    "Window pictures off · Your screen still goes with each message",
+    "Window pictures off · Your screen still goes with each message",
+  ]);
+
+  await w.sign.menu.pick("picture");
+  expect([w.noticingSettings.get().sendWindowImage, w.sign.menu.read().announcement]).toEqual([
+    true,
+    "Window pictures on",
   ]);
 });

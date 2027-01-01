@@ -1777,6 +1777,39 @@ const en: Record<string, string> = {
   "noticing.app_excluded": "Excluded: {app}",
   "noticing.app_included": "Remembering again: {app}",
 
+  // window pictures in noticing
+  "noticing.pic_label": "Send a picture of the window you're using",
+  "noticing.pic_sub":
+    "Goes to {company} after {seconds} seconds on a window. Not saved on this computer.",
+  "noticing.pic_needs_perm": "Needs screen recording permission",
+  "noticing.pic_unsupported": "Needs macOS 14 or newer.",
+  "noticing.caution_pic_add": "A window picture goes to {company} and your agent.",
+  "noticing.asks_pic_add": "A picture goes after {seconds} seconds on a window.",
+  "noticing.sends_pic": "A picture of the window you're using, after {seconds} seconds on a window",
+  "noticing.not_sent_pic_add":
+    "YUI's own windows are never in it. Anything visible inside the window you're using appears in its picture.",
+  "noticing.stays_pic_add":
+    "YUI doesn't save window pictures on this computer. {company} and your agent may keep what they receive.",
+  "noticing.agent_gets_pic_add":
+    "If she speaks right then, she may also get a larger copy of that window picture.",
+  "noticing.sign_on_pic": "Remembering apps and windows · with window pictures",
+  "noticing.menu_pic_label": "Window picture",
+  "noticing.menu_pic_setup": "Off · Set up in Settings",
+  "noticing.menu_pic_on": "On",
+  "noticing.menu_pic_off": "Off",
+  "noticing.menu_pic_paused": "Paused",
+  "noticing.menu_pic_excluded": "Not for {app}",
+  "noticing.menu_pic_blocked": "Needs permission",
+  "noticing.last_pic": "Last picture: {app}, {ago}",
+  "noticing.ago_now": "just now",
+  "noticing.announce_pic_on": "Window pictures on",
+  "noticing.announce_pic_off": "Window pictures off",
+  "noticing.announce_pic_off_every":
+    "Window pictures off · Your screen still goes with each message",
+  "noticing.announce_paused_every": "Paused · Your screen still goes with each message",
+  "perm.rest_titles":
+    "Only app names are recorded, so she can't tell which file or page it was, and window pictures stay off.",
+
   // Letters: the sheet, the mark beside her, and the Character menu entry
   "letters.title": "Letters",
   "letters.new_count": "{n} new",

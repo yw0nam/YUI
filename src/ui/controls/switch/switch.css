@@ -42,7 +42,8 @@
 }
 
 /* Disabled — a switch the user cannot change. */
-.yui-switch[disabled] {
+.yui-switch[disabled],
+.yui-switch[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }

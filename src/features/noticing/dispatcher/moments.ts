@@ -1,6 +1,9 @@
 /** The moment detectors and timings the noticing source reads from ticks. */
 
 import type { TriggerMeta } from "../../../contract";
+import { SETTLE_MS } from "../../../settings/noticing/noticing-settings";
+
+export { SETTLE_MS };
 
 export type MomentKind = NonNullable<TriggerMeta["noticed"]>["moment"];
 
@@ -17,8 +20,6 @@ export interface IdleCue {
   gap_ms: number;
 }
 
-/** Four 5 s polls: a window has settled when app and title have not changed for 20 s. */
-export const SETTLE_MS = 20_000;
 export const CAME_BACK_MS = 5 * 60_000;
 
 /** Reports a window once it has held its app and title for `settleMs`. */

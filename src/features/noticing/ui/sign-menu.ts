@@ -1,7 +1,9 @@
-/** The notebook's menu as rows: what is wrong or what she does now, then pause, delete, this app and Settings. */
+/** The notebook's menu as rows: what is wrong or what she does now, then pause, picture, delete, this app and Settings. */
 
 import type { ForgetSpan } from "../../../io/activity/forget";
 import type { MenuRow, MenuRows } from "../../../io/bridge/settings-bridge";
+import type { WindowPictureState } from "../../../settings/noticing/noticing-settings";
+import { formatLastPicture, type NoticingLastPicture } from "../../../ui/chips/noticing-tell";
 import type { IconName } from "../../../ui/glyph/icon/icon-art";
 import { t } from "../../../ui/i18n";
 import type { Trouble } from "./trouble";
@@ -9,6 +11,12 @@ import type { Trouble } from "./trouble";
 export interface SignMenuInput {
   paused: boolean;
   trouble: Trouble | null;
+  /** Whether window pictures can be sent now, or why not. */
+  picture: WindowPictureState;
+  /** Whether every-message screen sharing is currently on. */
+  everyMessageShare: boolean;
+  /** The last picture the model read, if any. */
+  lastPicture: NoticingLastPicture | null;
   /** The delete running now, or how the last one ended. */
   forget: "idle" | "deleting" | "failed" | ForgetSpan;
   /** The app in front before the menu opened, and whether it is left out. */
@@ -46,10 +54,56 @@ function forgetRow(forget: SignMenuInput["forget"]): MenuRow {
   });
 }
 
-export function signMenu({ paused, trouble, forget, app, announcement }: SignMenuInput): MenuRows {
+function pictureRow(picture: WindowPictureState, appName: string | undefined): MenuRow | null {
+  if (picture === "unsupported") return null;
+  const label = t("noticing.menu_pic_label");
+  if (picture === "setup") {
+    return row("picture", "capture", label, {
+      value: t("noticing.menu_pic_setup"),
+      closes: true,
+    });
+  }
+  const checked: MenuRow["checked"] = picture === "on" ? true : picture === "off" ? false : "mixed";
+  const value =
+    picture === "excluded" && appName !== undefined
+      ? t("noticing.menu_pic_excluded", { app: appName })
+      : t(`noticing.menu_pic_${picture}`);
+  return row("picture", "capture", label, { value, checked });
+}
+
+function statusOf(
+  paused: boolean,
+  picture: WindowPictureState,
+  everyMessageShare: boolean,
+): string {
+  if (paused) {
+    return t(everyMessageShare ? "noticing.announce_paused_every" : "noticing.sign_paused");
+  }
+  if ((picture === "off" || picture === "setup") && everyMessageShare) {
+    return t("noticing.announce_pic_off_every");
+  }
+  return t(picture === "on" ? "noticing.sign_on_pic" : "noticing.sign_on");
+}
+
+export function signMenu({
+  paused,
+  trouble,
+  picture,
+  everyMessageShare,
+  lastPicture,
+  forget,
+  app,
+  announcement,
+}: SignMenuInput): MenuRows {
+  const pic = pictureRow(picture, app?.name);
   return {
     label: t("noticing.menu_label"),
-    ...(trouble ? {} : { status: t(paused ? "noticing.sign_paused" : "noticing.sign_on") }),
+    ...(trouble
+      ? {}
+      : {
+          status: statusOf(paused, picture, everyMessageShare),
+          ...(lastPicture ? { substatus: formatLastPicture(lastPicture) } : {}),
+        }),
     rows: [
       ...(trouble
         ? [
@@ -65,6 +119,7 @@ export function signMenu({ paused, trouble, forget, app, announcement }: SignMen
       paused
         ? row("pause", "play", t("noticing.resume"))
         : row("pause", "pause", t("noticing.pause")),
+      ...(pic ? [pic] : []),
       forgetRow(forget),
       ...(app
         ? [

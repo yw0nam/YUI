@@ -1765,6 +1765,37 @@ const ko: Record<string, string> = {
   "noticing.app_excluded": "제외한 앱: {app}",
   "noticing.app_included": "다시 기억하는 앱: {app}",
 
+  // window pictures in noticing
+  "noticing.pic_label": "지금 보는 창 사진도 보내기",
+  "noticing.pic_sub":
+    "한 창에 {seconds}초 머문 뒤 {company}로 보내요. 이 컴퓨터에는 저장하지 않아요.",
+  "noticing.pic_needs_perm": "화면 기록 권한이 필요해요",
+  "noticing.pic_unsupported": "macOS 14 이상이 필요해요.",
+  "noticing.caution_pic_add": "지금 보는 창 사진은 {company}와 내 에이전트로 전송돼요",
+  "noticing.asks_pic_add": "한 창에 {seconds}초 머물면 창 사진이 함께 전송돼요.",
+  "noticing.sends_pic": "한 창에 {seconds}초 머문 뒤 지금 보는 창의 사진",
+  "noticing.not_sent_pic_add":
+    "YUI 창은 찍히지 않아요. 지금 보는 창 안에 보이는 내용은 사진에 담겨요.",
+  "noticing.stays_pic_add":
+    "YUI는 창 사진을 이 컴퓨터에 저장하지 않아요. {company}와 내 에이전트는 받은 내용을 보관할 수 있어요.",
+  "noticing.agent_gets_pic_add": "그때 바로 말을 걸면 그 창 사진의 더 큰 사본도 전달될 수 있어요.",
+  "noticing.sign_on_pic": "앱과 창 기억 중 · 창 사진 포함",
+  "noticing.menu_pic_label": "창 사진",
+  "noticing.menu_pic_setup": "꺼짐 · 설정에서 켜기",
+  "noticing.menu_pic_on": "켜짐",
+  "noticing.menu_pic_off": "꺼짐",
+  "noticing.menu_pic_paused": "일시정지됨",
+  "noticing.menu_pic_excluded": "{app} 제외됨",
+  "noticing.menu_pic_blocked": "권한 필요",
+  "noticing.last_pic": "마지막 사진: {app}, {ago}",
+  "noticing.ago_now": "방금 전",
+  "noticing.announce_pic_on": "창 사진을 켰어요",
+  "noticing.announce_pic_off": "창 사진을 껐어요",
+  "noticing.announce_pic_off_every": "창 사진 꺼짐 · 말할 때마다 화면은 계속 전송돼요",
+  "noticing.announce_paused_every": "일시정지됨 · 말할 때마다 화면은 계속 전송돼요",
+  "perm.rest_titles":
+    "앱 이름만 기억해요. 어떤 파일이나 페이지였는지는 알 수 없고, 창 사진도 꺼져 있어요.",
+
   // Letters: the sheet, the mark beside her, and the Character menu entry
   "letters.title": "편지",
   "letters.new_count": "새 편지 {n}",

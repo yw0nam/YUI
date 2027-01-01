@@ -37,6 +37,8 @@ export interface StatusSegmentDraw {
   onIconClick?: (button: HTMLElement) => void;
   /** Shows the steady capture accent dot while capture is actively on. */
   captureDot?: boolean;
+  /** Silences live-region announcements for this segment (the quiet noticing picture cue). */
+  liveOff?: boolean;
   actions?: StatusSegmentAction[];
 }
 
@@ -46,6 +48,7 @@ export interface StatusLabelDraw {
 
 const NOTEBOOKS: Record<NoticingTell["look"], IconName> = {
   on: "note",
+  pic: "note-pic",
   paused: "note-paused",
   trouble: "note-fail",
 };
@@ -133,6 +136,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
       ref={segRef}
       className={clsx("yui-status__seg", (seg.expanded || seg.menuOpen) && "is-open")}
       data-status-seg={seg.key}
+      aria-live={seg.liveOff ? "off" : undefined}
     >
       <button
         className={clsx("yui-status__btn", buttonClassOf(seg))}

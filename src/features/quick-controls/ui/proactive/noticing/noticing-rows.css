@@ -94,6 +94,10 @@
 }
 
 /* ── The statement ── */
+.yui-noticing__statement dd {
+  max-width: 65ch;
+}
+
 .yui-noticing__statement ul {
   margin: 0;
   padding-left: 1.1em;

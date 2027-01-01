@@ -6,11 +6,17 @@ import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
 import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
+import { windowPictureState } from "../../../settings/noticing/noticing-settings";
 import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
-import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
+import type { NoticingLastPicture, NoticingTellSource } from "../../../ui/chips/noticing-tell";
 import { t } from "../../../ui/i18n";
-import { NOTICING_FOCUS, NOTICING_KEY_FOCUS, NOTICING_PAGE } from "../ui/noticing-page";
+import {
+  NOTICING_FOCUS,
+  NOTICING_KEY_FOCUS,
+  NOTICING_PAGE,
+  NOTICING_PICTURE_FOCUS,
+} from "../ui/noticing-page";
 import { forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
 import { readTrouble, type Trouble } from "../ui/trouble";
 
@@ -23,7 +29,8 @@ export interface NoticingSignDeps {
   settings: Pick<
     SettingsStores,
     "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
-  >;
+  > &
+    Partial<Pick<SettingsStores, "screenshotSettings">>;
   activity: Pick<ActivityClient, "onStatus" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
   takesOver(): boolean;
@@ -31,6 +38,14 @@ export interface NoticingSignDeps {
   agentConnected: AgentConnected;
   /** The app last in front that is not YUI. */
   frontApp(): string | undefined;
+  /** Runs when the front app changes. */
+  subscribeFrontApp?: (cb: () => void) => () => void;
+  /** Whether front-window capture works on this OS. */
+  frontWindowSupported?: () => Promise<boolean>;
+  /** The last window picture the model read. */
+  lastPicture?: () => NoticingLastPicture | null;
+  /** Runs when the last read picture changes. */
+  subscribeLastPicture?: (cb: () => void) => () => void;
   openSettings(page: SettingsTab, focus?: SettingsFocus): void;
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
@@ -59,8 +74,13 @@ const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   const { activity, register } = deps;
-  const { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings } =
-    deps.settings;
+  const {
+    noticingSettings,
+    decisionHealthSettings,
+    excludedAppsSettings,
+    decisionKeySettings,
+    screenshotSettings,
+  } = deps.settings;
   const check = createDecisionCheck({
     settings: noticingSettings,
     keys: decisionKeySettings,
@@ -69,6 +89,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   });
   const listeners = new Set<() => void>();
   let titlesReadable = true;
+  let supported = true;
   let recordFailed = false;
   let menuOpen = false;
   let anchor = { head: 0, chest: { x: 0, y: 0 } };
@@ -160,10 +181,41 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }
 
+  const everyMessageShare = (): boolean => screenshotSettings?.get().enabled ?? false;
+  const pictureState = (frontApp: string | undefined) => {
+    const s = noticingSettings.get();
+    return windowPictureState({
+      sendWindowImage: s.sendWindowImage,
+      windowImageSetUp: s.windowImageSetUp,
+      supported,
+      titlesReadable,
+      paused: s.paused,
+      excluded: frontApp !== undefined && excludedAppsSettings.includes(frontApp),
+    });
+  };
+
   function togglePause(): void {
     const paused = !noticingSettings.get().paused;
-    announcement = t(paused ? "noticing.sign_paused" : "noticing.sign_on");
+    announcement =
+      paused && everyMessageShare()
+        ? t("noticing.announce_paused_every")
+        : t(paused ? "noticing.sign_paused" : "noticing.sign_on");
     noticingSettings.setPaused(paused);
+  }
+
+  function togglePicture(): void {
+    const s = noticingSettings.get();
+    if (!s.windowImageSetUp && !s.sendWindowImage) {
+      deps.openSettings(NOTICING_PAGE, NOTICING_PICTURE_FOCUS);
+      return;
+    }
+    const next = !s.sendWindowImage;
+    announcement = next
+      ? t("noticing.announce_pic_on")
+      : everyMessageShare()
+        ? t("noticing.announce_pic_off_every")
+        : t("noticing.announce_pic_off");
+    noticingSettings.setSendWindowImage(next);
   }
 
   function toggleApp(): void {
@@ -185,12 +237,24 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       changed();
     }),
     excludedAppsSettings.subscribe(changed),
+    screenshotSettings?.subscribe(changed),
+    deps.subscribeFrontApp?.(changed),
+    deps.subscribeLastPicture?.(changed),
   ];
+  void deps.frontWindowSupported?.().then(
+    (ok) => {
+      if (!disposed && ok !== supported) {
+        supported = ok;
+        changed();
+      }
+    },
+    () => {},
+  );
   awaitQuota();
   register(() => {
     disposed = true;
     clearTimeout(quotaTimer);
-    for (const off of offs) off();
+    for (const off of offs) off?.();
     listeners.clear();
   });
 
@@ -200,6 +264,9 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         signMenu({
           paused: noticingSettings.get().paused,
           trouble: trouble(),
+          picture: pictureState(app),
+          everyMessageShare: everyMessageShare(),
+          lastPicture: deps.lastPicture?.() ?? null,
           forget: forgetState,
           app:
             app === undefined ? null : { name: app, excluded: excludedAppsSettings.includes(app) },
@@ -208,6 +275,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       pick(id) {
         if (id === "hour" || id === "all") return remove(id);
         if (id === "pause") togglePause();
+        if (id === "picture") togglePicture();
         if (id === "app") toggleApp();
         if (id === "fix") return fix();
         if (id === "settings") deps.openSettings(NOTICING_PAGE, NOTICING_FOCUS);
@@ -233,14 +301,25 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         if (!settings.enabled) return null;
         const wrong = trouble();
         const shown = wrong && !wrong.passing ? wrong : null;
-        const look = settings.paused ? "paused" : shown ? "trouble" : "on";
+        const pic = pictureState(menuOpen ? app : deps.frontApp());
+        const look = settings.paused ? "paused" : shown ? "trouble" : pic === "on" ? "pic" : "on";
+        const lastPicture = deps.lastPicture?.() ?? null;
         return {
           look,
-          text: shown?.text ?? t(settings.paused ? "noticing.sign_paused" : "noticing.sign_on"),
+          text:
+            shown?.text ??
+            t(
+              settings.paused
+                ? "noticing.sign_paused"
+                : look === "pic"
+                  ? "noticing.sign_on_pic"
+                  : "noticing.sign_on",
+            ),
           danger: shown?.danger ?? false,
           ...(shown?.fix ? { action: { label: shown.fix, onClick: fix } } : {}),
           menuOpen,
           coversScreen: deps.takesOver(),
+          ...(lastPicture === null ? {} : { lastPicture }),
         };
       },
       subscribe,

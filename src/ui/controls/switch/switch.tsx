@@ -11,18 +11,30 @@ export interface SwitchProps {
   className?: string;
   /** Blocks the click and renders the native disabled state. */
   disabled?: boolean;
+  /** Keeps the switch reachable by Tab while blocking clicks and rendering the disabled look. */
+  ariaDisabled?: boolean;
 }
 
-export function Switch({ checked, onCheckedChange, label, className, disabled }: SwitchProps) {
+export function Switch({
+  checked,
+  onCheckedChange,
+  label,
+  className,
+  disabled,
+  ariaDisabled,
+}: SwitchProps) {
   return (
     <button
       disabled={disabled}
+      aria-disabled={ariaDisabled ? "true" : undefined}
       className={className ? `yui-switch ${className}` : "yui-switch"}
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      onClick={() => onCheckedChange(!checked)}
+      onClick={() => {
+        if (!ariaDisabled) onCheckedChange(!checked);
+      }}
     />
   );
 }

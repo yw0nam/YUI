@@ -97,7 +97,11 @@ import { createPanelShell } from "./panel-shell";
 import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
 import type { NoticingDeps } from "./proactive/noticing/noticing-deps";
-import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./proactive/noticing/noticing-focus";
+import {
+  DECISION_KEY_TARGET,
+  NOTICING_PICTURE_TARGET,
+  NOTICING_TARGET,
+} from "./proactive/noticing/noticing-focus";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
 import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
 import { createCharacterTab } from "./tabs/character/character-tab";
@@ -495,6 +499,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     voice_input: ".yui-voice-switch",
     noticing: NOTICING_TARGET,
     noticing_key: DECISION_KEY_TARGET,
+    noticing_picture: NOTICING_PICTURE_TARGET,
   };
 
   // ── shell (open/close lifecycle) ──

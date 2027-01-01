@@ -148,7 +148,11 @@ it("takes the page and the key focus of the URL and leaves the rest of the query
   expect(location.search).toBe("?preset=a");
 });
 
-it.each(["noticing", "noticing_key"])("takes the %s focus of the URL", (focus) => {
+it.each([
+  "noticing",
+  "noticing_key",
+  "noticing_picture",
+])("takes the %s focus of the URL", (focus) => {
   history.replaceState(null, "", `/settings.html?page=talk&focus=${focus}`);
 
   expect(takeRequestedPage()).toEqual({ page: "talk", focus });

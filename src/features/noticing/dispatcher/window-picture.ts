@@ -53,8 +53,13 @@ function smallOf(large: string, bitmap: ImageBitmap): string {
 
 export function createWindowPicture(deps: WindowPictureDeps) {
   const readAt = new Map<string, number>();
+  const listeners = new Set<() => void>();
   let slot: { seqId: number; picture: WindowPicture } | null = null;
   let lastPicture: { app: string; at: number } | null = null;
+
+  function notify(): void {
+    for (const cb of listeners) cb();
+  }
 
   function logPicture(taken: boolean, reason?: string): void {
     deps.log.warn("window_picture", { taken, ...(reason === undefined ? {} : { reason }) });
@@ -104,6 +109,7 @@ export function createWindowPicture(deps: WindowPictureDeps) {
       const at = deps.now();
       readAt.set(pairOf(picture), at);
       lastPicture = { app: picture.app, at };
+      notify();
     },
     keep(seqId: number, picture: WindowPicture): void {
       slot = { seqId, picture };
@@ -120,7 +126,14 @@ export function createWindowPicture(deps: WindowPictureDeps) {
     forget(): void {
       slot = null;
       readAt.clear();
-      lastPicture = null;
+      if (lastPicture !== null) {
+        lastPicture = null;
+        notify();
+      }
+    },
+    subscribe(cb: () => void): () => void {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
     },
   };
 }

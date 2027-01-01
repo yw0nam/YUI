@@ -319,5 +319,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     get lastPicture() {
       return pictures.lastPicture;
     },
+    subscribeLastPicture: pictures.subscribe,
   };
 }

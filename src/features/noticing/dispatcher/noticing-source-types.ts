@@ -75,6 +75,8 @@ export interface NoticingSource {
   pictureFor(seqId: number | undefined): WindowPicture | null;
   /** The app of the last picture the model read and when. */
   readonly lastPicture: { app: string; at: number } | null;
+  /** Runs when `lastPicture` is updated or cleared. */
+  subscribeLastPicture(cb: () => void): () => void;
 }
 
 /** One decision request in flight. */

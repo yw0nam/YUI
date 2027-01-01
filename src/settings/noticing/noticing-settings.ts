@@ -32,6 +32,35 @@ export interface NoticingSettings {
 
 export type NoticingStorage = PersistedStorage<NoticingSettings>;
 
+/** Four 5 s polls: a window has settled when app and title have not changed for 20 s. */
+export const SETTLE_MS = 20_000;
+
+export type WindowPictureState =
+  | "unsupported"
+  | "setup"
+  | "off"
+  | "blocked"
+  | "paused"
+  | "excluded"
+  | "on";
+
+/** Whether window pictures can be sent now, or the reason they cannot. */
+export function windowPictureState(input: {
+  sendWindowImage: boolean;
+  windowImageSetUp?: boolean;
+  supported: boolean;
+  titlesReadable: boolean;
+  paused?: boolean;
+  excluded?: boolean;
+}): WindowPictureState {
+  if (!input.supported) return "unsupported";
+  if (!input.sendWindowImage) return input.windowImageSetUp ? "off" : "setup";
+  if (!input.titlesReadable) return "blocked";
+  if (input.paused) return "paused";
+  if (input.excluded) return "excluded";
+  return "on";
+}
+
 /** Whether noticing is active: switched on, not paused, and the chosen provider's key accepted. */
 export function isNoticingActive(
   settings: Pick<NoticingSettings, "enabled" | "paused" | "provider" | "accepted">,

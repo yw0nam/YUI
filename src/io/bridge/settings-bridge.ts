@@ -242,6 +242,8 @@ export interface MenuRow {
   tone?: "trouble" | "failed";
   /** The menu closes before the pick runs. */
   closes?: true;
+  /** Toggle state: `true` takes the rose fill; `"mixed"` is on globally but not sending now. */
+  checked?: boolean | "mixed";
   choices?: readonly MenuRowChoice[];
 }
 
@@ -251,6 +253,8 @@ export interface MenuRows {
   label: string;
   /** The line above the pills; absent while a `trouble` row tells the state. */
   status?: string;
+  /** A second muted line under `status`, such as the last picture sent. */
+  substatus?: string;
   rows: readonly MenuRow[];
   /** What a screen reader hears once when it changes; empty while there is nothing to tell. */
   announcement: string;
@@ -425,23 +429,38 @@ const isMenuRowChoice = (v: unknown): boolean => {
 };
 
 const isMenuRow = (v: unknown): boolean => {
-  const { id, icon, label, value, tone, closes, choices } = (v ?? {}) as Record<string, unknown>;
+  const { id, icon, label, value, tone, closes, checked, choices } = (v ?? {}) as Record<
+    string,
+    unknown
+  >;
   return (
     isNonEmptyString(id) &&
     [icon, label].every(isString) &&
     isOptional(value, isString) &&
     isOptional(tone, (t) => t === "trouble" || t === "failed") &&
     isOptional(closes, (c) => c === true) &&
+    isOptional(checked, (c) => typeof c === "boolean" || c === "mixed") &&
     isOptional(choices, (c) => Array.isArray(c) && c.every(isMenuRowChoice))
   );
 };
 
 function menuRows(v: unknown): MenuRows | undefined {
-  const { label, status, rows, announcement } = (v ?? {}) as Record<string, unknown>;
-  if (!isString(label) || !isString(announcement) || !isOptional(status, isString))
+  const { label, status, substatus, rows, announcement } = (v ?? {}) as Record<string, unknown>;
+  if (
+    !isString(label) ||
+    !isString(announcement) ||
+    !isOptional(status, isString) ||
+    !isOptional(substatus, isString)
+  )
     return undefined;
   if (!Array.isArray(rows) || !rows.every(isMenuRow)) return undefined;
-  return { label, ...(status === undefined ? {} : { status }), rows, announcement } as MenuRows;
+  return {
+    label,
+    ...(status === undefined ? {} : { status }),
+    ...(substatus === undefined ? {} : { substatus }),
+    rows,
+    announcement,
+  } as MenuRows;
 }
 
 /** A menu's content: her Character menu's state, or a menu of rows. */
