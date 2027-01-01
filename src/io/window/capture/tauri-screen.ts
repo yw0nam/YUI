@@ -58,6 +58,12 @@ export function createTauriScreenSourceProvider(
         primary: dto.isPrimary,
       }));
     },
+    frontWindowSupported(): Promise<boolean> {
+      return invoke<boolean>("front_window_capture_supported");
+    },
+    screenRecording(): Promise<"granted" | "denied" | "unknown"> {
+      return invoke<"granted" | "denied" | "unknown">("screen_recording_permission");
+    },
   };
 }
 

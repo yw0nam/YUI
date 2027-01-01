@@ -1,0 +1,4359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Window picture capture UI · #2923 · #2924</title>
+<!--
+  Standalone interactive HTML mock (v4) for:
+    - Issue #2923: Dual-mode visual Noticing switch and overhead notebook toggle
+    - Issue #2924: Window you're using option in Settings > Connection > Screen to send
+
+  Opens straight from disk (file://) with zero build step and zero external network calls.
+  Links YUI's real tokens and component stylesheets by relative path and reuses real class names.
+  In-frame interactions update mounted DOM nodes in place so CSS transitions genuinely run.
+-->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/glyph/icon/icon.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/switch/switch.css">
+<link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/select/select.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure/chevron.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure-row/disclosure-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/caution-row/caution-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/toggletip/toggletip.css">
+<link rel="stylesheet" href="../../src/ui/controls/trouble-line/trouble-line.css">
+<link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<link rel="stylesheet" href="../../src/features/local-access/ui/permissions/local-access-section.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/tabs/tabs.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/tabs/talk/talk-tab.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/status-line/chat-status.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/confirm-box/confirm-box.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/connected/connected.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/noticing/noticing-rows.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/excluded-apps/excluded-apps.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/asset-list/asset-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/perms/monitors/monitor-list.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Mock page staging (kept strictly outside the drawn app windows) */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--yui-panel-bg); }
+body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+header { display: grid; gap: 6px; }
+h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 65ch;
+  font-size: var(--yui-fs-body);
+  text-wrap: pretty;
+}
+.mute {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+
+/* Toolbar */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.bar__group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.bar__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  overflow: hidden;
+  width: fit-content;
+}
+.seg button {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.seg button + button { border-left: 1px solid var(--yui-edge); }
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover:not([aria-pressed="true"]) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.seg button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: -2px; }
+
+.bar__frames { margin-left: auto; }
+.mock-step {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-step:hover:not(:disabled) { background: var(--yui-hover); }
+}
+.mock-step:active:not(:disabled) { transform: scale(0.97); }
+.mock-step:disabled {
+  border-color: transparent;
+  background: var(--yui-selected);
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+.mock-step:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-count {
+  min-width: 58px;
+  text-align: center;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clickable storyboard frame index */
+.frame-index {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.frame-index__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.frame-index__issue {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  min-width: 7rem;
+  font-variant-numeric: tabular-nums;
+}
+.frame-pill {
+  font: inherit;
+  font-size: var(--yui-fs-caption);
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .frame-pill:hover { background: var(--yui-hover); color: var(--yui-text); }
+}
+.frame-pill:active { transform: scale(0.97); }
+.frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent-soft);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.frame-pill:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+
+/* Frame header caption */
+.frame-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  max-width: 68ch;
+}
+.frame-cap__title {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.frame-cap__tag {
+  padding: 1px 8px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+#stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.mock-surface-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+.mock-surface-lbl {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* External mock staging bar (strictly outside YUI windows) */
+.mock-staging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-group-bg);
+  max-width: 100%;
+}
+.mock-staging__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-staging__note {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  max-width: 65ch;
+}
+
+/* Real Settings window frame (1160 x 680 default, 880 x 640 minimum) */
+.mock-settings-win {
+  position: relative;
+  display: flex;
+  width: 1160px;
+  height: 680px;
+  max-width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+  --yui-stage-spot-w: 400px;
+  --yui-stage-spot-h: 600px;
+}
+.mock-settings-win[data-size="min"] {
+  width: 880px;
+  height: 640px;
+  --yui-stage-spot-w: 360px;
+  --yui-stage-spot-h: 560px;
+}
+.mock-settings-win .yui-settings-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.mock-stage-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mock-stage-char {
+  width: 92%;
+  max-width: 360px;
+  height: auto;
+  object-fit: contain;
+  transform: translateY(10px);
+  user-select: none;
+}
+
+.mock-face-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 12);
+  display: grid;
+  place-items: center;
+}
+.mock-face-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+/* Real 600 x 600 Character window over desktop backdrop */
+.mock-desk {
+  --desk-a: oklch(0.89 0.015 62);
+  --desk-b: oklch(0.84 0.018 45);
+  --desk-win-bg: oklch(0.96 0.008 60 / 0.92);
+  --desk-win-bar: oklch(0.92 0.012 52);
+  --desk-win-edge: oklch(0.32 0.02 20 / 0.16);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(140deg, var(--desk-a), var(--desk-b));
+  max-width: 100%;
+  overflow-x: auto;
+}
+:root[data-theme="hearth"] .mock-desk {
+  --desk-a: oklch(0.21 0.018 295);
+  --desk-b: oklch(0.17 0.022 308);
+  --desk-win-bg: oklch(0.24 0.02 300 / 0.92);
+  --desk-win-bar: oklch(0.21 0.022 300);
+  --desk-win-edge: oklch(0.92 0.015 340 / 0.14);
+}
+
+.mock-char-win {
+  position: relative;
+  flex: none;
+  width: 600px;
+  height: 600px;
+  border-radius: 14px;
+  border: 1px dashed var(--desk-win-edge);
+  overflow: hidden;
+}
+
+/* Subtle simulated app window behind the transparent character window */
+.mock-front-app {
+  position: absolute;
+  inset: 56px 18px 22px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--desk-win-edge);
+  background: var(--desk-win-bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.mock-front-app__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--desk-win-bar);
+  border-bottom: 1px solid var(--desk-win-edge);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  font-weight: 600;
+}
+.mock-front-app__dots {
+  display: inline-flex;
+  gap: 5px;
+}
+.mock-front-app__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yui-edge-strong);
+}
+.mock-front-app__tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+}
+.mock-front-app__body {
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  opacity: 0.72;
+}
+.mock-front-app__line {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--yui-edge);
+}
+
+/* Character NEVER shifts or shrinks when the notebook menu opens (character-menu.md) */
+.mock-char-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 370px;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mock-char-win .yui-status {
+  pointer-events: auto;
+  z-index: 7;
+}
+
+/* Overhead notebook menu: top-level with notebook at 100%, clears status bar at 140%,
+   uses real character-menu width calc(64px + 172px * scale) with zero horizontal overflow */
+.mock-cmenu-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.mock-notebook-col {
+  position: absolute;
+  top: calc(10px + max(0px, (var(--yui-text-scale, 1) - 1) * 90px));
+  right: 12px;
+  width: calc(64px + 172px * var(--yui-text-scale, 1));
+  max-width: calc(100% - 24px);
+  transform-origin: top left;
+}
+.mock-notebook-col.is-rows > * {
+  translate: 0;
+}
+/* Ensure HTML [hidden] beats author display: flex/grid/inline-flex rules */
+.mock-notebook-col[hidden],
+.mock-notebook-col [hidden],
+.yui-noticing__forget[hidden],
+.yui-btn[hidden],
+.yui-status [hidden] {
+  display: none !important;
+}
+
+.mock-notebook-col.is-out {
+  pointer-events: none;
+}
+.mock-notebook-col.is-out * {
+  pointer-events: none;
+}
+.mock-notebook-col .yui-cmenu__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.yui-cmenu__substatus {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.mock-notebook-col .yui-cmenu__choices {
+  display: flex;
+  gap: 6px;
+}
+
+/* Real cloud speech bubble (uses YUI cloud.css tokens + cloudPath SVG) */
+.mock-cloud-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  width: min(34ch, 78%);
+  z-index: 5;
+  pointer-events: none;
+}
+.mock-cloud-bubble__box {
+  position: relative;
+  padding: 24px 22px 20px;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-speech);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.mock-cloud-bubble__text {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+/* Status label inline detail and >= 24px action targets inside mock */
+.mock-char-win .yui-status__detail[hidden] {
+  display: none;
+}
+.mock-char-win .yui-status__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
+}
+
+/* Side inspector next to 600x600 window (mock-only telemetry + staging controls) */
+.mock-aside {
+  flex: 1 1 260px;
+  min-width: 240px;
+  max-width: 380px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-aside__title {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.mock-aside__box {
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  min-height: 2.4rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 65ch;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.mock-aside__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--yui-ok);
+}
+.mock-aside__dot.is-warn { background: var(--yui-danger); }
+.mock-aside__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-aside__note {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  line-height: 1.5;
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+.mock-aside__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+}
+.mock-aside__toggle-lbl {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text);
+  font-weight: 500;
+}
+
+/* Proposed small additions for #2923 and #2924 (existing YUI tokens only) */
+
+/* Group-level TroubleLine (kept visible inside .yui-group whether disclosure is open or closed) */
+.yui-group > .yui-trouble-line {
+  padding: 0.5rem 0.875rem 0.625rem;
+  border-top: 0;
+}
+
+/* Multiline and aria-disabled radio rows in Settings > Connection > Screen to send (#2924) */
+.yui-mon--multiline {
+  align-items: flex-start;
+}
+.yui-mon--multiline .yui-mon__tick {
+  margin-top: 0.15rem;
+}
+.yui-mon[aria-disabled="true"] {
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+.yui-mon[aria-disabled="true"] .yui-mon__tick {
+  border-color: var(--yui-text-mute);
+}
+.yui-mon__stack {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+.yui-mon__reason {
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+  text-wrap: pretty;
+  max-width: 65ch;
+}
+.yui-mon__error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.375rem;
+}
+.yui-mon__error-row .yui-mon__error {
+  margin: 0;
+}
+
+/* Statement prose measure cap and weight ceiling (max 600) */
+.yui-noticing__statement dd {
+  max-width: 65ch;
+}
+
+/* Natural Japanese line wrapping on titles and headings (P2-6) */
+.yui-caution-row__title:lang(ja),
+.yui-tabpanel__title:lang(ja),
+.yui-tabgroup__title:lang(ja),
+.yui-trouble-line__box:lang(ja),
+.yui-cmenu__label:lang(ja),
+.yui-cmenu__status:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* Toggletip inline anchor wrapper with real enter/exit fade and scale transition */
+.mock-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.mock-tip-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: min(19rem, 60vw);
+  z-index: 40;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(-2px);
+  transform-origin: top right;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+.mock-tip-pop--left {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+}
+.mock-tip-pop--up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  right: 0;
+  transform: scale(0.95) translateY(2px);
+  transform-origin: bottom right;
+}
+.mock-tip-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+
+/* Non-blocking action toast below frame note */
+.mock-action-log {
+  display: inline-block;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  padding: 4px 10px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  max-width: 65ch;
+}
+
+/* Reduced motion (OS media query + manual toggle: drop movement/scale, keep opacity fades) */
+@media (prefers-reduced-motion: reduce) {
+  .mock-step:active:not(:disabled),
+  .frame-pill:active,
+  .yui-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .mock-tip-pop,
+  .mock-tip-pop.is-open {
+    transform: none;
+  }
+  .mock-notebook-col.is-out {
+    transform: none;
+  }
+}
+
+:root[data-reduced-motion="true"] .yui-switch,
+:root[data-reduced-motion="true"] .yui-switch::after,
+:root[data-reduced-motion="true"] .yui-chevron {
+  transition: none !important;
+}
+:root[data-reduced-motion="true"] .mock-tip-pop,
+:root[data-reduced-motion="true"] .mock-tip-pop.is-open {
+  transform: none !important;
+}
+:root[data-reduced-motion="true"] .yui-cmenu__col.is-out {
+  transform: none !important;
+}
+:root[data-reduced-motion="true"] .yui-cmenu__col {
+  transition-property: opacity !important;
+}
+:root[data-reduced-motion="true"] .yui-status,
+:root[data-reduced-motion="true"] .yui-status__detail {
+  transition-property: opacity !important;
+}
+:root[data-reduced-motion="true"] .yui-status__dot,
+:root[data-reduced-motion="true"] .yui-check__dot {
+  animation: none !important;
+}
+:root[data-reduced-motion="true"] .mock-step:active:not(:disabled),
+:root[data-reduced-motion="true"] .frame-pill:active,
+:root[data-reduced-motion="true"] .yui-btn:active:not(:disabled),
+:root[data-reduced-motion="true"] .yui-cmenu__pill:active {
+  transform: none !important;
+  scale: 1 !important;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Window picture capture UI · #2923 · #2924</h1>
+    <p class="lede">
+      Interactive v4 storyboard for sending a picture of the window you're using in Noticing (#2923)
+      and picking Window you're using in Settings › Connection › Screen to send (#2924).
+      Switches, disclosures, Caution rows, Toggletips, excluded apps, radios, and the notebook menu are live in place.
+    </p>
+  </header>
+
+  <section class="bar" aria-label="Mock controls">
+    <div class="bar__group">
+      <span class="bar__lbl">Theme</span>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Text</span>
+      <div class="seg" role="group" aria-label="Text scale">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Motion</span>
+      <div class="seg" role="group" aria-label="Motion">
+        <button type="button" data-motion-pick="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-motion-pick="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Locale</span>
+      <div class="seg" role="group" aria-label="Locale">
+        <button type="button" data-lang-pick="en" aria-pressed="true">en</button>
+        <button type="button" data-lang-pick="ko" aria-pressed="false">ko</button>
+        <button type="button" data-lang-pick="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+
+    <div class="bar__group">
+      <span class="bar__lbl">Settings</span>
+      <div class="seg" role="group" aria-label="Settings window size">
+        <button type="button" data-size-pick="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-size-pick="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+
+    <div class="bar__group bar__frames">
+      <button type="button" class="mock-step" id="btn-prev">Back</button>
+      <span class="mock-count" id="frame-count">1 / 15</span>
+      <button type="button" class="mock-step" id="btn-next">Next</button>
+    </div>
+  </section>
+
+  <nav class="frame-index" aria-label="Storyboard frames" id="frame-index"></nav>
+
+  <div class="frame-cap" id="frame-cap"></div>
+  <p class="note" id="frame-note"></p>
+  <div id="action-log-host" aria-live="polite"></div>
+
+  <main id="stage"></main>
+  <!-- Persistent polite live region outside #stage so announcements fire reliably -->
+  <p id="live-status" class="yui-noticing__live" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+"use strict";
+
+/* Real YUI sticker icon art (copied verbatim from src/ui/glyph/icon/icon-art.ts,
+   plus proposed note-pic resting badge for active window-picture noticing) */
+const ICON_ART = {
+  proactive: '<path d="M13.8 8.6c-5.1 0-8.6 3.2-8.6 7.5 0 2.6 1.3 4.7 3.6 6l-.7 4.2 4.4-2.6c.4.1.9.1 1.3.1 5.1 0 8.6-3.4 8.6-7.7s-3.5-7.5-8.6-7.5z" fill="var(--yui-icon-peach)"/><g fill="var(--yui-icon-line)" stroke="none"><circle cx="10.8" cy="14.8" r="1.5"/><circle cx="16.8" cy="14.8" r="1.5"/></g><path d="M11.2 18.4c1.2 1.5 4 1.5 5.2 0" stroke-width="2"/><path d="M20.4 7.2l1-2M23.6 10.2l2.2-1.5M25 14.2l1.8-.2" stroke="var(--yui-icon-rose)" stroke-width="2.4"/>',
+  voice: '<path d="M5.5 13h4.3l6.4-5v16l-6.4-5H5.5z" fill="var(--yui-icon-lilac)"/><path d="M20 12.3a5.2 5.2 0 0 1 0 7.4M23.2 9.2a9.6 9.6 0 0 1 0 13.6" stroke="var(--yui-icon-rose)" stroke-width="2.4"/>',
+  char: '<path d="M14.2 14.4C11.4 9.6 5.6 8 5.6 11.4v7.4c0 3.4 5.8 1.9 8.6-1.2zM17.8 14.4c2.8-4.8 8.6-6.4 8.6-3v7.4c0 3.4-5.8 1.9-8.6-1.2z" fill="var(--yui-icon-rose)"/><path d="M14 18.6l-3.2 7 3.4-.8 1.2 1.6 1-7.2zM18 18.6l3.2 7-3.4-.8-1.2 1.6-1-7.2z" fill="var(--yui-icon-blush)"/><rect x="13.1" y="12.4" width="5.8" height="7" rx="2.2" fill="var(--yui-icon-blush)"/>',
+  move: '<path d="M5.8 11.2c1.8 1.4 4.3 1 5.4-1.4l6.3 5.8c2.4 2 5.4 2 7.5 2.8 1.6.6 1.8 2 1.8 3.8H5.8z" fill="var(--yui-icon-mint)"/><path d="M5.4 21.4h21.4v1.8a2.2 2.2 0 0 1-2.2 2.2H7.6a2.2 2.2 0 0 1-2.2-2.2z" fill="var(--yui-icon-cream)"/><path d="M14 13.2l-2 2M16.8 15.6l-2 2" stroke="var(--yui-icon-rose)" stroke-width="2.2"/>',
+  conn: '<path d="M12.4 5.6V11M19.6 5.6V11" stroke-width="2.6"/><path d="M8 11h16v3.6a8 8 0 0 1-16 0z" fill="var(--yui-icon-sky)"/><path d="M16 22.6v4.2" stroke-width="2.6"/><path d="M16 18.8c-1.8-1.3-2.7-2.2-2.7-3.4a1.5 1.5 0 0 1 2.7-.7 1.5 1.5 0 0 1 2.7.7c0 1.2-.9 2.1-2.7 3.4z" fill="var(--yui-icon-rose)" stroke="none"/>',
+  general: '<rect x="5.2" y="6.8" width="21.6" height="8" rx="4" fill="var(--yui-icon-mint)"/><circle cx="22.6" cy="10.8" r="2.7" fill="var(--yui-icon-cream)"/><rect x="5.2" y="17.4" width="21.6" height="8" rx="4" fill="var(--yui-icon-butter)"/><circle cx="9.4" cy="21.4" r="2.7" fill="var(--yui-icon-cream)"/>',
+  agent: '<path d="M16 10V6.8" stroke-width="2.2"/><circle cx="16" cy="5.9" r="1.8" fill="var(--yui-icon-rose)"/><rect x="6" y="10" width="20" height="14.6" rx="5.4" fill="var(--yui-icon-sky)"/><g fill="var(--yui-icon-line)" stroke="none"><circle cx="12" cy="16.4" r="1.7"/><circle cx="20" cy="16.4" r="1.7"/></g><path d="M13.6 20.4h4.8" stroke-width="2"/>',
+  capture: '<path d="M5.6 11V8.4a2.8 2.8 0 0 1 2.8-2.8H11M21 5.6h2.6a2.8 2.8 0 0 1 2.8 2.8V11M26.4 21v2.6a2.8 2.8 0 0 1-2.8 2.8H21M11 26.4H8.4a2.8 2.8 0 0 1-2.8-2.8V21" stroke-width="2.6"/><rect x="9.8" y="9.8" width="12.4" height="12.4" rx="2.6" fill="var(--yui-icon-sky)"/><path d="M16 12.4l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z" fill="var(--yui-icon-cream)" stroke="none"/>',
+  eye: '<path d="M4.8 16C7.6 11 11.4 8.6 16 8.6S24.4 11 27.2 16c-2.8 5-6.6 7.4-11.2 7.4S7.6 21 4.8 16z" fill="var(--yui-icon-cream)"/><circle cx="16" cy="16" r="4.4" fill="var(--yui-icon-sky)"/><circle cx="16" cy="16" r="1.7" fill="var(--yui-icon-line)" stroke="none"/>',
+  note: '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7M12.6 14.6h4.4" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M15.6 27.2l1.3-5 7.6-7.6a2.35 2.35 0 0 1 3.4 3.4l-7.6 7.6z" fill="var(--yui-icon-butter)"/><path d="M22.7 16.4l3.4 3.4"/>',
+  "note-pic": '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><rect x="14.2" y="15.8" width="13.4" height="10.4" rx="2.6" fill="var(--yui-icon-rose)"/><circle cx="20.9" cy="21" r="2.7" fill="var(--yui-icon-cream)"/>',
+  "note-paused": '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-cream)"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M13.6 11.4v8.6M19.2 11.4v8.6" stroke-width="3.2"/>',
+  "note-fail": '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M19.6 14.6a2 2 0 0 1 3.5 0l5.4 9.7a2 2 0 0 1-1.7 3H15.9a2 2 0 0 1-1.7-3z" fill="var(--yui-icon-ember)"/><path d="M21.35 18v3.4" stroke="var(--yui-icon-cream)" stroke-width="2.4"/><circle cx="21.35" cy="24.4" r="1.3" fill="var(--yui-icon-cream)" stroke="none"/>',
+  pause: '<rect x="8" y="6.4" width="5.8" height="19.2" rx="2.4" fill="var(--yui-icon-lilac)"/><rect x="18.2" y="6.4" width="5.8" height="19.2" rx="2.4" fill="var(--yui-icon-lilac)"/>',
+  play: '<path d="M10 7.6c0-1.6 1.7-2.5 3-1.7l12 8.4c1.1.8 1.1 2.6 0 3.4l-12 8.4c-1.3.8-3-.1-3-1.7z" fill="var(--yui-icon-mint)"/>',
+  bin: '<path d="M8.4 11h15.2l-1.2 13a2.8 2.8 0 0 1-2.8 2.6h-7.2A2.8 2.8 0 0 1 9.6 24z" fill="var(--yui-icon-blush)"/><path d="M13.4 15.2l.4 7M18.6 15.2l-.4 7" stroke-width="2"/><path d="M12.6 7.4V6.8A1.8 1.8 0 0 1 14.4 5h3.2a1.8 1.8 0 0 1 1.8 1.8v.6"/><rect x="6" y="7.4" width="20" height="4" rx="1.9" fill="var(--yui-icon-rose)"/>',
+  hide: '<rect x="5" y="6.4" width="19.6" height="16.4" rx="3.2" fill="var(--yui-icon-sky)"/><path d="M5 11.6h19.6"/><circle cx="22" cy="21.6" r="5.6" fill="var(--yui-icon-cream)"/><path d="M18.2 25.4l7.6-7.6" stroke="var(--yui-icon-rose)" stroke-width="2.6"/><circle cx="22" cy="21.6" r="5.6"/>',
+  gear: '<path d="M24.0 14.1L26.7 14.2L26.7 17.8L24.0 17.9L23.0 20.3L24.9 22.3L22.3 24.9L20.3 23.0L17.9 24.0L17.8 26.7L14.2 26.7L14.1 24.0L11.7 23.0L9.7 24.9L7.1 22.3L9.0 20.3L8.0 17.9L5.3 17.8L5.3 14.2L8.0 14.1L9.0 11.7L7.1 9.7L9.7 7.1L11.7 9.0L14.1 8.0L14.2 5.3L17.8 5.3L17.9 8.0L20.3 9.0L22.3 7.1L24.9 9.7L23.0 11.7Z" fill="var(--yui-icon-butter)"/><circle cx="16" cy="16" r="3.4" fill="var(--yui-icon-cream)"/>',
+  warn: '<path d="M14.1 6.7a2.2 2.2 0 0 1 3.8 0l9 15.7a2.2 2.2 0 0 1-1.9 3.3H7a2.2 2.2 0 0 1-1.9-3.3z" fill="var(--yui-icon-ember)"/><path d="M16 12.2v5.8" stroke="var(--yui-icon-cream)" stroke-width="2.8"/><circle cx="16" cy="21.8" r="1.6" fill="var(--yui-icon-cream)" stroke="none"/>',
+  focus: '<path d="M16 8.6V5.4M13 5h6M23 10.8l2-2" stroke-width="2.6"/><circle cx="16" cy="17.4" r="9.2" fill="var(--yui-icon-sky)"/><circle cx="16" cy="17.4" r="5.8" fill="var(--yui-icon-cream)" stroke-width="1.4"/><path d="M16 14v3.6l2.4 1.5" stroke-width="2"/>',
+};
+
+function iconSvg(name, size = 20) {
+  const art = ICON_ART[name] || "";
+  return `<svg class="yui-icon" data-icon="${name}" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><g class="yui-icon__outline">${art}</g><g>${art}</g></svg>`;
+}
+
+const CHEVRON_SVG = `<svg class="yui-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>`;
+const MENU_CHEVRON_SVG = `<svg class="yui-cmenu__chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>`;
+const CHECK_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg>`;
+const CROSS_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`;
+const PLUS_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>`;
+const HELP_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.4 6.2a1.7 1.7 0 0 1 3.2.7c0 1-1.3 1.3-1.6 2"/><circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none"/></svg>`;
+
+/* Real YUI cloudPath algorithm (from src/ui/cloud/cloud-path.ts) */
+function cloudPath(width, height) {
+  const spacing = 34;
+  const lift = 1.08;
+  const corner = 46;
+  const jitter = 0.3;
+  const seed = 7;
+  const half = spacing / 2;
+  const radius = half * lift;
+  const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+  if (!(inset > 0)) return "";
+  const round = (n) => Math.round(n * 10) / 10;
+  const jitterFor = (s, idx, spread) => {
+    let st = (s ^ Math.imul(idx + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  };
+  const r = Math.max(0, Math.min(corner, (width - 2 * inset) / 2, (height - 2 * inset) / 2));
+  const x = inset;
+  const y = inset;
+  const w = width - 2 * inset;
+  const h = height - 2 * inset;
+  const pts = [];
+  const line = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  };
+  const arc = (cx, cy, from) => {
+    const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+    for (let i = 0; i < n; i++) {
+      const a = from + ((Math.PI / 2) * i) / n;
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  line(x + r, y, x + w - r, y);
+  arc(x + w - r, y + r, -Math.PI / 2);
+  line(x + w, y + r, x + w, y + h - r);
+  arc(x + w - r, y + h - r, 0);
+  line(x + w - r, y + h, x + r, y + h);
+  arc(x + r, y + h - r, Math.PI / 2);
+  line(x, y + h - r, x, y + r);
+  arc(x + r, y + r, Math.PI);
+
+  const cum = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i % pts.length];
+    const b = pts[i - 1];
+    cum.push(cum[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+  }
+  const len = cum[cum.length - 1];
+  const at = (dist) => {
+    const s = ((dist % len) + len) % len;
+    let i = 1;
+    while (cum[i] < s) i++;
+    const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    const a = pts[i - 1];
+    const b = pts[i % pts.length];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  };
+  const chords = [];
+  let total = 0;
+  while (total < len - spacing * 0.5) {
+    const c = spacing * (1 + jitterFor(seed, chords.length, jitter));
+    chords.push(c);
+    total += c;
+  }
+  let walked = 0;
+  const nodes = chords.map((c) => {
+    const p = at(walked);
+    walked += c;
+    return p;
+  });
+  let d = `M${round(nodes[0][0])} ${round(nodes[0][1])}`;
+  nodes.forEach((a, i) => {
+    const b = nodes[(i + 1) % nodes.length];
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const rad = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ 0x5bd1e995, i, 0.12)));
+    d += `A${round(rad)} ${round(rad)} 0 0 1 ${round(b[0])} ${round(b[1])}`;
+  });
+  return `${d}Z`;
+}
+
+function buildCloudSvg(width, height) {
+  const m = 24;
+  const d = cloudPath(width, height);
+  return `
+    <svg class="yui-cloud" style="left:${-m}px;top:${-m}px;width:${width + 2 * m}px;height:${height + 2 * m}px" viewBox="${-m} ${-m} ${width + 2 * m} ${height + 2 * m}" aria-hidden="true">
+      <path class="yui-cloud__shape" d="${d}"/>
+      <circle class="yui-cloud__puff" cx="${Math.round(width * 0.52)}" cy="-4" r="6.5"/>
+      <circle class="yui-cloud__puff" cx="${Math.round(width * 0.56)}" cy="-15" r="4"/>
+    </svg>`;
+}
+
+/* Verbatim shipped i18n strings from src/ui/i18n/{en,ko,ja}.ts, plus strictly additive
+   window-picture strings for #2923 and #2924. Zero em dashes; natural en, ko (haeyoche), ja. */
+const STRINGS = {
+  en: {
+    "tabs.talk": "Talk first",
+    "tabs.voice": "Voice",
+    "tabs.character": "Character",
+    "tabs.movement": "Movement",
+    "tabs.connection": "Connection",
+    "tabs.general": "General",
+    "search.placeholder": "Search",
+    "scope.every": "Applies to every character",
+    "scope.only": "Applies to {name} only",
+    "preset.in_use": "Main window",
+    "settings.about": "About {title}",
+    "settings.group_allowed": "What you allow",
+    "start.connected_agent": "Connected agent",
+    "start.agent_change": "Change",
+    "talk.group_when": "When she speaks up",
+    "cue.schedule_title": "Greetings",
+    "screen.label": "On app switches and long stretches",
+    "noticing.stands_in": '"Remembers what I\'m doing" handles this',
+    "speaking_reasons.title": "Why {name} speaks up",
+
+    // Noticing core (verbatim from src/ui/i18n/en.ts)
+    "noticing.title": "Remembers what I'm doing",
+    "noticing.label": "Remember open apps and windows",
+    "noticing.state_off": "Off",
+    "noticing.state_on": "On",
+    "noticing.state_paused": "Paused",
+    "noticing.sign_on": "Remembering apps and windows",
+    "noticing.sign_on_pic": "Remembering apps and windows · with window pictures",
+    "noticing.sign_paused": "Paused",
+    "noticing.sign_trouble": "Needs attention",
+    "noticing.menu_label": "Remembering menu",
+    "noticing.on_sub": "Remembering",
+    "noticing.paused_sub": "Paused",
+    "noticing.pause": "Pause",
+    "noticing.resume": "Resume",
+    "noticing.keeps": "What's stored so far is deleted after 14 days.",
+    "noticing.keeps_go": "Delete now",
+    "noticing.who_label": "AI that decides when to speak",
+    "noticing.google.who_sub": "Works with a free key",
+    "noticing.google.key_label": "Google key",
+    "noticing.key_where": "Get a key",
+    "noticing.check": "Check",
+    "noticing.key_ok": "Key checked",
+    "noticing.turn_on": "Start remembering",
+    "noticing.talk_label": "Send recent chat too",
+    "noticing.talk_sub": "Helps her tell when you're stuck",
+    "noticing.forget": "Delete memories",
+    "noticing.forget_hour": "Last hour",
+    "noticing.forget_all": "Everything",
+    "noticing.forget_hour_question": "Delete the last hour?",
+    "noticing.forget_all_question": "Delete all memories?",
+    "noticing.forget_note": "What was already sent can't be deleted.",
+    "noticing.delete_go": "Delete",
+    "noticing.forgetting": "Deleting…",
+    "noticing.forgot_hour": "Deleted the last hour",
+    "noticing.forgot_all": "Deleted everything",
+    "noticing.exclude_app": "Exclude this app",
+    "noticing.include_app": "Remember this app again",
+    "noticing.app_excluded": "Excluded: {app}",
+    "noticing.app_included": "Remembering again: {app}",
+    "noticing.excluded_note": "Never stored or sent, and she won't act up while you use them. Older records are hidden now and deleted after 14 days.",
+
+    // Statement base strings (verbatim from src/ui/i18n/en.ts:1681-1713)
+    "noticing.caution": "App names, window titles, and message titles are sent to {company}",
+    "noticing.caution_talk": "App names, window titles, message titles, and recent chat are sent to {company}",
+    "noticing.caution_apps": "App names and message titles are sent to {company}",
+    "noticing.caution_talk_apps": "App names, message titles, and recent chat are sent to {company}",
+    "noticing.asks_term": "When",
+    "noticing.asks": "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends her own.",
+    "noticing.sends_term": "Sent",
+    "noticing.sends_time": "The time, whether you've worked a long time without a break, and whether you've had this window open on several days",
+    "noticing.sends_windows": "App names and titles of this window, the last few, and similar ones from before",
+    "noticing.sends_apps": "App names of this window and the last few (no titles for now)",
+    "noticing.sends_threads": "Titles of new and unanswered messages, where they came from, and how often in the last 7 days",
+    "noticing.sends_card": "Her character card, your name if it's in there, and her reasons to speak",
+    "noticing.sends_talk": "Your last 10 chat messages",
+    "noticing.not_term": "Not sent",
+    "noticing.not_sent": "Your chat, message text, excluded apps",
+    "noticing.not_sent_talk": "Message text, excluded apps",
+    "noticing.use_term": "How {company} uses it",
+    "noticing.google.use": "What you send with a free key may be used to improve its products.",
+    "noticing.stays_term": "Kept on this computer",
+    "noticing.stays": "Times, app names, window titles, and when you were away. Encrypted, deleted after 14 days. Nothing you type in other apps is stored unless it shows in a window title.",
+    "noticing.stays_apps": "Times, app names, and when you were away. Encrypted, deleted after 14 days. What you type in other apps isn't stored.",
+    "noticing.agent_term": "Passed to your agent",
+    "noticing.agent_gets": "What she looks up in this record. When she speaks first, she also gets the app name and title of that window and of similar ones.",
+    "noticing.agent_gets_apps": "What she looks up in this record. When she speaks first, she also gets that window's app name.",
+
+    // Statement additive window-picture strings (#2923, appended to base strings)
+    "noticing.caution_pic": "App names, window titles, message titles, and a window picture go to {company} and your agent",
+    "noticing.caution_talk_pic": "App names, window titles, message titles, recent chat, and a window picture go to {company} and your agent",
+    "noticing.asks_pic_add": "A picture goes after 20 seconds on a window.",
+    "noticing.sends_pic": "A picture of the window you're using, after 20 seconds on a window",
+    "noticing.not_sent_pic_add": "YUI's own windows are never in it. Anything visible inside the window you're using appears in its picture.",
+    "noticing.stays_pic_add": "YUI doesn't save window pictures on this computer. {company} and your agent may keep what they receive.",
+    "noticing.agent_gets_pic_add": "She also gets a larger copy of that window picture.",
+
+    // Window picture controls (#2923)
+    "noticing.pic_label": "Send a picture of the window you're using",
+    "noticing.pic_sub": "Goes to {company} after 20 seconds on a window. Not saved on this computer.",
+    "noticing.pic_needs_perm": "Needs screen recording permission",
+    "noticing.pic_unsupported": "Needs macOS 14 or newer.",
+    "noticing.pic_status_on": "Window pictures on. Sent after 20 seconds on a window.",
+    "noticing.pic_status_off": "Window pictures off. App names and window titles stay on.",
+    "noticing.menu_pic_label": "Window picture",
+    "noticing.menu_pic_on": "On",
+    "noticing.menu_pic_on_to": "On · to {company}",
+    "noticing.menu_pic_off": "Off",
+    "noticing.menu_pic_off_to": "Off · sends to {company}",
+    "noticing.menu_pic_setup": "Off · Set up in Settings",
+    "noticing.menu_pic_paused": "Paused",
+    "noticing.menu_pic_excluded": "Not for {app}",
+    "noticing.menu_pic_blocked": "Needs permission",
+    "noticing.menu_pic_aria_suppressed": "Window picture, enabled globally, currently {reason}",
+    "noticing.last_pic": "Last picture: {app}, {ago}",
+    "noticing.ago_2m": "2 min ago",
+    "noticing.ago_now": "just now",
+    "noticing.announce_pic_on": "Window pictures on",
+    "noticing.announce_pic_on_to": "Window pictures on · Sent to {company}",
+    "noticing.announce_pic_off": "Window pictures off",
+    "noticing.announce_pic_off_every": "Window pictures off · Your screen still goes with each message",
+    "noticing.announce_paused_every": "Paused · Your screen still goes with each message",
+
+    // Unified permission denied line (replaces fake post-grant reopen state)
+    "perm.screen_off": "Screen recording is off for YUI. Turn it on, then quit and reopen YUI.",
+    "perm.screen_off_short": "Screen recording is off for YUI",
+    "perm.open_screen_settings": "Open screen settings",
+    "perm.rest_titles": "Only app names are recorded, so she can't tell which file or page it was, and window pictures stay off.",
+
+    // Excluded apps (verbatim labels + Display vs Window note for Connection)
+    "excluded_apps.label": "Excluded apps",
+    "excluded_apps.open_label": "Add from open apps",
+    "excluded_apps.placeholder": "App name (e.g. Blender)",
+    "excluded_apps.input_aria": "Excluded app name",
+    "excluded_apps.add": "Add",
+    "excluded_apps.remove_aria": "Remove {app} from excluded apps",
+    "screenshot.excluded_note": "For Window you're using, nothing is sent from excluded apps. For a full Display, capture stops while an excluded app is in front, though an excluded app visible behind another window still appears. Older activity records are hidden now and deleted after 14 days.",
+    "playful.excluded_none": "None",
+
+    // Character menu, status label & Connection (#2924)
+    "character_menu.settings": "Settings",
+    "character_menu.cancel": "Cancel",
+    "status.turn_off": "Turn off",
+    "status.undo": "Undo",
+    "capture.watching_window": "Watching this window",
+    "capture.turned_off_every": "Screen with each message turned off",
+    "capture.action_open_page": "Open Connection",
+    "screenshot.label": "Send my screen with every message",
+    "screenshot.request_label": "Let her look at my screen",
+    "screenshot.look_help": "Each time she looks at your screen, a sign beside her shows it.",
+    "screenshot.source_label": "Screen to send",
+    "screenshot.source_aria": "Screen to send",
+    "screenshot.window_using": "Window you're using",
+    "screenshot.window_using_help": "Sends the window you're using. Nothing is sent from excluded apps. YUI's own windows are never in it.",
+    "screenshot.window_using_unsupported": "Needs macOS 14 or newer.",
+    "screenshot.monitor_primary": "Primary",
+    "screenshot.display": "Display {n}",
+    "screenshot.monitors_error": "Could not load the display list.",
+    "screenshot.monitors_empty": "No displays found.",
+    "screenshot.monitors_retry": "Try again",
+    "screenshot.monitors_loading": "Loading displays…",
+    "local_access.perms.title_none": "Files and commands · none allowed",
+    "local_access.perms.drop_hint": "Allow one when she asks, or drop a file onto her window.",
+    "mock.connected_status": "Connected · 127.0.0.1:18789",
+    "mock.bubble_capture": "Looks like that type mismatch is on line 42 of capture.rs. Want me to trace the return path?",
+  },
+
+  ko: {
+    "tabs.talk": "말걸기",
+    "tabs.voice": "목소리",
+    "tabs.character": "캐릭터",
+    "tabs.movement": "움직임",
+    "tabs.connection": "연결",
+    "tabs.general": "일반",
+    "search.placeholder": "검색",
+    "scope.every": "모든 캐릭터에 적용",
+    "scope.only": "{name}에만 적용",
+    "preset.in_use": "기본 창",
+    "settings.about": "{title} 도움말",
+    "settings.group_allowed": "허락한 것",
+    "start.connected_agent": "연결된 에이전트",
+    "start.agent_change": "바꾸기",
+    "talk.group_when": "이럴 때 말을 걸어요",
+    "cue.schedule_title": "인사",
+    "screen.label": "앱을 옮기거나 오래 볼 때",
+    "noticing.stands_in": '"내가 하던 일 기억하기"가 대신하는 중',
+    "speaking_reasons.title": "{name}이(가) 말 거는 이유",
+
+    // Noticing core (verbatim from src/ui/i18n/ko.ts)
+    "noticing.title": "내가 하던 일 기억하기",
+    "noticing.label": "열어 둔 앱과 창 기억하기",
+    "noticing.state_off": "꺼짐",
+    "noticing.state_on": "켜짐",
+    "noticing.state_paused": "일시정지",
+    "noticing.sign_on": "앱과 창 기억 중",
+    "noticing.sign_on_pic": "앱과 창 기억 중 · 창 사진 포함",
+    "noticing.sign_paused": "일시정지됨",
+    "noticing.sign_trouble": "확인 필요",
+    "noticing.menu_label": "기억하기 메뉴",
+    "noticing.on_sub": "기억하는 중",
+    "noticing.paused_sub": "일시정지됨",
+    "noticing.pause": "일시정지",
+    "noticing.resume": "다시 시작",
+    "noticing.keeps": "지금까지 기억한 건 14일 뒤 지워져요.",
+    "noticing.keeps_go": "지금 지우기",
+    "noticing.who_label": "말 걸지 판단할 AI",
+    "noticing.google.who_sub": "무료 키로 쓸 수 있어요",
+    "noticing.google.key_label": "Google 키",
+    "noticing.key_where": "키 발급받기",
+    "noticing.check": "확인",
+    "noticing.key_ok": "확인된 키예요",
+    "noticing.turn_on": "기억하기 켜기",
+    "noticing.talk_label": "최근 대화도 보내기",
+    "noticing.talk_sub": "막혔을 때 더 잘 알아채요",
+    "noticing.forget": "기억 지우기",
+    "noticing.forget_hour": "최근 1시간",
+    "noticing.forget_all": "전체",
+    "noticing.forget_hour_question": "최근 1시간 기억을 지울까요?",
+    "noticing.forget_all_question": "기억을 전부 지울까요?",
+    "noticing.forget_note": "이미 보낸 정보는 지울 수 없어요.",
+    "noticing.delete_go": "지우기",
+    "noticing.forgetting": "지우는 중…",
+    "noticing.forgot_hour": "최근 1시간 기억을 지웠어요",
+    "noticing.forgot_all": "전부 지웠어요",
+    "noticing.exclude_app": "이 앱 제외하기",
+    "noticing.include_app": "이 앱 다시 기억하기",
+    "noticing.app_excluded": "제외한 앱: {app}",
+    "noticing.app_included": "다시 기억하는 앱: {app}",
+    "noticing.excluded_note": "기억하지도, 보내지도 않아요. 이 앱을 쓰는 동안에는 투정도 부리지 않아요. 예전 기록은 바로 숨기고 14일 뒤 지워요.",
+
+    // Statement base strings (verbatim from src/ui/i18n/ko.ts:1672-1703)
+    "noticing.caution": "앱 이름과 창·메시지 제목이 {company}로 전송돼요",
+    "noticing.caution_talk": "앱 이름, 창·메시지 제목, 최근 대화가 {company}로 전송돼요",
+    "noticing.caution_apps": "앱 이름과 메시지 제목이 {company}로 전송돼요",
+    "noticing.caution_talk_apps": "앱 이름, 메시지 제목, 최근 대화가 {company}로 전송돼요",
+    "noticing.asks_term": "보내는 시점",
+    "noticing.asks": "창이 바뀔 때, 새 소식이 올 때, 자리에 돌아왔을 때, 한동안 조용할 때. 바탕화면에 있는 캐릭터마다 따로 보내요.",
+    "noticing.sends_term": "보내는 정보",
+    "noticing.sends_time": "현재 시각, 오래 안 쉬고 일했는지, 같은 창을 여러 날 봤는지",
+    "noticing.sends_windows": "현재 창, 최근에 본 창들, 이전에 본 비슷한 창의 앱 이름과 제목",
+    "noticing.sends_apps": "현재 창과 최근에 본 창들의 앱 이름 (지금은 제목 없이)",
+    "noticing.sends_threads": "새 메시지와 답장 안 한 메시지의 제목, 보낸 곳, 최근 7일간 온 횟수",
+    "noticing.sends_card": "캐릭터 카드와 거기 적힌 내 이름, 말 거는 이유",
+    "noticing.sends_talk": "최근 대화 10개",
+    "noticing.not_term": "보내지 않는 정보",
+    "noticing.not_sent": "대화 내용, 메시지 본문, 제외한 앱",
+    "noticing.not_sent_talk": "메시지 본문, 제외한 앱",
+    "noticing.use_term": "{company}의 정보 이용",
+    "noticing.google.use": "무료 키로 보낸 정보는 제품 개선에 쓰일 수 있어요.",
+    "noticing.stays_term": "이 컴퓨터에 저장",
+    "noticing.stays": "시각, 앱 이름, 창 제목, 자리 비운 시간. 암호화해서 저장하고 14일 뒤 지워요. 다른 앱에 입력한 글자는 창 제목에 나온 것만 저장돼요.",
+    "noticing.stays_apps": "시각, 앱 이름, 자리 비운 시간. 암호화해서 저장하고 14일 뒤 지워요. 다른 앱에 입력한 글자는 저장하지 않아요.",
+    "noticing.agent_term": "내 에이전트에 전달",
+    "noticing.agent_gets": "캐릭터가 기억에서 찾은 내용. 먼저 말을 걸 때는 그 창과 비슷한 창의 앱 이름과 제목도 전달해요.",
+    "noticing.agent_gets_apps": "캐릭터가 기억에서 찾은 내용. 먼저 말을 걸 때는 그 창의 앱 이름도 전달해요.",
+
+    // Statement additive window-picture strings (#2923, pure haeyoche)
+    "noticing.caution_pic": "앱 이름, 창·메시지 제목, 지금 보는 창 사진이 {company}와 내 에이전트로 전송돼요",
+    "noticing.caution_talk_pic": "앱 이름, 창·메시지 제목, 최근 대화, 지금 보는 창 사진이 {company}와 내 에이전트로 전송돼요",
+    "noticing.asks_pic_add": "한 창에 20초 머물면 창 사진이 함께 전송돼요.",
+    "noticing.sends_pic": "한 창에 20초 머문 뒤 지금 보는 창의 사진",
+    "noticing.not_sent_pic_add": "YUI 창은 찍히지 않아요. 지금 보는 창 안에 보이는 내용은 사진에 담겨요.",
+    "noticing.stays_pic_add": "YUI는 창 사진을 이 컴퓨터에 저장하지 않아요. {company}와 내 에이전트는 받은 내용을 보관할 수 있어요.",
+    "noticing.agent_gets_pic_add": "그 창 사진의 더 큰 사본도 함께 전달해요.",
+
+    // Window picture controls (#2923)
+    "noticing.pic_label": "지금 보는 창 사진도 보내기",
+    "noticing.pic_sub": "한 창에 20초 머문 뒤 {company}로 보내요. 이 컴퓨터에는 저장하지 않아요.",
+    "noticing.pic_needs_perm": "화면 기록 권한이 필요해요",
+    "noticing.pic_unsupported": "macOS 14 이상이 필요해요.",
+    "noticing.pic_status_on": "창 사진을 켰어요. 한 창에 20초 머문 뒤 보내요.",
+    "noticing.pic_status_off": "창 사진을 껐어요. 앱 이름과 창 제목은 계속 기억해요.",
+    "noticing.menu_pic_label": "창 사진",
+    "noticing.menu_pic_on": "켜짐",
+    "noticing.menu_pic_on_to": "켜짐 · {company}로 전송",
+    "noticing.menu_pic_off": "꺼짐",
+    "noticing.menu_pic_off_to": "꺼짐 · {company}로 전송",
+    "noticing.menu_pic_setup": "꺼짐 · 설정에서 켜기",
+    "noticing.menu_pic_paused": "일시정지됨",
+    "noticing.menu_pic_excluded": "{app} 제외됨",
+    "noticing.menu_pic_blocked": "권한 필요",
+    "noticing.menu_pic_aria_suppressed": "창 사진, 전체 설정은 켜져 있고 지금은 {reason}",
+    "noticing.last_pic": "마지막 사진: {app}, {ago}",
+    "noticing.ago_2m": "2분 전",
+    "noticing.ago_now": "방금 전",
+    "noticing.announce_pic_on": "창 사진을 켰어요",
+    "noticing.announce_pic_on_to": "창 사진을 켰어요 · {company}로 전송해요",
+    "noticing.announce_pic_off": "창 사진을 껐어요",
+    "noticing.announce_pic_off_every": "창 사진 꺼짐 · 말할 때마다 화면은 계속 전송돼요",
+    "noticing.announce_paused_every": "일시정지됨 · 말할 때마다 화면은 계속 전송돼요",
+
+    // Unified permission denied line (haeyoche)
+    "perm.screen_off": "YUI의 화면 기록 권한이 꺼져 있어요. 켠 뒤 YUI를 종료하고 다시 열어 주세요.",
+    "perm.screen_off_short": "YUI의 화면 기록 권한이 꺼져 있어요",
+    "perm.open_screen_settings": "화면 기록 설정 열기",
+    "perm.rest_titles": "앱 이름만 기억해요. 어떤 파일이나 페이지였는지는 알 수 없고, 창 사진도 꺼져 있어요.",
+
+    // Excluded apps (verbatim labels + Display vs Window note for Connection)
+    "excluded_apps.label": "제외할 앱",
+    "excluded_apps.open_label": "열려 있는 앱에서 추가",
+    "excluded_apps.placeholder": "앱 이름 (예: Blender)",
+    "excluded_apps.input_aria": "제외할 앱 이름",
+    "excluded_apps.add": "추가",
+    "excluded_apps.remove_aria": "제외할 앱에서 {app} 제거",
+    "screenshot.excluded_note": "지금 보는 창을 보낼 때는 제외한 앱에서 아무것도 보내지 않아요. 전체 디스플레이를 보낼 때는 제외한 앱이 맨 앞에 있으면 캡처를 멈추지만, 다른 창 뒤에 보이는 제외한 앱은 화면에 담길 수 있어요. 예전 활동 기록은 바로 숨기고 14일 뒤 지워요.",
+    "playful.excluded_none": "없음",
+
+    // Character menu, status label & Connection (#2924, pure haeyoche)
+    "character_menu.settings": "설정",
+    "character_menu.cancel": "취소",
+    "status.turn_off": "끄기",
+    "status.undo": "되돌리기",
+    "capture.watching_window": "이 창 보는 중",
+    "capture.turned_off_every": "말할 때마다 화면 보내기를 껐어요",
+    "capture.action_open_page": "연결 열기",
+    "screenshot.label": "말할 때마다 화면 보내기",
+    "screenshot.request_label": "원할 때 내 화면 보게 하기",
+    "screenshot.look_help": "캐릭터가 화면을 볼 때마다 옆에 표시가 떠요.",
+    "screenshot.source_label": "보낼 화면",
+    "screenshot.source_aria": "보낼 화면",
+    "screenshot.window_using": "지금 보는 창",
+    "screenshot.window_using_help": "지금 보는 창만 보내요. 제외한 앱에서는 아무것도 보내지 않고, YUI 창은 찍히지 않아요.",
+    "screenshot.window_using_unsupported": "macOS 14 이상이 필요해요.",
+    "screenshot.monitor_primary": "주 화면",
+    "screenshot.display": "디스플레이 {n}",
+    "screenshot.monitors_error": "화면 목록을 불러오지 못했어요.",
+    "screenshot.monitors_empty": "감지된 화면이 없어요.",
+    "screenshot.monitors_retry": "다시 시도",
+    "screenshot.monitors_loading": "화면 목록을 불러오는 중…",
+    "local_access.perms.title_none": "파일과 명령 · 허락 없음",
+    "local_access.perms.drop_hint": "캐릭터가 물어볼 때 허락하거나, 캐릭터 창에 파일을 끌어다 놓으세요.",
+    "mock.connected_status": "연결됨 · 127.0.0.1:18789",
+    "mock.bubble_capture": "capture.rs 42번째 줄 타입 불일치 때문인 것 같아요. 반환 경로 같이 볼까요?",
+  },
+
+  ja: {
+    "tabs.talk": "話しかけ",
+    "tabs.voice": "声",
+    "tabs.character": "キャラクター",
+    "tabs.movement": "動き",
+    "tabs.connection": "接続",
+    "tabs.general": "一般",
+    "search.placeholder": "検索",
+    "scope.every": "すべてのキャラクターに適用",
+    "scope.only": "{name}のみに適用",
+    "preset.in_use": "メインウィンドウ",
+    "settings.about": "{title}について",
+    "settings.group_allowed": "許可していること",
+    "start.connected_agent": "接続中のエージェント",
+    "start.agent_change": "変更",
+    "talk.group_when": "こんなとき話しかける",
+    "cue.schedule_title": "あいさつ",
+    "screen.label": "アプリ切替・長時間のとき",
+    "noticing.stands_in": "「していたことを覚える」で対応中",
+    "speaking_reasons.title": "{name}が話しかける理由",
+
+    // Noticing core (verbatim from src/ui/i18n/ja.ts)
+    "noticing.title": "していたことを覚える",
+    "noticing.label": "開いたアプリとウィンドウを覚える",
+    "noticing.state_off": "オフ",
+    "noticing.state_on": "オン",
+    "noticing.state_paused": "停止中",
+    "noticing.sign_on": "アプリとウィンドウを記憶中",
+    "noticing.sign_on_pic": "アプリとウィンドウを記憶中 · ウィンドウ画像あり",
+    "noticing.sign_paused": "一時停止中",
+    "noticing.sign_trouble": "要確認",
+    "noticing.menu_label": "覚える機能のメニュー",
+    "noticing.on_sub": "覚えています",
+    "noticing.paused_sub": "一時停止中",
+    "noticing.pause": "一時停止",
+    "noticing.resume": "再開",
+    "noticing.keeps": "これまでの記録は14日後に消えます。",
+    "noticing.keeps_go": "今すぐ削除",
+    "noticing.who_label": "話しかけるか判断するAI",
+    "noticing.google.who_sub": "無料のキーで使えます",
+    "noticing.google.key_label": "Google のキー",
+    "noticing.key_where": "キーを取得",
+    "noticing.check": "確認",
+    "noticing.key_ok": "確認済みのキーです",
+    "noticing.turn_on": "記憶をオンにする",
+    "noticing.talk_label": "最近の会話も送る",
+    "noticing.talk_sub": "行き詰まったときに気づきやすくなります",
+    "noticing.forget": "記憶を削除",
+    "noticing.forget_hour": "直近1時間",
+    "noticing.forget_all": "すべて",
+    "noticing.forget_hour_question": "直近1時間の記憶を削除しますか？",
+    "noticing.forget_all_question": "記憶をすべて削除しますか？",
+    "noticing.forget_note": "すでに送った情報は削除できません。",
+    "noticing.delete_go": "削除",
+    "noticing.forgetting": "削除しています…",
+    "noticing.forgot_hour": "直近1時間の記憶を削除しました",
+    "noticing.forgot_all": "すべて削除しました",
+    "noticing.exclude_app": "このアプリを除外",
+    "noticing.include_app": "このアプリの除外を解除",
+    "noticing.app_excluded": "除外したアプリ: {app}",
+    "noticing.app_included": "除外を解除したアプリ: {app}",
+    "noticing.excluded_note": "保存も送信もしません。使っている間はわがままも控えます。以前の記録はすぐに隠し、14日後に削除します。",
+
+    // Statement base strings (verbatim from src/ui/i18n/ja.ts:1693-1726)
+    "noticing.caution": "アプリ名とウィンドウ・メッセージのタイトルが {company} に送信されます",
+    "noticing.caution_talk": "アプリ名、ウィンドウ・メッセージのタイトル、最近の会話が {company} に送信されます",
+    "noticing.caution_apps": "アプリ名とメッセージのタイトルが {company} に送信されます",
+    "noticing.caution_talk_apps": "アプリ名、メッセージのタイトル、最近の会話が {company} に送信されます",
+    "noticing.asks_term": "送るタイミング",
+    "noticing.asks": "ウィンドウが変わったとき、新しい知らせが来たとき、席に戻ったとき、しばらく静かなとき。デスクトップにいるキャラクターごとに送ります。",
+    "noticing.sends_term": "送る情報",
+    "noticing.sends_time": "現在時刻、長く休まず作業しているか、同じウィンドウを何日も見ているか",
+    "noticing.sends_windows": "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名とタイトル",
+    "noticing.sends_apps": "今のウィンドウと少し前のウィンドウのアプリ名（今はタイトルなし）",
+    "noticing.sends_threads": "新着と未返信のメッセージのタイトル、送信元、直近7日間の回数",
+    "noticing.sends_card": "キャラクターカードとそこに書かれたあなたの名前、話しかける理由",
+    "noticing.sends_talk": "直近の会話10件",
+    "noticing.not_term": "送らない情報",
+    "noticing.not_sent": "会話の内容、メッセージの本文、除外したアプリ",
+    "noticing.not_sent_talk": "メッセージの本文、除外したアプリ",
+    "noticing.use_term": "{company} での利用",
+    "noticing.google.use": "無料のキーで送った情報は製品の改善に使われることがあります。",
+    "noticing.stays_term": "このコンピューターに保存",
+    "noticing.stays": "時刻、アプリ名、ウィンドウのタイトル、席を外した時間。暗号化して保存し、14日後に削除します。ほかのアプリに入力した文字は、ウィンドウのタイトルに出たものだけ保存されます。",
+    "noticing.stays_apps": "時刻、アプリ名、席を外した時間。暗号化して保存し、14日後に削除します。ほかのアプリに入力した文字は保存しません。",
+    "noticing.agent_term": "エージェントに渡す情報",
+    "noticing.agent_gets": "キャラクターが記録から見つけた内容。先に話しかけるときは、そのウィンドウと似たウィンドウのアプリ名とタイトルも渡します。",
+    "noticing.agent_gets_apps": "キャラクターが記録から見つけた内容。先に話しかけるときは、そのウィンドウのアプリ名も渡します。",
+
+    // Statement additive window-picture strings (#2923)
+    "noticing.caution_pic": "アプリ名、ウィンドウ・メッセージのタイトル、使用中のウィンドウの画像が {company} とエージェントに送信されます",
+    "noticing.caution_talk_pic": "アプリ名、ウィンドウ・メッセージのタイトル、最近の会話、使用中のウィンドウの画像が {company} とエージェントに送信されます",
+    "noticing.asks_pic_add": "同じウィンドウに20秒とどまると画像も送ります。",
+    "noticing.sends_pic": "同じウィンドウに20秒とどまったときの、使用中のウィンドウの画像",
+    "noticing.not_sent_pic_add": "YUI自身のウィンドウは写りません。使用中のウィンドウ内に見えている内容は画像に写ります。",
+    "noticing.stays_pic_add": "YUIはウィンドウ画像をこのコンピューターに保存しません。{company} やエージェントは受け取った内容を保持する場合があります。",
+    "noticing.agent_gets_pic_add": "そのウィンドウ画像の大きめのコピーも渡します。",
+
+    // Window picture controls (#2923)
+    "noticing.pic_label": "使用中のウィンドウの画像も送る",
+    "noticing.pic_sub": "同じウィンドウに20秒とどまると {company} に送ります。このコンピューターには保存しません。",
+    "noticing.pic_needs_perm": "画面収録の許可が必要です",
+    "noticing.pic_unsupported": "macOS 14 以降が必要です。",
+    "noticing.pic_status_on": "ウィンドウ画像をオンにしました。同じウィンドウに20秒とどまると送信します。",
+    "noticing.pic_status_off": "ウィンドウ画像をオフにしました。アプリ名とウィンドウのタイトルの記憶は続きます。",
+    "noticing.menu_pic_label": "ウィンドウ画像",
+    "noticing.menu_pic_on": "オン",
+    "noticing.menu_pic_on_to": "オン · {company} へ送信",
+    "noticing.menu_pic_off": "オフ",
+    "noticing.menu_pic_off_to": "オフ · {company} へ送信",
+    "noticing.menu_pic_setup": "オフ · 設定でオンにする",
+    "noticing.menu_pic_paused": "一時停止中",
+    "noticing.menu_pic_excluded": "{app}は対象外",
+    "noticing.menu_pic_blocked": "許可が必要",
+    "noticing.menu_pic_aria_suppressed": "ウィンドウ画像、全体設定はオンですが現在は{reason}",
+    "noticing.last_pic": "最後の画像: {app}、{ago}",
+    "noticing.ago_2m": "2分前",
+    "noticing.ago_now": "たった今",
+    "noticing.announce_pic_on": "ウィンドウ画像をオンにしました",
+    "noticing.announce_pic_on_to": "ウィンドウ画像をオンにしました · {company} へ送信します",
+    "noticing.announce_pic_off": "ウィンドウ画像をオフにしました",
+    "noticing.announce_pic_off_every": "ウィンドウ画像オフ · 話すたびの画面送信は続きます",
+    "noticing.announce_paused_every": "一時停止中 · 話すたびの画面送信は続きます",
+
+    // Unified permission denied line (macOS wording: 終了して再度開く)
+    "perm.screen_off": "YUIの画面収録がオフです。オンにしてから YUI を終了して再度開いてください。",
+    "perm.screen_off_short": "YUIの画面収録がオフです",
+    "perm.open_screen_settings": "画面収録の設定を開く",
+    "perm.rest_titles": "アプリ名だけを覚えます。どのファイルやページだったかはわからず、ウィンドウ画像もオフのままです。",
+
+    // Excluded apps (verbatim labels + Display vs Window note for Connection)
+    "excluded_apps.label": "除外するアプリ",
+    "excluded_apps.open_label": "開いているアプリから追加",
+    "excluded_apps.placeholder": "アプリ名（例: Blender）",
+    "excluded_apps.input_aria": "除外するアプリ名",
+    "excluded_apps.add": "追加",
+    "excluded_apps.remove_aria": "除外リストから{app}を削除",
+    "screenshot.excluded_note": "使用中のウィンドウでは、除外したアプリからは何も送りません。ディスプレイ全体では、除外したアプリが最前面にある間はキャプチャを止めますが、ほかのウィンドウの後ろに見えている除外アプリは写ります。以前の活動記録はすぐに隠し、14日後に削除します。",
+    "playful.excluded_none": "なし",
+
+    // Character menu, status label & Connection (#2924)
+    "character_menu.settings": "設定",
+    "character_menu.cancel": "キャンセル",
+    "status.turn_off": "オフにする",
+    "status.undo": "元に戻す",
+    "capture.watching_window": "このウィンドウを見ています",
+    "capture.turned_off_every": "話すたびの画面送信をオフにしました",
+    "capture.action_open_page": "「接続」を開く",
+    "screenshot.label": "話すたびに画面を送る",
+    "screenshot.request_label": "画面を見るのを許可",
+    "screenshot.look_help": "キャラクターが画面を見るたびに、横に表示が出ます。",
+    "screenshot.source_label": "送る画面",
+    "screenshot.source_aria": "送る画面",
+    "screenshot.window_using": "使用中のウィンドウ",
+    "screenshot.window_using_help": "使用中のウィンドウだけを送ります。除外したアプリからは何も送らず、YUI自身のウィンドウも写りません。",
+    "screenshot.window_using_unsupported": "macOS 14 以降が必要です。",
+    "screenshot.monitor_primary": "メイン画面",
+    "screenshot.display": "ディスプレイ {n}",
+    "screenshot.monitors_error": "画面の一覧を読み込めませんでした。",
+    "screenshot.monitors_empty": "画面が見つかりませんでした。",
+    "screenshot.monitors_retry": "もう一度試す",
+    "screenshot.monitors_loading": "画面を読み込み中…",
+    "local_access.perms.title_none": "ファイル・コマンドの許可 · なし",
+    "local_access.perms.drop_hint": "聞かれたときに許可するか、キャラクターのウィンドウにファイルをドロップしてください。",
+    "mock.connected_status": "接続中 · 127.0.0.1:18789",
+    "mock.bubble_capture": "capture.rs の42行目で型が合っていないようです。戻り値の流れを一緒に確認しましょうか？",
+  },
+};
+
+const state = {
+  theme: "dawn",
+  scale: "1",
+  reducedMotion: false,
+  lang: "en",
+  winSize: "default",
+  frameIdx: 0,
+  actionNotice: "",
+  local: {},
+  dwellTimer: null,
+  deleteTimer: null,
+  retryTimer: null,
+  undoTimer: null,
+  menuCloseTimer: null,
+};
+
+function t(key, params = {}) {
+  const dict = STRINGS[state.lang] || STRINGS.en;
+  let str = dict[key] ?? STRINGS.en[key] ?? key;
+  for (const [k, v] of Object.entries(params)) {
+    str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
+function esc(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function clearTimers() {
+  if (state.dwellTimer) { clearTimeout(state.dwellTimer); state.dwellTimer = null; }
+  if (state.deleteTimer) { clearTimeout(state.deleteTimer); state.deleteTimer = null; }
+  if (state.retryTimer) { clearTimeout(state.retryTimer); state.retryTimer = null; }
+  if (state.undoTimer) { clearTimeout(state.undoTimer); state.undoTimer = null; }
+  if (state.menuCloseTimer) { clearTimeout(state.menuCloseTimer); state.menuCloseTimer = null; }
+}
+
+function setActionNotice(msg) {
+  state.actionNotice = msg;
+  const host = document.getElementById("action-log-host");
+  host.innerHTML = msg ? `<span class="mock-action-log">${esc(msg)}</span>` : "";
+}
+
+function announce(msg) {
+  const el = document.getElementById("live-status");
+  if (!el) return;
+  el.textContent = "";
+  if (!msg) return;
+  requestAnimationFrame(() => {
+    el.textContent = msg;
+  });
+}
+
+/* ── Shared Settings Window Shell ── */
+function settingsShellHtml(activeTab, bodyHtml) {
+  const tabs = [
+    { id: "talk", icon: "proactive", label: t("tabs.talk") },
+    { id: "voice", icon: "voice", label: t("tabs.voice") },
+    { id: "character", icon: "char", label: t("tabs.character") },
+    { id: "movement", icon: "move", label: t("tabs.movement") },
+    { id: "connection", icon: "conn", label: t("tabs.connection") },
+    { id: "general", icon: "general", label: t("tabs.general") },
+  ];
+  const title = activeTab === "talk" ? t("tabs.talk") : t("tabs.connection");
+  const scope = activeTab === "talk" ? t("scope.every") : t("scope.only", { name: "Yui" });
+  const dimLabel = state.winSize === "min" ? "880 × 640 (minimum)" : "1160 × 680 (default)";
+
+  return `
+    <div class="mock-surface-block" data-surface="settings">
+      <p class="mock-surface-lbl" data-bind="settings-lbl">Settings window · ${dimLabel} · ${esc(title)}</p>
+      <div class="mock-settings-win" data-size="${state.winSize}">
+        <aside class="yui-settings-stage" aria-label="Character stage">
+          <div class="mock-stage-spot">
+            <img class="mock-stage-char" src="./filler-emotion-assets/idle.webp" alt="Yui standing in her room">
+          </div>
+          <div class="yui-settings-stage__foot">
+            <div class="yui-settings-stage__plate">
+              <div class="mock-face-dot" aria-hidden="true">
+                <img src="./filler-emotion-assets/idle.webp" alt="">
+              </div>
+              <div class="yui-settings-stage__text">
+                <span class="yui-settings-stage__name">Yui</span>
+                <span class="yui-settings-stage__line">
+                  <span class="yui-settings-stage__meta">${esc(t("preset.in_use"))}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="yui-settings-panel">
+          <div class="yui-quick" data-text-scale="${state.scale}">
+            <div class="yui-quick__panel">
+              <div class="yui-tabs" role="tablist" aria-label="Settings tabs">
+                ${tabs
+                  .map(
+                    (tab) => `
+                  <button type="button" class="yui-tabs__tab" role="tab" aria-selected="${tab.id === activeTab}">
+                    ${iconSvg(tab.icon, 26)}
+                    <span class="yui-tabs__label">${esc(tab.label)}</span>
+                  </button>`,
+                  )
+                  .join("")}
+              </div>
+
+              <div class="yui-quick__heading">
+                <h2 class="yui-tabpanel__title">${esc(title)}</h2>
+                <p class="yui-tabpanel__scope">${esc(scope)}</p>
+                <input class="yui-search__input" type="search" placeholder="${esc(t("search.placeholder"))}" aria-label="${esc(t("search.placeholder"))}" readonly>
+              </div>
+
+              <div class="yui-quick__body">
+                <div class="yui-tabpanel">
+                  ${bodyHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
+/* ── Additive Statement (verbatim base from src/ui/i18n/{en,ko,ja}.ts; zero <b> weight 700;
+      derived from permission alone, never from paused state) ── */
+function statementHtml(s) {
+  return `
+    <details class="yui-caution-row" data-act="toggle-caution" data-bind="caution-details" ${s.cautionOpen ? "open" : ""}>
+      <summary class="yui-caution-row__head">
+        ${iconSvg("warn", 26)}
+        <span class="yui-caution-row__title" data-bind="stmt-title"></span>
+        ${CHEVRON_SVG}
+      </summary>
+      <div class="yui-caution-row__body">
+        <dl class="yui-noticing__statement" data-bind="stmt-dl"></dl>
+      </div>
+    </details>
+  `;
+}
+
+function syncStatement(root, s, opts = {}) {
+  const titleEl = root.querySelector('[data-bind="stmt-title"]');
+  const dlEl = root.querySelector('[data-bind="stmt-dl"]');
+  if (!titleEl || !dlEl) return;
+
+  const company = "Google";
+  const titlesReadable = opts.titlesReadable !== false;
+  const talk = Boolean(s.sendTalk);
+  const pic = titlesReadable && Boolean(s.sendImage) && opts.mode !== "old_macos";
+
+  let titleKey;
+  if (!titlesReadable) {
+    titleKey = talk ? "noticing.caution_talk_apps" : "noticing.caution_apps";
+  } else if (pic) {
+    titleKey = talk ? "noticing.caution_talk_pic" : "noticing.caution_pic";
+  } else {
+    titleKey = talk ? "noticing.caution_talk" : "noticing.caution";
+  }
+  titleEl.textContent = t(titleKey, { company });
+
+  const joinSentences = (a, b) => (state.lang === "ja" ? `${a}${b}` : `${a} ${b}`);
+  const asks = pic ? joinSentences(t("noticing.asks"), t("noticing.asks_pic_add")) : t("noticing.asks");
+
+  const sendsItems = [
+    t("noticing.sends_time"),
+    t(titlesReadable ? "noticing.sends_windows" : "noticing.sends_apps"),
+    ...(pic ? [t("noticing.sends_pic")] : []),
+    t("noticing.sends_threads"),
+    t("noticing.sends_card"),
+    ...(talk ? [t("noticing.sends_talk")] : []),
+  ];
+
+  const baseNotSent = t(talk ? "noticing.not_sent_talk" : "noticing.not_sent");
+  const notSent = pic
+    ? state.lang === "ja"
+      ? `${baseNotSent}。${t("noticing.not_sent_pic_add")}`
+      : `${baseNotSent}. ${t("noticing.not_sent_pic_add")}`
+    : baseNotSent;
+
+  const baseStays = t(titlesReadable ? "noticing.stays" : "noticing.stays_apps");
+  const stays = pic
+    ? joinSentences(baseStays, t("noticing.stays_pic_add", { company }))
+    : baseStays;
+
+  const baseAgentGets = t(titlesReadable ? "noticing.agent_gets" : "noticing.agent_gets_apps");
+  const agentGets = pic
+    ? joinSentences(baseAgentGets, t("noticing.agent_gets_pic_add"))
+    : baseAgentGets;
+
+  dlEl.innerHTML = `
+    <dt>${esc(t("noticing.asks_term"))}</dt>
+    <dd>${esc(asks)}</dd>
+    <dt>${esc(t("noticing.sends_term"))}</dt>
+    <dd><ul>${sendsItems.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></dd>
+    <dt>${esc(t("noticing.not_term"))}</dt>
+    <dd>${esc(notSent)}</dd>
+    <dt>${esc(t("noticing.use_term", { company }))}</dt>
+    <dd>${esc(t("noticing.google.use"))}</dd>
+    <dt>${esc(t("noticing.stays_term"))}</dt>
+    <dd>${esc(stays)}</dd>
+    <dt>${esc(t("noticing.agent_term"))}</dt>
+    <dd>${esc(agentGets)}</dd>
+  `;
+}
+
+/* ── Shared Excluded Apps Disclosure (Talk first preserves noticing.excluded_note;
+      Connection carries accurate Display-vs-Window exclusion wording + 14-day note) ── */
+function excludedAppsDisclosureHtml(s, idSuffix = "talk") {
+  const noteKey = idSuffix === "conn" ? "screenshot.excluded_note" : "noticing.excluded_note";
+  return `
+    <div class="yui-disclosure-row" data-excluded-root="${idSuffix}">
+      <details data-act="toggle-excluded" ${s.excludedOpen ? "open" : ""}>
+        <summary class="yui-disclosure-row__head">
+          <span class="yui-disclosure-row__text">
+            <span class="yui-row__label">${esc(t("excluded_apps.label"))}</span>
+            <span class="yui-disclosure-row__value" data-bind="excluded-summary"></span>
+          </span>
+          ${CHEVRON_SVG}
+        </summary>
+        <div class="yui-disclosure-row__body">
+          <div class="yui-excluded-apps" data-bind="excluded-list"></div>
+          <p class="yui-noticing__note">${esc(t(noteKey))}</p>
+        </div>
+      </details>
+    </div>
+  `;
+}
+
+function syncExcludedApps(root, s) {
+  root.querySelectorAll("[data-excluded-root]").forEach((box) => {
+    const summaryEl = box.querySelector('[data-bind="excluded-summary"]');
+    const listEl = box.querySelector('[data-bind="excluded-list"]');
+    if (!summaryEl || !listEl) return;
+
+    const apps = s.excludedApps || [];
+    summaryEl.textContent = apps.length > 0 ? apps.join(", ") : t("playful.excluded_none");
+
+    const openPicks = (s.openApps || ["Visual Studio Code", "Safari", "Slack"]).filter(
+      (app) => !apps.some((x) => x.toLowerCase() === app.toLowerCase()),
+    );
+
+    const existingInputVal = listEl.querySelector("input")?.value || "";
+    const addDisabled = existingInputVal.trim().length === 0;
+    listEl.innerHTML = `
+      ${apps
+        .map(
+          (app, idx) => `
+        <div class="yui-row yui-row--action">
+          <div class="yui-row__main">
+            <span class="yui-row__label"><span class="yui-excluded-apps__name">${esc(app)}</span></span>
+          </div>
+          <button type="button" class="yui-btn" data-variant="quiet" data-icon-only aria-label="${esc(t("excluded_apps.remove_aria", { app }))}" title="${esc(t("excluded_apps.remove_aria", { app }))}" data-act="remove-excluded" data-app="${esc(app)}" data-idx="${idx}">${CROSS_SVG}</button>
+        </div>`,
+        )
+        .join("")}
+      ${
+        openPicks.length > 0
+          ? `
+        <div class="yui-stack">
+          <span class="yui-row__label">${esc(t("excluded_apps.open_label"))}</span>
+          <div class="yui-excluded-apps__chips">
+            ${openPicks
+              .map(
+                (app) => `
+              <button type="button" class="yui-excluded-apps__chip" data-act="add-excluded" data-app="${esc(app)}">${PLUS_SVG}<span>${esc(app)}</span></button>`,
+              )
+              .join("")}
+          </div>
+        </div>`
+          : ""
+      }
+      <div class="yui-row">
+        <form class="yui-excluded-apps__add-form" data-act="form-excluded">
+          <div class="yui-input-wrap">
+            <input type="text" class="yui-ep-input" value="${esc(existingInputVal)}" placeholder="${esc(t("excluded_apps.placeholder"))}" aria-label="${esc(t("excluded_apps.input_aria"))}">
+          </div>
+          <button type="submit" class="yui-btn" data-variant="primary" data-size="sm" ${addDisabled ? "disabled" : ""} data-bind="excluded-add-btn">${esc(t("excluded_apps.add"))}</button>
+        </form>
+      </div>
+    `;
+  });
+}
+
+/* ── Talk first: Setup view (Order: AI -> Key -> Send recent chat -> Send picture -> CautionRow -> Start remembering) ── */
+function noticingSetupHtml(s) {
+  return `
+    <div class="yui-tab-stack yui-talk">
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("talk.group_when"))}</h3>
+        </div>
+        <div class="yui-group">
+          <div class="yui-disclosure-row">
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("cue.schedule_title"))}</span>
+                  <span class="yui-disclosure-row__value">09:00, 18:30</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+          <div class="yui-disclosure-row">
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("screen.label"))}</span>
+                  <span class="yui-disclosure-row__value">${esc(t("noticing.state_on"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-group yui-noticing">
+        <div class="yui-disclosure-row">
+          <details data-act="toggle-noticing" ${s.noticingOpen ? "open" : ""}>
+            <summary class="yui-disclosure-row__head">
+              <span class="yui-disclosure-row__text">
+                <span class="yui-row__label">${esc(t("noticing.title"))}</span>
+                <span class="yui-disclosure-row__value">${esc(t("noticing.state_off"))}</span>
+              </span>
+              ${CHEVRON_SVG}
+            </summary>
+            <div class="yui-disclosure-row__body">
+              <div class="yui-noticing__fields">
+                <div class="yui-stack yui-noticing__who">
+                  <span class="yui-row__label">${esc(t("noticing.who_label"))}</span>
+                  <button type="button" class="yui-select" aria-label="${esc(t("noticing.who_label"))}">Google · Gemini Decision 2</button>
+                  <span class="yui-row__sub">${esc(t("noticing.google.who_sub"))}</span>
+                </div>
+                <div class="yui-row yui-noticing__key">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${esc(t("noticing.google.key_label"))}</span>
+                    <button type="button" class="yui-btn" data-variant="link">${esc(t("noticing.key_where"))}</button>
+                  </div>
+                  <div class="yui-input-wrap">
+                    <input class="yui-ep-input" type="password" value="AIzaSyMockKey0000000000" readonly aria-label="${esc(t("noticing.google.key_label"))}">
+                  </div>
+                  <button type="button" class="yui-btn" data-size="sm">${esc(t("noticing.check"))}</button>
+                </div>
+              </div>
+              <p class="yui-noticing__ok">${CHECK_SVG}<span>${esc(t("noticing.key_ok"))}</span></p>
+
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <span class="yui-row__label">${esc(t("noticing.talk_label"))}</span>
+                  <span class="yui-row__sub">${esc(t("noticing.talk_sub"))}</span>
+                </div>
+                <button type="button" class="yui-switch" role="switch" aria-checked="${s.sendTalk}" aria-label="${esc(t("noticing.talk_label"))}" data-act="toggle-talk" data-bind="sw-talk"></button>
+              </div>
+
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <span class="yui-row__label">${esc(t("noticing.pic_label"))}</span>
+                  <span class="yui-row__sub">${esc(t("noticing.pic_sub", { company: "Google" }))}</span>
+                </div>
+                <button type="button" class="yui-switch" role="switch" aria-checked="${s.sendImage}" aria-label="${esc(t("noticing.pic_label"))}" data-act="toggle-image" data-bind="sw-image"></button>
+              </div>
+
+              ${statementHtml(s)}
+
+              <div class="yui-noticing__start">
+                <button type="button" class="yui-btn" data-variant="primary" data-act="start-remembering">${esc(t("noticing.turn_on"))}</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="yui-disclosure-row">
+          <details>
+            <summary class="yui-disclosure-row__head">
+              <span class="yui-disclosure-row__text">
+                <span class="yui-row__label">${esc(t("speaking_reasons.title", { name: "Yui" }))}</span>
+                <span class="yui-disclosure-row__value">3</span>
+              </span>
+              ${CHEVRON_SVG}
+            </summary>
+          </details>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function syncNoticingSetup(root, s) {
+  const swTalk = root.querySelector('[data-bind="sw-talk"]');
+  const swImg = root.querySelector('[data-bind="sw-image"]');
+  if (swTalk) swTalk.setAttribute("aria-checked", String(Boolean(s.sendTalk)));
+  if (swImg) swImg.setAttribute("aria-checked", String(Boolean(s.sendImage)));
+  syncStatement(root, s, { titlesReadable: true, mode: "normal" });
+}
+
+/* ── Talk first: Running view (Order: Remember -> [Trouble] -> AI -> Excluded -> Delete -> Send recent chat -> Send picture -> CautionRow) ── */
+function noticingRunningHtml(s, opts = {}) {
+  const mode = opts.mode || "normal"; // "normal" | "denied" | "old_macos"
+  const isOldMac = mode === "old_macos";
+  const tipLabel = t("settings.about", { title: t("perm.screen_off_short") });
+
+  return `
+    <div class="yui-tab-stack yui-talk">
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("talk.group_when"))}</h3>
+        </div>
+        <div class="yui-group">
+          <div class="yui-disclosure-row">
+            <div class="yui-disclosure-row__switch">
+              <button type="button" class="yui-switch" role="switch" aria-checked="false" disabled aria-label="${esc(t("screen.label"))}"></button>
+            </div>
+            <details>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("screen.label"))}</span>
+                  <span class="yui-disclosure-row__value">${esc(t("noticing.stands_in"))}</span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-group yui-noticing">
+        <div class="yui-disclosure-row">
+          <details data-act="toggle-noticing" ${s.noticingOpen ? "open" : ""}>
+            <summary class="yui-disclosure-row__head">
+              <span class="yui-disclosure-row__text">
+                <span class="yui-row__label">${esc(t("noticing.title"))}</span>
+                <span class="yui-disclosure-row__value" data-bind="noticing-summary"></span>
+              </span>
+              ${CHEVRON_SVG}
+            </summary>
+            <div class="yui-disclosure-row__body">
+              <div class="yui-row yui-noticing-switch">
+                <div class="yui-row__main">
+                  <span class="yui-row__label">${esc(t("noticing.label"))}</span>
+                  <span class="yui-row__sub" data-bind="remember-sub"></span>
+                </div>
+                <button type="button" class="yui-switch" role="switch" aria-checked="${s.enabled}" aria-label="${esc(t("noticing.label"))}" data-act="toggle-enabled" data-bind="sw-enabled"></button>
+                <p class="yui-noticing__keeps" data-bind="remember-keeps" hidden>
+                  <span>${esc(t("noticing.keeps"))} </span>
+                  <button type="button" class="yui-btn" data-variant="link" data-act="delete-now-jump">${esc(t("noticing.keeps_go"))}</button>
+                </p>
+              </div>
+
+              <!-- Single unified TroubleLine under Remember open apps and windows (when denied) -->
+              <div class="yui-trouble-line" data-bind="noticing-trouble-wrap" hidden>
+                <div class="yui-trouble-line__box is-danger yui-check__fade" data-bind="noticing-trouble-box">
+                  ${iconSvg("warn", 20)}
+                  <b role="alert">${esc(t("perm.screen_off"))}</b>
+                  <span class="yui-trouble-line__actions">
+                    <button type="button" class="yui-btn" data-variant="link" data-act="open-screen-settings">${esc(t("perm.open_screen_settings"))}</button>
+                    <span class="mock-tip-wrap" data-bind="noticing-tip-wrap">
+                      <button type="button" class="yui-btn yui-toggletip" data-variant="quiet" data-size="sm" data-icon-only aria-label="${esc(tipLabel)}" aria-expanded="false" data-act="toggle-tip" data-bind="tip-btn">${HELP_SVG}</button>
+                      <div class="yui-toggletip__popup mock-tip-pop mock-tip-pop--up" role="dialog" aria-label="${esc(tipLabel)}" data-bind="tip-pop">
+                        <p class="yui-toggletip__text">${esc(t("perm.rest_titles"))}</p>
+                      </div>
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="yui-disclosure-row">
+                <details>
+                  <summary class="yui-disclosure-row__head">
+                    <span class="yui-disclosure-row__text">
+                      <span class="yui-row__label">${esc(t("noticing.who_label"))}</span>
+                      <span class="yui-disclosure-row__value">Google · Gemini Decision 2</span>
+                    </span>
+                    ${CHEVRON_SVG}
+                  </summary>
+                </details>
+              </div>
+
+              ${excludedAppsDisclosureHtml(s, "talk")}
+
+              <div class="yui-disclosure-row">
+                <details data-act="toggle-forget" data-bind="forget-details">
+                  <summary class="yui-disclosure-row__head">
+                    <span class="yui-disclosure-row__text">
+                      <span class="yui-row__label">${esc(t("noticing.forget"))}</span>
+                      <span class="yui-disclosure-row__value" data-bind="forget-result"></span>
+                    </span>
+                    ${CHEVRON_SVG}
+                  </summary>
+                  <div class="yui-disclosure-row__body">
+                    <div class="yui-noticing__forget" data-bind="forget-actions">
+                      <button type="button" class="yui-btn" data-size="sm" data-act="settings-forget-ask" data-span="hour">${esc(t("noticing.forget_hour"))}</button>
+                      <button type="button" class="yui-btn" data-size="sm" data-act="settings-forget-ask" data-span="all">${esc(t("noticing.forget_all"))}</button>
+                    </div>
+                    <div class="yui-noticing__forget" data-bind="forget-confirm" hidden></div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <span class="yui-row__label">${esc(t("noticing.talk_label"))}</span>
+                  <span class="yui-row__sub">${esc(t("noticing.talk_sub"))}</span>
+                </div>
+                <button type="button" class="yui-switch" role="switch" aria-checked="${s.sendTalk}" aria-label="${esc(t("noticing.talk_label"))}" data-act="toggle-talk" data-bind="sw-talk"></button>
+              </div>
+
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <span class="yui-row__label">${esc(t("noticing.pic_label"))}</span>
+                  <span class="yui-row__sub" data-bind="pic-sub"></span>
+                </div>
+                <button type="button" class="yui-switch" role="switch" aria-checked="${isOldMac ? "false" : s.sendImage}" ${isOldMac ? "disabled" : ""} aria-label="${esc(t("noticing.pic_label"))}" data-act="toggle-image" data-bind="sw-image"></button>
+              </div>
+
+              ${statementHtml(s)}
+            </div>
+          </details>
+        </div>
+
+        <div class="yui-disclosure-row">
+          <details>
+            <summary class="yui-disclosure-row__head">
+              <span class="yui-disclosure-row__text">
+                <span class="yui-row__label">${esc(t("speaking_reasons.title", { name: "Yui" }))}</span>
+                <span class="yui-disclosure-row__value">3</span>
+              </span>
+              ${CHEVRON_SVG}
+            </summary>
+          </details>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function syncNoticingRunning(root, s, opts = {}) {
+  const mode = opts.mode || "normal";
+  // Permission state is independent of paused/enabled so Statement NEVER lies when paused (P1-4).
+  const permissionGranted = mode !== "denied";
+  const showDeniedTrouble = !permissionGranted && Boolean(s.enabled) && !s.paused;
+  const isOldMac = mode === "old_macos";
+
+  const summaryEl = root.querySelector('[data-bind="noticing-summary"]');
+  if (summaryEl) {
+    const val = showDeniedTrouble
+      ? t("noticing.sign_trouble")
+      : s.enabled
+        ? s.paused
+          ? t("noticing.state_paused")
+          : t("noticing.state_on")
+        : t("noticing.state_off");
+    summaryEl.textContent = val;
+    summaryEl.classList.toggle("is-danger", showDeniedTrouble);
+  }
+
+  const swEn = root.querySelector('[data-bind="sw-enabled"]');
+  if (swEn) swEn.setAttribute("aria-checked", String(Boolean(s.enabled)));
+
+  const subEl = root.querySelector('[data-bind="remember-sub"]');
+  if (subEl) {
+    if (s.enabled) {
+      subEl.innerHTML = `<span>${esc(t(s.paused ? "noticing.paused_sub" : "noticing.on_sub"))} </span><button type="button" class="yui-btn" data-variant="link" data-act="toggle-pause">${esc(t(s.paused ? "noticing.resume" : "noticing.pause"))}</button>`;
+    } else {
+      subEl.textContent = "";
+    }
+  }
+
+  const keepsEl = root.querySelector('[data-bind="remember-keeps"]');
+  if (keepsEl) {
+    keepsEl.hidden = Boolean(s.enabled && !s.paused) || Boolean(s.deletedAll);
+  }
+
+  const troubleWrap = root.querySelector('[data-bind="noticing-trouble-wrap"]');
+  if (troubleWrap) troubleWrap.hidden = !showDeniedTrouble;
+
+  const tipBtn = root.querySelector('[data-bind="tip-btn"]');
+  const tipPop = root.querySelector('[data-bind="tip-pop"]');
+  if (tipBtn && tipPop) {
+    const open = Boolean(s.tipOpen) && showDeniedTrouble;
+    tipBtn.setAttribute("aria-expanded", String(open));
+    tipBtn.toggleAttribute("data-popup-open", open);
+    tipPop.classList.toggle("is-open", open);
+  }
+
+  const swTalk = root.querySelector('[data-bind="sw-talk"]');
+  if (swTalk) swTalk.setAttribute("aria-checked", String(Boolean(s.sendTalk)));
+
+  const swImg = root.querySelector('[data-bind="sw-image"]');
+  const picSub = root.querySelector('[data-bind="pic-sub"]');
+  if (swImg) {
+    swImg.setAttribute("aria-checked", String(!isOldMac && Boolean(s.sendImage)));
+    swImg.disabled = isOldMac;
+  }
+  if (picSub) {
+    if (isOldMac) {
+      picSub.textContent = t("noticing.pic_unsupported");
+    } else if (!permissionGranted) {
+      picSub.textContent = t("noticing.pic_needs_perm");
+    } else {
+      picSub.textContent = t("noticing.pic_sub", { company: "Google" });
+    }
+  }
+
+  // Inline Delete memories confirmation in Settings
+  const forgetRes = root.querySelector('[data-bind="forget-result"]');
+  const forgetActs = root.querySelector('[data-bind="forget-actions"]');
+  const forgetConf = root.querySelector('[data-bind="forget-confirm"]');
+  if (forgetRes) {
+    forgetRes.textContent = s.settingsForgetDone ? t(`noticing.forgot_${s.settingsForgetDone}`) : "";
+  }
+  if (forgetActs && forgetConf) {
+    if (s.settingsForgetPending) {
+      forgetActs.hidden = true;
+      forgetConf.hidden = false;
+      const span = s.settingsForgetPending;
+      forgetConf.innerHTML = `
+        <div class="yui-confirm-box" role="group" aria-label="${esc(t(`noticing.forget_${span}_question`))}">
+          <p>
+            <b>${esc(t(`noticing.forget_${span}_question`))}</b>
+            <span>${esc(t("noticing.forget_note"))}</span>
+          </p>
+          <button type="button" class="yui-btn" data-size="sm" data-act="settings-forget-cancel">${esc(t("character_menu.cancel"))}</button>
+          <button type="button" class="yui-btn" data-variant="danger" data-size="sm" data-act="settings-forget-confirm" data-span="${span}">${esc(t("noticing.delete_go"))}</button>
+        </div>
+      `;
+    } else {
+      forgetActs.hidden = false;
+      forgetConf.hidden = true;
+      forgetConf.innerHTML = "";
+    }
+  }
+
+  syncExcludedApps(root, s);
+  syncStatement(root, s, { titlesReadable: permissionGranted, mode });
+}
+
+/* ── Character Window (600 x 600) with Overhead Notebook Menu (real geometry + in-place transitions) ── */
+function characterNotebookHtml(s, opts = {}) {
+  const hidePicRow = Boolean(opts.oldMac);
+  const consentMode = opts.consentMode || "consented"; // "settings_first" (Option A) | "menu_with_recipient" (Option B) | "consented"
+
+  const picPillHtml = hidePicRow
+    ? ""
+    : consentMode === "settings_first"
+      ? `
+        <button type="button" class="yui-cmenu__pill" role="menuitem" data-act="menu-pic-open-settings" data-bind="menu-pic-pill">
+          ${iconSvg("capture", 24)}
+          <span class="yui-cmenu__text">
+            <span class="yui-cmenu__label">${esc(t("noticing.menu_pic_label"))}</span>
+            <span class="yui-cmenu__value" data-bind="menu-pic-value"></span>
+          </span>
+          ${MENU_CHEVRON_SVG}
+        </button>`
+      : `
+        <button type="button" class="yui-cmenu__pill" role="menuitemcheckbox" aria-checked="false" data-act="menu-toggle-image" data-bind="menu-pic-pill">
+          ${iconSvg("capture", 24)}
+          <span class="yui-cmenu__text">
+            <span class="yui-cmenu__label">${esc(t("noticing.menu_pic_label"))}</span>
+            <span class="yui-cmenu__value" data-bind="menu-pic-value"></span>
+          </span>
+        </button>`;
+
+  return `
+    <div class="mock-surface-block" data-surface="char-notebook">
+      <p class="mock-surface-lbl">Character window · 600 × 600 · Overhead notebook menu</p>
+      <div class="mock-desk">
+        <div class="mock-char-win" aria-label="Character window 600 by 600">
+          <div class="mock-front-app" aria-hidden="true">
+            <div class="mock-front-app__bar">
+              <span class="mock-front-app__dots"><span></span><span></span><span></span></span>
+              <span data-bind="front-app-title">${esc(s.frontApp)} · ${esc(opts.frontFile || "")}</span>
+              <span class="mock-front-app__tag" data-bind="front-excluded-tag" hidden>${esc(t("excluded_apps.label"))}</span>
+            </div>
+            <div class="mock-front-app__body">
+              <div class="mock-front-app__line" style="width: 68%"></div>
+              <div class="mock-front-app__line" style="width: 84%"></div>
+              <div class="mock-front-app__line" style="width: 52%"></div>
+              <div class="mock-front-app__line" style="width: 76%"></div>
+            </div>
+          </div>
+
+          <div class="yui-status is-visible" data-bind="status-bar">
+            <span class="yui-status__seg" data-status-seg="noticing" data-bind="status-seg-note">
+              <button type="button" class="yui-status__btn" aria-haspopup="menu" aria-expanded="false" data-act="toggle-notebook" data-bind="notebook-btn">
+                <span data-bind="notebook-icon">${iconSvg("note", 18)}</span>
+              </button>
+            </span>
+          </div>
+
+          <div class="yui-cmenu mock-cmenu-layer" data-bind="cmenu-wrap">
+            <div class="yui-cmenu__col is-rows mock-notebook-col ${s.menuOpen ? "" : "is-out"}" role="menu" aria-label="${esc(t("noticing.menu_label"))}" data-bind="notebook-col" ${s.menuOpen ? 'aria-hidden="false"' : 'hidden inert aria-hidden="true"'}>
+              <div class="yui-cmenu__status" data-bind="menu-status">
+                <span data-bind="menu-status-main"></span>
+                <span class="yui-cmenu__substatus" data-bind="menu-status-last" hidden></span>
+              </div>
+              <button type="button" class="yui-cmenu__pill is-trouble" role="menuitem" data-act="open-screen-settings" data-bind="menu-trouble-pill" hidden>
+                ${iconSvg("note-fail", 24)}
+                <span class="yui-cmenu__text">
+                  <span class="yui-cmenu__label">${esc(t("perm.screen_off"))}</span>
+                  <span class="yui-cmenu__value">${esc(t("perm.open_screen_settings"))}</span>
+                </span>
+                ${MENU_CHEVRON_SVG}
+              </button>
+
+              <!-- 1. Pause / Resume -->
+              <button type="button" class="yui-cmenu__pill" role="menuitem" data-act="menu-pause" data-bind="menu-pause-pill">
+                <span data-bind="menu-pause-icon">${iconSvg("pause", 24)}</span>
+                <span class="yui-cmenu__text">
+                  <span class="yui-cmenu__label" data-bind="menu-pause-label"></span>
+                </span>
+              </button>
+
+              <!-- 2. Window picture (directly under Pause; hidden on macOS < 14) -->
+              ${picPillHtml}
+
+              <!-- 3. Delete memories (expands in place to Last hour / Everything, then Confirm) -->
+              <div data-bind="menu-forget-slot">
+                <button type="button" class="yui-cmenu__pill" style="width:100%" role="menuitem" data-act="menu-forget-open" data-bind="menu-forget-pill">
+                  ${iconSvg("bin", 24)}
+                  <span class="yui-cmenu__text">
+                    <span class="yui-cmenu__label">${esc(t("noticing.forget"))}</span>
+                    <span class="yui-cmenu__value" data-bind="menu-forget-val" hidden></span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- 4. Exclude / Remember this app -->
+              <button type="button" class="yui-cmenu__pill" role="menuitem" data-act="menu-toggle-app" data-bind="menu-app-pill">
+                ${iconSvg("hide", 24)}
+                <span class="yui-cmenu__text">
+                  <span class="yui-cmenu__label" data-bind="menu-app-label"></span>
+                  <span class="yui-cmenu__value" data-bind="menu-app-val">${esc(s.frontApp)}</span>
+                </span>
+              </button>
+
+              <!-- 5. Settings -->
+              <button type="button" class="yui-cmenu__pill" role="menuitem" data-act="menu-open-settings">
+                ${iconSvg("gear", 24)}
+                <span class="yui-cmenu__text">
+                  <span class="yui-cmenu__label">${esc(t("character_menu.settings"))}</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <img class="mock-char-figure" src="./filler-emotion-assets/idle.webp" alt="Yui on the desktop">
+        </div>
+
+        <aside class="mock-aside" aria-label="Inspector and staging controls">
+          <p class="mock-aside__title">Polite live announcement (role="status")</p>
+          <div class="mock-aside__box">
+            <span class="mock-aside__dot" data-bind="aside-dot" aria-hidden="true"></span>
+            <span data-bind="aside-announce"></span>
+          </div>
+          <p class="mock-aside__title">Effective state</p>
+          <div class="mock-aside__box">
+            <span data-bind="aside-elig"></span>
+          </div>
+          ${
+            opts.showCrossPathToggle
+              ? `
+            <div class="mock-aside__toggle">
+              <span class="mock-aside__toggle-lbl">Every-message share (Connection)</span>
+              <button type="button" class="yui-switch" role="switch" aria-checked="${Boolean(s.everyMessageShare)}" aria-label="Every-message share (Connection)" data-act="toggle-every-share" data-bind="sw-every-share"></button>
+            </div>`
+              : ""
+          }
+          <div class="mock-aside__btns">
+            <button type="button" class="yui-btn" data-size="sm" data-act="toggle-notebook" data-bind="aside-toggle-menu"></button>
+            ${
+              consentMode === "settings_first"
+                ? `<button type="button" class="yui-btn" data-size="sm" data-act="jump-talk-running">Open Settings beside Statement</button>`
+                : ""
+            }
+          </div>
+          <p class="mock-aside__note">
+            Contract note (#2923): extends MenuRow (src/io/bridge/settings-bridge.ts) with an explicit effective toggle state so Window picture uses rose only while actively sending, and shows neutral Off, Paused, Not for 1Password, or Needs permission with honest aria-checked.
+          </p>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function syncCharacterNotebook(root, s, opts = {}) {
+  const block = root.querySelector('[data-surface="char-notebook"]');
+  if (!block) return;
+
+  const isDenied = Boolean(opts.denied) && !s.paused;
+  const isOldMac = Boolean(opts.oldMac);
+  const consentMode = opts.consentMode || "consented";
+  const company = "Google";
+
+  const effectivePicActive =
+    consentMode !== "settings_first" &&
+    !isOldMac &&
+    !opts.denied &&
+    !s.paused &&
+    !s.appExcluded &&
+    Boolean(s.imageOn);
+
+  // Distinct resting notebook icon (note-pic) while pictures are effectively active (P1-3)
+  const noteIcon = isDenied
+    ? "note-fail"
+    : s.paused
+      ? "note-paused"
+      : effectivePicActive
+        ? "note-pic"
+        : "note";
+
+  const statusBar = block.querySelector('[data-bind="status-bar"]');
+  const segNote = block.querySelector('[data-bind="status-seg-note"]');
+  const noteBtn = block.querySelector('[data-bind="notebook-btn"]');
+  const noteIconEl = block.querySelector('[data-bind="notebook-icon"]');
+  const cmenuWrap = block.querySelector('[data-bind="cmenu-wrap"]');
+  const col = block.querySelector('[data-bind="notebook-col"]');
+
+  const btnTitle = isDenied
+    ? t("noticing.sign_trouble")
+    : s.paused
+      ? t("noticing.sign_paused")
+      : effectivePicActive
+        ? t("noticing.sign_on_pic")
+        : t("noticing.sign_on");
+
+  if (statusBar) statusBar.classList.toggle("has-failure", isDenied);
+  if (segNote) segNote.classList.toggle("is-open", Boolean(s.menuOpen));
+  if (noteBtn) {
+    noteBtn.setAttribute("aria-label", btnTitle);
+    noteBtn.setAttribute("title", btnTitle);
+    noteBtn.setAttribute("aria-expanded", String(Boolean(s.menuOpen)));
+  }
+  if (noteIconEl) noteIconEl.innerHTML = iconSvg(noteIcon, 18);
+
+  const exclTag = block.querySelector('[data-bind="front-excluded-tag"]');
+  if (exclTag) exclTag.hidden = !s.appExcluded;
+
+  // Real in-place enter/exit transition on the notebook menu column.
+  // Reduced motion keeps the 140 ms opacity-only fade (never snaps off except on Esc / closing pick) (P3-7).
+  if (cmenuWrap && col) {
+    const isCurrentlyOpen = !col.hidden && !col.classList.contains("is-out");
+    if (s.menuOpen && !isCurrentlyOpen) {
+      if (state.menuCloseTimer) {
+        clearTimeout(state.menuCloseTimer);
+        state.menuCloseTimer = null;
+      }
+      cmenuWrap.classList.remove("is-closing");
+      col.hidden = false;
+      col.removeAttribute("inert");
+      col.setAttribute("aria-hidden", "false");
+      if (col.classList.contains("is-out")) {
+        void col.offsetWidth;
+        col.classList.remove("is-out");
+      }
+    } else if (!s.menuOpen && (isCurrentlyOpen || !col.hidden)) {
+      if (state.menuCloseTimer) {
+        clearTimeout(state.menuCloseTimer);
+        state.menuCloseTimer = null;
+      }
+      col.setAttribute("inert", "");
+      col.setAttribute("aria-hidden", "true");
+      const instant = Boolean(s._closeInstant);
+      s._closeInstant = false;
+      if (instant) {
+        cmenuWrap.classList.remove("is-closing");
+        col.classList.add("is-out");
+        col.hidden = true;
+      } else {
+        cmenuWrap.classList.add("is-closing");
+        col.classList.add("is-out");
+        state.menuCloseTimer = window.setTimeout(() => {
+          state.menuCloseTimer = null;
+          if (!state.local.menuOpen && col.classList.contains("is-out")) {
+            col.hidden = true;
+          }
+        }, 150);
+      }
+    }
+  }
+
+  // Header status line OR single Danger-soft trouble pill.
+  // Cross-path honesty derives purely from live state (everyMessageShare && !imageOn), never click history (P1-4).
+  const statusEl = block.querySelector('[data-bind="menu-status"]');
+  const statusMain = block.querySelector('[data-bind="menu-status-main"]');
+  const statusLast = block.querySelector('[data-bind="menu-status-last"]');
+  const troublePill = block.querySelector('[data-bind="menu-trouble-pill"]');
+  if (statusEl && statusMain && troublePill) {
+    if (isDenied) {
+      statusEl.hidden = true;
+      troublePill.hidden = false;
+    } else {
+      troublePill.hidden = true;
+      statusEl.hidden = false;
+      if (s.paused && s.everyMessageShare) {
+        statusMain.textContent = t("noticing.announce_paused_every");
+      } else if (s.paused) {
+        statusMain.textContent = t("noticing.sign_paused");
+      } else if (!s.imageOn && s.everyMessageShare) {
+        statusMain.textContent = t("noticing.announce_pic_off_every");
+      } else if (effectivePicActive) {
+        statusMain.textContent = t("noticing.sign_on_pic");
+      } else {
+        statusMain.textContent = t("noticing.sign_on");
+      }
+
+      if (statusLast) {
+        if (s.lastPicture) {
+          statusLast.hidden = false;
+          statusLast.textContent = t("noticing.last_pic", {
+            app: s.lastPicture.app,
+            ago: t(`noticing.ago_${s.lastPicture.agoKey}`),
+          });
+        } else {
+          statusLast.hidden = true;
+          statusLast.textContent = "";
+        }
+      }
+    }
+  }
+
+  // Pause / Resume pill
+  const pauseIcon = block.querySelector('[data-bind="menu-pause-icon"]');
+  const pauseLbl = block.querySelector('[data-bind="menu-pause-label"]');
+  if (pauseIcon) pauseIcon.innerHTML = iconSvg(s.paused ? "play" : "pause", 24);
+  if (pauseLbl) pauseLbl.textContent = t(s.paused ? "noticing.resume" : "noticing.pause");
+
+  // Window picture pill (Option A settings-first, Option B recipient-named, or Consented 1-click)
+  const picPill = block.querySelector('[data-bind="menu-pic-pill"]');
+  const picVal = block.querySelector('[data-bind="menu-pic-value"]');
+  if (picPill && picVal) {
+    if (consentMode === "settings_first") {
+      picPill.classList.remove("is-on");
+      picVal.textContent = t("noticing.menu_pic_setup");
+    } else {
+      picPill.classList.toggle("is-on", effectivePicActive);
+      let valStr;
+      let suppressedReason = "";
+      if (opts.denied && s.imageOn) {
+        valStr = t("noticing.menu_pic_blocked");
+        suppressedReason = valStr;
+      } else if (!s.imageOn) {
+        valStr = consentMode === "menu_with_recipient"
+          ? t("noticing.menu_pic_off_to", { company })
+          : t("noticing.menu_pic_off");
+      } else if (s.paused) {
+        valStr = t("noticing.menu_pic_paused");
+        suppressedReason = valStr;
+      } else if (s.appExcluded) {
+        valStr = t("noticing.menu_pic_excluded", { app: s.frontApp });
+        suppressedReason = valStr;
+      } else {
+        valStr = consentMode === "menu_with_recipient"
+          ? t("noticing.menu_pic_on_to", { company })
+          : t("noticing.menu_pic_on");
+      }
+      picVal.textContent = valStr;
+
+      // Honest aria-checked: "true" only when actively sending, "mixed" when enabled globally
+      // but suppressed in current context (Excluded / Paused / Needs permission), "false" when off (P1-4).
+      if (effectivePicActive) {
+        picPill.setAttribute("aria-checked", "true");
+        picPill.removeAttribute("aria-label");
+      } else if (s.imageOn) {
+        picPill.setAttribute("aria-checked", "mixed");
+        picPill.setAttribute("aria-label", t("noticing.menu_pic_aria_suppressed", { reason: suppressedReason }));
+      } else {
+        picPill.setAttribute("aria-checked", "false");
+        picPill.removeAttribute("aria-label");
+      }
+    }
+  }
+
+  // Delete memories in-place expansion
+  const forgetSlot = block.querySelector('[data-bind="menu-forget-slot"]');
+  if (forgetSlot) {
+    const mode = s.menuForgetStage || "pill"; // "pill" | "choices" | "confirm-hour" | "confirm-all"
+    if (forgetSlot.dataset.stage !== mode || forgetSlot.dataset.result !== (s.menuForgetResult || "")) {
+      forgetSlot.dataset.stage = mode;
+      forgetSlot.dataset.result = s.menuForgetResult || "";
+      if (mode === "choices") {
+        forgetSlot.innerHTML = `
+          <div class="yui-cmenu__plate-row yui-cmenu__choices" role="group" aria-label="${esc(t("noticing.forget"))}">
+            <button type="button" class="yui-btn" data-size="sm" data-act="menu-forget-pick" data-span="hour">${esc(t("noticing.forget_hour"))}</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="menu-forget-pick" data-span="all">${esc(t("noticing.forget_all"))}</button>
+          </div>
+        `;
+      } else if (mode === "confirm-hour" || mode === "confirm-all") {
+        const span = mode === "confirm-hour" ? "hour" : "all";
+        forgetSlot.innerHTML = `
+          <div class="yui-cmenu__plate-row yui-cmenu__question" role="group" aria-label="${esc(t(`noticing.forget_${span}_question`))}">
+            <p class="yui-cmenu__asks">${esc(t(`noticing.forget_${span}_question`))}</p>
+            <p class="yui-cmenu__note">${esc(t("noticing.forget_note"))}</p>
+            <div class="yui-cmenu__answers">
+              <button type="button" class="yui-btn" data-size="sm" data-act="menu-forget-cancel">${esc(t("character_menu.cancel"))}</button>
+              <button type="button" class="yui-btn" data-variant="danger" data-size="sm" data-act="menu-forget-go" data-span="${span}">${esc(t("noticing.delete_go"))}</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const valText =
+          s.menuForgetResult === "deleting"
+            ? t("noticing.forgetting")
+            : s.menuForgetResult === "hour"
+              ? t("noticing.forgot_hour")
+              : s.menuForgetResult === "all"
+                ? t("noticing.forgot_all")
+                : "";
+        forgetSlot.innerHTML = `
+          <button type="button" class="yui-cmenu__pill" style="width:100%" role="menuitem" data-act="menu-forget-open" data-bind="menu-forget-pill">
+            ${iconSvg("bin", 24)}
+            <span class="yui-cmenu__text">
+              <span class="yui-cmenu__label">${esc(t("noticing.forget"))}</span>
+              ${valText ? `<span class="yui-cmenu__value">${esc(valText)}</span>` : ""}
+            </span>
+          </button>
+        `;
+      }
+    }
+  }
+
+  // Exclude / Remember app pill
+  const appLbl = block.querySelector('[data-bind="menu-app-label"]');
+  if (appLbl) appLbl.textContent = t(s.appExcluded ? "noticing.include_app" : "noticing.exclude_app");
+
+  // Inspector readouts
+  const dot = block.querySelector('[data-bind="aside-dot"]');
+  const ann = block.querySelector('[data-bind="aside-announce"]');
+  const elig = block.querySelector('[data-bind="aside-elig"]');
+  const btnMenu = block.querySelector('[data-bind="aside-toggle-menu"]');
+  const swEvery = block.querySelector('[data-bind="sw-every-share"]');
+
+  if (dot) dot.classList.toggle("is-warn", isDenied);
+  if (ann) {
+    ann.innerHTML = s.announcement
+      ? esc(s.announcement)
+      : `<span class="mute">Use the menu pills (or Arrow keys and Esc) to hear live announcements.</span>`;
+  }
+  if (elig) {
+    if (consentMode === "settings_first") {
+      elig.textContent = "Option A (main): Window pictures have not been turned on yet. Pressing Window picture opens Settings › Talk first beside the Statement so first consent sees what leaves this computer.";
+    } else if (isOldMac) {
+      elig.textContent = "macOS < 14: Window picture is hidden from the notebook menu (items that cannot act are hidden). App names and window titles stay active.";
+    } else if (opts.denied) {
+      elig.textContent = "Screen recording is off: only app names are recorded, and window pictures stay off until permission is turned on and YUI is reopened.";
+    } else if (s.paused) {
+      elig.textContent = "Noticing paused: Window picture pill shows neutral Paused (aria-checked='mixed') and nothing is captured.";
+    } else if (s.appExcluded) {
+      elig.textContent = `${s.frontApp} is excluded: Window picture pill drops its rose fill (aria-checked='mixed'), resting notebook drops its picture badge, and nothing leaves.`;
+    } else if (s.imageOn && consentMode === "menu_with_recipient") {
+      elig.textContent = "Option B (alternative): First enable allowed from the notebook menu because the pill explicitly names the recipient (On · to Google). Resting notebook shows the picture mark.";
+    } else if (s.imageOn) {
+      elig.textContent = "Active: resting notebook shows the picture mark, and a picture goes after 20 seconds on a window (larger copy to your agent when she speaks).";
+    } else if (s.everyMessageShare) {
+      elig.textContent = "Noticing window pictures are off, while Connection's Send my screen with every message is on (derived directly from live state).";
+    } else {
+      elig.textContent = "App names and window titles only. No window pictures are captured.";
+    }
+  }
+  if (btnMenu) btnMenu.textContent = s.menuOpen ? "Close menu" : "Open notebook menu";
+  if (swEvery) swEvery.setAttribute("aria-checked", String(Boolean(s.everyMessageShare)));
+}
+
+/* ── Frame 10: Quiet 20-second capture icon beside resting picture-mode notebook + silent fallback ── */
+function frame10QuietSignHtml() {
+  return `
+    <div class="mock-surface-block" data-surface="frame10">
+      <p class="mock-surface-lbl">Character window · 600 × 600 · Quiet 20-second capture sign</p>
+      <div class="mock-desk">
+        <div class="mock-char-win" aria-label="Character window 600 by 600">
+          <div class="mock-front-app" aria-hidden="true">
+            <div class="mock-front-app__bar">
+              <span class="mock-front-app__dots"><span></span><span></span><span></span></span>
+              <span data-bind="f10-app-bar">VS Code · src/io/window/capture.rs</span>
+              <span class="mock-front-app__tag" data-bind="f10-app-tag">20 seconds reached</span>
+            </div>
+            <div class="mock-front-app__body">
+              <div class="mock-front-app__line" style="width: 68%"></div>
+              <div class="mock-front-app__line" style="width: 82%"></div>
+              <div class="mock-front-app__line" style="width: 54%"></div>
+              <div class="mock-front-app__line" style="width: 74%"></div>
+            </div>
+          </div>
+
+          <div class="yui-status is-visible" data-bind="f10-status">
+            <span class="yui-status__seg" data-status-seg="noticing" data-bind="f10-note-seg">
+              <button type="button" class="yui-status__btn" data-bind="f10-note-btn">
+                <span data-bind="f10-note-icon">${iconSvg("note-pic", 18)}</span>
+              </button>
+              <span class="yui-status__detail" data-bind="f10-fail-detail" hidden>
+                <span class="yui-status__label">${esc(t("perm.screen_off"))}</span>
+                <button type="button" class="yui-btn yui-status__action" data-variant="link" data-act="open-screen-settings">${esc(t("perm.open_screen_settings"))}</button>
+              </span>
+            </span>
+            <span class="yui-status__sep" data-bind="f10-sep" aria-hidden="true" hidden></span>
+            <span class="yui-status__seg" data-status-seg="capture" data-bind="f10-cap-seg">
+              <button type="button" class="yui-status__btn yui-status__capture" aria-label="${esc(t("noticing.last_pic", { app: "VS Code", ago: t("noticing.ago_now") }))}" title="${esc(t("noticing.last_pic", { app: "VS Code", ago: t("noticing.ago_now") }))}" aria-expanded="false" data-act="f10-toggle-cap" data-bind="f10-cap-btn">
+                ${iconSvg("capture", 18)}
+              </button>
+              <span class="yui-status__detail" data-bind="f10-cap-detail" hidden>
+                <span class="yui-status__label">${esc(t("noticing.last_pic", { app: "VS Code", ago: t("noticing.ago_now") }))}</span>
+              </span>
+            </span>
+          </div>
+
+          <img class="mock-char-figure" src="./filler-emotion-assets/idle.webp" alt="Yui on the desktop">
+        </div>
+
+        <aside class="mock-aside" aria-label="20-second send and fallback simulator">
+          <p class="mock-aside__title">Quiet 20-second send sign (no label snap, no live-region spam)</p>
+          <div class="mock-aside__box">
+            <span class="mock-aside__dot" data-bind="f10-dot" aria-hidden="true"></span>
+            <span data-bind="f10-desc"></span>
+          </div>
+          <div class="mock-aside__btns">
+            <button type="button" class="yui-btn" data-size="sm" data-act="f10-mode" data-mode="sent" data-bind="f10-btn-sent">20-second send (quiet)</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f10-mode" data-mode="revealed" data-bind="f10-btn-revealed">Hover / focus detail</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f10-mode" data-mode="settled" data-bind="f10-btn-settled">Resting notebook</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f10-mode" data-mode="skipped" data-bind="f10-btn-skipped">Silent skip (cloaked)</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f10-mode" data-mode="revoked" data-bind="f10-btn-revoked">Permission off</button>
+          </div>
+          <p class="mock-aside__note">
+            While window pictures are effectively active, the resting notebook carries its picture badge. On each 20-second send, the capture icon joins quietly collapsed (no 38 px to 221 px resize and no role="status" announcement); hover, focus, or click reveals the latest picture detail, and the menu also records the last picture sent.
+          </p>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function syncFrame10(root, s) {
+  const block = root.querySelector('[data-surface="frame10"]');
+  if (!block) return;
+  const mode = s.f10Mode || "sent"; // "sent" | "revealed" | "settled" | "skipped" | "revoked"
+  const statusEl = block.querySelector('[data-bind="f10-status"]');
+  const noteSeg = block.querySelector('[data-bind="f10-note-seg"]');
+  const noteBtn = block.querySelector('[data-bind="f10-note-btn"]');
+  const noteIcon = block.querySelector('[data-bind="f10-note-icon"]');
+  const failDetail = block.querySelector('[data-bind="f10-fail-detail"]');
+  const sep = block.querySelector('[data-bind="f10-sep"]');
+  const capSeg = block.querySelector('[data-bind="f10-cap-seg"]');
+  const capBtn = block.querySelector('[data-bind="f10-cap-btn"]');
+  const capDetail = block.querySelector('[data-bind="f10-cap-detail"]');
+  const appBar = block.querySelector('[data-bind="f10-app-bar"]');
+  const appTag = block.querySelector('[data-bind="f10-app-tag"]');
+  const dot = block.querySelector('[data-bind="f10-dot"]');
+  const desc = block.querySelector('[data-bind="f10-desc"]');
+
+  const hasCapIcon = mode === "sent" || mode === "revealed";
+  const capExpanded = mode === "revealed";
+  const isRevoked = mode === "revoked";
+
+  if (statusEl) {
+    statusEl.classList.toggle("has-failure", isRevoked);
+    statusEl.toggleAttribute("data-wrap", isRevoked);
+  }
+  if (noteSeg) noteSeg.classList.toggle("is-open", isRevoked);
+  if (noteBtn) {
+    const lbl = isRevoked ? t("noticing.sign_trouble") : t("noticing.sign_on_pic");
+    noteBtn.setAttribute("aria-label", lbl);
+    noteBtn.setAttribute("title", lbl);
+  }
+  if (noteIcon) noteIcon.innerHTML = iconSvg(isRevoked ? "note-fail" : "note-pic", 18);
+  if (failDetail) failDetail.hidden = !isRevoked;
+
+  // Separator only appears when the capture segment is expanded (matching status-label-view.tsx)
+  if (sep) sep.hidden = !capExpanded;
+  if (capSeg) {
+    capSeg.hidden = !hasCapIcon;
+    capSeg.classList.toggle("is-open", capExpanded);
+  }
+  if (capBtn) capBtn.setAttribute("aria-expanded", String(capExpanded));
+  if (capDetail) capDetail.hidden = !capExpanded;
+
+  if (appBar) {
+    appBar.textContent = mode === "skipped"
+      ? "Cloaked or minimized window"
+      : "VS Code · src/io/window/capture.rs";
+  }
+  if (appTag) {
+    appTag.textContent = mode === "sent"
+      ? "20 seconds · quiet icon"
+      : mode === "revealed"
+        ? "Detail revealed on hover/focus"
+        : mode === "settled"
+          ? "Resting picture mode"
+          : mode === "skipped"
+            ? "Silent fallback"
+            : "Permission off";
+  }
+  if (dot) dot.classList.toggle("is-warn", isRevoked);
+  if (desc) {
+    if (mode === "sent") {
+      desc.textContent = "Capture icon joins quietly beside the picture-mode notebook without expanding text or announcing on role=\"status\". Hover, focus, or click the capture icon to read the latest send.";
+    } else if (mode === "revealed") {
+      desc.textContent = `On hover, focus, or click, the capture icon reveals "${t("noticing.last_pic", { app: "VS Code", ago: t("noticing.ago_now") })}" in place.`;
+    } else if (mode === "settled") {
+      desc.textContent = "At rest, the notebook icon keeps its picture badge so active picture mode stays visible even between 20-second sends.";
+    } else if (mode === "skipped") {
+      desc.textContent = "Window was minimized, hung, or cloaked: fell back silently to app names and window titles with no capture icon and no warning.";
+    } else {
+      desc.textContent = "Screen recording permission was turned off: escalates to note-fail with Open screen settings and quit-and-reopen guidance.";
+    }
+  }
+
+  ["sent", "revealed", "settled", "skipped", "revoked"].forEach((m) => {
+    const b = block.querySelector(`[data-bind="f10-btn-${m}"]`);
+    if (!b) return;
+    if (m === mode) b.dataset.variant = m === "revoked" ? "danger" : "primary";
+    else b.dataset.variant = "soft";
+  });
+}
+
+/* ── Frame 12: Connection active capture sign ("Watching this window" + >= 24px Turn off + 5 s Undo) ── */
+function frame12CaptureSignHtml() {
+  const cloudSvg = buildCloudSvg(320, 122);
+  return `
+    <div class="mock-surface-block" data-surface="frame12">
+      <p class="mock-surface-lbl">Character window · 600 × 600 · Active capture sign with 1-click Turn off and 5 s Undo</p>
+      <div class="mock-desk">
+        <div class="mock-char-win" aria-label="Character window 600 by 600">
+          <div class="mock-front-app" aria-hidden="true">
+            <div class="mock-front-app__bar">
+              <span class="mock-front-app__dots"><span></span><span></span><span></span></span>
+              <span>VS Code · src/io/window/capture.rs</span>
+              <span class="mock-front-app__tag">${esc(t("screenshot.window_using"))}</span>
+            </div>
+            <div class="mock-front-app__body">
+              <div class="mock-front-app__line" style="width: 72%"></div>
+              <div class="mock-front-app__line" style="width: 88%"></div>
+              <div class="mock-front-app__line" style="width: 58%"></div>
+              <div class="mock-front-app__line" style="width: 79%"></div>
+            </div>
+          </div>
+
+          <div class="yui-status is-visible" data-bind="f12-status">
+            <span class="yui-status__seg" data-status-seg="capture" data-bind="f12-cap-seg">
+              <button type="button" class="yui-status__btn yui-status__capture" aria-label="${esc(t("capture.watching_window"))}" title="${esc(t("capture.watching_window"))}" aria-expanded="true" data-act="toggle-capture-detail" data-bind="f12-cap-btn">
+                ${iconSvg("capture", 18)}
+                <span class="yui-status__capture-dot" data-bind="f12-cap-dot" aria-hidden="true"></span>
+              </button>
+              <span class="yui-status__detail" data-bind="f12-cap-detail">
+                <span class="yui-status__label">${esc(t("capture.watching_window"))}</span>
+                <button type="button" class="yui-btn yui-status__action" data-variant="link" data-act="f12-turn-off" data-bind="f12-turn-off-btn">${esc(t("status.turn_off"))}</button>
+                <button type="button" class="yui-btn yui-status__action" data-variant="link" data-act="open-connection-jump">${esc(t("capture.action_open_page"))}</button>
+              </span>
+              <span class="yui-status__detail" data-bind="f12-undo-detail" hidden>
+                <span class="yui-status__label">${esc(t("capture.turned_off_every"))}</span>
+                <button type="button" class="yui-btn yui-status__action" data-variant="link" data-act="f12-undo" data-bind="f12-undo-btn">${esc(t("status.undo"))}</button>
+              </span>
+            </span>
+          </div>
+
+          <img class="mock-char-figure" src="./filler-emotion-assets/idle.webp" alt="Yui responding with the window you're using">
+
+          <div class="mock-cloud-bubble" role="region" aria-label="Speech bubble">
+            <div class="mock-cloud-bubble__box">
+              ${cloudSvg}
+              <p class="mock-cloud-bubble__text">${esc(t("mock.bubble_capture"))}</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="mock-aside" aria-label="Status label detail">
+          <p class="mock-aside__title">Every-message capture cue</p>
+          <div class="mock-aside__box">
+            <span class="mock-aside__dot" data-bind="f12-dot" aria-hidden="true"></span>
+            <span data-bind="f12-desc"></span>
+          </div>
+          <div class="mock-aside__btns">
+            <button type="button" class="yui-btn" data-size="sm" data-act="toggle-capture-detail" data-bind="f12-btn-expand"></button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f12-expire-undo" data-bind="f12-btn-expire" hidden>Finish 5 s undo window</button>
+            <button type="button" class="yui-btn" data-size="sm" data-act="f12-turn-on" data-bind="f12-btn-restore" hidden>Turn capture back on</button>
+          </div>
+          <p class="mock-aside__note">
+            When Screen to send is Window you're using, the capture segment reads "Watching this window" and offers a 24 px Turn off target beside Open Connection. Turning it off names its scope and holds an Undo action for 5 seconds before folding away.
+          </p>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function syncFrame12(root, s) {
+  const block = root.querySelector('[data-surface="frame12"]');
+  if (!block) return;
+  const statusEl = block.querySelector('[data-bind="f12-status"]');
+  const seg = block.querySelector('[data-bind="f12-cap-seg"]');
+  const btn = block.querySelector('[data-bind="f12-cap-btn"]');
+  const capDot = block.querySelector('[data-bind="f12-cap-dot"]');
+  const capDetail = block.querySelector('[data-bind="f12-cap-detail"]');
+  const undoDetail = block.querySelector('[data-bind="f12-undo-detail"]');
+  const desc = block.querySelector('[data-bind="f12-desc"]');
+  const btnExp = block.querySelector('[data-bind="f12-btn-expand"]');
+  const btnExpire = block.querySelector('[data-bind="f12-btn-expire"]');
+  const btnRestore = block.querySelector('[data-bind="f12-btn-restore"]');
+
+  // capturePhase: "active" | "undo" | "off"
+  const phase = s.capturePhase || "active";
+  const visible = phase !== "off";
+  const expanded = phase === "undo" || (phase === "active" && Boolean(s.captureExpanded));
+
+  if (statusEl) {
+    statusEl.classList.toggle("is-visible", visible);
+    statusEl.toggleAttribute("data-wrap", phase === "undo");
+  }
+  if (seg) seg.classList.toggle("is-open", expanded);
+  if (btn) btn.setAttribute("aria-expanded", String(expanded));
+  if (capDot) capDot.hidden = phase !== "active";
+  if (capDetail) capDetail.hidden = !(phase === "active" && expanded);
+  if (undoDetail) undoDetail.hidden = phase !== "undo";
+
+  if (btnExp) {
+    btnExp.hidden = phase !== "active";
+    btnExp.textContent = expanded ? "Collapse detail" : "Reveal capture detail";
+  }
+  if (btnExpire) btnExpire.hidden = phase !== "undo";
+  if (btnRestore) btnRestore.hidden = phase !== "off";
+
+  if (desc) {
+    if (phase === "active") {
+      desc.textContent = `Active: "${t("capture.watching_window")}" with 24 px inline "${t("status.turn_off")}" and "${t("capture.action_open_page")}".`;
+    } else if (phase === "undo") {
+      desc.textContent = `Turned off Send my screen with every message. Showing 5-second "${t("capture.turned_off_every")}" + "${t("status.undo")}" confirmation with focus on Undo.`;
+    } else {
+      desc.textContent = "5-second undo window ended. Send my screen with every message is off and the capture segment has left.";
+    }
+  }
+}
+
+/* ── Connection tab: What you allow (Screen to send + shared Excluded apps + collapsed Files and commands) ── */
+function connectionPermissionsHtml(s) {
+  const helpLabel = t("settings.about", { title: t("settings.group_allowed") });
+  return `
+    <div class="yui-tab-stack">
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("start.connected_agent"))}</h3>
+        </div>
+        <div class="yui-group yui-connected__group">
+          <div class="yui-row yui-connected__row">
+            <div class="yui-row__main">
+              <span class="yui-row__label">${iconSvg("agent", 34)}Hermes Agent</span>
+              <p class="yui-chat-status is-ready">
+                <span class="yui-chat-status__dot" aria-hidden="true"></span>
+                <span class="yui-chat-status__text">${esc(t("mock.connected_status"))}</span>
+              </p>
+            </div>
+            <button type="button" class="yui-btn" data-size="sm">${esc(t("start.agent_change"))}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-tabgroup">
+        <div class="yui-tabgroup__head">
+          <h3 class="yui-tabgroup__title">${esc(t("settings.group_allowed"))}</h3>
+          <span class="mock-tip-wrap">
+            <button type="button" class="yui-btn yui-toggletip" data-variant="quiet" data-size="sm" data-icon-only aria-label="${esc(helpLabel)}" aria-expanded="false" data-act="toggle-allowed-help" data-bind="allowed-tip-btn">${HELP_SVG}</button>
+            <div class="yui-toggletip__popup mock-tip-pop mock-tip-pop--left" role="dialog" aria-label="${esc(helpLabel)}" data-bind="allowed-tip-pop">
+              <p class="yui-toggletip__text">${esc(t("screenshot.look_help"))}</p>
+            </div>
+          </span>
+          <span class="yui-tabgroup__scope">${esc(t("scope.every"))}</span>
+        </div>
+
+        <div class="yui-group">
+          <div class="yui-row">
+            <div class="yui-row__main">
+              <span class="yui-row__label">${iconSvg("capture", 20)}${esc(t("screenshot.label"))}</span>
+            </div>
+            <button type="button" class="yui-switch yui-screenshot-switch" role="switch" aria-checked="${s.attachOn}" aria-label="${esc(t("screenshot.label"))}" data-act="toggle-attach" data-bind="sw-attach"></button>
+          </div>
+
+          <div class="yui-row">
+            <div class="yui-row__main">
+              <span class="yui-row__label">${iconSvg("eye", 20)}${esc(t("screenshot.request_label"))}</span>
+            </div>
+            <button type="button" class="yui-switch yui-screenshot-requests-switch" role="switch" aria-checked="${s.allowReq}" aria-label="${esc(t("screenshot.request_label"))}" data-act="toggle-allow-req" data-bind="sw-allow-req"></button>
+          </div>
+
+          <div class="yui-disclosure-row" data-bind="source-disclosure-wrap">
+            <details data-act="toggle-source-row" data-bind="source-details" ${s.sourceOpen ? "open" : ""}>
+              <summary class="yui-disclosure-row__head">
+                <span class="yui-disclosure-row__text">
+                  <span class="yui-row__label">${esc(t("screenshot.source_label"))}</span>
+                  <span class="yui-disclosure-row__value" data-bind="source-summary"></span>
+                </span>
+                ${CHEVRON_SVG}
+              </summary>
+              <div class="yui-disclosure-row__body">
+                <div class="yui-stack">
+                  <div class="yui-monitors" role="radiogroup" aria-label="${esc(t("screenshot.source_aria"))}" data-bind="monitors-group"></div>
+                  <div data-bind="monitors-footer"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Single unified TroubleLine inside group (visible open or closed when denied) -->
+          <div class="yui-trouble-line" data-bind="conn-trouble-wrap" hidden>
+            <div class="yui-trouble-line__box is-danger yui-check__fade">
+              ${iconSvg("warn", 20)}
+              <b role="alert">${esc(t("perm.screen_off"))}</b>
+              <span class="yui-trouble-line__actions">
+                <button type="button" class="yui-btn" data-variant="link" data-act="open-screen-settings">${esc(t("perm.open_screen_settings"))}</button>
+              </span>
+            </div>
+          </div>
+
+          <!-- Shared Excluded apps disclosure directly below Screen to send -->
+          ${excludedAppsDisclosureHtml(s, "conn")}
+        </div>
+
+        <!-- Real collapsed Files and commands row below What you allow -->
+        <details class="yui-caution-row yui-local-access">
+          <summary class="yui-caution-row__head">
+            ${iconSvg("warn", 26)}
+            <span class="yui-caution-row__title">${esc(t("local_access.perms.title_none"))}</span>
+            ${CHEVRON_SVG}
+          </summary>
+          <div class="yui-caution-row__body">
+            <p>${esc(t("local_access.perms.drop_hint"))}</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  `;
+}
+
+function syncConnectionPermissions(root, s, opts = {}) {
+  const mode = opts.mode || "normal"; // "normal" | "denied" | "old_macos" | "monitor_error"
+  const shares = Boolean(s.attachOn || s.allowReq);
+  const isOldMac = mode === "old_macos";
+  const isDenied = mode === "denied";
+  const isMonErr = mode === "monitor_error";
+  const monState = isMonErr ? s.monitorLoadState || "error" : "loaded";
+
+  const swAttach = root.querySelector('[data-bind="sw-attach"]');
+  const swAllow = root.querySelector('[data-bind="sw-allow-req"]');
+  if (swAttach) swAttach.setAttribute("aria-checked", String(Boolean(s.attachOn)));
+  if (swAllow) swAllow.setAttribute("aria-checked", String(Boolean(s.allowReq)));
+
+  const tipBtn = root.querySelector('[data-bind="allowed-tip-btn"]');
+  const tipPop = root.querySelector('[data-bind="allowed-tip-pop"]');
+  if (tipBtn && tipPop) {
+    const open = Boolean(s.helpOpen);
+    tipBtn.setAttribute("aria-expanded", String(open));
+    tipBtn.toggleAttribute("data-popup-open", open);
+    tipPop.classList.toggle("is-open", open);
+  }
+
+  const srcWrap = root.querySelector('[data-bind="source-disclosure-wrap"]');
+  if (srcWrap) srcWrap.hidden = !shares;
+
+  // Keep the picked source value on Screen to send whether open or closed (tone="danger" is state-driven)
+  const pickedLabel =
+    s.source === "window_using"
+      ? t("screenshot.window_using")
+      : s.source === "display-2"
+        ? t("screenshot.display", { n: 2 })
+        : t("screenshot.display", { n: 1 });
+  const sumEl = root.querySelector('[data-bind="source-summary"]');
+  if (sumEl) {
+    sumEl.textContent = pickedLabel;
+    sumEl.classList.toggle("is-danger", isDenied);
+  }
+
+  const groupEl = root.querySelector('[data-bind="monitors-group"]');
+  const footerEl = root.querySelector('[data-bind="monitors-footer"]');
+  if (groupEl && footerEl) {
+    const frontChecked = !isOldMac && s.source === "window_using";
+    const frontRadio = `
+      <button type="button" class="yui-mon yui-mon--multiline" role="radio"
+        aria-checked="${frontChecked}"
+        ${isOldMac ? 'aria-disabled="true"' : ""}
+        aria-labelledby="mon-front-name"
+        aria-describedby="mon-front-desc"
+        data-act="pick-source" data-source="window_using">
+        <span class="yui-mon__tick" aria-hidden="true"></span>
+        <span class="yui-mon__stack">
+          <span class="yui-mon__name" id="mon-front-name">${esc(t("screenshot.window_using"))}</span>
+          <span class="yui-mon__reason" id="mon-front-desc">${esc(t(isOldMac ? "screenshot.window_using_unsupported" : "screenshot.window_using_help"))}</span>
+        </span>
+      </button>
+    `;
+
+    const showFallbackDisplay2 = monState === "error" && s.source === "display-2";
+    let displayRadios = "";
+    if (monState === "loaded") {
+      displayRadios = `
+        <button type="button" class="yui-mon" role="radio" aria-checked="${s.source === "display-1"}" data-act="pick-source" data-source="display-1">
+          <span class="yui-mon__tick" aria-hidden="true"></span>
+          <span class="yui-mon__body">
+            <span class="yui-mon__name">${esc(t("screenshot.display", { n: 1 }))}</span>
+            <span class="yui-mon__meta">2560 × 1440</span>
+          </span>
+          <span class="yui-mon__badge">${esc(t("screenshot.monitor_primary"))}</span>
+        </button>
+        <button type="button" class="yui-mon" role="radio" aria-checked="${s.source === "display-2"}" data-act="pick-source" data-source="display-2">
+          <span class="yui-mon__tick" aria-hidden="true"></span>
+          <span class="yui-mon__body">
+            <span class="yui-mon__name">${esc(t("screenshot.display", { n: 2 }))}</span>
+            <span class="yui-mon__meta">1920 × 1080</span>
+          </span>
+        </button>
+      `;
+    } else if (showFallbackDisplay2) {
+      // Stored Display 2 remains visible and checked above the load error
+      displayRadios = `
+        <button type="button" class="yui-mon" role="radio" aria-checked="true" data-act="pick-source" data-source="display-2">
+          <span class="yui-mon__tick" aria-hidden="true"></span>
+          <span class="yui-mon__body">
+            <span class="yui-mon__name">${esc(t("screenshot.display", { n: 2 }))}</span>
+          </span>
+        </button>
+      `;
+    }
+
+    // Only rebuild DOM when the set of rows changes (never when switching Display 1 <-> Display 2 in loaded state)
+    const radioKey = `${monState}|${isOldMac}|${showFallbackDisplay2}`;
+    if (groupEl.dataset.radioKey !== radioKey) {
+      const hadFocusInside = groupEl.contains(document.activeElement);
+      groupEl.dataset.radioKey = radioKey;
+      groupEl.innerHTML = frontRadio + displayRadios;
+      if (hadFocusInside) {
+        const own = groupEl.querySelector(`[data-source="${s.source}"]`) || groupEl.querySelector('[role="radio"]');
+        if (own) own.focus({ preventScroll: true });
+      }
+    } else {
+      groupEl.querySelectorAll('[role="radio"]').forEach((r) => {
+        const src = r.dataset.source;
+        const checked = src === "window_using" ? frontChecked : s.source === src;
+        r.setAttribute("aria-checked", String(checked));
+      });
+    }
+
+    if (monState === "loading") {
+      footerEl.innerHTML = `<p class="yui-mon__empty" role="status">${esc(t("screenshot.monitors_loading"))}</p>`;
+    } else if (monState === "empty") {
+      footerEl.innerHTML = `<p class="yui-mon__empty" role="status">${esc(t("screenshot.monitors_empty"))}</p>`;
+    } else if (monState === "error") {
+      footerEl.innerHTML = `
+        <div class="yui-mon__error-row">
+          <p class="yui-mon__error" role="status">${esc(t("screenshot.monitors_error"))}</p>
+          <button type="button" class="yui-btn" data-variant="link" data-act="retry-monitors">${esc(t("screenshot.monitors_retry"))}</button>
+        </div>`;
+    } else {
+      footerEl.innerHTML = "";
+    }
+  }
+
+  const troubleWrap = root.querySelector('[data-bind="conn-trouble-wrap"]');
+  if (troubleWrap) troubleWrap.hidden = !(shares && isDenied);
+
+  syncExcludedApps(root, s);
+}
+
+/* ── External mock staging bar for Display load error (strictly outside YUI windows) ── */
+function frame15StagingHtml() {
+  return `
+    <div class="mock-staging" data-staging="frame15">
+      <span class="mock-staging__lbl">Mock staging (outside YUI window)</span>
+      <button type="button" class="yui-btn" data-size="sm" data-act="f15-sim" data-mode="error_stored" data-bind="f15-btn-stored">Stored: Display 2 + error</button>
+      <button type="button" class="yui-btn" data-size="sm" data-act="f15-sim" data-mode="error_front" data-bind="f15-btn-front">Load error (Window you're using)</button>
+      <button type="button" class="yui-btn" data-size="sm" data-act="f15-sim" data-mode="empty" data-bind="f15-btn-empty">Empty list</button>
+      <button type="button" class="yui-btn" data-size="sm" data-act="f15-sim" data-mode="loaded" data-bind="f15-btn-loaded">Loaded displays</button>
+    </div>
+  `;
+}
+
+function syncFrame15Staging(root, s) {
+  const bar = root.querySelector('[data-staging="frame15"]');
+  if (!bar) return;
+  const activeMode =
+    s.monitorLoadState === "empty"
+      ? "empty"
+      : s.monitorLoadState === "loaded"
+        ? "loaded"
+        : s.source === "display-2"
+          ? "error_stored"
+          : "error_front";
+  const map = {
+    error_stored: "f15-btn-stored",
+    error_front: "f15-btn-front",
+    empty: "f15-btn-empty",
+    loaded: "f15-btn-loaded",
+  };
+  Object.entries(map).forEach(([k, bind]) => {
+    const b = bar.querySelector(`[data-bind="${bind}"]`);
+    if (b) b.dataset.variant = k === activeMode ? "primary" : "soft";
+  });
+}
+
+/* ── 15 Storyboard Frames (Option A and Option B side-by-side in order) ── */
+const FRAMES = [
+  {
+    id: "2923-j1-1",
+    issue: "#2923",
+    pill: "Talk first default",
+    tag: "#2923 · J1",
+    title: "Default mode in Settings › Talk first (switches directly above Statement)",
+    note: "Remember open apps and windows is on while Send a picture of the window you're using defaults to off. Both Send switches sit directly above the Caution row, and every base Statement line matches src/ui/i18n verbatim.",
+    init: () => ({
+      noticingOpen: true,
+      enabled: true,
+      paused: false,
+      deletedAll: false,
+      sendTalk: false,
+      sendImage: false,
+      cautionOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      settingsForgetPending: null,
+      settingsForgetDone: null,
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("talk", noticingRunningHtml(s, { mode: "normal" }));
+      syncNoticingRunning(el, s, { mode: "normal" });
+    },
+    sync: (el, s) => syncNoticingRunning(el, s, { mode: "normal" }),
+  },
+  {
+    id: "2923-j1-2a",
+    issue: "#2923",
+    pill: "First consent A (main)",
+    tag: "#2923 · J1 · Option A",
+    title: "Option A (main): First enable in Settings beside Statement (Notebook menu default)",
+    note: "Main version for first consent: before window pictures have been enabled in Settings beside the Statement, pressing Window picture in the notebook menu does not start sending screenshots immediately. It opens Settings › Talk first on that switch. Compare with Option B on the next frame.",
+    init: () => ({
+      menuOpen: true,
+      paused: false,
+      imageOn: false,
+      everyMessageShare: false,
+      frontApp: "VS Code",
+      appExcluded: false,
+      lastPicture: null,
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML = characterNotebookHtml(s, {
+        denied: false,
+        consentMode: "settings_first",
+        frontFile: "src/io/window/capture.rs",
+        showCrossPathToggle: true,
+      });
+      syncCharacterNotebook(el, s, { denied: false, consentMode: "settings_first" });
+    },
+    sync: (el, s) => syncCharacterNotebook(el, s, { denied: false, consentMode: "settings_first" }),
+  },
+  {
+    id: "2923-j1-2b",
+    issue: "#2923",
+    pill: "First consent B (alt)",
+    tag: "#2923 · J1 · Option B",
+    title: "Option B (alternative): First enable in Notebook menu naming recipient (On · to Google)",
+    note: "Alternative for comparison with Option A: the notebook pill itself may turn window pictures on, and names the recipient directly on the pill (On · to Google when active, Off · sends to Google when off). The resting notebook switches to its picture badge while active.",
+    init: () => ({
+      menuOpen: true,
+      paused: false,
+      imageOn: true,
+      everyMessageShare: false,
+      frontApp: "VS Code",
+      appExcluded: false,
+      lastPicture: { app: "VS Code", agoKey: "now" },
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML = characterNotebookHtml(s, {
+        denied: false,
+        consentMode: "menu_with_recipient",
+        frontFile: "src/io/window/capture.rs",
+        showCrossPathToggle: true,
+      });
+      syncCharacterNotebook(el, s, { denied: false, consentMode: "menu_with_recipient" });
+    },
+    sync: (el, s) => syncCharacterNotebook(el, s, { denied: false, consentMode: "menu_with_recipient" }),
+  },
+  {
+    id: "2923-j2-1",
+    issue: "#2923",
+    pill: "Setup on + Statement",
+    tag: "#2923 · J2",
+    title: "Turn window pictures on during Setup (additive Statement disclosure)",
+    note: "Setup order: AI -> Key -> Send recent chat too -> Send a picture of the window you're using -> Caution row -> Start remembering. Every shipped Statement fact stays intact verbatim, with picture lines added cleanly and zero bold tags.",
+    autoScrollTo: '[data-bind="sw-image"]',
+    init: () => ({
+      noticingOpen: true,
+      sendTalk: false,
+      sendImage: true,
+      cautionOpen: true,
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("talk", noticingSetupHtml(s));
+      syncNoticingSetup(el, s);
+    },
+    sync: (el, s) => syncNoticingSetup(el, s),
+  },
+  {
+    id: "2923-j2-2",
+    issue: "#2923",
+    pill: "Running on",
+    tag: "#2923 · J2",
+    title: "Turn window pictures on while Running (with live Pause / 14-day delete line)",
+    note: "Toggling Send a picture of the window you're using updates the Caution row right below it in place. Pause or turn off Remember open apps and windows to reveal the real 14-day retention line with Delete now.",
+    init: () => ({
+      noticingOpen: true,
+      enabled: true,
+      paused: false,
+      deletedAll: false,
+      sendTalk: false,
+      sendImage: true,
+      cautionOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      settingsForgetPending: null,
+      settingsForgetDone: null,
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("talk", noticingRunningHtml(s, { mode: "normal" }));
+      syncNoticingRunning(el, s, { mode: "normal" });
+    },
+    sync: (el, s) => syncNoticingRunning(el, s, { mode: "normal" }),
+  },
+  {
+    id: "2923-j3",
+    issue: "#2923",
+    pill: "1-click toggle + honesty",
+    tag: "#2923 · J3",
+    title: "Subsequent 1-click toggle in Notebook menu (live cross-path honesty and last picture)",
+    note: "After first consent in Settings, Window picture toggles in 1 click directly under Pause. The resting notebook shows its picture badge while active, the header records Last picture: VS Code, 2 min ago, and turning Window picture off while every-message share is on derives the cross-path line purely from live state.",
+    init: () => ({
+      menuOpen: true,
+      paused: false,
+      imageOn: true,
+      everyMessageShare: true,
+      frontApp: "VS Code",
+      appExcluded: false,
+      lastPicture: { app: "VS Code", agoKey: "2m" },
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML = characterNotebookHtml(s, {
+        denied: false,
+        consentMode: "consented",
+        frontFile: "src/io/window/capture.rs",
+        showCrossPathToggle: true,
+      });
+      syncCharacterNotebook(el, s, { denied: false, consentMode: "consented" });
+    },
+    sync: (el, s) => syncCharacterNotebook(el, s, { denied: false, consentMode: "consented" }),
+  },
+  {
+    id: "2923-j4",
+    issue: "#2923",
+    pill: "Excluded app",
+    tag: "#2923 · J4",
+    title: "Excluded app in front (neutral pill, honest aria-checked, synced Excluded apps)",
+    note: "While 1Password is in front, Window picture drops its rose fill, shows Not for 1Password, sets aria-checked='mixed' with an explicit accessible name, and the resting notebook drops its picture badge. Toggle Remember this app again or edit Excluded apps below to watch both surfaces stay in sync.",
+    init: () => ({
+      menuOpen: true,
+      paused: false,
+      imageOn: true,
+      everyMessageShare: false,
+      frontApp: "1Password",
+      appExcluded: true,
+      lastPicture: { app: "VS Code", agoKey: "2m" },
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+      noticingOpen: true,
+      enabled: true,
+      deletedAll: false,
+      sendTalk: false,
+      sendImage: true,
+      cautionOpen: false,
+      excludedOpen: true,
+      excludedApps: ["1Password", "Slack"],
+      openApps: ["VS Code", "Safari", "Notes"],
+      settingsForgetPending: null,
+      settingsForgetDone: null,
+    }),
+    mount: (el, s) => {
+      el.innerHTML =
+        characterNotebookHtml(s, { denied: false, consentMode: "consented", frontFile: "Vault · Personal" }) +
+        settingsShellHtml("talk", noticingRunningHtml(s, { mode: "normal" }));
+      syncCharacterNotebook(el, s, { denied: false, consentMode: "consented" });
+      syncNoticingRunning(el, s, { mode: "normal" });
+    },
+    sync: (el, s) => {
+      syncCharacterNotebook(el, s, { denied: false, consentMode: "consented" });
+      syncNoticingRunning(el, s, { mode: "normal" });
+    },
+  },
+  {
+    id: "2923-j5-1",
+    issue: "#2923",
+    pill: "Talk first denied",
+    tag: "#2923 · J5",
+    title: "macOS Screen Recording off (quit and reopen in denied line, state-derived Statement)",
+    note: "One Danger TroubleLine sits under Remember open apps and windows telling the user to turn it on, then quit and reopen YUI (no fake post-grant reopen state). Statement derives from permission alone, so clicking Pause never claims window pictures are sent while permission is off.",
+    init: () => ({
+      noticingOpen: true,
+      enabled: true,
+      paused: false,
+      deletedAll: false,
+      sendTalk: false,
+      sendImage: true,
+      cautionOpen: true,
+      excludedOpen: false,
+      tipOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      settingsForgetPending: null,
+      settingsForgetDone: null,
+      menuOpen: true,
+      imageOn: true,
+      everyMessageShare: false,
+      frontApp: "VS Code",
+      appExcluded: false,
+      lastPicture: null,
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML =
+        settingsShellHtml("talk", noticingRunningHtml(s, { mode: "denied" })) +
+        characterNotebookHtml(s, { denied: true, consentMode: "consented", frontFile: "src/io/window/capture.rs" });
+      syncNoticingRunning(el, s, { mode: "denied" });
+      syncCharacterNotebook(el, s, { denied: true, consentMode: "consented" });
+    },
+    sync: (el, s) => {
+      syncNoticingRunning(el, s, { mode: "denied" });
+      syncCharacterNotebook(el, s, { denied: true, consentMode: "consented" });
+    },
+  },
+  {
+    id: "2923-j5-2",
+    issue: "#2923",
+    pill: "Talk first macOS < 14",
+    tag: "#2923 · J5",
+    title: "macOS < 14 disables picture switch and hides notebook Window picture pill",
+    note: "Send a picture of the window you're using shows the 1-line reason Needs macOS 14 or newer. App names and window titles stay On with no danger badge, and the notebook menu hides Window picture entirely (character-menu.md: items that cannot act are hidden).",
+    init: () => ({
+      noticingOpen: true,
+      enabled: true,
+      paused: false,
+      deletedAll: false,
+      sendTalk: false,
+      sendImage: false,
+      cautionOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      settingsForgetPending: null,
+      settingsForgetDone: null,
+      menuOpen: true,
+      imageOn: false,
+      everyMessageShare: false,
+      frontApp: "VS Code",
+      appExcluded: false,
+      lastPicture: null,
+      menuForgetStage: "pill",
+      menuForgetResult: "",
+      announcement: "",
+    }),
+    mount: (el, s) => {
+      el.innerHTML =
+        settingsShellHtml("talk", noticingRunningHtml(s, { mode: "old_macos" })) +
+        characterNotebookHtml(s, { denied: false, oldMac: true, frontFile: "src/io/window/capture.rs" });
+      syncNoticingRunning(el, s, { mode: "old_macos" });
+      syncCharacterNotebook(el, s, { denied: false, oldMac: true });
+    },
+    sync: (el, s) => {
+      syncNoticingRunning(el, s, { mode: "old_macos" });
+      syncCharacterNotebook(el, s, { denied: false, oldMac: true });
+    },
+  },
+  {
+    id: "2923-j2-sign",
+    issue: "#2923",
+    pill: "Quiet 20-second sign",
+    tag: "#2923 · J2 / J5",
+    title: "Quiet 20-second capture icon beside resting picture-mode notebook + silent fallback",
+    note: "While pictures are active, the resting notebook shows its picture badge. On each 20-second send, the capture icon joins quietly collapsed (no 38 px to 221 px resize and no role='status' spam); hover, focus, or click reveals the latest picture detail.",
+    init: () => ({
+      f10Mode: "sent",
+    }),
+    mount: (el, s) => {
+      el.innerHTML = frame10QuietSignHtml();
+      syncFrame10(el, s);
+      scheduleFrame10Dwell();
+    },
+    sync: (el, s) => syncFrame10(el, s),
+  },
+  {
+    id: "2924-j1-1",
+    issue: "#2924",
+    pill: "Pick Window you're using",
+    tag: "#2924 · J1",
+    title: "Pick Window you're using in Settings › Connection › Screen to send",
+    note: "Window you're using sits first above Display 1 (Primary) and Display 2. Shared Excluded apps sits directly below Screen to send with Display-vs-Window wording (including background excluded apps on full Displays and the 14-day note), followed by collapsed Files and commands. Picking Display 1 or Display 2 keeps focus in place.",
+    init: () => ({
+      attachOn: true,
+      allowReq: false,
+      sourceOpen: true,
+      source: "window_using",
+      helpOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      openApps: ["VS Code", "Safari", "Notes"],
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("connection", connectionPermissionsHtml(s));
+      syncConnectionPermissions(el, s, { mode: "normal" });
+    },
+    sync: (el, s) => syncConnectionPermissions(el, s, { mode: "normal" }),
+  },
+  {
+    id: "2924-j1-3",
+    issue: "#2924",
+    pill: "Active capture sign",
+    tag: "#2924 · J1",
+    title: "Character window (600 × 600) shows Watching this window with 1-click Turn off and 5 s Undo",
+    note: "With Window you're using selected for every message, the capture detail reads Watching this window and carries a 24 px Turn off button beside Open Connection. Clicking Turn off names its scope and holds an inline Undo button (focused) for 5 seconds.",
+    init: () => ({
+      capturePhase: "active",
+      captureExpanded: true,
+    }),
+    mount: (el, s) => {
+      el.innerHTML = frame12CaptureSignHtml();
+      syncFrame12(el, s);
+    },
+    sync: (el, s) => syncFrame12(el, s),
+  },
+  {
+    id: "2924-j3-1",
+    issue: "#2924",
+    pill: "Connection denied",
+    tag: "#2924 · J3",
+    title: "macOS Screen Recording off under What you allow (quit and reopen line, keeps picked source)",
+    note: "One Danger TroubleLine reads Screen recording is off for YUI. Turn it on, then quit and reopen YUI. with Open screen settings. Screen to send keeps its picked value (Window you're using or Display 1) with danger tone whether open or closed, with Excluded apps and Files and commands below.",
+    init: () => ({
+      attachOn: true,
+      allowReq: false,
+      sourceOpen: true,
+      source: "window_using",
+      helpOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("connection", connectionPermissionsHtml(s));
+      syncConnectionPermissions(el, s, { mode: "denied" });
+    },
+    sync: (el, s) => syncConnectionPermissions(el, s, { mode: "denied" }),
+  },
+  {
+    id: "2924-j3-2",
+    issue: "#2924",
+    pill: "Connection macOS < 14",
+    tag: "#2924 · J3",
+    title: "macOS < 14 marks Window you're using aria-disabled (Tab-reachable)",
+    note: "Window you're using uses aria-disabled='true' (not disabled) so keyboard Tab reaches it and reads Needs macOS 14 or newer. via aria-describedby without repeating the label. Display 1 and Display 2 remain selectable directly underneath.",
+    init: () => ({
+      attachOn: true,
+      allowReq: false,
+      sourceOpen: true,
+      source: "display-1",
+      helpOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+    }),
+    mount: (el, s) => {
+      el.innerHTML = settingsShellHtml("connection", connectionPermissionsHtml(s));
+      syncConnectionPermissions(el, s, { mode: "old_macos" });
+    },
+    sync: (el, s) => syncConnectionPermissions(el, s, { mode: "old_macos" }),
+  },
+  {
+    id: "2924-j3-3",
+    issue: "#2924",
+    pill: "Display load error",
+    tag: "#2924 · J3",
+    title: "Display list load error (stored Display 2 fallback + Try again focus return)",
+    note: "All simulation toggles live in the external staging bar above the YUI window. When Display 2 was stored and loading fails, a checked Display 2 row stays visible below Window you're using and above Could not load the display list. and Try again. Pressing Try again restores focus to Display 2 once loaded.",
+    init: () => ({
+      attachOn: true,
+      allowReq: false,
+      sourceOpen: true,
+      source: "display-2",
+      helpOpen: false,
+      excludedOpen: false,
+      excludedApps: ["1Password", "Slack"],
+      monitorLoadState: "error", // "error" | "loading" | "loaded" | "empty"
+    }),
+    mount: (el, s) => {
+      el.innerHTML =
+        frame15StagingHtml() +
+        settingsShellHtml("connection", connectionPermissionsHtml(s));
+      syncConnectionPermissions(el, s, { mode: "monitor_error" });
+      syncFrame15Staging(el, s);
+    },
+    sync: (el, s) => {
+      syncConnectionPermissions(el, s, { mode: "monitor_error" });
+      syncFrame15Staging(el, s);
+    },
+  },
+];
+
+function scheduleFrame10Dwell() {
+  clearTimers();
+  if (FRAMES[state.frameIdx].id !== "2923-j2-sign") return;
+  if (state.local.f10Mode !== "sent") return;
+  state.dwellTimer = window.setTimeout(() => {
+    if (FRAMES[state.frameIdx].id === "2923-j2-sign" && state.local.f10Mode === "sent") {
+      state.local.f10Mode = "settled";
+      syncCurrentFrame();
+    }
+  }, 5000);
+}
+
+/* ── Root & Frame Mounting (only remount on frame/locale switch; in-frame interactions sync in place!) ── */
+function applyRootPrefs() {
+  const root = document.documentElement;
+  if (state.theme === "hearth") root.setAttribute("data-theme", "hearth");
+  else root.removeAttribute("data-theme");
+  root.style.setProperty("--yui-text-scale", state.scale);
+  root.lang = state.lang;
+  if (state.reducedMotion) root.setAttribute("data-reduced-motion", "true");
+  else root.removeAttribute("data-reduced-motion");
+
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
+  });
+  document.querySelectorAll("[data-scale-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.scalePick === state.scale));
+  });
+  document.querySelectorAll("[data-motion-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String((b.dataset.motionPick === "reduced") === state.reducedMotion));
+  });
+  document.querySelectorAll("[data-lang-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.langPick === state.lang));
+  });
+  document.querySelectorAll("[data-size-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.sizePick === state.winSize));
+  });
+
+  // Update scale & size attributes on already-mounted settings windows without wiping DOM
+  document.querySelectorAll(".yui-quick").forEach((el) => {
+    el.setAttribute("data-text-scale", state.scale);
+  });
+  document.querySelectorAll(".mock-settings-win").forEach((el) => {
+    el.setAttribute("data-size", state.winSize);
+  });
+  document.querySelectorAll('[data-bind="settings-lbl"]').forEach((el) => {
+    const dimLabel = state.winSize === "min" ? "880 × 640 (minimum)" : "1160 × 680 (default)";
+    const parts = el.textContent.split(" · ");
+    if (parts.length >= 3) {
+      el.textContent = `${parts[0]} · ${dimLabel} · ${parts.slice(2).join(" · ")}`;
+    }
+  });
+}
+
+function buildFrameIndex() {
+  const nav = document.getElementById("frame-index");
+  const groups = ["#2923", "#2924"];
+  nav.innerHTML = groups
+    .map((issue) => {
+      const items = FRAMES.map((f, idx) => ({ f, idx })).filter(({ f }) => f.issue === issue);
+      const label = issue === "#2923" ? "#2923 Noticing" : "#2924 Connection";
+      return `
+        <div class="frame-index__row">
+          <span class="frame-index__issue">${esc(label)}</span>
+          ${items
+            .map(
+              ({ f, idx }) => `
+            <button type="button" class="frame-pill" data-frame="${idx}" aria-current="${idx === state.frameIdx ? "step" : "false"}">
+              ${idx + 1}. ${esc(f.pill)}
+            </button>`,
+            )
+            .join("")}
+        </div>`;
+    })
+    .join("");
+}
+
+function mountCurrentFrame(opts = {}) {
+  clearTimers();
+  applyRootPrefs();
+  const frame = FRAMES[state.frameIdx];
+  document.getElementById("frame-count").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+  document.getElementById("btn-prev").disabled = state.frameIdx === 0;
+  document.getElementById("btn-next").disabled = state.frameIdx === FRAMES.length - 1;
+  buildFrameIndex();
+
+  document.getElementById("frame-cap").innerHTML = `
+    <span class="frame-cap__tag">${esc(frame.tag)}</span>
+    <span class="frame-cap__title">${esc(frame.title)}</span>
+    <span class="mute">Frame ${state.frameIdx + 1} of ${FRAMES.length}</span>
+  `;
+  document.getElementById("frame-note").textContent = frame.note;
+
+  const stageEl = document.getElementById("stage");
+  const prevScrollTop = opts.preserveScroll ? (stageEl.querySelector(".yui-quick__body")?.scrollTop ?? 0) : 0;
+  frame.mount(stageEl, state.local);
+
+  const bodyEl = stageEl.querySelector(".yui-quick__body");
+  if (bodyEl) {
+    if (opts.autoScroll && frame.autoScrollTo) {
+      const rawTarget = bodyEl.querySelector(frame.autoScrollTo);
+      const target = rawTarget?.closest?.(".yui-row") || rawTarget;
+      if (target && typeof target.getBoundingClientRect === "function") {
+        const delta = target.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top;
+        bodyEl.scrollTop = Math.max(0, bodyEl.scrollTop + delta - 32);
+      }
+    } else if (opts.preserveScroll) {
+      bodyEl.scrollTop = prevScrollTop;
+    }
+  }
+}
+
+function syncCurrentFrame() {
+  const stageEl = document.getElementById("stage");
+  FRAMES[state.frameIdx].sync(stageEl, state.local);
+}
+
+function selectFrame(idx) {
+  const clamped = Math.max(0, Math.min(FRAMES.length - 1, idx));
+  state.frameIdx = clamped;
+  state.local = FRAMES[clamped].init();
+  setActionNotice("");
+  announce("");
+  mountCurrentFrame({ autoScroll: true });
+}
+
+/* Focus helpers for notebook menu */
+function getMenuItems(menuEl) {
+  return [...menuEl.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(
+    (b) => !b.closest('[hidden]') && b.offsetParent !== null,
+  );
+}
+
+function focusFirstMenuItem() {
+  const menu = document.querySelector('#stage [role="menu"]');
+  if (!menu || menu.hidden || menu.classList.contains("is-out")) return;
+  const items = getMenuItems(menu);
+  if (items[0]) items[0].focus({ preventScroll: true });
+}
+
+/* Frame 10 hover/focus reveal on the quiet capture icon */
+document.addEventListener("pointerenter", (e) => {
+  if (FRAMES[state.frameIdx]?.id !== "2923-j2-sign") return;
+  if (e.target instanceof Element && e.target.closest('[data-bind="f10-cap-seg"]') && state.local.f10Mode === "sent") {
+    clearTimers();
+    state.local.f10Mode = "revealed";
+    syncCurrentFrame();
+  }
+}, true);
+
+document.addEventListener("pointerleave", (e) => {
+  if (FRAMES[state.frameIdx]?.id !== "2923-j2-sign") return;
+  if (e.target instanceof Element && e.target.matches('[data-bind="f10-cap-seg"]') && state.local.f10Mode === "revealed") {
+    if (e.target.contains(document.activeElement)) return;
+    state.local.f10Mode = "sent";
+    syncCurrentFrame();
+    scheduleFrame10Dwell();
+  }
+}, true);
+
+document.addEventListener("focusin", (e) => {
+  if (FRAMES[state.frameIdx]?.id !== "2923-j2-sign") return;
+  if (e.target instanceof Element && e.target.closest('[data-bind="f10-cap-seg"]') && state.local.f10Mode === "sent") {
+    clearTimers();
+    state.local.f10Mode = "revealed";
+    syncCurrentFrame();
+  }
+});
+
+document.addEventListener("focusout", (e) => {
+  if (FRAMES[state.frameIdx]?.id !== "2923-j2-sign") return;
+  const seg = e.target instanceof Element ? e.target.closest('[data-bind="f10-cap-seg"]') : null;
+  if (seg && state.local.f10Mode === "revealed") {
+    if (e.relatedTarget instanceof Node && seg.contains(e.relatedTarget)) return;
+    state.local.f10Mode = "sent";
+    syncCurrentFrame();
+    scheduleFrame10Dwell();
+  }
+});
+
+/* Live enable/disable for Excluded apps Add button (matches excluded-apps-list.tsx) */
+document.addEventListener("input", (e) => {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement)) return;
+  const form = input.closest('[data-act="form-excluded"]');
+  if (!form) return;
+  const addBtn = form.querySelector('[data-bind="excluded-add-btn"]');
+  if (addBtn) addBtn.disabled = input.value.trim().length === 0;
+});
+
+/* ── Global Click Delegation (mutates in place, zero innerHTML wipe on interaction!) ── */
+document.addEventListener("click", (e) => {
+  // Outside-click closes any open Toggletip (P3-7)
+  if ((state.local.tipOpen || state.local.helpOpen) && !(e.target instanceof Element && e.target.closest(".mock-tip-wrap"))) {
+    state.local.tipOpen = false;
+    state.local.helpOpen = false;
+    syncCurrentFrame();
+  }
+
+  const btn = e.target instanceof Element ? e.target.closest("button") : null;
+  if (!btn) return;
+
+  // Toolbar controls
+  if (btn.dataset.themePick) {
+    state.theme = btn.dataset.themePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.scalePick) {
+    state.scale = btn.dataset.scalePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.motionPick) {
+    state.reducedMotion = btn.dataset.motionPick === "reduced";
+    applyRootPrefs();
+    return;
+  }
+  if (btn.dataset.langPick) {
+    state.lang = btn.dataset.langPick;
+    mountCurrentFrame({ preserveScroll: true });
+    return;
+  }
+  if (btn.dataset.sizePick) {
+    state.winSize = btn.dataset.sizePick;
+    applyRootPrefs();
+    return;
+  }
+  if (btn.id === "btn-prev") {
+    selectFrame(state.frameIdx - 1);
+    return;
+  }
+  if (btn.id === "btn-next") {
+    selectFrame(state.frameIdx + 1);
+    return;
+  }
+  if (btn.dataset.frame !== undefined) {
+    selectFrame(Number(btn.dataset.frame));
+    return;
+  }
+
+  const act = btn.dataset.act;
+  if (!act) return;
+  const s = state.local;
+
+  switch (act) {
+    case "toggle-enabled":
+      s.enabled = !s.enabled;
+      s.paused = false;
+      syncCurrentFrame();
+      break;
+    case "toggle-pause":
+      s.paused = !s.paused;
+      syncCurrentFrame();
+      break;
+    case "delete-now-jump": {
+      const det = document.querySelector('#stage [data-bind="forget-details"]');
+      if (det) {
+        det.open = true;
+        s.settingsForgetPending = "all";
+        syncCurrentFrame();
+        const cancelBtn = det.querySelector('[data-act="settings-forget-cancel"]');
+        if (cancelBtn) cancelBtn.focus({ preventScroll: true });
+      }
+      break;
+    }
+    case "settings-forget-ask": {
+      s.settingsForgetPending = btn.dataset.span;
+      syncCurrentFrame();
+      const cancelBtn = document.querySelector('#stage [data-act="settings-forget-cancel"]');
+      if (cancelBtn) cancelBtn.focus({ preventScroll: true });
+      break;
+    }
+    case "settings-forget-cancel": {
+      const prevSpan = s.settingsForgetPending;
+      s.settingsForgetPending = null;
+      syncCurrentFrame();
+      const backBtn =
+        document.querySelector(`#stage [data-act="settings-forget-ask"][data-span="${prevSpan}"]`) ||
+        document.querySelector('#stage [data-act="settings-forget-ask"]');
+      if (backBtn) backBtn.focus({ preventScroll: true });
+      break;
+    }
+    case "settings-forget-confirm": {
+      const span = btn.dataset.span;
+      s.settingsForgetPending = null;
+      s.settingsForgetDone = span;
+      if (span === "all") s.deletedAll = true;
+      const msg = t(`noticing.forgot_${span}`);
+      announce(msg);
+      setActionNotice(msg);
+      syncCurrentFrame();
+      // Return focus to owning Delete memories summary (matches forget-row.tsx) (P2-5)
+      const summary = document.querySelector('#stage [data-bind="forget-details"] > summary');
+      if (summary) summary.focus({ preventScroll: true });
+      break;
+    }
+    case "toggle-talk":
+      s.sendTalk = !s.sendTalk;
+      syncCurrentFrame();
+      break;
+    case "toggle-image": {
+      if (btn.disabled) return;
+      s.sendImage = !s.sendImage;
+      if ("imageOn" in s) s.imageOn = s.sendImage;
+      const msg = t(s.sendImage ? "noticing.pic_status_on" : "noticing.pic_status_off");
+      if ("announcement" in s) s.announcement = t(s.sendImage ? "noticing.announce_pic_on" : "noticing.announce_pic_off");
+      announce(msg);
+      setActionNotice(msg);
+      syncCurrentFrame();
+      break;
+    }
+    case "start-remembering":
+      setActionNotice("Started remembering with current switches (jumped to Frame 5: Running on).");
+      selectFrame(4);
+      break;
+    case "toggle-tip":
+      s.tipOpen = !s.tipOpen;
+      syncCurrentFrame();
+      break;
+    case "toggle-allowed-help":
+      s.helpOpen = !s.helpOpen;
+      syncCurrentFrame();
+      break;
+    case "open-screen-settings":
+      setActionNotice("Opens macOS System Settings › Privacy & Security › Screen Recording. Turn it on, then quit and reopen YUI.");
+      break;
+    case "add-excluded": {
+      const app = btn.dataset.app;
+      const box = btn.closest("[data-excluded-root]");
+      if (app && !s.excludedApps.includes(app)) {
+        s.excludedApps = [...s.excludedApps, app];
+        if (s.frontApp === app) s.appExcluded = true;
+        syncCurrentFrame();
+        const inp = box?.querySelector("input");
+        if (inp) inp.focus({ preventScroll: true });
+      }
+      break;
+    }
+    case "remove-excluded": {
+      const app = btn.dataset.app;
+      const idx = Number(btn.dataset.idx || 0);
+      const box = btn.closest("[data-excluded-root]");
+      s.excludedApps = s.excludedApps.filter((x) => x !== app);
+      if (s.frontApp === app) s.appExcluded = false;
+      syncCurrentFrame();
+      // Focus handoff matching excluded-apps-list.tsx
+      if (box) {
+        const remBtns = [...box.querySelectorAll('[data-act="remove-excluded"]')];
+        const nextBtn = remBtns[Math.min(idx, remBtns.length - 1)];
+        const target = nextBtn || box.querySelector("input");
+        if (target) target.focus({ preventScroll: true });
+      }
+      break;
+    }
+    case "toggle-notebook":
+      s.menuOpen = !s.menuOpen;
+      if (!s.menuOpen) {
+        s.menuForgetStage = "pill";
+        s.menuForgetResult = "";
+      }
+      syncCurrentFrame();
+      if (s.menuOpen) {
+        focusFirstMenuItem();
+      } else {
+        const nb = document.querySelector('#stage [data-bind="notebook-btn"]');
+        if (nb) nb.focus({ preventScroll: true });
+      }
+      break;
+    case "toggle-every-share":
+      s.everyMessageShare = !s.everyMessageShare;
+      syncCurrentFrame();
+      break;
+    case "menu-pause":
+      s.paused = !s.paused;
+      s.announcement = s.paused && s.everyMessageShare
+        ? t("noticing.announce_paused_every")
+        : t(s.paused ? "noticing.sign_paused" : "noticing.sign_on");
+      announce(s.announcement);
+      syncCurrentFrame();
+      break;
+    case "menu-pic-open-settings":
+      s.menuOpen = false;
+      s._closeInstant = true;
+      s.announcement = "Opened Settings › Talk first › Send a picture of the window you're using beside Statement.";
+      announce(s.announcement);
+      setActionNotice("Option A (main): closed menu and opened Settings › Talk first focused on Send a picture of the window you're using beside the Statement.");
+      syncCurrentFrame();
+      {
+        const nb = document.querySelector('#stage [data-bind="notebook-btn"]');
+        if (nb) nb.focus({ preventScroll: true });
+      }
+      break;
+    case "jump-talk-running":
+      selectFrame(4);
+      {
+        const swImg = document.querySelector('#stage [data-bind="sw-image"]');
+        if (swImg) swImg.focus({ preventScroll: false });
+      }
+      break;
+    case "menu-toggle-image": {
+      s.imageOn = !s.imageOn;
+      if ("sendImage" in s) s.sendImage = s.imageOn;
+      const isOptionB = FRAMES[state.frameIdx]?.id === "2923-j1-2b";
+      if (!s.imageOn && s.everyMessageShare) {
+        s.announcement = t("noticing.announce_pic_off_every");
+      } else if (s.imageOn && isOptionB) {
+        s.announcement = t("noticing.announce_pic_on_to", { company: "Google" });
+      } else {
+        s.announcement = t(s.imageOn ? "noticing.announce_pic_on" : "noticing.announce_pic_off");
+      }
+      announce(s.announcement);
+      syncCurrentFrame();
+      break;
+    }
+    case "menu-forget-open":
+      s.menuForgetStage = "choices";
+      syncCurrentFrame();
+      {
+        const firstChoice = document.querySelector('#stage [data-act="menu-forget-pick"]');
+        if (firstChoice) firstChoice.focus({ preventScroll: true });
+      }
+      break;
+    case "menu-forget-pick":
+      s.menuForgetStage = `confirm-${btn.dataset.span}`;
+      syncCurrentFrame();
+      {
+        const cancelBtn = document.querySelector('#stage [data-act="menu-forget-cancel"]');
+        if (cancelBtn) cancelBtn.focus({ preventScroll: true });
+      }
+      break;
+    case "menu-forget-cancel":
+      s.menuForgetStage = "pill";
+      syncCurrentFrame();
+      {
+        const pill = document.querySelector('#stage [data-act="menu-forget-open"]');
+        if (pill) pill.focus({ preventScroll: true });
+      }
+      break;
+    case "menu-forget-go": {
+      const span = btn.dataset.span;
+      s.menuForgetStage = "pill";
+      s.menuForgetResult = "deleting";
+      syncCurrentFrame();
+      // Return focus to owning Delete memories pill immediately (P2-5)
+      const pill = document.querySelector('#stage [data-act="menu-forget-open"]');
+      if (pill) pill.focus({ preventScroll: true });
+      state.deleteTimer = window.setTimeout(() => {
+        s.menuForgetResult = span;
+        s.announcement = t(`noticing.forgot_${span}`);
+        announce(s.announcement);
+        syncCurrentFrame();
+        const pillAfter = document.querySelector('#stage [data-act="menu-forget-open"]');
+        if (pillAfter && document.activeElement === document.body) {
+          pillAfter.focus({ preventScroll: true });
+        }
+      }, 360);
+      break;
+    }
+    case "menu-toggle-app":
+      s.appExcluded = !s.appExcluded;
+      s.announcement = t(s.appExcluded ? "noticing.app_excluded" : "noticing.app_included", { app: s.frontApp });
+      announce(s.announcement);
+      if (Array.isArray(s.excludedApps)) {
+        if (s.appExcluded && !s.excludedApps.includes(s.frontApp)) {
+          s.excludedApps = [...s.excludedApps, s.frontApp];
+        } else if (!s.appExcluded) {
+          s.excludedApps = s.excludedApps.filter((x) => x !== s.frontApp);
+        }
+      }
+      syncCurrentFrame();
+      break;
+    case "menu-open-settings":
+      s.menuOpen = false;
+      s._closeInstant = true;
+      syncCurrentFrame();
+      setActionNotice("Closed notebook menu and opened Settings › Talk first › Remembers what I'm doing.");
+      {
+        const nb = document.querySelector('#stage [data-bind="notebook-btn"]');
+        if (nb) nb.focus({ preventScroll: true });
+      }
+      break;
+    case "f10-mode":
+      s.f10Mode = btn.dataset.mode;
+      syncCurrentFrame();
+      if (s.f10Mode === "sent") scheduleFrame10Dwell();
+      else clearTimers();
+      break;
+    case "f10-toggle-cap":
+      clearTimers();
+      s.f10Mode = s.f10Mode === "revealed" ? "sent" : "revealed";
+      syncCurrentFrame();
+      if (s.f10Mode === "sent") scheduleFrame10Dwell();
+      break;
+    case "toggle-capture-detail":
+      if (s.capturePhase !== "active") return;
+      s.captureExpanded = !s.captureExpanded;
+      syncCurrentFrame();
+      break;
+    case "f12-turn-off":
+      clearTimers();
+      s.capturePhase = "undo";
+      s.captureExpanded = true;
+      setActionNotice(t("capture.turned_off_every"));
+      announce(t("capture.turned_off_every"));
+      syncCurrentFrame();
+      {
+        const undoBtn = document.querySelector('#stage [data-bind="f12-undo-btn"]');
+        if (undoBtn) undoBtn.focus({ preventScroll: true });
+      }
+      state.undoTimer = window.setTimeout(() => {
+        if (FRAMES[state.frameIdx]?.id === "2924-j1-3" && state.local.capturePhase === "undo") {
+          state.local.capturePhase = "off";
+          state.local.captureExpanded = false;
+          syncCurrentFrame();
+          const restoreBtn = document.querySelector('#stage [data-bind="f12-btn-restore"]');
+          if (restoreBtn) restoreBtn.focus({ preventScroll: true });
+        }
+      }, 5000);
+      break;
+    case "f12-undo":
+      clearTimers();
+      s.capturePhase = "active";
+      s.captureExpanded = true;
+      setActionNotice("");
+      announce(t("capture.watching_window"));
+      syncCurrentFrame();
+      {
+        const turnOffBtn = document.querySelector('#stage [data-bind="f12-turn-off-btn"]');
+        if (turnOffBtn) turnOffBtn.focus({ preventScroll: true });
+      }
+      break;
+    case "f12-expire-undo":
+      clearTimers();
+      s.capturePhase = "off";
+      s.captureExpanded = false;
+      syncCurrentFrame();
+      {
+        const restoreBtn = document.querySelector('#stage [data-bind="f12-btn-restore"]');
+        if (restoreBtn) restoreBtn.focus({ preventScroll: true });
+      }
+      break;
+    case "f12-turn-on":
+      clearTimers();
+      s.capturePhase = "active";
+      s.captureExpanded = true;
+      setActionNotice("");
+      syncCurrentFrame();
+      {
+        const capBtn = document.querySelector('#stage [data-bind="f12-cap-btn"]');
+        if (capBtn) capBtn.focus({ preventScroll: true });
+      }
+      break;
+    case "open-connection-jump":
+      setActionNotice("Opened Settings › Connection › What you allow.");
+      selectFrame(10);
+      break;
+    case "toggle-attach":
+      s.attachOn = !s.attachOn;
+      syncCurrentFrame();
+      break;
+    case "toggle-allow-req":
+      s.allowReq = !s.allowReq;
+      syncCurrentFrame();
+      break;
+    case "pick-source":
+      // Prevent activation on aria-disabled radio while keeping it Tab-focusable
+      if (btn.getAttribute("aria-disabled") === "true") return;
+      s.source = btn.dataset.source;
+      syncCurrentFrame();
+      // Keep focus cleanly on the picked radio even if fallback Display 2 row left DOM
+      {
+        const picked = document.querySelector(`#stage [role="radiogroup"] [data-source="${s.source}"]`);
+        if (picked && document.activeElement !== picked) picked.focus({ preventScroll: true });
+      }
+      break;
+    case "retry-monitors":
+      s.monitorLoadState = "loading";
+      syncCurrentFrame();
+      state.retryTimer = window.setTimeout(() => {
+        if (FRAMES[state.frameIdx]?.id === "2924-j3-3") {
+          state.local.monitorLoadState = "loaded";
+          setActionNotice("Display list loaded after retry.");
+          syncCurrentFrame();
+          // Return focus cleanly to the owning checked radio (P2-5)
+          const checkedRadio =
+            document.querySelector('#stage [role="radiogroup"] [role="radio"][aria-checked="true"]') ||
+            document.querySelector('#stage [data-bind="source-details"] > summary');
+          if (checkedRadio) checkedRadio.focus({ preventScroll: true });
+        }
+      }, 450);
+      break;
+    case "f15-sim": {
+      const m = btn.dataset.mode;
+      clearTimers();
+      setActionNotice("");
+      if (m === "error_stored") {
+        s.monitorLoadState = "error";
+        s.source = "display-2";
+      } else if (m === "error_front") {
+        s.monitorLoadState = "error";
+        s.source = "window_using";
+      } else if (m === "empty") {
+        s.monitorLoadState = "empty";
+        s.source = "window_using";
+      } else if (m === "loaded") {
+        s.monitorLoadState = "loaded";
+      }
+      syncCurrentFrame();
+      break;
+    }
+  }
+});
+
+/* Preserve native <details> toggle state without wiping DOM */
+document.addEventListener(
+  "toggle",
+  (e) => {
+    const det = e.target;
+    if (!(det instanceof HTMLDetailsElement)) return;
+    const act = det.dataset.act;
+    if (act === "toggle-caution") state.local.cautionOpen = det.open;
+    if (act === "toggle-noticing") state.local.noticingOpen = det.open;
+    if (act === "toggle-excluded") state.local.excludedOpen = det.open;
+    if (act === "toggle-source-row") state.local.sourceOpen = det.open;
+  },
+  true,
+);
+
+/* Manual excluded-app form submission */
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest('[data-act="form-excluded"]');
+  if (!form) return;
+  e.preventDefault();
+  const box = form.closest("[data-excluded-root]");
+  const input = form.querySelector("input");
+  const name = input ? input.value.trim() : "";
+  if (!name) return;
+  if (!state.local.excludedApps.some((x) => x.toLowerCase() === name.toLowerCase())) {
+    state.local.excludedApps = [...state.local.excludedApps, name];
+  }
+  if (input) input.value = "";
+  syncCurrentFrame();
+  const nextInput = box?.querySelector("input");
+  if (nextInput) nextInput.focus({ preventScroll: true });
+});
+
+/* Real keyboard navigation: notebook menu, confirm box, Toggletips, radiogroup, and guarded frame stepping */
+document.addEventListener("keydown", (e) => {
+  const active = document.activeElement;
+  const tag = active?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+  // Escape backs out of inline Settings delete confirmation and returns focus to the button
+  if (e.key === "Escape" && state.local.settingsForgetPending) {
+    e.preventDefault();
+    const prevSpan = state.local.settingsForgetPending;
+    state.local.settingsForgetPending = null;
+    syncCurrentFrame();
+    const backBtn =
+      document.querySelector(`#stage [data-act="settings-forget-ask"][data-span="${prevSpan}"]`) ||
+      document.querySelector('#stage [data-act="settings-forget-ask"]');
+    if (backBtn) backBtn.focus({ preventScroll: true });
+    return;
+  }
+
+  // Escape closes open Toggletips and returns focus to the owning "?" trigger
+  if (e.key === "Escape" && (state.local.tipOpen || state.local.helpOpen)) {
+    e.preventDefault();
+    const wasTip = Boolean(state.local.tipOpen);
+    state.local.tipOpen = false;
+    state.local.helpOpen = false;
+    syncCurrentFrame();
+    const trigger = document.querySelector(
+      wasTip ? '#stage [data-bind="tip-btn"]' : '#stage [data-bind="allowed-tip-btn"]',
+    );
+    if (trigger) trigger.focus({ preventScroll: true });
+    return;
+  }
+
+  // Escape collapses revealed capture detail in Frame 10 or Frame 12 and returns focus to icon button
+  if (e.key === "Escape" && FRAMES[state.frameIdx]?.id === "2923-j2-sign" && state.local.f10Mode === "revealed") {
+    e.preventDefault();
+    state.local.f10Mode = "sent";
+    syncCurrentFrame();
+    scheduleFrame10Dwell();
+    const capBtn = document.querySelector('#stage [data-bind="f10-cap-btn"]');
+    if (capBtn) capBtn.focus({ preventScroll: true });
+    return;
+  }
+  if (e.key === "Escape" && FRAMES[state.frameIdx]?.id === "2924-j1-3" && state.local.capturePhase === "active" && state.local.captureExpanded) {
+    e.preventDefault();
+    state.local.captureExpanded = false;
+    syncCurrentFrame();
+    const capBtn = document.querySelector('#stage [data-bind="f12-cap-btn"]');
+    if (capBtn) capBtn.focus({ preventScroll: true });
+    return;
+  }
+
+  // Real Character menu / Notebook menu keyboard navigation
+  const openMenu = document.querySelector('#stage [role="menu"]:not([hidden]):not(.is-out)');
+  if (e.key === "Escape" && openMenu) {
+    const s = state.local;
+    e.preventDefault();
+    if (s.menuForgetStage === "confirm-hour" || s.menuForgetStage === "confirm-all") {
+      s.menuForgetStage = "choices";
+      syncCurrentFrame();
+      const btn = openMenu.querySelector('[data-act="menu-forget-pick"]');
+      if (btn) btn.focus({ preventScroll: true });
+    } else if (s.menuForgetStage === "choices") {
+      s.menuForgetStage = "pill";
+      syncCurrentFrame();
+      const btn = openMenu.querySelector('[data-act="menu-forget-open"]');
+      if (btn) btn.focus({ preventScroll: true });
+    } else {
+      // Esc closes the notebook menu at once (character-menu.md) and restores focus to notebook button
+      s.menuOpen = false;
+      s._closeInstant = true;
+      s.menuForgetStage = "pill";
+      s.menuForgetResult = "";
+      syncCurrentFrame();
+      const nb = document.querySelector('#stage [aria-haspopup="menu"]');
+      if (nb) nb.focus({ preventScroll: true });
+    }
+    return;
+  }
+
+  const menu = active?.closest?.('[role="menu"]');
+  if (menu && !menu.hidden && !menu.classList.contains("is-out")) {
+    // Horizontal arrows inside 2-button delete choices or confirm answers
+    const pairRow = active.closest(".yui-cmenu__choices, .yui-cmenu__answers");
+    if (pairRow && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      const pairBtns = [...pairRow.querySelectorAll("button")];
+      const idx = pairBtns.indexOf(active);
+      if (idx !== -1 && pairBtns.length > 1) {
+        const next = pairBtns[(idx + (e.key === "ArrowRight" ? 1 : -1) + pairBtns.length) % pairBtns.length];
+        next.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const items = getMenuItems(menu);
+      const curIdx = items.indexOf(active);
+      if (items.length === 0) return;
+      let nextIdx = 0;
+      if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = items.length - 1;
+      else if (e.key === "ArrowDown") nextIdx = (curIdx + 1) % items.length;
+      else nextIdx = (curIdx - 1 + items.length) % items.length;
+      items[nextIdx].focus({ preventScroll: true });
+      return;
+    }
+    return;
+  }
+
+  // Radiogroup: Arrow keys move focus in place (skipping aria-disabled selection)
+  const radioGroup = active?.closest?.('[role="radiogroup"]');
+  if (radioGroup) {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      const radios = [...radioGroup.querySelectorAll('[role="radio"]')];
+      const curIdx = radios.indexOf(active);
+      if (curIdx !== -1 && radios.length > 0) {
+        e.preventDefault();
+        const delta = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+        const next = radios[(curIdx + delta + radios.length) % radios.length];
+        next.focus({ preventScroll: true });
+        if (next.getAttribute("aria-disabled") !== "true") {
+          state.local.source = next.dataset.source;
+          syncCurrentFrame();
+        }
+      }
+    }
+    return;
+  }
+
+  // Guard ArrowLeft / ArrowRight: NEVER change storyboard frame while focus is inside any control (P3-7)
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const inControl =
+    active &&
+    active !== document.body &&
+    active !== document.documentElement &&
+    active.id !== "btn-prev" &&
+    active.id !== "btn-next" &&
+    Boolean(active.closest('button, summary, a, [role], [tabindex], #stage, .seg, .frame-index'));
+  if (inControl) return;
+
+  if (e.key === "ArrowLeft" && state.frameIdx > 0) selectFrame(state.frameIdx - 1);
+  if (e.key === "ArrowRight" && state.frameIdx < FRAMES.length - 1) selectFrame(state.frameIdx + 1);
+});
+
+/* Optional query parameters for deep-linking a frame/locale/size/theme/scale/motion */
+(function initFromQuery() {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get("theme") === "hearth") state.theme = "hearth";
+  if (q.get("scale") === "1.4") state.scale = "1.4";
+  if (q.get("motion") === "reduced") state.reducedMotion = true;
+  if (["en", "ko", "ja"].includes(q.get("lang"))) state.lang = q.get("lang");
+  if (q.get("size") === "min") state.winSize = "min";
+  let startIdx = 0;
+  const f = q.get("frame");
+  if (f) {
+    const byId = FRAMES.findIndex((fr) => fr.id === f);
+    if (byId !== -1) startIdx = byId;
+    else if (/^\d+$/.test(f)) startIdx = Math.max(0, Math.min(FRAMES.length - 1, Number(f) - 1));
+  }
+  selectFrame(startIdx);
+})();
+</script>
+</body>
+</html>

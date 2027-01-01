@@ -241,6 +241,29 @@ it.each([
     expect(actionRect.right).toBeLessThanOrEqual(rect.right);
     expect(actionRect.width).toBeGreaterThan(0);
   }
+
+  // Front-window capture shows both Turn off and Open Connection inside 400px at >= 24px height.
+  settings.setSource({ kind: "front_window" });
+  root.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')!.click();
+  await settle();
+
+  const detail = root.querySelector<HTMLElement>(".yui-status__detail")!;
+  const actions = [
+    ...root.querySelectorAll<HTMLElement>(".yui-status__detail .yui-status__action"),
+  ];
+  expect(actions).toHaveLength(2);
+  const rect = root.getBoundingClientRect();
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(400);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth + 1);
+  for (const action of actions) {
+    const actionRect = action.getBoundingClientRect();
+    expect(actionRect.left).toBeGreaterThanOrEqual(0);
+    expect(actionRect.right).toBeLessThanOrEqual(400);
+    expect(actionRect.right).toBeLessThanOrEqual(rect.right);
+    expect(actionRect.height).toBeGreaterThanOrEqual(24);
+  }
 });
 
 it.each([

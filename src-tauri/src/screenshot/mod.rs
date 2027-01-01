@@ -195,6 +195,23 @@ pub fn screen_recording_permission() -> &'static str {
     permission_of(screen_capture_preflight())
 }
 
+/// True when this platform and OS version can capture the front window.
+#[command]
+pub fn front_window_capture_supported() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos::capture_supported()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        true
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        false
+    }
+}
+
 /// The IPC token the webview matches exactly when a capture is refused.
 const SCREEN_RECORDING_DENIED: &str = "screen_recording_denied";
 

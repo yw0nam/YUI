@@ -58,7 +58,11 @@ describe("createQuickControls — open boundary checks", () => {
         get: () => enabledState,
         current: () => enabledState,
       },
-      sourceProvider: { listMonitors },
+      sourceProvider: {
+        listMonitors,
+        frontWindowSupported: async () => true,
+        screenRecording: async () => "unknown",
+      },
       refreshVoiceList,
       getFetch: async () => fetchImpl,
       getChatApiKey: async () => "key-1",

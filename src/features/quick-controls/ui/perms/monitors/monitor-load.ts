@@ -1,4 +1,4 @@
-/** The monitor list's load: one request at a time, the state a view reads, and when a retry is due. */
+/** The screen capture loads: displays, front-window support, and screen recording permission. */
 
 import type {
   MonitorInfo,
@@ -6,19 +6,32 @@ import type {
 } from "../../../../../io/window/capture/screen-source-provider";
 import type { Logger } from "../../../../../logger";
 
-export type MonitorLoadState =
+export type ScreenRecordingStatus = "granted" | "denied" | "unknown";
+
+export type DisplaysLoadState =
   | { kind: "idle" }
+  | { kind: "loading" }
   | { kind: "list"; monitors: MonitorInfo[] }
   | { kind: "empty" }
   | { kind: "error" };
+
+export interface MonitorLoadState {
+  displays: DisplaysLoadState;
+  frontWindowSupported: boolean;
+  permission: ScreenRecordingStatus;
+}
 
 export interface MonitorLoad {
   /** The same object until the next change. */
   state(): MonitorLoadState;
   subscribe(cb: () => void): () => void;
-  /** Lists the monitors; a call while one is in flight returns that request. */
+  /** Lists the displays; a call while one is in flight returns that request. */
   load(): Promise<void>;
-  /** A list or an empty result is in; a failure leaves it false so the next trigger retries. */
+  /** Checks whether front-window capture works here once; overlapping calls share one request. */
+  loadSupport(): Promise<void>;
+  /** Reads screen recording permission; overlapping calls share one request. */
+  loadPermission(): Promise<void>;
+  /** A display list or an empty result is in; a failure leaves it false so the next trigger retries. */
   isLoaded(): boolean;
 }
 
@@ -27,25 +40,53 @@ export function createMonitorLoad(deps: {
   log: Logger;
 }): MonitorLoad {
   const { sourceProvider, log } = deps;
-  let state: MonitorLoadState = { kind: "idle" };
+  let state: MonitorLoadState = {
+    displays: { kind: "idle" },
+    frontWindowSupported: true,
+    permission: "unknown",
+  };
   let inflight: Promise<void> | undefined;
+  let supportInflight: Promise<void> | undefined;
+  let supportResolved = false;
+  let permissionInflight: Promise<void> | undefined;
   const subscribers = new Set<() => void>();
 
-  function set(next: MonitorLoadState): void {
-    state = next;
+  function set(patch: Partial<MonitorLoadState>): void {
+    state = { ...state, ...patch };
     for (const cb of subscribers) cb();
   }
 
-  async function request(): Promise<void> {
+  async function requestDisplays(): Promise<void> {
+    set({ displays: { kind: "loading" } });
     let monitors: MonitorInfo[];
     try {
       monitors = await sourceProvider.listMonitors();
     } catch (err) {
       log.error("monitor_list_failed", { error: String(err) });
-      set({ kind: "error" });
+      set({ displays: { kind: "error" } });
       return;
     }
-    set(monitors.length === 0 ? { kind: "empty" } : { kind: "list", monitors });
+    set({ displays: monitors.length === 0 ? { kind: "empty" } : { kind: "list", monitors } });
+  }
+
+  async function requestSupport(): Promise<void> {
+    try {
+      const supported = await sourceProvider.frontWindowSupported();
+      supportResolved = true;
+      if (supported !== state.frontWindowSupported) set({ frontWindowSupported: supported });
+    } catch (err) {
+      log.error("front_window_support_failed", { error: String(err) });
+    }
+  }
+
+  async function requestPermission(): Promise<void> {
+    try {
+      const permission = await sourceProvider.screenRecording();
+      if (permission !== state.permission) set({ permission });
+    } catch (err) {
+      log.error("screen_recording_check_failed", { error: String(err) });
+      if (state.permission !== "unknown") set({ permission: "unknown" });
+    }
   }
 
   return {
@@ -55,11 +96,24 @@ export function createMonitorLoad(deps: {
       return () => subscribers.delete(cb);
     },
     load() {
-      inflight ??= request().finally(() => {
+      inflight ??= requestDisplays().finally(() => {
         inflight = undefined;
       });
       return inflight;
     },
-    isLoaded: () => state.kind === "list" || state.kind === "empty",
+    loadSupport() {
+      if (supportResolved) return Promise.resolve();
+      supportInflight ??= requestSupport().finally(() => {
+        supportInflight = undefined;
+      });
+      return supportInflight;
+    },
+    loadPermission() {
+      permissionInflight ??= requestPermission().finally(() => {
+        permissionInflight = undefined;
+      });
+      return permissionInflight;
+    },
+    isLoaded: () => state.displays.kind === "list" || state.displays.kind === "empty",
   };
 }

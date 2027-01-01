@@ -130,11 +130,9 @@ async def read_socket(ws: aiohttp.ClientWebSocketResponse, chat: str, queue: asy
         await queue.put((chat, frame))
 
 
-async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
+async def run_job(sockets: dict, home: Path, timeout: float) -> list[str]:
     command = [
-        "hermes",
-        "-p",
-        profile,
+        str(home / "hermes"),
         "cron",
         "create",
         "in 1m",
@@ -226,11 +224,11 @@ async def run_job(sockets: dict, profile: str, timeout: float) -> list[str]:
     return failures
 
 
-async def drive(url: str, key: str, timeout: float, profile: str) -> list[str]:
+async def drive(url: str, key: str, timeout: float, home: Path) -> list[str]:
     failures = []
     async with aiohttp.ClientSession() as session:
         sockets = {}
-        # The first chat to connect becomes the profile's home channel.
+        # The first chat to connect becomes the home channel.
         for chat, motions in CLIENTS.items():
             ws = await session.ws_connect(url)
             await ws.send_json(
@@ -249,7 +247,7 @@ async def drive(url: str, key: str, timeout: float, profile: str) -> list[str]:
         for n, chat in enumerate(ORDER):
             if not await run_turn(sockets[chat], chat, str(base + n), timeout):
                 failures.append(f"{chat}: turn {base + n} ended without a render")
-        failures += await run_job(sockets, profile, timeout)
+        failures += await run_job(sockets, home, timeout)
         for ws in sockets.values():
             await ws.close()
     return failures
@@ -295,17 +293,17 @@ def check_log(lines: list[str]) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True)
+    parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--key", required=True)
     parser.add_argument("--timeout", type=float, default=180)
     args = parser.parse_args()
-    log = Path.home() / ".hermes" / "profiles" / args.profile / "logs" / "agent.log"
+    log = args.home / "logs" / "agent.log"
     start = log.stat().st_size
 
     async def run() -> list[str]:
         await wait_for_gateway_ready(log, args.timeout)
-        return await drive(f"ws://127.0.0.1:{args.port}/ws", args.key, args.timeout, args.profile)
+        return await drive(f"ws://127.0.0.1:{args.port}/ws", args.key, args.timeout, args.home)
 
     failures = asyncio.run(run())
     with log.open(encoding="utf-8", errors="replace") as f:

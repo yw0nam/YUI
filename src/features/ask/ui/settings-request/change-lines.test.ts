@@ -66,7 +66,7 @@ it.each([
     "screenshot.source_label",
     null,
     1,
-    "Screen to send (A window or tab → Display 2)",
+    "Screen to send (Window you're using → Display 2)",
   ],
 ])("prints %s, labelled %s, from %j to %j as the settings window shows it", (path, labelKey, from, to, line) => {
   const change: SettingsChange = { path, labelKey, from, to };

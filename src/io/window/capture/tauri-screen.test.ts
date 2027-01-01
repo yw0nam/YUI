@@ -78,6 +78,25 @@ describe("createTauriScreenSourceProvider — DTO mapping", () => {
   });
 });
 
+describe("createTauriScreenSourceProvider — host capabilities", () => {
+  it.each<
+    [
+      string,
+      boolean | "granted" | "denied" | "unknown",
+      (p: ReturnType<typeof createTauriScreenSourceProvider>) => Promise<unknown>,
+    ]
+  >([
+    ["front_window_capture_supported", false, (p) => p.frontWindowSupported()],
+    ["screen_recording_permission", "denied", (p) => p.screenRecording()],
+  ])("returns what %s answers (%j)", async (command, answer, read) => {
+    const invoke = <T>(cmd: string): Promise<T> => {
+      if (cmd !== command) return Promise.reject(new Error(`unexpected command ${cmd}`));
+      return Promise.resolve(answer as unknown as T);
+    };
+    await expect(read(createTauriScreenSourceProvider(invoke))).resolves.toBe(answer);
+  });
+});
+
 // ─── createTauriScreenCapturer ────────────────────────────────────────────────
 
 describe("createTauriScreenCapturer — monitor source", () => {
