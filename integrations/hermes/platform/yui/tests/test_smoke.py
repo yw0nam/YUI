@@ -5,6 +5,8 @@ import importlib.util
 import shlex
 from pathlib import Path
 
+import pytest
+
 SMOKE_PATH = Path(__file__).parents[1] / "skills" / "yui-platform-smoke-test" / "smoke.py"
 SPEC = importlib.util.spec_from_file_location("yui_platform_smoke", SMOKE_PATH)
 assert SPEC is not None and SPEC.loader is not None
@@ -45,7 +47,11 @@ def test_smoke_ignores_a_warm_marker_from_an_earlier_gateway_start(tmp_path: Pat
     asyncio.run(check())
 
 
-def test_run_job_creates_the_job_through_the_homes_hermes(tmp_path: Path) -> None:
+def test_run_job_creates_the_job_through_the_homes_hermes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bare `hermes` finds nothing here, so a regression cannot create a job in the host's home.
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
     stub = tmp_path / "hermes"
     calls = tmp_path / "args"
     stub.write_text(

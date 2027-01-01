@@ -22,7 +22,10 @@ display: {platforms: {yui: {show_reasoning: false}}}
 
 
 def run(argv: list[str], cwd: Path | None = None) -> str:
-    result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=60, check=False)
+    try:
+        result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SystemExit(f"make_home: {' '.join(argv[:2])} failed: {exc}") from exc
     if result.returncode:
         detail = (result.stderr or result.stdout).strip() or f"exit {result.returncode}"
         raise SystemExit(f"make_home: {' '.join(argv[:2])} failed: {detail}")
@@ -52,12 +55,7 @@ def host_facts() -> tuple[Path, str, str, str]:
         if not value:
             raise SystemExit(f"make_home: hermes config get {key} is empty; set the host's model first")
         model.append(value)
-    try:
-        runtime = json.loads(run(["hermes", "--print-runtime-command"]))
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"make_home: hermes --print-runtime-command printed no JSON: {exc}") from exc
-    if not isinstance(runtime, list) or not runtime or not isinstance(runtime[0], str):
-        raise SystemExit("make_home: hermes --print-runtime-command printed no interpreter")
+    runtime = json.loads(run(["hermes", "--print-runtime-command"]))
     code = (
         "import sys; from pathlib import Path; from pm.environments import project_python; "
         "print(project_python(Path(sys.argv[1])))"
