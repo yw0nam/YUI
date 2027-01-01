@@ -79,14 +79,15 @@ export function signStateText(paused: boolean, picture: WindowPictureState): str
 
 function statusOf(
   paused: boolean,
+  trouble: Trouble | null,
   picture: WindowPictureState,
   everyMessageShare: boolean,
-): string {
+): string | undefined {
   if (paused && everyMessageShare) return t("noticing.announce_paused_every");
   if (!paused && (picture === "off" || picture === "setup") && everyMessageShare) {
     return t("noticing.announce_pic_off_every");
   }
-  return signStateText(paused, picture);
+  return trouble ? undefined : signStateText(paused, picture);
 }
 
 export function signMenu({
@@ -100,20 +101,11 @@ export function signMenu({
   announcement,
 }: SignMenuInput): MenuRows {
   const pic = pictureRow(picture, app?.name);
-  const everyOffStatus =
-    everyMessageShare && (picture === "off" || picture === "setup")
-      ? t("noticing.announce_pic_off_every")
-      : undefined;
+  const status = statusOf(paused, trouble, picture, everyMessageShare);
   return {
     label: t("noticing.menu_label"),
-    ...(trouble
-      ? everyOffStatus === undefined
-        ? {}
-        : { status: everyOffStatus }
-      : {
-          status: statusOf(paused, picture, everyMessageShare),
-          ...(lastPicture ? { substatus: formatLastPicture(lastPicture) } : {}),
-        }),
+    ...(status === undefined ? {} : { status }),
+    ...(!trouble && lastPicture ? { substatus: formatLastPicture(lastPicture) } : {}),
     rows: [
       ...(trouble
         ? [

@@ -105,6 +105,8 @@ export interface SettingRow {
   unit?: { per: number; suffixKey: string };
   /** True when a stored 0 means YUI's default rather than zero. */
   zeroIsDefault?: boolean;
+  /** The fixed default in stored units, shown beside "Default" on the Ask card when 0 is formatted. */
+  defaultValue?: number;
   /** What a written 0 means, when it is neither zero nor YUI's default. */
   zeroNote?: string;
   /** Label key naming a 0-based index as the settings window does, `{n}` its 1-based number. */
@@ -161,6 +163,7 @@ function timingRow(range: NoticingTimingFieldSpec): SettingRow {
       suffixKey: minutes ? "screen.minutes_suffix" : "screen.seconds_suffix",
     },
     zeroIsDefault: true,
+    defaultValue: range.defaultMs,
     valid: (_stores, value) => noticingTimingRefusal(field, value) ?? true,
     write: (stores, value) =>
       stores.noticingTimingSettings.set({ [field]: value as number } as Partial<NoticingTiming>),

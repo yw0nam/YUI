@@ -1157,6 +1157,7 @@ const ko: Record<string, string> = {
   "settings_request.change": "{label} ({from} → {to})",
   "settings_request.amount": "{n}{unit}",
   "settings_request.default": "기본값",
+  "settings_request.default_value": "기본값({value})",
   "settings_request.none": "없음",
   "settings_request.why": "“{why}”",
   "settings_request.allow": "허용",
@@ -1790,7 +1791,7 @@ const ko: Record<string, string> = {
   "noticing.stays_pic_add":
     "{base} YUI는 창 사진을 이 컴퓨터에 저장하지 않아요. 내 에이전트와 {company}에서는 받은 내용을 보관할 수 있어요.",
   "noticing.agent_gets_pic_add":
-    "{base} 그때 바로 말을 걸면 그 창 사진의 더 큰 사본도 전달될 수 있어요.",
+    "{base} 그때 바로 말을 걸 이유가 생기면 그 창 사진의 더 큰 사본도 전달될 수 있어요.",
   "noticing.sign_on_pic": "앱과 창 기억 중 · 창 사진 포함",
   "noticing.menu_pic_label": "창 사진",
   "noticing.menu_pic_setup": "꺼짐 · 설정에서 켜기",

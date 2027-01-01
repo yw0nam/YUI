@@ -46,6 +46,10 @@
   color: var(--yui-text-mute);
 }
 
+.yui-row__sub:empty {
+  margin-top: 0;
+}
+
 /* Stacked row — label and sub above a full-width control. */
 .yui-stack {
   padding: 0.625rem 0.875rem 0.875rem;

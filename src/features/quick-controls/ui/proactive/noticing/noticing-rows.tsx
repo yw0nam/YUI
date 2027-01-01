@@ -67,9 +67,6 @@ export function NoticingRows({
   const connection = useDecisionConnection(deps);
   const forget = useForget(activity, log);
   const [timingNotice, setTimingNotice] = useState("");
-  useEffect(() => {
-    if (forget.result) setTimingNotice("");
-  }, [forget.result]);
   const group = useRef<HTMLDivElement>(null);
   const { provider, accepted } = connection;
 
@@ -280,7 +277,10 @@ export function NoticingRows({
       </div>
       {/* Outside the rows, so a closed one never silences a delete's or reset's end. */}
       <p className="yui-noticing__live" role="status">
-        {timingNotice || forget.result}
+        {forget.result}
+      </p>
+      <p className="yui-noticing__live" role="status">
+        {timingNotice}
       </p>
     </>
   );

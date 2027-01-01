@@ -48,7 +48,7 @@ export function TimingRow({
   onChange,
   onResetAnnounce,
 }: TimingRowProps) {
-  const [refused, setRefused] = useState<Partial<Record<NoticingTimingField, true>>>({});
+  const [refused, setRefused] = useState<Partial<Record<NoticingTimingField, number>>>({});
   const resetRef = useRef<HTMLDivElement>(null);
 
   const effective = noticingTiming(overrides);
@@ -60,11 +60,12 @@ export function TimingRow({
   const commitField = (spec: NoticingTimingFieldSpec, typed: number | null): void => {
     const ms = typed !== null && Number.isInteger(typed) && typed > 0 ? typed * spec.unitMs : -1;
     if (noticingTimingRefusal(spec.field, ms) !== null) {
-      setRefused((prev) => ({ ...prev, [spec.field]: true }));
+      const kept = Math.round(effective[spec.field] / spec.unitMs);
+      setRefused((prev) => ({ ...prev, [spec.field]: kept }));
       return;
     }
     setRefused((prev) => {
-      if (!prev[spec.field]) return prev;
+      if (prev[spec.field] === undefined) return prev;
       const next = { ...prev };
       delete next[spec.field];
       return next;
@@ -99,13 +100,13 @@ export function TimingRow({
         const minutes = spec.unitMs === 60_000;
         const current = Math.round(effective[spec.field] / spec.unitMs);
         const hint =
-          !disabled && refused[spec.field]
+          !disabled && refused[spec.field] === current
             ? t(minutes ? "noticing.timing_range_kept_min" : "noticing.timing_range_kept_sec", {
                 min: spec.min,
                 max: spec.max,
                 kept: current,
               })
-            : undefined;
+            : "";
         return (
           <NumberRow
             key={spec.field}

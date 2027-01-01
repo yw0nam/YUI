@@ -21,6 +21,14 @@ function reasonLine(item: Record<string, unknown>): string {
   return parts.join(" · ");
 }
 
+function formatAmount(row: SettingRow, v: number): string {
+  if (row.ordinalKey) return t(row.ordinalKey, { n: v + 1 });
+  if (!row.unit) return String(v);
+  const n = Math.round(v / row.unit.per);
+  const unit = t(row.unit.suffixKey);
+  return t("settings_request.amount", { n, unit });
+}
+
 /** A value as the row's control in the settings window shows it. */
 function value(row: SettingRow | undefined, v: unknown): string {
   if (typeof v === "boolean") return t(v ? "settings_request.on" : "settings_request.off");
@@ -41,12 +49,12 @@ function value(row: SettingRow | undefined, v: unknown): string {
     return t(row.valueLabels[String(v)]!);
   }
   if (typeof v !== "number" || !row) return oneLine(String(v));
-  if (v === 0 && row.zeroIsDefault) return t("settings_request.default");
-  if (row.ordinalKey) return t(row.ordinalKey, { n: v + 1 });
-  if (!row.unit) return String(v);
-  const n = Math.round(v / row.unit.per);
-  const unit = t(row.unit.suffixKey);
-  return t("settings_request.amount", { n, unit });
+  if (v === 0 && row.zeroIsDefault) {
+    return row.defaultValue !== undefined
+      ? t("settings_request.default_value", { value: formatAmount(row, row.defaultValue) })
+      : t("settings_request.default");
+  }
+  return formatAmount(row, v);
 }
 
 /** The items of `list` that `other` does not hold as they are. */

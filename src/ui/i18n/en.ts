@@ -1157,6 +1157,7 @@ const en: Record<string, string> = {
   "settings_request.change": "{label} ({from} → {to})",
   "settings_request.amount": "{n} {unit}",
   "settings_request.default": "Default",
+  "settings_request.default_value": "Default ({value})",
   "settings_request.none": "None",
   "settings_request.why": "“{why}”",
   "settings_request.allow": "Allow",
@@ -1797,11 +1798,11 @@ const en: Record<string, string> = {
   "noticing.asks_pic_add": "{base} A picture goes after {seconds} seconds on a window.",
   "noticing.sends_pic": "A picture of the window you're using, after {seconds} seconds on a window",
   "noticing.not_sent_pic_add":
-    "{base}. YUI's own windows are never in it. Anything visible inside the window you're using appears in its picture.",
+    "{base}. YUI's own windows are never in a window picture. Anything visible inside the window you're using appears in its picture.",
   "noticing.stays_pic_add":
     "{base} YUI doesn't save window pictures on this computer. {company} and your agent may keep what they receive.",
   "noticing.agent_gets_pic_add":
-    "{base} If she speaks right then, she may also get a larger copy of that window picture.",
+    "{base} If she has a reason to speak right then, she may also get a larger copy of that window picture.",
   "noticing.sign_on_pic": "Remembering apps and windows · with window pictures",
   "noticing.menu_pic_label": "Window picture",
   "noticing.menu_pic_setup": "Off · Set up in Settings",

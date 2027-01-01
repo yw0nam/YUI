@@ -42,6 +42,8 @@ function world(
     agentConnected?: boolean;
     supported?: boolean;
     everyMessage?: boolean;
+    /** Initial frontmost app; null leaves no app seen yet. */
+    frontApp?: string | null;
     lastPicture?: NoticingLastPicture | null;
     answer?: () => Response | Promise<Response>;
   } = {},
@@ -60,31 +62,13 @@ function world(
   noticingSettings.setEnabled(opts.on ?? true);
 
   const tracker = createFrontmostTracker();
-  tracker.onTick({
-    event_name: "os_idle_tick",
-    ts: NOW,
-    data: { frontmost_app: "Sketchbook", frontmost_title: "Draft" },
-  });
-  let frontOverride: string | undefined;
-  let hasFrontOverride = false;
-  const front: { app: string | undefined } = {
-    get app() {
-      return hasFrontOverride ? frontOverride : tracker.lastApp();
-    },
-    set app(next: string | undefined) {
-      if (next === undefined) {
-        hasFrontOverride = true;
-        frontOverride = undefined;
-      } else {
-        hasFrontOverride = false;
-        tracker.onTick({
-          event_name: "os_idle_tick",
-          ts: Date.now(),
-          data: { frontmost_app: next, frontmost_title: "Window" },
-        });
-      }
-    },
-  };
+  const frontTick = (app: string): void =>
+    tracker.onTick({
+      event_name: "os_idle_tick",
+      ts: Date.now(),
+      data: { frontmost_app: app, frontmost_title: "Window" },
+    });
+  if (opts.frontApp !== null) frontTick(opts.frontApp ?? "Sketchbook");
   const did: string[] = [];
   const requests: { url: string; key: string | null }[] = [];
   const agentListeners = new Set<() => void>();
@@ -150,7 +134,7 @@ function world(
     takesOver: () => noticingSettings.get().enabled && !noticingSettings.get().paused,
     agentConnected: agent,
     getFetch: async () => fetchImpl,
-    frontApp: () => front.app,
+    frontApp: tracker.lastApp,
     subscribeFrontApp: tracker.subscribe,
     frontWindowSupported: async () => opts.supported ?? true,
     lastPicture: () => lastPic.current,
@@ -170,7 +154,7 @@ function world(
     excludedAppsSettings,
     screenshotSettings,
     keys,
-    front,
+    frontTick,
     lastPic,
     did,
     requests,
@@ -305,7 +289,7 @@ it("keeps a result that arrived after the menu closed for the next open", async 
 it("leaves the app out that was in front before the menu opened, and takes it back", async () => {
   const w = world();
   w.sign.menu.opened();
-  w.front.app = "Notes";
+  w.frontTick("Notes");
 
   await w.sign.menu.pick("app");
   expect([w.excludedAppsSettings.get(), w.rows()[3], w.sign.menu.read().announcement]).toEqual([
@@ -319,8 +303,7 @@ it("leaves the app out that was in front before the menu opened, and takes it ba
 });
 
 it("offers no app pill when no app was seen in front", () => {
-  const w = world();
-  w.front.app = undefined;
+  const w = world({ frontApp: null });
   w.sign.menu.opened();
   expect(w.rows().map(([id]) => id)).toEqual(["pause", "picture", "forget", "settings"]);
 });
@@ -743,9 +726,9 @@ it("leaves the note-pic look when an excluded app comes to the front through fro
   w.tell.subscribe(redraws);
   expect(w.tell.get()?.look).toBe("pic");
 
-  w.front.app = "1Password";
+  w.frontTick("1Password");
   expect([redraws.mock.calls.length, w.tell.get()?.look]).toEqual([1, "on"]);
 
-  w.front.app = "Sketchbook";
+  w.frontTick("Sketchbook");
   expect([redraws.mock.calls.length, w.tell.get()?.look]).toEqual([2, "pic"]);
 });

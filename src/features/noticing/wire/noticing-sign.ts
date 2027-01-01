@@ -301,7 +301,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         app = deps.frontApp();
         stopAgeTimer();
         ageTimer = setInterval(() => {
-          if (!disposed && menuOpen && deps.lastPicture() !== null) changed();
+          if (deps.lastPicture() !== null) changed();
         }, 60_000);
         changed();
       },

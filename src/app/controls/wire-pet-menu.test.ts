@@ -292,7 +292,7 @@ it("redraws an open Character menu when the unread letters change and opens the 
   expect([unread, openLetters.mock.calls.length]).toEqual([1, 1]);
 });
 
-it("shows the quiet capture icon when a picture is read and clears Last picture from the menu on record delete", async () => {
+it("shows the quiet capture icon when a picture is read and clears Last picture from the menu when the picture store forgets it", async () => {
   const { emitted, noticingSettings, pictures, statusLabel, receive } = wired();
   noticingSettings.setKey("google", "key");
   noticingSettings.setAccepted("google", true);

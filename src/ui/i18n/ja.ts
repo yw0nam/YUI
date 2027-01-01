@@ -1167,6 +1167,7 @@ const ja: Record<string, string> = {
   "settings_request.change": "{label}（{from} → {to}）",
   "settings_request.amount": "{n}{unit}",
   "settings_request.default": "既定値",
+  "settings_request.default_value": "既定値（{value}）",
   "settings_request.none": "なし",
   "settings_request.why": "「{why}」",
   "settings_request.allow": "許可",
@@ -1815,7 +1816,7 @@ const ja: Record<string, string> = {
   "noticing.stays_pic_add":
     "{base}YUIはウィンドウ画像をこのコンピューターに保存しません。{company} やエージェントは受け取った内容を保持する場合があります。",
   "noticing.agent_gets_pic_add":
-    "{base}その場で話しかけるときは、そのウィンドウ画像の大きめのコピーも渡すことがあります。",
+    "{base}その場で話しかける理由があるときは、そのウィンドウ画像の大きめのコピーも渡すことがあります。",
   "noticing.sign_on_pic": "アプリとウィンドウを記憶中 · ウィンドウ画像あり",
   "noticing.menu_pic_label": "ウィンドウ画像",
   "noticing.menu_pic_setup": "オフ · 設定でオンにする",

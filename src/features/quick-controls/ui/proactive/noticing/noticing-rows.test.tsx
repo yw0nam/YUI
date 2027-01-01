@@ -315,7 +315,7 @@ describe("Remembers what I'm doing — what is sent", () => {
       lines.includes("- A picture of the window you're using, after 20 seconds on a window"),
       lines.some((line) =>
         line.includes(
-          "If she speaks right then, she may also get a larger copy of that window picture.",
+          "If she has a reason to speak right then, she may also get a larger copy of that window picture.",
         ),
       ),
     ]).toEqual([
@@ -346,6 +346,10 @@ describe("Remembers what I'm doing — what is sent", () => {
 
     const input = timing.field(PIC_INTERVAL);
     expect(input.value).toBe("3");
+    const hintEl = timing.el.querySelector<HTMLElement>(`#${input.id}-hint`);
+    expect(hintEl?.getAttribute("role")).toBe("status");
+    expect(hintEl?.textContent).toBe("");
+    expect(input.getAttribute("aria-describedby")).toBeNull();
 
     act(() => input.focus());
     fireEvent.change(input, { target: { value: "10" } });
@@ -359,7 +363,14 @@ describe("Remembers what I'm doing — what is sent", () => {
     act(() => input.blur());
     expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(600_000);
     expect(input.value).toBe("10");
-    expect(timing.text()).toContain("Use 1 to 60 min. Kept 10 min.");
+    expect(hintEl?.textContent).toBe("Use 1 to 60 min. Kept 10 min.");
+    expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-hint`);
+
+    // A change from an agent or another window drops the stale refusal hint.
+    act(() => stores.noticingTimingSettings.set({ picture_interval_ms: 15 * 60_000 }));
+    expect(input.value).toBe("15");
+    expect(hintEl?.textContent).toBe("");
+    expect(input.getAttribute("aria-describedby")).toBeNull();
 
     await timing.click("button", "Reset to default", 0);
     expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(0);
@@ -367,6 +378,42 @@ describe("Remembers what I'm doing — what is sent", () => {
     expect(value("Timing", row.el)).toBe("Default");
     expect(timing.button("Reset to default")).toBeNull();
     expect(document.activeElement).toBe(input);
+  });
+
+  it("does not re-announce an old delete result when timing is reset and then edited again", async () => {
+    const { sees, open, inside, tab } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    const forget = inside(open("Delete memories", row.el));
+    await forget.click("button", "Last hour");
+    await forget.click("button", "Delete");
+
+    const liveTexts = () =>
+      [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")].map((el) => el.textContent);
+    const deleteRegion = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")].find(
+      (el) => el.textContent === "Deleted the last hour",
+    );
+    expect(deleteRegion).toBeDefined();
+
+    const timing = inside(open("Timing", row.el));
+    const input = timing.field(PIC_INTERVAL);
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "10" } });
+    act(() => input.blur());
+
+    await timing.click("button", "Reset to default", 1);
+    expect(deleteRegion?.textContent).toBe("Deleted the last hour");
+    expect(liveTexts()).toContain("Timing reset to defaults.");
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "12" } });
+    act(() => input.blur());
+    expect(deleteRegion?.textContent).toBe("Deleted the last hour");
+    expect(liveTexts()).not.toContain("Timing reset to defaults.");
   });
 
   it("disables the picture interval field with its reason while window pictures are off, and hides Timing in setup", async () => {
@@ -688,10 +735,10 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
 });
 
 describe("Remembers what I'm doing — deleting", () => {
-  /** The one region that reads results out, with whether anything hides it. */
+  /** The delete live region (alongside the separate timing-reset one), with whether anything hides it. */
   const live = (tab: HTMLElement) => {
     const regions = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")];
-    expect(regions).toHaveLength(1);
+    expect(regions).toHaveLength(2);
     const [el] = regions;
     return { el: el!, seen: !el!.closest("[hidden], details:not([open])") };
   };

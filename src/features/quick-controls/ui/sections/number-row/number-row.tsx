@@ -50,8 +50,8 @@ export function NumberRow({
       sub={sub}
       subId={subId}
       detail={
-        hint ? (
-          <span className="yui-row__sub" id={hintId} role="status">
+        hint !== undefined ? (
+          <span className="yui-row__sub" id={`${id}-hint`} role="status">
             {hint}
           </span>
         ) : null
