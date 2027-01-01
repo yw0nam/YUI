@@ -45,6 +45,8 @@ export interface DecisionContext {
 
 export interface Prepared<Extra> {
   questions: Record<string, string>;
+  /** The question ids that need the window picture. */
+  imageQuestions?: readonly string[];
   data: Extra;
 }
 
@@ -141,7 +143,14 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
             {
               state,
               questions: prepared.questions,
-              ...(picture === null ? {} : { image: picture.small }),
+              ...(picture === null
+                ? {}
+                : {
+                    image: {
+                      url: picture.small,
+                      questions: prepared.imageQuestions ?? [],
+                    },
+                  }),
             },
             request.signal,
           );

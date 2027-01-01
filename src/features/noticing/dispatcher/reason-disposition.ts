@@ -16,7 +16,7 @@ import type { ReasonAsk, ReasonRows } from "./moment-slots";
 import type { MomentKind, WindowNow } from "./moments";
 import type { RepeatGuard } from "./no-repeat";
 import { askableRows, closestAnswer, pickAnswer } from "./reason-pick";
-import { buildReasonQuestions } from "./reason-questions";
+import { appliesQuestionId, buildReasonQuestions } from "./reason-questions";
 import type { WindowPicture } from "./window-picture";
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
@@ -128,6 +128,7 @@ export function createReasonDisposition(deps: {
       if (askable.rows.length === 0) return null;
       return {
         questions: buildReasonQuestions(askable.rows),
+        imageQuestions: askable.rows.map((row) => appliesQuestionId(row.id)),
         data: { rows: askable.rows, waiting: deps.waiting() },
       };
     },

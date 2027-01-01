@@ -41,6 +41,8 @@ export interface DecisionRequestInput {
 export abstract class DecisionProviderAdapter {
   /** Most questions this provider takes in one request. */
   abstract readonly maxQuestions: number;
+  /** Whether the provider counts a picture once per question in the request. */
+  abstract readonly imagePerQuestion: boolean;
   /** Whether the connection holds an address this provider may send a key to. */
   abstract accepts(connection: DecisionConnection): boolean;
   abstract request(

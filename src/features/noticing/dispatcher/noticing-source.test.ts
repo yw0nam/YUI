@@ -1427,6 +1427,7 @@ describe("noticing source — readiness bars", () => {
 describe("noticing source — window pictures", () => {
   const LARGE = "data:image/jpeg;base64,AAAA";
   const SMALL = "data:image/jpeg;base64,BBBB";
+  const PICTURE = { url: SMALL, questions: ["applies:stuck"] };
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1510,7 +1511,7 @@ describe("noticing source — window pictures", () => {
     else await cameBack(h, T0);
 
     if (picture) {
-      expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+      expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
       expect(capture).toHaveBeenCalledOnce();
       await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
       expect(
@@ -1532,7 +1533,7 @@ describe("noticing source — window pictures", () => {
     await h.source.start();
 
     await settle(h, T0 + 60_000);
-    expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+    expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
     await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     await settle(h, T0 + 120_000, 2);
@@ -1540,7 +1541,7 @@ describe("noticing source — window pictures", () => {
     expect(capture).toHaveBeenCalledOnce();
 
     await settle(h, T0 + 240_000, 3);
-    expect(h.decide.mock.calls[2]![0].image).toBe(SMALL);
+    expect(h.decide.mock.calls[2]![0].image).toEqual(PICTURE);
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
@@ -1563,7 +1564,7 @@ describe("noticing source — window pictures", () => {
     expect(capture).toHaveBeenCalledOnce();
 
     await settle(h, T0 + 240_000, 3);
-    expect(h.decide.mock.calls[2]![0].image).toBe(SMALL);
+    expect(h.decide.mock.calls[2]![0].image).toEqual(PICTURE);
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
@@ -1590,11 +1591,11 @@ describe("noticing source — window pictures", () => {
     await h.source.start();
 
     await settle(h, T0 + 60_000);
-    expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+    expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
     expect(h.pushed).toEqual([]);
 
     await settle(h, T0 + 120_000, 2);
-    expect(h.decide.mock.calls[1]![0].image).toBe(SMALL);
+    expect(h.decide.mock.calls[1]![0].image).toEqual(PICTURE);
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
@@ -1652,7 +1653,7 @@ describe("noticing source — window pictures", () => {
     await h.source.start();
 
     await settle(h, T0 + 60_000);
-    expect(decide.mock.calls[0]![0].image).toBe(SMALL);
+    expect(decide.mock.calls[0]![0].image).toEqual(PICTURE);
     h.now = T0 + 60_050;
     h.settings.sendWindowImage = false;
     h.source.settingsChanged();

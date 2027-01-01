@@ -18,14 +18,16 @@ export { isValidDecisionAddress };
 
 // 8 s: all questions of one call with no retry; a moment that waits this long has passed.
 const TIMEOUT_MS = 8_000;
+// 15 s: Alibaba calls with a 768x480 picture took 4.8–6.8 s (measured 2027-01-01).
+const PICTURE_TIMEOUT_MS = 15_000;
 const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
 const CHECK_QUESTION = "Is this state the connection check?";
 
 export type DecisionDecideInput = {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
-  /** A JPEG data URL the decision model reads with the state. */
-  image?: string;
+  /** The JPEG data URL and the question ids that need the picture. */
+  image?: { url: string; questions: readonly string[] };
 };
 
 export interface DecisionClient {
@@ -120,22 +122,40 @@ export function createDecisionClient(
       logCall("warn", "refused", started, 0);
       return { kind: "refused" };
     }
-    const chunks: Record<string, DecisionQuestion>[] = [];
-    for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
-      chunks.push(Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)));
+    const chunks: { questions: Record<string, DecisionQuestion>; image?: string }[] = [];
+    if (input.image !== undefined && adapter.imagePerQuestion) {
+      const pictureIds = input.image.questions
+        .slice(0, adapter.maxQuestions)
+        .filter((id) => id in input.questions);
+      if (pictureIds.length > 0) {
+        chunks.push({
+          questions: Object.fromEntries(pictureIds.map((id) => [id, input.questions[id]!])),
+          image: input.image.url,
+        });
+      }
+      const rest = entries.filter(([id]) => !pictureIds.includes(id));
+      for (let i = 0; i < rest.length; i += adapter.maxQuestions) {
+        chunks.push({
+          questions: Object.fromEntries(rest.slice(i, i + adapter.maxQuestions)),
+        });
+      }
+    } else {
+      for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
+        chunks.push({
+          questions: Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)),
+          ...(i === 0 && input.image !== undefined ? { image: input.image.url } : {}),
+        });
+      }
     }
-    const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
+    const hasPicture = chunks.some((chunk) => chunk.image !== undefined);
+    const deadline = createDeadlineSignal(
+      hasPicture ? PICTURE_TIMEOUT_MS : TIMEOUT_MS,
+      "Decision model request timed out",
+    );
     try {
       const sent = await Promise.all(
-        chunks.map((questions, index) =>
-          send(
-            input.state,
-            questions,
-            started,
-            deadline.signal,
-            signal,
-            index === 0 ? input.image : undefined,
-          ),
+        chunks.map((chunk) =>
+          send(input.state, chunk.questions, started, deadline.signal, signal, chunk.image),
         ),
       );
       const answers: DecisionAnswer[] = [];
@@ -156,7 +176,7 @@ export function createDecisionClient(
       return {
         probabilities,
         inputTokens,
-        ...(input.image !== undefined && sent[0]?.ok ? { imageRead: true as const } : {}),
+        ...(chunks[0]?.image !== undefined && sent[0]?.ok ? { imageRead: true as const } : {}),
       };
     } finally {
       deadline.clear();

@@ -149,11 +149,31 @@ describe("createDecisionClient", () => {
     });
   });
 
-  it("sends 20 questions on Alibaba in two parts with the image only on the first, and marks the image read when that part answers", async () => {
-    const asked = Object.fromEntries(
-      Array.from({ length: 20 }, (_, i) => [`q${i}`, `Question ${i}?`]),
-    );
-    const image = "data:image/jpeg;base64,AAAA";
+  function pictureQuestions(applies: number, skips: number) {
+    const questions: Record<string, string> = {};
+    const appliesIds: string[] = [];
+    const skipsIds: string[] = [];
+    for (let i = 0; i < Math.max(applies, skips); i++) {
+      if (i < applies) {
+        const id = `applies:r${i}`;
+        appliesIds.push(id);
+        questions[id] = `Does reason ${i} apply?`;
+      }
+      if (i < skips) {
+        const id = `skips:r${i}`;
+        skipsIds.push(id);
+        questions[id] = `Is skip ${i} true?`;
+      }
+    }
+    return { questions, appliesIds, skipsIds };
+  }
+
+  it.each([
+    ["Alibaba Cloud with 10 applies and 8 skips", 10, 8, 10, 8],
+    ["Alibaba Cloud with 20 applies and 2 skips", 20, 2, 16, 6],
+  ] as const)("sends only the applies questions with the picture on %s", async (_name, applies, skips, pictureCount, textCount) => {
+    const { questions, appliesIds } = pictureQuestions(applies, skips);
+    const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
     const state = { window_now: { app: "Editor", title: "notes.md" } };
     const { fetchImpl, calls } = recordFetch((body) => {
       const ids = Object.keys((body?.questions as object) ?? {});
@@ -164,26 +184,27 @@ describe("createDecisionClient", () => {
     });
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state, questions: asked, image },
+      { state, questions, image },
       signal,
     );
 
     expect(calls).toHaveLength(2);
-    expect(Object.keys(calls[0]!.body?.questions as object)).toHaveLength(16);
-    expect(Object.keys(calls[1]!.body?.questions as object)).toHaveLength(4);
-    expect(calls[0]!.body).toMatchObject({ state, image: { url: image } });
+    expect(Object.keys(calls[0]!.body?.questions as object)).toEqual(
+      appliesIds.slice(0, pictureCount),
+    );
+    expect(calls[0]!.body).toMatchObject({ state, image: { url: image.url } });
     expect(calls[1]!.body).not.toHaveProperty("image");
+    expect(Object.keys(calls[1]!.body?.questions as object)).toHaveLength(textCount);
     expect(result).toEqual({
-      probabilities: Object.fromEntries(Object.keys(asked).map((id) => [id, 0.5])),
-      inputTokens: 20,
+      probabilities: Object.fromEntries(Object.keys(questions).map((id) => [id, 0.5])),
+      inputTokens: applies + skips,
       imageRead: true,
     });
   });
 
-  it("leaves imageRead out when only the second part of an Alibaba split was answered", async () => {
-    const asked = Object.fromEntries(
-      Array.from({ length: 20 }, (_, i) => [`q${i}`, `Question ${i}?`]),
-    );
+  it("leaves imageRead out when only the text part of an Alibaba split was answered", async () => {
+    const { questions, appliesIds, skipsIds } = pictureQuestions(10, 8);
+    const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
     let call = 0;
     const { fetchImpl, calls } = recordFetch((body) => {
       call++;
@@ -191,29 +212,32 @@ describe("createDecisionClient", () => {
       const ids = Object.keys((body?.questions as object) ?? {});
       return jsonResponse({
         answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.4 }])),
-        usage: { input_tokens: 4 },
+        usage: { input_tokens: ids.length },
       });
     });
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, questions: asked, image: "data:image/jpeg;base64,AAAA" },
+      { state: {}, questions, image },
       signal,
     );
 
     expect(calls).toHaveLength(2);
+    expect(calls[0]!.body).toMatchObject({ image: { url: image.url } });
     expect(calls[1]!.body).not.toHaveProperty("image");
     expect(result).toEqual({
-      probabilities: { q16: 0.4, q17: 0.4, q18: 0.4, q19: 0.4 },
-      inputTokens: 4,
+      probabilities: Object.fromEntries(skipsIds.map((id) => [id, 0.4])),
+      inputTokens: skipsIds.length,
     });
   });
 
-  it("sends Google the state as a text block and the image as an image block", async () => {
+  it("sends Google all 18 questions in one request with the state text and image blocks", async () => {
     const state = { window_now: { app: "Editor", title: "notes.md" } };
+    const { questions, appliesIds } = pictureQuestions(10, 8);
+    const image = { url: "data:image/jpeg;base64,AAAA", questions: appliesIds };
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(GOOGLE_ANSWER));
 
     await createDecisionClient(google(), { fetch: fetchImpl }).decide(
-      { state, questions: QUESTIONS, image: "data:image/jpeg;base64,AAAA" },
+      { state, questions, image },
       signal,
     );
 
@@ -224,10 +248,32 @@ describe("createDecisionClient", () => {
         { type: "text", text: JSON.stringify(state) },
         { type: "image", data: "AAAA", mime_type: "image/jpeg" },
       ],
-      questions: {
-        reason: { type: "noul", instructions: QUESTION },
-      },
+      questions: Object.fromEntries(
+        Object.entries(questions).map(([id, text]) => [id, { type: "noul", instructions: text }]),
+      ),
     });
+  });
+
+  it.each([
+    [
+      "a picture call",
+      { image: { url: "data:image/jpeg;base64,AAAA", questions: ["reason"] } },
+      { probabilities: { reason: 0.96 }, inputTokens: 226, imageRead: true },
+    ],
+    ["a text call", {}, { kind: "unreachable" }],
+  ] as const)("lets %s finish after 10 s only with the picture's 15 s limit", async (_name, extra, expected) => {
+    vi.useFakeTimers();
+    const fetchImpl: typeof globalThis.fetch = () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve(jsonResponse(ALIBABA_RECORDED_ANSWER)), 10_000);
+      });
+    const pending = createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state: {}, questions: QUESTIONS, ...extra },
+      signal,
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await pending).toEqual(expected);
   });
 
   it("requests the address origin plus the systemone path when the address has a path", async () => {

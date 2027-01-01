@@ -38,6 +38,7 @@ export function nextMidnightPacific(nowMs: number): string {
 
 export class GoogleDecisionAdapter extends DecisionProviderAdapter {
   readonly maxQuestions = MAX_QUESTIONS;
+  readonly imagePerQuestion = false;
 
   accepts(): boolean {
     return true;

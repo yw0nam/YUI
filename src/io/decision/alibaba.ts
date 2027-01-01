@@ -32,6 +32,7 @@ export function isValidDecisionAddress(address: string): boolean {
 
 export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
   readonly maxQuestions = MAX_QUESTIONS;
+  readonly imagePerQuestion = true;
 
   accepts(connection: DecisionConnection): boolean {
     return connection.address !== undefined && isValidDecisionAddress(connection.address);
