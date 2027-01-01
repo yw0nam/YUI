@@ -12,6 +12,7 @@ import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-lis
 import type { Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import { NOTICING_TIMING_DEFAULTS } from "../../../settings/noticing/noticing-timing-settings";
 import type {
   SpeakingReason,
   SpeakingReasonsSettings,
@@ -212,6 +213,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     lull: lull.lull,
     agentConnected: () => true,
     capture,
+    timing: () => NOTICING_TIMING_DEFAULTS,
     ...over,
   });
   let lastWindow = { app: "A", title: "Doc" };
@@ -509,46 +511,55 @@ describe("noticing source — active and taking over", () => {
 });
 
 describe("noticing source — the moments", () => {
-  it("reports a settled window once, 20 s after it last changed", async () => {
-    const h = make();
+  it.each([
+    ["the default settle time", 20_000],
+    ["a 30-second settle time", 30_000],
+  ] as const)("reports a settled window once after %s", async (_name, settleMs) => {
+    const h = make({ timing: () => ({ ...NOTICING_TIMING_DEFAULTS, settle_ms: settleMs }) });
     await h.source.start();
     h.emit("A", "Doc");
-    h.now = T0 + 19_000;
+    h.now = T0 + settleMs - 1_000;
     h.emit("A", "Doc");
     await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
 
-    h.now = T0 + 20_000;
+    h.now = T0 + settleMs;
     h.emit("A", "Doc");
     await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     expect(h.pushed[0]!.payload?.moment).toBe("settle");
 
-    h.now = T0 + 25_000;
+    h.now = T0 + settleMs + 5_000;
     h.emit("A", "Doc");
     await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
   });
 
-  it("reports coming back after at least five minutes away", async () => {
-    const h = make();
+  it.each([
+    ["the default away time", 300_000],
+    ["a one-minute away time", 60_000],
+  ] as const)("reports coming back after at least %s away", async (_name, awayMs) => {
+    const h = make({ timing: () => ({ ...NOTICING_TIMING_DEFAULTS, away_ms: awayMs }) });
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 10_000;
     h.emit("A", "Doc", 200_000);
-    h.now = T0 + 10_000 + 5 * 60_000;
+    h.now = T0 + 10_000 + awayMs;
     h.emit("A", "Doc", 500);
     await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
     expect(h.pushed[0]!.payload?.moment).toBe("came_back");
   });
 
-  it("does not report coming back before five minutes away", async () => {
-    const h = make();
+  it.each([
+    ["the default away time", 300_000],
+    ["a one-minute away time", 60_000],
+  ] as const)("does not report coming back before %s away", async (_name, awayMs) => {
+    const h = make({ timing: () => ({ ...NOTICING_TIMING_DEFAULTS, away_ms: awayMs }) });
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 1_000;
     h.emit("A", "Doc", 200_000);
-    h.now = T0 + 300_000;
+    h.now = T0 + 1_000 + awayMs - 1_000;
     h.emit("A", "Doc", 500);
     await macrotask();
 
@@ -927,8 +938,11 @@ describe("noticing source — moments while busy, held or excluded", () => {
     applies: "You work later.",
   };
 
-  async function heldBreak(decide: ReturnType<typeof vi.fn>): Promise<ReturnType<typeof make>> {
-    const h = make({ decide: decide as never });
+  async function heldBreak(
+    decide: ReturnType<typeof vi.fn>,
+    timing?: () => typeof NOTICING_TIMING_DEFAULTS,
+  ): Promise<ReturnType<typeof make>> {
+    const h = make({ decide: decide as never, ...(timing === undefined ? {} : { timing }) });
     h.reasons = { entries: [STUCK, LATE, LATE2] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -1012,10 +1026,16 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["late"]);
   });
 
-  it("keeps the first 30 minutes when a moment picks the held reason again", async () => {
+  it.each([
+    ["the default break wait", 1_800_000],
+    ["a ten-minute break wait", 600_000],
+  ] as const)("keeps the first %s when a moment picks the held reason again", async (_name, breakWaitMs) => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
-    const h = await heldBreak(decide);
-    h.now += 29 * 60_000;
+    const h = await heldBreak(decide, () => ({
+      ...NOTICING_TIMING_DEFAULTS,
+      break_wait_ms: breakWaitMs,
+    }));
+    h.now += breakWaitMs - 60_000;
     poke(h);
     await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     await macrotask();
@@ -1027,7 +1047,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
       expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
         reason: "late",
         outcome: "dropped",
-        why: "after 30 minutes",
+        why: "waited too long",
       }),
     );
   });
@@ -1134,9 +1154,15 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toHaveLength(1);
   });
 
-  it("keeps a held reason while an excluded app is in front, and drops it after 30 minutes", async () => {
+  it.each([
+    ["the default break wait", 1_800_000],
+    ["a ten-minute break wait", 600_000],
+  ] as const)("keeps a held reason while an excluded app is in front, and drops it after %s", async (_name, breakWaitMs) => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
-    const h = await heldBreak(decide);
+    const h = await heldBreak(decide, () => ({
+      ...NOTICING_TIMING_DEFAULTS,
+      break_wait_ms: breakWaitMs,
+    }));
 
     h.excluded.add("Slack");
     h.now += 1_000;
@@ -1144,13 +1170,13 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await macrotask();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
-    h.now = T0 + 20_000 + 30 * 60_000;
+    h.now = T0 + 20_000 + breakWaitMs;
     h.emit("Slack", "Chat");
     await vi.waitFor(() =>
       expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
         reason: "late",
         outcome: "dropped",
-        why: "after 30 minutes",
+        why: "waited too long",
       }),
     );
 
@@ -1453,7 +1479,11 @@ describe("noticing source — window pictures", () => {
     return canvas;
   }
 
-  function pictureMake(switchOn: boolean, capture?: () => Promise<ScreenCaptureResult>) {
+  function pictureMake(
+    switchOn: boolean,
+    capture?: () => Promise<ScreenCaptureResult>,
+    timing?: NoticingSourceDeps["timing"],
+  ) {
     const captureSpy = vi.fn(
       capture ??
         (async (): Promise<ScreenCaptureResult> => ({
@@ -1468,7 +1498,11 @@ describe("noticing source — window pictures", () => {
         ...(input.image === undefined ? {} : { imageRead: true as const }),
       }),
     );
-    const h = make({ decide: decide as never, capture: captureSpy as never });
+    const h = make({
+      decide: decide as never,
+      capture: captureSpy as never,
+      ...(timing === undefined ? {} : { timing }),
+    });
     h.settings.sendWindowImage = switchOn;
     return { h, capture: captureSpy, decide };
   }
@@ -1527,20 +1561,26 @@ describe("noticing source — window pictures", () => {
     }
   });
 
-  it("asks the same window without a picture within three minutes of the model reading one and with one after", async () => {
+  it.each([
+    ["the default picture wait", 180_000, 120_000, 240_000],
+    ["a one-minute picture wait", 60_000, 90_000, 120_000],
+  ] as const)("asks the same window without a picture within %s of the model reading one and with one after", async (_name, pictureIntervalMs, withinAt, afterAt) => {
     stubJpeg();
-    const { h, capture } = pictureMake(true);
+    const { h, capture } = pictureMake(true, undefined, () => ({
+      ...NOTICING_TIMING_DEFAULTS,
+      picture_interval_ms: pictureIntervalMs,
+    }));
     await h.source.start();
 
     await settle(h, T0 + 60_000);
     expect(h.decide.mock.calls[0]![0].image).toEqual(PICTURE);
     await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
-    await settle(h, T0 + 120_000, 2);
+    await settle(h, T0 + withinAt, 2);
     expect(h.decide.mock.calls[1]![0].image).toBeUndefined();
     expect(capture).toHaveBeenCalledOnce();
 
-    await settle(h, T0 + 240_000, 3);
+    await settle(h, T0 + afterAt, 3);
     expect(h.decide.mock.calls[2]![0].image).toEqual(PICTURE);
     expect(capture).toHaveBeenCalledTimes(2);
   });

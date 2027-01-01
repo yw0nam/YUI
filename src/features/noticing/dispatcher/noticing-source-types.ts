@@ -13,6 +13,7 @@ import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import type { NoticingTiming } from "../../../settings/noticing/noticing-timing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
 import type { WaitingThread } from "./finished-turn";
 import type { Ask } from "./moment-slots";
@@ -48,6 +49,8 @@ export interface NoticingSourceDeps {
   agentConnected: () => boolean;
   /** One front-window capture at the capturer's size limit. */
   capture: () => Promise<ScreenCaptureResult>;
+  /** The effective noticing times, read at each check. */
+  timing: () => NoticingTiming;
 }
 
 export interface NoticingSource {

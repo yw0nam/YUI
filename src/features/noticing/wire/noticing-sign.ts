@@ -6,6 +6,7 @@ import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
 import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
+import { noticingTiming } from "../../../settings/noticing/noticing-timing-settings";
 import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
@@ -22,7 +23,11 @@ export interface AgentConnected {
 export interface NoticingSignDeps {
   settings: Pick<
     SettingsStores,
-    "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
+    | "noticingSettings"
+    | "noticingTimingSettings"
+    | "decisionHealthSettings"
+    | "excludedAppsSettings"
+    | "decisionKeySettings"
   >;
   activity: Pick<ActivityClient, "onStatus" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
@@ -59,12 +64,18 @@ const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   const { activity, register } = deps;
-  const { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings } =
-    deps.settings;
+  const {
+    noticingSettings,
+    noticingTimingSettings,
+    decisionHealthSettings,
+    excludedAppsSettings,
+    decisionKeySettings,
+  } = deps.settings;
   const check = createDecisionCheck({
     settings: noticingSettings,
     keys: decisionKeySettings,
     health: decisionHealthSettings,
+    timeoutMs: () => noticingTiming(noticingTimingSettings.get()).response_timeout_ms,
     getFetch: deps.getFetch,
   });
   const listeners = new Set<() => void>();

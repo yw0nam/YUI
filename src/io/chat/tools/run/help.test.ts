@@ -426,6 +426,36 @@ describe("helpText", () => {
         comment: "L(noticing.talk_label) [global, allow]",
       },
       {
+        path: "privacy.noticing.picture_interval_ms",
+        type: "number",
+        comment:
+          "L(noticing.timing_picture_interval) [global, allow]; 0 means YUI's default; 60000..3600000 integer",
+      },
+      {
+        path: "privacy.noticing.settle_ms",
+        type: "number",
+        comment:
+          "L(noticing.timing_settle) [global, allow]; 0 means YUI's default; 5000..600000 integer",
+      },
+      {
+        path: "privacy.noticing.away_ms",
+        type: "number",
+        comment:
+          "L(noticing.timing_away) [global, allow]; 0 means YUI's default; 60000..3600000 integer",
+      },
+      {
+        path: "privacy.noticing.break_wait_ms",
+        type: "number",
+        comment:
+          "L(noticing.timing_break_wait) [global, allow]; 0 means YUI's default; 60000..14400000 integer",
+      },
+      {
+        path: "privacy.noticing.response_timeout_ms",
+        type: "number",
+        comment:
+          "L(noticing.timing_response_timeout) [global, allow]; 0 means YUI's default; 3000..30000 integer",
+      },
+      {
         path: "privacy.excluded_apps",
         type: "string[]",
         comment: "L(excluded_apps.label) [global, allow]",
@@ -585,7 +615,7 @@ describe("helpText", () => {
     });
   });
 
-  it("declares the yui API and nine rules, under 16,441", () => {
+  it("declares the yui API and nine rules, under 17,200", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -608,6 +638,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(16441);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(17200);
   });
 });

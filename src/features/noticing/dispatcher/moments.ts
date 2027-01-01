@@ -17,12 +17,8 @@ export interface IdleCue {
   gap_ms: number;
 }
 
-/** Four 5 s polls: a window has settled when app and title have not changed for 20 s. */
-export const SETTLE_MS = 20_000;
-export const CAME_BACK_MS = 5 * 60_000;
-
-/** Reports a window once it has held its app and title for `settleMs`. */
-export function createSettleDetector(settleMs = SETTLE_MS) {
+/** Reports a window once it has held its app and title for its settle time. */
+export function createSettleDetector(settleMs: () => number) {
   let seen: { app: string; title: string; since: number; reported: boolean } | null = null;
   return {
     observe(ts: number, window: WindowNow | null): WindowNow | null {
@@ -34,7 +30,7 @@ export function createSettleDetector(settleMs = SETTLE_MS) {
         seen = { app: window.app, title: window.title, since: ts, reported: false };
         return null;
       }
-      if (!seen.reported && ts - seen.since >= settleMs) {
+      if (!seen.reported && ts - seen.since >= settleMs()) {
         seen.reported = true;
         return { app: window.app, title: window.title };
       }
@@ -46,8 +42,8 @@ export function createSettleDetector(settleMs = SETTLE_MS) {
   };
 }
 
-/** Reports true on the tick the user is present again after staying away at least `cameBackMs`. */
-export function createPresenceTracker(cameBackMs = CAME_BACK_MS) {
+/** Reports true on the tick the user is present again after staying away at least the away time. */
+export function createPresenceTracker(cameBackMs: () => number) {
   let present: boolean | null = null;
   let awaySince: number | null = null;
   return {
@@ -58,7 +54,7 @@ export function createPresenceTracker(cameBackMs = CAME_BACK_MS) {
         return false;
       }
       if (isPresent) {
-        const back = awaySince !== null && ts - awaySince >= cameBackMs;
+        const back = awaySince !== null && ts - awaySince >= cameBackMs();
         present = true;
         awaySince = null;
         return back;

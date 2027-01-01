@@ -260,13 +260,15 @@ export function createOverrideRecordSettings<T extends ScalarFields<T>>(
     current: core.current as () => Readonly<T>,
 
     set(partial: Partial<T>): void {
-      const next = { ...core.current() };
-      for (const k of keys) {
-        if (!(k in partial)) continue;
-        const v = cfg.accept(k, partial[k]);
-        if (v !== undefined) next[k] = v;
-      }
-      core.commit(next);
+      core.update((current) => {
+        const next = { ...current };
+        for (const k of keys) {
+          if (!(k in partial)) continue;
+          const v = cfg.accept(k, partial[k]);
+          if (v !== undefined) next[k] = v;
+        }
+        return next;
+      });
     },
 
     reloadFromStorage: core.reloadFromStorage,

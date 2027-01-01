@@ -12,6 +12,8 @@ export interface DecisionCheckDeps {
   settings: Pick<NoticingSettingsStore, "get" | "reloadFromStorage" | "setAccepted">;
   keys: Pick<DecisionKeySettings, "get" | "reloadFromStorage">;
   health: Pick<DecisionHealthSettingsStore, "set">;
+  /** The response limit read when the client is made. */
+  timeoutMs: () => number;
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
 }
 
@@ -27,7 +29,7 @@ export function createDecisionCheck(deps: DecisionCheckDeps) {
     try {
       const client = createDecisionClient(
         { provider, address: sent.address, key: sent.key },
-        { fetch: await deps.getFetch?.() },
+        { fetch: await deps.getFetch?.(), timeoutMs: deps.timeoutMs() },
       );
       const answer = await client.check(signal);
       failure = "kind" in answer ? answer : null;

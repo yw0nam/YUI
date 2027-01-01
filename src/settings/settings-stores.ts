@@ -66,6 +66,10 @@ import { createDecisionHealthSettings } from "./noticing/decision-health-setting
 import { createDecisionKeySettings } from "./noticing/decision-key-settings";
 import { createNoticingSettings, localStorageNoticingStorage } from "./noticing/noticing-settings";
 import {
+  createNoticingTimingSettings,
+  localStorageNoticingTimingStorage,
+} from "./noticing/noticing-timing-settings";
+import {
   createSpeakingReasonsSettings,
   localStorageSpeakingReasonsStorage,
 } from "./noticing/speaking-reasons-settings";
@@ -324,6 +328,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     health: decisionHealthSettings,
     storage: localStorageNoticingStorage(),
   });
+  // Device-wide noticing times: localStorage overrides the defaults (0 = fallback).
+  const noticingTimingSettings = createNoticingTimingSettings({
+    storage: localStorageNoticingTimingStorage(),
+  });
   const speakingReasonsSettings = createSpeakingReasonsSettings({
     storage: localStorageSpeakingReasonsStorage(),
     locale: opts?.locale,
@@ -396,6 +404,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     excludedAppsSettings,
     pushToTalkSettings,
     noticingSettings,
+    noticingTimingSettings,
     decisionKeySettings,
     decisionHealthSettings,
     speakingReasonsSettings,
@@ -477,6 +486,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   excludedAppsSettings: "broadcast",
   pushToTalkSettings: "broadcast",
   noticingSettings: "broadcast",
+  noticingTimingSettings: "broadcast",
   decisionKeySettings: "broadcast",
   decisionHealthSettings: "broadcast",
   speakingReasonsSettings: "broadcast",

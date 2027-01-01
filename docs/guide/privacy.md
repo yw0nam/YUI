@@ -74,9 +74,9 @@ Each question carries:
 - the app names and titles of your recent windows, and of similar ones from earlier days
 - the titles of waiting messages, where they came from and how often
 - her character card, with your name when the card uses it, and her reasons to speak
-- a picture of the window you are using on a settled question, while its switch is on and the model has not read it in the last 3 minutes
+- a picture of the window you are using on a settled question, while its switch is on and the model has not read it in the last 3 minutes by default
 
-**Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own and keeps her own 3 minutes. [Noticing](../reference/noticing.md) has the full list.
+**Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own and keeps her own wait (3 minutes by default). [Noticing](../reference/noticing.md) has the full list.
 
 **Excluded apps** keeps an app out of the record, the questions and the notes about the app in front while **Remembers what I'm doing** is on; playful reactions skip those apps either way. A picture of your screen can still show an excluded app.
 

@@ -48,6 +48,7 @@ export function wirePetMenu(deps: {
     | "unifiedChatSwitch"
     | "endpointsSettings"
     | "noticingSettings"
+    | "noticingTimingSettings"
     | "decisionHealthSettings"
     | "excludedAppsSettings"
     | "decisionKeySettings"

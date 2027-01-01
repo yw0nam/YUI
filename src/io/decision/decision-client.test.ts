@@ -254,6 +254,25 @@ describe("createDecisionClient", () => {
     });
   });
 
+  it("uses the response limit given when the client is made", async () => {
+    vi.useFakeTimers();
+    const fetchImpl: typeof globalThis.fetch = () => new Promise(() => {});
+    const pending = createDecisionClient(alibaba(), { fetch: fetchImpl, timeoutMs: 3_000 }).decide(
+      { state: {}, questions: QUESTIONS },
+      signal,
+    );
+    let outcome: unknown;
+    void pending.then((value) => {
+      outcome = value;
+    });
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(outcome).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(outcome).toEqual({ kind: "unreachable" });
+  });
+
   it("requests the address origin plus the systemone path when the address has a path", async () => {
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
 
