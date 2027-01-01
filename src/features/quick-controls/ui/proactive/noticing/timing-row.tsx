@@ -32,7 +32,7 @@ const RESET_ALL = Object.fromEntries(
 
 function fieldSub(spec: NoticingTimingFieldSpec, picState: WindowPictureState): string | undefined {
   if (spec.field === "picture_interval_ms") {
-    if (picState === "unsupported") return t("noticing.pic_unsupported");
+    if (picState === "unsupported") return t("screenshot.window_using_unsupported");
     if (picState === "off" || picState === "setup") return t("noticing.timing_pic_off");
     return undefined;
   }

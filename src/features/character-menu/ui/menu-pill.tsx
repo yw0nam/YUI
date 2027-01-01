@@ -1,6 +1,7 @@
 /** One row of a Character menu column: a pill, a divider, a status row, or a pick's Sure?/Cancel row. */
 
 import { clsx } from "clsx";
+import { Fragment } from "react";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
@@ -51,6 +52,24 @@ interface MenuPillProps {
   state?: "resisted" | "slot" | "dim";
 }
 
+function StatusText({ text }: { text: string }) {
+  const parts = text.split(" · ");
+  if (parts.length < 2) return text;
+  return (
+    <span>
+      {parts.map((part, idx) => (
+        <Fragment key={part}>
+          <span className="yui-cmenu__status-part">
+            {part}
+            {idx < parts.length - 1 ? " ·" : ""}
+          </span>
+          {idx < parts.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
   if (variant === "confirm") return <ConfirmRow item={item} />;
   const icon = iconOf(item.glyph);
@@ -67,10 +86,10 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
       // biome-ignore lint/a11y/useFocusableInteractive: a disabled status row the keyboard passes by
       <div className="yui-cmenu__status" role="menuitem" aria-disabled="true">
         {item.value === undefined ? (
-          item.label
+          <StatusText text={item.label} />
         ) : (
           <>
-            <span>{item.label}</span>
+            <StatusText text={item.label} />
             <span className="yui-cmenu__substatus">{item.value}</span>
           </>
         )}

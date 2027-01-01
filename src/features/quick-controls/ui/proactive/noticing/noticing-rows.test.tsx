@@ -243,7 +243,7 @@ describe("Remembers what I'm doing — what is sent", () => {
       {
         checked: "true",
         ariaDisabled: null,
-        sub: "Goes to Google after 20 seconds on a window. Not saved on this computer.",
+        sub: "Goes to Google after 20 seconds on a window. YUI doesn't save it on this computer.",
         title:
           "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
         picInStatement: true,
@@ -262,7 +262,7 @@ describe("Remembers what I'm doing — what is sent", () => {
       {
         checked: "true",
         ariaDisabled: null,
-        sub: "Goes to Google after 20 seconds on a window. Not saved on this computer.",
+        sub: "Goes to Google after 20 seconds on a window. YUI doesn't save it on this computer.",
         title:
           "App names, window titles, and message titles are sent to Google. A window picture goes to Google and your agent.",
         picInStatement: true,
@@ -436,7 +436,9 @@ describe("Remembers what I'm doing — what is sent", () => {
     const sub = sw.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null;
     const lines = statement(row.el);
 
-    expect(sub).toBe("Goes to Google after 90 seconds on a window. Not saved on this computer.");
+    expect(sub).toBe(
+      "Goes to Google after 90 seconds on a window. YUI doesn't save it on this computer.",
+    );
     expect(
       lines.some((line) => line.includes("A picture goes after 90 seconds on a window.")),
     ).toBe(true);

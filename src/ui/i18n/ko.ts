@@ -1737,7 +1737,6 @@ const ko: Record<string, string> = {
   "noticing.alibaba.rest_used_up": "다음 결제일부터 다시 쓸 수 있어요.",
   "noticing.rest_until": "그때까지는 이 기능을 켜기 전처럼 말을 걸어요. 앱과 창은 계속 기억해요.",
   "noticing.rest_unreachable": "다음에 다시 시도해요. 앱과 창은 계속 기억해요.",
-  "noticing.rest_titles": "앱 이름만 기억해요. 어떤 파일이나 페이지였는지는 알 수 없어요.",
   "noticing.rest_agent": "지금은 말을 걸 수 없어요. 앱과 창은 계속 기억해요.",
   "noticing.delete_go": "지우기",
   "noticing.forget_retry": "다시 시도",
@@ -1761,7 +1760,6 @@ const ko: Record<string, string> = {
   "noticing.trouble_unreachable": "{company}에 연결하지 못했어요",
   "noticing.trouble_record": "기억을 저장할 수 없어요",
   "noticing.rest_record": "기억하기를 껐다가 다시 켜 보세요.",
-  "noticing.trouble_titles": "창 제목을 볼 수 없어요",
   "noticing.fix_refused": "키 변경",
   "noticing.fix_unchecked": "키 확인",
   "noticing.forget": "기억 지우기",
@@ -1782,17 +1780,17 @@ const ko: Record<string, string> = {
   // window pictures in noticing
   "noticing.pic_label": "지금 보는 창 사진도 보내기",
   "noticing.pic_sub":
-    "한 창에 {seconds}초 머문 뒤 {company}로 보내요. 이 컴퓨터에는 저장하지 않아요.",
+    "한 창에 {seconds}초 머문 뒤 {company}로 보내요. YUI는 이 컴퓨터에 저장하지 않아요.",
   "noticing.pic_needs_perm": "화면 기록 권한이 필요해요",
-  "noticing.pic_unsupported": "macOS 14 이상이 필요해요.",
-  "noticing.caution_pic_add": "지금 보는 창 사진은 {company}와 내 에이전트로 전송돼요",
-  "noticing.asks_pic_add": "한 창에 {seconds}초 머물면 창 사진이 함께 전송돼요.",
+  "noticing.caution_pic_add": "{base}. 지금 보는 창 사진은 내 에이전트와 {company}로 전송돼요",
+  "noticing.asks_pic_add": "{base} 한 창에 {seconds}초 머물면 창 사진이 함께 전송돼요.",
   "noticing.sends_pic": "한 창에 {seconds}초 머문 뒤 지금 보는 창의 사진",
   "noticing.not_sent_pic_add":
-    "YUI 창은 찍히지 않아요. 지금 보는 창 안에 보이는 내용은 사진에 담겨요.",
+    "{base}. YUI 창은 찍히지 않아요. 지금 보는 창 안에 보이는 내용은 사진에 담겨요.",
   "noticing.stays_pic_add":
-    "YUI는 창 사진을 이 컴퓨터에 저장하지 않아요. {company}와 내 에이전트는 받은 내용을 보관할 수 있어요.",
-  "noticing.agent_gets_pic_add": "그때 바로 말을 걸면 그 창 사진의 더 큰 사본도 전달될 수 있어요.",
+    "{base} YUI는 창 사진을 이 컴퓨터에 저장하지 않아요. 내 에이전트와 {company}에서는 받은 내용을 보관할 수 있어요.",
+  "noticing.agent_gets_pic_add":
+    "{base} 그때 바로 말을 걸면 그 창 사진의 더 큰 사본도 전달될 수 있어요.",
   "noticing.sign_on_pic": "앱과 창 기억 중 · 창 사진 포함",
   "noticing.menu_pic_label": "창 사진",
   "noticing.menu_pic_setup": "꺼짐 · 설정에서 켜기",

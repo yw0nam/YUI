@@ -4,7 +4,7 @@ import type { DecisionProvider } from "../../../../../settings/noticing/decision
 import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
 import { windowPictureState } from "../../../../../settings/noticing/noticing-settings";
 import { CautionRow } from "../../../../../ui/controls/caution-row/caution-row";
-import { getLocale, t } from "../../../../../ui/i18n";
+import { t } from "../../../../../ui/i18n";
 
 interface StatementProps {
   provider: DecisionProvider;
@@ -31,21 +31,17 @@ export function Statement({
   const { company } = DECISION_PROVIDER_INFO[provider];
   const apps = titlesReadable ? "" : "_apps";
   const pic = windowPictureState({ sendWindowImage, supported, titlesReadable }) === "on";
-  const ja = getLocale() === "ja";
-  const joinEnded = (a: string, b: string): string => (ja ? `${a}${b}` : `${a} ${b}`);
-  const joinBare = (a: string, b: string): string => (ja ? `${a}。${b}` : `${a}. ${b}`);
 
   const baseTitle = t(`noticing.caution${talk ? "_talk" : ""}${apps}`, { company });
-  const title = pic ? joinBare(baseTitle, t("noticing.caution_pic_add", { company })) : baseTitle;
-  const asks = pic
-    ? joinEnded(t("noticing.asks"), t("noticing.asks_pic_add", { seconds }))
-    : t("noticing.asks");
+  const title = pic ? t("noticing.caution_pic_add", { base: baseTitle, company }) : baseTitle;
+  const baseAsks = t("noticing.asks");
+  const asks = pic ? t("noticing.asks_pic_add", { base: baseAsks, seconds }) : baseAsks;
   const baseNotSent = t(talk ? "noticing.not_sent_talk" : "noticing.not_sent");
-  const notSent = pic ? joinBare(baseNotSent, t("noticing.not_sent_pic_add")) : baseNotSent;
+  const notSent = pic ? t("noticing.not_sent_pic_add", { base: baseNotSent }) : baseNotSent;
   const baseStays = t(`noticing.stays${apps}`);
-  const stays = pic ? joinEnded(baseStays, t("noticing.stays_pic_add", { company })) : baseStays;
+  const stays = pic ? t("noticing.stays_pic_add", { base: baseStays, company }) : baseStays;
   const baseAgent = t(`noticing.agent_gets${apps}`);
-  const agentGets = pic ? joinEnded(baseAgent, t("noticing.agent_gets_pic_add")) : baseAgent;
+  const agentGets = pic ? t("noticing.agent_gets_pic_add", { base: baseAgent }) : baseAgent;
 
   return (
     <CautionRow label={title}>

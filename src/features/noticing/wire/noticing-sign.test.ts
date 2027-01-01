@@ -2,6 +2,7 @@
 // The notebook and its menu over the real settings stores and a fake activity record.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ActivityStatus } from "../../../io/activity/activity-client";
+import { createFrontmostTracker } from "../../../io/window/frontmost-tracker";
 import { createScreenshotSettings } from "../../../settings/capture/screenshot-settings";
 import { createDecisionHealthSettings } from "../../../settings/noticing/decision-health-settings";
 import { createDecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
@@ -57,7 +58,32 @@ function world(
   noticingSettings.setAccepted(provider, true);
   noticingSettings.setEnabled(opts.on ?? true);
 
-  const front: { app: string | undefined } = { app: "Sketchbook" };
+  const tracker = createFrontmostTracker();
+  tracker.onTick({
+    event_name: "os_idle_tick",
+    ts: NOW,
+    data: { frontmost_app: "Sketchbook", frontmost_title: "Draft" },
+  });
+  let frontOverride: string | undefined;
+  let hasFrontOverride = false;
+  const front: { app: string | undefined } = {
+    get app() {
+      return hasFrontOverride ? frontOverride : tracker.lastApp();
+    },
+    set app(next: string | undefined) {
+      if (next === undefined) {
+        hasFrontOverride = true;
+        frontOverride = undefined;
+      } else {
+        hasFrontOverride = false;
+        tracker.onTick({
+          event_name: "os_idle_tick",
+          ts: Date.now(),
+          data: { frontmost_app: next, frontmost_title: "Window" },
+        });
+      }
+    },
+  };
   const did: string[] = [];
   const requests: { url: string; key: string | null }[] = [];
   const agentListeners = new Set<() => void>();
@@ -124,6 +150,7 @@ function world(
     agentConnected: agent,
     getFetch: async () => fetchImpl,
     frontApp: () => front.app,
+    subscribeFrontApp: tracker.subscribe,
     frontWindowSupported: async () => opts.supported ?? true,
     lastPicture: () => lastPic.current,
     openSettings: (page, focus) =>
@@ -669,4 +696,54 @@ it("opens Settings at the picture switch on first press, then toggles in place a
     true,
     "Window pictures on",
   ]);
+});
+
+it("ages 'Last picture' every minute only while the menu stays open", async () => {
+  const w = world({ lastPicture: { app: "VS Code", at: NOW } });
+  await w.ready();
+  const redraws = vi.fn();
+  w.sign.menu.subscribe(redraws);
+  w.sign.menu.opened();
+  expect(w.sign.menu.read().substatus).toBe("Last picture: VS Code, just now");
+  redraws.mockClear();
+
+  vi.advanceTimersByTime(60_000);
+  expect([redraws.mock.calls.length, w.sign.menu.read().substatus]).toEqual([
+    1,
+    "Last picture: VS Code, 1 min. ago",
+  ]);
+
+  w.sign.menu.closed();
+  redraws.mockClear();
+  vi.advanceTimersByTime(60_000);
+  expect(redraws.mock.calls.length).toBe(0);
+});
+
+it("keeps the every-message share status line even when a trouble row is shown", async () => {
+  const w = world({ everyMessage: true });
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "refused" });
+  w.sign.menu.opened();
+
+  const { status, rows } = w.sign.menu.read();
+  expect([rows[0]?.id, status]).toEqual([
+    "fix",
+    "Window pictures off · Your screen still goes with each message",
+  ]);
+});
+
+it("leaves the note-pic look when an excluded app comes to the front through frontmost-tracker", async () => {
+  const w = world();
+  await w.ready();
+  w.noticingSettings.setSendWindowImage(true);
+  w.excludedAppsSettings.add("1Password");
+  const redraws = vi.fn();
+  w.tell.subscribe(redraws);
+  expect(w.tell.get()?.look).toBe("pic");
+
+  w.front.app = "1Password";
+  expect([redraws.mock.calls.length, w.tell.get()?.look]).toEqual([1, "on"]);
+
+  w.front.app = "Sketchbook";
+  expect([redraws.mock.calls.length, w.tell.get()?.look]).toEqual([2, "pic"]);
 });

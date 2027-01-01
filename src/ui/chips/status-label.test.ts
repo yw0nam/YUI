@@ -2061,9 +2061,21 @@ describe("the notebook of the noticing feature", () => {
       liveTextOutsideOff(),
     ]).toEqual(["true", "Last picture: VS Code, just now", before]);
 
-    capBtn?.blur();
     vi.advanceTimersByTime(5000);
+    expect([p.btn("capture") !== null, p.label()?.textContent]).toEqual([
+      true,
+      "Last picture: VS Code, just now",
+    ]);
+
+    capBtn?.blur();
     expect([p.btn("capture"), liveTextOutsideOff()]).toEqual([null, before]);
+
+    p.tell({ ...PIC, lastPicture: { app: "Safari", at: Date.now() + 10 } });
+    p.hover("capture");
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("capture")).not.toBeNull();
+    window.dispatchEvent(new Event("blur"));
+    expect(p.btn("capture")).toBeNull();
   });
 
   it("adds no second capture icon while the every-message sign or its Undo shows", () => {

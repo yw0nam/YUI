@@ -111,10 +111,14 @@ export function createStatusDisclosure({
   }
 
   function hideImmediately(): void {
+    const first = hoveredKey ?? focusedKey;
+    const second = hoveredKey && focusedKey && hoveredKey !== focusedKey ? focusedKey : null;
     hoveredKey = null;
     focusedKey = null;
     clearTimers();
     setExpanded(null);
+    if (first !== null) onHoldReleased?.(first);
+    if (second !== null) onHoldReleased?.(second);
   }
 
   function hasFocus(key: StatusSegmentKey): boolean {

@@ -104,7 +104,14 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   let forgetState: SignMenuInput["forget"] = "idle";
   let announcement = "";
   let quotaTimer: ReturnType<typeof setTimeout> | undefined;
+  let ageTimer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
+
+  const stopAgeTimer = (): void => {
+    if (ageTimer === undefined) return;
+    clearInterval(ageTimer);
+    ageTimer = undefined;
+  };
 
   const changed = (): void => {
     for (const cb of listeners) cb();
@@ -261,6 +268,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   register(() => {
     disposed = true;
     clearTimeout(quotaTimer);
+    stopAgeTimer();
     for (const off of offs) off?.();
     listeners.clear();
   });
@@ -292,10 +300,15 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       opened() {
         menuOpen = true;
         app = deps.frontApp();
+        stopAgeTimer();
+        ageTimer = setInterval(() => {
+          if (!disposed && menuOpen && deps.lastPicture?.() !== null) changed();
+        }, 60_000);
         changed();
       },
       closed() {
         menuOpen = false;
+        stopAgeTimer();
         announcement = "";
         // A delete still running tells its end at the next open.
         if (forgetState !== "deleting") forgetState = "idle";

@@ -132,7 +132,7 @@ export function NoticingRows({
       ariaLabel={t("noticing.pic_label")}
       sub={
         picState === "unsupported"
-          ? t("noticing.pic_unsupported")
+          ? t("screenshot.window_using_unsupported")
           : !titlesReadable
             ? t("noticing.pic_needs_perm")
             : t("noticing.pic_sub", {

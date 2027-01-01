@@ -338,6 +338,11 @@
   text-wrap: pretty;
 }
 
+.yui-cmenu__status-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .yui-cmenu__substatus {
   color: var(--yui-text-mute);
   font-size: var(--yui-fs-caption);

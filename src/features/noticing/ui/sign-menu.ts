@@ -96,10 +96,16 @@ export function signMenu({
   announcement,
 }: SignMenuInput): MenuRows {
   const pic = pictureRow(picture, app?.name);
+  const everyOffStatus =
+    everyMessageShare && (picture === "off" || picture === "setup")
+      ? t("noticing.announce_pic_off_every")
+      : undefined;
   return {
     label: t("noticing.menu_label"),
     ...(trouble
-      ? {}
+      ? everyOffStatus === undefined
+        ? {}
+        : { status: everyOffStatus }
       : {
           status: statusOf(paused, picture, everyMessageShare),
           ...(lastPicture ? { substatus: formatLastPicture(lastPicture) } : {}),

@@ -1761,7 +1761,6 @@ const ja: Record<string, string> = {
   "noticing.rest_until":
     "それまでは、この機能をオンにする前と同じように話しかけます。アプリとウィンドウは引き続き覚えます。",
   "noticing.rest_unreachable": "あとでもう一度試します。アプリとウィンドウは引き続き覚えます。",
-  "noticing.rest_titles": "アプリ名だけを覚えます。どのファイルやページだったかはわかりません。",
   "noticing.rest_agent": "今は話しかけられません。アプリとウィンドウは引き続き覚えます。",
   "noticing.delete_go": "削除",
   "noticing.forget_retry": "もう一度試す",
@@ -1785,7 +1784,6 @@ const ja: Record<string, string> = {
   "noticing.trouble_unreachable": "{company} に接続できませんでした",
   "noticing.trouble_record": "記憶を保存できません",
   "noticing.rest_record": "記憶をオフにしてから、もう一度オンにしてください。",
-  "noticing.trouble_titles": "ウィンドウのタイトルが見えません",
   "noticing.fix_refused": "キーを変更",
   "noticing.fix_unchecked": "キーを確認",
   "noticing.forget": "記憶を削除",
@@ -1806,18 +1804,18 @@ const ja: Record<string, string> = {
   // window pictures in noticing
   "noticing.pic_label": "使用中のウィンドウの画像も送る",
   "noticing.pic_sub":
-    "同じウィンドウに{seconds}秒とどまると {company} に送ります。このコンピューターには保存しません。",
+    "同じウィンドウに{seconds}秒とどまると {company} に送ります。YUIはこのコンピューターに保存しません。",
   "noticing.pic_needs_perm": "画面収録の許可が必要です",
-  "noticing.pic_unsupported": "macOS 14 以降が必要です。",
-  "noticing.caution_pic_add": "使用中のウィンドウの画像は {company} とエージェントに送信されます",
-  "noticing.asks_pic_add": "同じウィンドウに{seconds}秒とどまると画像も送ります。",
+  "noticing.caution_pic_add":
+    "{base}。使用中のウィンドウの画像は {company} とエージェントに送信されます",
+  "noticing.asks_pic_add": "{base}同じウィンドウに{seconds}秒とどまると画像も送ります。",
   "noticing.sends_pic": "同じウィンドウに{seconds}秒とどまったときの、使用中のウィンドウの画像",
   "noticing.not_sent_pic_add":
-    "YUI自身のウィンドウは写りません。使用中のウィンドウ内に見えている内容は画像に写ります。",
+    "{base}。YUI自身のウィンドウは写りません。使用中のウィンドウ内に見えている内容は画像に写ります。",
   "noticing.stays_pic_add":
-    "YUIはウィンドウ画像をこのコンピューターに保存しません。{company} やエージェントは受け取った内容を保持する場合があります。",
+    "{base}YUIはウィンドウ画像をこのコンピューターに保存しません。{company} やエージェントは受け取った内容を保持する場合があります。",
   "noticing.agent_gets_pic_add":
-    "その場で話しかけるときは、そのウィンドウ画像の大きめのコピーも渡すことがあります。",
+    "{base}その場で話しかけるときは、そのウィンドウ画像の大きめのコピーも渡すことがあります。",
   "noticing.sign_on_pic": "アプリとウィンドウを記憶中 · ウィンドウ画像あり",
   "noticing.menu_pic_label": "ウィンドウ画像",
   "noticing.menu_pic_setup": "オフ · 設定でオンにする",
