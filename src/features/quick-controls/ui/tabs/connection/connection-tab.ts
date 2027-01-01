@@ -29,6 +29,9 @@ export function createConnectionTab(ctx: TabContext): TabController {
     settings: o.settings,
     sourceProvider: o.sourceProvider,
     connection,
+    excludedApps: o.excludedAppsSettings,
+    listOpenApps: o.listOpenApps ?? (async () => []),
+    openScreenSettings: o.openScreenSettings,
     log,
     localAccessSection: o.localAccessSection,
   });
@@ -50,6 +53,7 @@ export function createConnectionTab(ctx: TabContext): TabController {
     },
     entered(): void {
       section.entered();
+      permissions.entered();
       plugins?.entered();
     },
     close: section.close,

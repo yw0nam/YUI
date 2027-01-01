@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MonitorInfo } from "../../../../io/window/capture/screen-source-provider";
 import type { Logger } from "../../../../logger";
 import { createScreenshotSettings } from "../../../../settings/capture/screenshot-settings";
+import { createExcludedAppsSettings } from "../../../../settings/playful/excluded-apps-settings";
 import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs, renderPage } from "../test-helpers";
@@ -29,10 +30,16 @@ const pages: { unmount(): void }[] = [];
 function build({
   enabled = false,
   listMonitors = vi.fn(async (): Promise<MonitorInfo[]> => [{ index: 0, primary: true }]),
+  frontWindowSupported = async () => true,
+  screenRecording = async (): Promise<"granted" | "denied" | "unknown"> => "unknown",
+  openScreenSettings,
   localAccessSection,
 }: {
   enabled?: boolean;
   listMonitors?: () => Promise<MonitorInfo[]>;
+  frontWindowSupported?: () => Promise<boolean>;
+  screenRecording?: () => Promise<"granted" | "denied" | "unknown">;
+  openScreenSettings?: () => void;
   localAccessSection?: () => import("react").ReactNode;
 } = {}) {
   const settings = newSettings();
@@ -43,11 +50,13 @@ function build({
       settings,
       sourceProvider: {
         listMonitors,
-        frontWindowSupported: async () => true,
-        screenRecording: async () => "unknown",
+        frontWindowSupported,
+        screenRecording,
       },
       connection: { isSet: () => true, subscribe: () => () => {} },
+      excludedApps: createExcludedAppsSettings(),
       log,
+      openScreenSettings,
       localAccessSection,
     }),
   );
@@ -162,7 +171,7 @@ describe("screenshot request switch", () => {
     "en",
     "ja",
     "ko",
-  ] as const)("mirrors the enabled row, lists the monitors once allowed, and is named in %s", async (locale) => {
+  ] as const)("mirrors the enabled row, keeps Screen to send hidden when allowed alone, and is named in %s", async (locale) => {
     setLocale(locale);
     const { page, settings, log, listMonitors, switchBtn } = build();
     const button = page.el.querySelector<HTMLButtonElement>(".yui-screenshot-requests-switch")!;
@@ -187,7 +196,8 @@ describe("screenshot request switch", () => {
     expect(settings.get().enabled).toBe(false);
     expect(button.getAttribute("aria-checked")).toBe("true");
     expect(log.info).toHaveBeenCalledWith("screenshot_request_toggle", { allowed: true });
-    expect(listMonitors).toHaveBeenCalledTimes(1);
+    expect(listMonitors).not.toHaveBeenCalled();
+    expect(page.el.querySelector(".yui-monitors")).toBeNull();
     await act(async () => settings.setAllowRequests(false));
     expect(button.getAttribute("aria-checked")).toBe("false");
   });
@@ -199,31 +209,31 @@ describe("monitor list", () => {
     { index: 1, width: 2560, height: 1440 },
   ];
 
-  it("renders one radio per monitor with the current source checked, and follows the store", async () => {
+  it("renders Window you're using plus one radio per monitor with the current source checked, and follows the store", async () => {
     const { settings, view, open } = build({ enabled: true, listMonitors: TWO });
     await open();
 
     const radios = view.getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect(radios[0]!.getAttribute("aria-checked")).toBe("true");
-    expect(radios[1]!.getAttribute("aria-checked")).toBe("false");
-
-    await act(async () => settings.setSource({ kind: "monitor", index: 1 }));
+    expect(radios).toHaveLength(3);
     expect(radios[0]!.getAttribute("aria-checked")).toBe("false");
     expect(radios[1]!.getAttribute("aria-checked")).toBe("true");
+    expect(radios[2]!.getAttribute("aria-checked")).toBe("false");
+
+    await act(async () => settings.setSource({ kind: "monitor", index: 1 }));
+    expect(radios[1]!.getAttribute("aria-checked")).toBe("false");
+    expect(radios[2]!.getAttribute("aria-checked")).toBe("true");
   });
 
   it("renders the empty notice, and a successful empty result is not requested again", async () => {
     const listMonitors = vi.fn(async (): Promise<MonitorInfo[]> => []);
-    const { page, view, open } = build({ enabled: true, listMonitors });
+    const { view, open } = build({ enabled: true, listMonitors });
     await open();
 
     const notice = view.getByRole("status");
     expect(notice.classList.contains("yui-mon__empty")).toBe(true);
     expect(notice.textContent).toBe("No displays found.");
 
-    page.refresh();
-    await settle();
+    await open();
     expect(listMonitors).toHaveBeenCalledTimes(1);
   });
 
@@ -232,7 +242,7 @@ describe("monitor list", () => {
       .fn<() => Promise<MonitorInfo[]>>()
       .mockRejectedValueOnce(new Error("enumeration failed"))
       .mockResolvedValue([{ index: 0, primary: true }]);
-    const { page, view, log, open } = build({ enabled: true, listMonitors });
+    const { view, log, open } = build({ enabled: true, listMonitors });
     await open();
 
     const notice = view.getByRole("status");
@@ -242,11 +252,123 @@ describe("monitor list", () => {
       error: "Error: enumeration failed",
     });
 
-    page.refresh();
-    await settle();
+    await open();
     expect(listMonitors).toHaveBeenCalledTimes(2);
-    expect(view.getAllByRole("radio")).toHaveLength(1);
+    expect(view.getAllByRole("radio")).toHaveLength(2);
     expect(view.queryByRole("status")).toBeNull();
+  });
+
+  it("picking Window you're using stores front_window and updates the row value", async () => {
+    const { page, settings, view, open } = build({ enabled: true, listMonitors: TWO });
+    await open();
+
+    const radio = view.queryByRole("radio", { name: "Window you're using" });
+    expect(radio).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.click(radio!);
+    });
+
+    expect(settings.get().source).toEqual({ kind: "front_window" });
+    expect(radio!.getAttribute("aria-checked")).toBe("true");
+    expect(page.el.querySelector(".yui-disclosure-row__value")?.textContent).toBe(
+      "Window you're using",
+    );
+  });
+
+  it("when front-window capture is not supported, press and arrow store nothing and aria-describedby points only at the macOS line", async () => {
+    const { settings, view, open } = build({
+      enabled: true,
+      listMonitors: TWO,
+      frontWindowSupported: async () => false,
+    });
+    await open();
+
+    const frontRadio = view.getByRole("radio", { name: "Window you're using" });
+    const display1 = view.getByRole("radio", { name: /Display 1/ });
+    expect(frontRadio.getAttribute("aria-disabled")).toBe("true");
+    expect(frontRadio.hasAttribute("disabled")).toBe(false);
+    const descIds = (frontRadio.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(Boolean);
+    expect(descIds.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      "Needs macOS 14 or newer.",
+    ]);
+
+    await act(async () => {
+      fireEvent.click(frontRadio);
+    });
+    expect(settings.get().source).toEqual({ kind: "monitor", index: 0 });
+
+    display1.focus();
+    await act(async () => {
+      fireEvent.keyDown(display1, { key: "ArrowUp" });
+    });
+    expect(document.activeElement).toBe(frontRadio);
+    expect(settings.get().source).toEqual({ kind: "monitor", index: 0 });
+    expect(frontRadio.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("load error with a stored Display 2 keeps it checked, retries via Try again, and focuses the checked radio", async () => {
+    const listMonitors = vi
+      .fn<() => Promise<MonitorInfo[]>>()
+      .mockRejectedValueOnce(new Error("enumeration failed"))
+      .mockResolvedValueOnce([
+        { index: 0, primary: true, width: 1920, height: 1080 },
+        { index: 1, width: 2560, height: 1440 },
+      ]);
+    const { settings, view, open } = build({ enabled: true, listMonitors });
+    await act(async () => settings.setSource({ kind: "monitor", index: 1 }));
+    await open();
+
+    const fallback = view.queryByRole("radio", { name: "Display 2" });
+    expect(fallback?.getAttribute("aria-checked")).toBe("true");
+    const retry = view.queryByRole("button", { name: "Try again" });
+    expect(retry).not.toBeNull();
+
+    retry!.focus();
+    await act(async () => {
+      fireEvent.click(retry!);
+    });
+    await settle();
+
+    expect(listMonitors).toHaveBeenCalledTimes(2);
+    const loadedDisplay2 = view.getByRole("radio", { name: /Display 2/ });
+    expect(loadedDisplay2.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(loadedDisplay2);
+  });
+
+  it.each([
+    ["denied", true],
+    ["unknown", false],
+  ] as const)("screen recording %s: shows permission trouble line=%s while keeping the picked source value", async (permission, expectTrouble) => {
+    const openScreenSettings = vi.fn();
+    const { page, settings, view, open } = build({
+      enabled: true,
+      listMonitors: TWO,
+      screenRecording: async () => permission,
+      openScreenSettings,
+    });
+    await act(async () => settings.setSource({ kind: "front_window" }));
+    await open();
+
+    const value = page.el.querySelector(".yui-disclosure-row__value");
+    expect(value?.textContent).toBe("Window you're using");
+    expect(value?.classList.contains("is-danger")).toBe(expectTrouble);
+
+    const alert = view.queryByRole("alert");
+    const link = view.queryByRole("button", { name: "Open screen settings" });
+    if (expectTrouble) {
+      expect(alert?.textContent).toBe(
+        "Screen recording is off for YUI. Turn it on, then quit and reopen YUI.",
+      );
+      expect(link).not.toBeNull();
+      fireEvent.click(link!);
+      expect(openScreenSettings).toHaveBeenCalledOnce();
+    } else {
+      expect(alert).toBeNull();
+      expect(link).toBeNull();
+    }
   });
 });
 
@@ -285,7 +407,7 @@ describe("createQuickControls — monitor picker error/empty state", () => {
     return qc;
   }
 
-  it("renders one .yui-mon radio per monitor on success, no error/empty row", async () => {
+  it("renders Window you're using plus one .yui-mon radio per monitor on success, no error/empty row", async () => {
     const qc = await openQc({
       sourceProvider: {
         listMonitors: async () => [
@@ -298,7 +420,7 @@ describe("createQuickControls — monitor picker error/empty state", () => {
     });
 
     const rows = qc.el.querySelectorAll<HTMLButtonElement>(".yui-mon[role=radio]");
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(qc.el.querySelector(".yui-mon__error")).toBeNull();
     expect(qc.el.querySelector(".yui-mon__empty")).toBeNull();
 
@@ -316,11 +438,11 @@ describe("createQuickControls — monitor picker error/empty state", () => {
       },
     });
 
-    const err = qc.el.querySelector<HTMLParagraphElement>(".yui-monitors .yui-mon__error");
+    const err = qc.el.querySelector<HTMLParagraphElement>(".yui-mon__error");
     expect(err).not.toBeNull();
     expect(err!.getAttribute("role")).toBe("status");
     expect(err!.textContent).toBe("Could not load the display list.");
-    expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(0);
+    expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(2);
 
     act(() => qc.dispose());
   });
@@ -334,11 +456,11 @@ describe("createQuickControls — monitor picker error/empty state", () => {
       },
     });
 
-    const empty = qc.el.querySelector<HTMLParagraphElement>(".yui-monitors .yui-mon__empty");
+    const empty = qc.el.querySelector<HTMLParagraphElement>(".yui-mon__empty");
     expect(empty).not.toBeNull();
     expect(empty!.getAttribute("role")).toBe("status");
     expect(empty!.textContent).toBe("No displays found.");
-    expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(0);
+    expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(2);
 
     act(() => qc.dispose());
   });

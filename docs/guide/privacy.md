@@ -73,7 +73,7 @@ Each question carries:
 
 **Send recent chat too** adds the last 10 messages of the current chat. Each character on your desktop asks on her own. [Noticing](../reference/noticing.md) has the full list.
 
-**Excluded apps** keeps an app out of the record, the questions and the notes about the app in front while **Remembers what I'm doing** is on; playful reactions skip those apps either way. A picture of your screen can still show an excluded app.
+**Excluded apps** keeps an app out of the record, the questions and the notes about the app in front while **Remembers what I'm doing** is on; playful reactions skip those apps either way. An excluded app in front stops a screen picture, though one visible behind another window can still appear in a picture of a display.
 
 ## What stays on your computer
 

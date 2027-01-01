@@ -160,6 +160,8 @@ export interface QuickControlsOptions {
   excludedAppsSettings: ExcludedAppsSettings;
   /** Lists currently open app names for the excluded-apps quick picks; absent lists none. */
   listOpenApps?: () => Promise<readonly string[]>;
+  /** Opens the macOS Screen Recording pane; absent where there is none. */
+  openScreenSettings?: () => void;
   /** The presentation signal exists on Windows only. */
   windows: boolean;
   /** Proactive speech on/off + cue list store. */
