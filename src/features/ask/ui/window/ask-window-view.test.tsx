@@ -577,12 +577,12 @@ it("turns the head into the allow-all question and back, each read from its top"
   const pages = w.mount.querySelector(".yui-ask-window__pages")!;
   const state = () => [headIcon(w), w.title()?.textContent, pages.scrollTop];
   pages.scrollTop = 40;
-  w.click(w.button("종료할 때까지 모든 명령 허용…"));
+  w.click(w.button("종료할 때까지 모든 명령어 허용…"));
   const warned = state();
   pages.scrollTop = 40;
   w.key("Escape");
   expect([warned, state()]).toEqual([
-    ["warn", "유이의 모든 명령을 허용할까요?", 0],
+    ["warn", "유이의 모든 명령어를 허용할까요?", 0],
     ["term", "유이가 명령을 실행하고 싶어 해요", 0],
   ]);
 });
