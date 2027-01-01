@@ -34,6 +34,8 @@ export interface StatusDisclosure {
   clearTimers(): void;
   /** Silently closes the expanded segment if it is no longer active. */
   prune(active: ReadonlySet<StatusSegmentKey>): void;
+  /** True while the pointer or keyboard focus is inside the named segment. */
+  isHeld(key: StatusSegmentKey): boolean;
   /** Event handlers wired into StatusLabelView for each segment. */
   handlers: StatusDisclosureHandlers;
   dispose(): void;
@@ -43,12 +45,18 @@ interface StatusDisclosureOptions {
   el: HTMLElement;
   onChange: () => void;
   readHideDelayMs: () => number;
+  /** Keeps the named segment open across leave and window blur while its cue holds it. */
+  keepOpen?: (key: StatusSegmentKey) => boolean;
+  /** Called when both pointer and focus have left the named segment. */
+  onHoldReleased?: (key: StatusSegmentKey) => void;
 }
 
 export function createStatusDisclosure({
   el,
   onChange,
   readHideDelayMs,
+  keepOpen,
+  onHoldReleased,
 }: StatusDisclosureOptions): StatusDisclosure {
   const doc = el.ownerDocument;
   const win = doc.defaultView;
@@ -110,6 +118,15 @@ export function createStatusDisclosure({
   }
 
   function onWindowBlur(): void {
+    if (expandedKey !== null && keepOpen?.(expandedKey)) {
+      const key = expandedKey;
+      const wasHeld = hoveredKey === key || focusedKey === key;
+      hoveredKey = null;
+      focusedKey = null;
+      clearHideTimer();
+      if (wasHeld) onHoldReleased?.(key);
+      return;
+    }
     hideImmediately();
   }
 
@@ -208,7 +225,10 @@ export function createStatusDisclosure({
     onPointerLeave(key): void {
       if (disposed) return;
       if (hoveredKey === key) hoveredKey = null;
-      if (expandedKey === key && focusedKey !== key && foldTimer === null) scheduleHide(key);
+      if (focusedKey !== key) {
+        onHoldReleased?.(key);
+        if (expandedKey === key && foldTimer === null && !keepOpen?.(key)) scheduleHide(key);
+      }
     },
     onFocusIn(key): void {
       if (disposed) return;
@@ -221,7 +241,10 @@ export function createStatusDisclosure({
     onFocusOut(key): void {
       if (disposed) return;
       if (focusedKey === key) focusedKey = null;
-      if (expandedKey === key && hoveredKey !== key && foldTimer === null) scheduleHide(key);
+      if (hoveredKey !== key) {
+        onHoldReleased?.(key);
+        if (expandedKey === key && foldTimer === null && !keepOpen?.(key)) scheduleHide(key);
+      }
     },
     onReveal: reveal,
   };
@@ -233,6 +256,7 @@ export function createStatusDisclosure({
     close,
     clearTimers,
     prune,
+    isHeld: (key) => hoveredKey === key || focusedKey === key,
     handlers,
     dispose(): void {
       disposed = true;

@@ -168,6 +168,9 @@ function setup(
     detail: () => mount.querySelector<HTMLElement>(".yui-status__detail"),
     label: () => mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__label"),
     action: () => mount.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action"),
+    actions: () => [
+      ...mount.querySelectorAll<HTMLButtonElement>(".yui-status__detail .yui-status__action"),
+    ],
     hover: (key: string) => {
       mount
         .querySelector<HTMLElement>(`[data-status-seg="${key}"]`)
@@ -469,6 +472,90 @@ describe("status label — capture only", () => {
 
     p.settings.setEnabled(true);
     expect(p.root().hidden).toBe(false);
+  });
+
+  it.each([
+    [
+      "front_window",
+      { kind: "front_window" as const },
+      "Watching this window",
+      ["Turn off", "Open Connection"],
+    ],
+    [
+      "display",
+      { kind: "monitor" as const, index: 0 },
+      "Watching your screen",
+      ["Open Connection"],
+    ],
+  ])("shows the detail and actions for a %s source", (_name, source, detail, expectedActions) => {
+    const p = setup({ capture: true });
+    p.settings.setSource(source);
+
+    p.capture()!.click();
+    expect(p.capture()!.getAttribute("aria-label")).toBe(detail);
+    expect(p.label()?.textContent).toBe(detail);
+    expect(p.actions().map((b) => b.textContent)).toEqual(expectedActions);
+  });
+
+  it("Turn off disables sending, removes the dot, and focuses Undo; Undo restores it and focuses the icon button", () => {
+    const p = setup({ capture: true });
+    p.settings.setAllowRequests(true);
+    p.settings.setSource({ kind: "front_window" });
+
+    p.capture()!.click();
+    p.actions()[0]!.click();
+
+    expect(p.settings.get().enabled).toBe(false);
+    expect(p.settings.get().allowRequests).toBe(true);
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).toBeNull();
+    expect(p.label()?.textContent).toBe("Screen with each message turned off");
+    expect(p.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+    expect(document.activeElement).toBe(p.actions()[0]);
+
+    p.actions()[0]!.click();
+
+    expect(p.settings.get().enabled).toBe(true);
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).not.toBeNull();
+    expect(document.activeElement).toBe(p.capture());
+  });
+
+  it("holds the Turn off undo segment for 5 s across window blur, extends while focused, and ends when focus leaves", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    // 1. After 5 s without focus/pointer, the segment is gone (window blur inside 5 s does not end it).
+    const first = setup({ capture: true });
+    first.settings.setSource({ kind: "front_window" });
+    first.capture()!.click();
+    first.actions()[0]!.click();
+    vi.advanceTimersByTime(2000);
+    window.dispatchEvent(new Event("blur"));
+    expect(first.root().hidden).toBe(false);
+    expect(first.label()?.textContent).toBe("Screen with each message turned off");
+    expect(first.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+
+    vi.advanceTimersByTime(2999);
+    expect(first.root().classList.contains("is-visible")).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(first.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(first.root());
+    expect(first.root().hidden).toBe(true);
+
+    // 2. With focus inside past 5 s, it stays and ends once focus leaves.
+    const second = setup({ capture: true });
+    second.settings.setSource({ kind: "front_window" });
+    second.capture()!.click();
+    second.actions()[0]!.click();
+    const undoBtn = second.actions()[0]!;
+    expect(document.activeElement).toBe(undoBtn);
+
+    vi.advanceTimersByTime(6000);
+    expect(second.root().classList.contains("is-visible")).toBe(true);
+    expect(second.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+
+    undoBtn.blur();
+    expect(second.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(second.root());
+    expect(second.root().hidden).toBe(true);
   });
 });
 

@@ -35,7 +35,9 @@ export interface StatusSegmentDraw {
   menuOpen?: boolean;
   /** Own click action on the icon button (the voice toggle, the notebook's menu); absent means click reveals detail. */
   onIconClick?: (button: HTMLElement) => void;
-  action?: StatusSegmentAction;
+  /** Shows the steady capture accent dot while capture is actively on. */
+  captureDot?: boolean;
+  actions?: StatusSegmentAction[];
 }
 
 export interface StatusLabelDraw {
@@ -147,7 +149,9 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         }
       >
         <Icon name={segmentIcon(seg)} size={18} />
-        {seg.key === "capture" && <span className="yui-status__capture-dot" aria-hidden="true" />}
+        {seg.key === "capture" && seg.captureDot && (
+          <span className="yui-status__capture-dot" aria-hidden="true" />
+        )}
         {seg.key === "voice" && (
           <span className="yui-status__dot" data-voice={seg.voiceState} aria-hidden="true" />
         )}
@@ -158,19 +162,20 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
       {seg.expanded && (
         <span className="yui-status__detail">
           <span className="yui-status__label">{seg.detail}</span>
-          {seg.action && (
+          {seg.actions?.map((action) => (
             <Button
+              key={action.label}
               variant="link"
-              className={clsx("yui-status__action", seg.action.className)}
+              className={clsx("yui-status__action", action.className)}
               tabIndex={seg.tabIndex}
               // A double-click's second click may land on the next state's action, drawn in the same place.
               onClick={(e) => {
-                if (e.detail <= 1) seg.action?.onClick();
+                if (e.detail <= 1) action.onClick();
               }}
             >
-              <span className="yui-status__action-label">{seg.action.label}</span>
+              <span className="yui-status__action-label">{action.label}</span>
             </Button>
-          )}
+          ))}
         </span>
       )}
     </span>

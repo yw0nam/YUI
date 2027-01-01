@@ -8,7 +8,7 @@ The segment with its own click action keeps it:
 
 Segments without their own click action reveal their detail on click as well as hover and focus:
 - **Screen watch**: the `eye` icon, hidden while noticing takes over from the screen changes. Detail reads "Watching screen changes" with an inline `Open Talk first` button that opens Settings › Talk first.
-- **Screen capture**: the `capture` icon with a steady Accent dot at its corner. Detail reads "Watching your screen" with an inline `Open Connection` button that opens Settings › Connection.
+- **Screen capture**: the `capture` icon with a steady Accent dot. A display reads "Watching your screen" with `Open Connection`; "Window you're using" reads "Watching this window" with `Turn off` and `Open Connection` (24px+ targets). `Turn off` stops every-message sending and holds "Screen with each message turned off" with `Undo` (no dot) for `--yui-dwell`.
 - **Allow all commands**: the `padlock` icon (`is-allow-all-only` adds an Accent-soft edge when standing alone; Danger is reserved for failures). Detail reads "All commands on" with an inline `Turn off` button that calls `turnOff()` once at a time.
 - **Running tool**: the `term` icon with a state dot (pulsing Text dim while running, Ok checkmark for 1.5 s when done, Danger when failed); detail reads the tool label. The segment stays visible while tool panels show ([`tool-panels.md`](tool-panels.md)), beside them.
 - **Voice off**: the `voice-off` icon (a muted speaker) before the moon, while a Focus runs with her voice off. Detail reads "Voice off" with an inline `Turn on` button that turns her voice on: it releases a Focus's hold, and turns **Speak replies aloud** on when that switch is off. It never auto-reveals.
