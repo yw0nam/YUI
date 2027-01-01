@@ -458,7 +458,7 @@ The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tab
 
 ### Noticing and speaking reasons
 
-Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, excluded apps, the two deletes, the recent chat and window-picture switches and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
+Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, excluded apps, timing, the two deletes, the recent chat and window-picture switches and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
 
 - **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
 - **Surface:** `src/features/quick-controls/ui/proactive`

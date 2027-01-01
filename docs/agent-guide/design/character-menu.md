@@ -1,5 +1,5 @@
 # Character menu
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, deletes it, leaves out the app in front, or opens Settings.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, toggles window pictures, deletes memories, leaves out the app in front, or opens Settings.
 
 The menu renders with React, in its own root. Left click stays the tap gesture, and there is no long-press. Esc, a click outside the menu, a click in another app, or a closing action closes it. It never times out.
 
