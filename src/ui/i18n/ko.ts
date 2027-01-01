@@ -1804,8 +1804,8 @@ const ko: Record<string, string> = {
   "noticing.ago_now": "방금 전",
   "noticing.announce_pic_on": "창 사진을 켰어요",
   "noticing.announce_pic_off": "창 사진을 껐어요",
-  "noticing.announce_pic_off_every": "창 사진 꺼짐 · 말할 때마다 화면은 계속 전송돼요",
-  "noticing.announce_paused_every": "일시정지됨 · 말할 때마다 화면은 계속 전송돼요",
+  "noticing.announce_pic_off_every": "창 사진 꺼짐 · 메시지마다 화면은 계속 전송돼요",
+  "noticing.announce_paused_every": "일시정지됨 · 메시지마다 화면은 계속 전송돼요",
   "perm.rest_titles":
     "앱 이름만 기억해요. 어떤 파일이나 페이지였는지는 알 수 없고, 창 사진도 꺼져 있어요.",
 
