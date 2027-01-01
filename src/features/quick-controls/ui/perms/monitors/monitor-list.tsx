@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import "./monitor-list.css";
+import type { MonitorInfo } from "../../../../../io/window/capture/screen-source-provider";
 import type { createScreenshotSettings } from "../../../../../settings/capture/screenshot-settings";
 import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
@@ -33,6 +34,17 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
   const retryBtnRef = useRef<HTMLButtonElement>(null);
   const [retryFocus, setRetryFocus] = useState(false);
 
+  const rows: MonitorInfo[] =
+    displays.kind === "list"
+      ? displays.monitors
+      : source.kind === "monitor"
+        ? [{ index: source.index }]
+        : [];
+  const frontChecked = frontWindowSupported && source.kind === "front_window";
+  const checkedDisplay =
+    source.kind === "monitor" ? rows.find((mon) => mon.index === source.index)?.index : undefined;
+  const tabStop = frontChecked ? "front" : (checkedDisplay ?? "front");
+
   useLayoutEffect(() => {
     if (!retryFocus || displays.kind === "loading") return;
     setRetryFocus(false);
@@ -51,21 +63,6 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
     void monitors.load();
   }
 
-  function selectRadio(radio: HTMLButtonElement): void {
-    if (radio.getAttribute("aria-disabled") === "true") return;
-    const key = radio.dataset.source;
-    if (key === "front_window") {
-      settings.setSource({ kind: "front_window" });
-      return;
-    }
-    if (displays.kind !== "list") return;
-    const index = Number(key);
-    const mon = displays.monitors.find((item) => item.index === index);
-    if (!mon) return;
-    const name = t("screenshot.display", { n: mon.index + 1 });
-    settings.setSource({ kind: "monitor", index: mon.index, label: mon.label ?? name });
-  }
-
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (
       event.key !== "ArrowDown" &&
@@ -82,7 +79,7 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
     const delta = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
     const next = radios[(current + delta + radios.length) % radios.length];
     next.focus();
-    selectRadio(next);
+    next.click();
   }
 
   return (
@@ -99,8 +96,8 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
           className="yui-mon yui-mon--multiline"
           type="button"
           role="radio"
-          data-source="front_window"
-          aria-checked={frontWindowSupported && source.kind === "front_window"}
+          tabIndex={tabStop === "front" ? 0 : -1}
+          aria-checked={frontChecked}
           aria-disabled={frontWindowSupported ? undefined : "true"}
           aria-labelledby={frontNameId}
           aria-describedby={frontDescId}
@@ -122,57 +119,38 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
             </span>
           </span>
         </button>
-        {displays.kind === "list"
-          ? displays.monitors.map((mon) => {
-              const name = t("screenshot.display", { n: mon.index + 1 });
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: a button row styled by the shared radio-row CSS
-                <button
-                  key={mon.index}
-                  className="yui-mon"
-                  type="button"
-                  role="radio"
-                  data-source={String(mon.index)}
-                  aria-checked={source.kind === "monitor" && source.index === mon.index}
-                  onClick={() =>
-                    settings.setSource({
-                      kind: "monitor",
-                      index: mon.index,
-                      label: mon.label ?? name,
-                    })
-                  }
-                >
-                  <span className="yui-mon__tick" aria-hidden="true" />
-                  <span className="yui-mon__body">
-                    <span className="yui-mon__name">{name}</span>
-                    {mon.width !== undefined && mon.height !== undefined && (
-                      <span className="yui-mon__meta">{`${mon.width} × ${mon.height}`}</span>
-                    )}
-                  </span>
-                  {mon.primary && (
-                    <span className="yui-mon__badge">{t("screenshot.monitor_primary")}</span>
-                  )}
-                </button>
-              );
-            })
-          : source.kind === "monitor" && (
-              // biome-ignore lint/a11y/useSemanticElements: a button row styled by the shared radio-row CSS
-              <button
-                className="yui-mon"
-                type="button"
-                role="radio"
-                data-source={String(source.index)}
-                aria-checked="true"
-                onClick={() => settings.setSource(source)}
-              >
-                <span className="yui-mon__tick" aria-hidden="true" />
-                <span className="yui-mon__body">
-                  <span className="yui-mon__name">
-                    {t("screenshot.display", { n: source.index + 1 })}
-                  </span>
-                </span>
-              </button>
-            )}
+        {rows.map((mon) => {
+          const name = t("screenshot.display", { n: mon.index + 1 });
+          return (
+            // biome-ignore lint/a11y/useSemanticElements: a button row styled by the shared radio-row CSS
+            <button
+              key={mon.index}
+              className="yui-mon"
+              type="button"
+              role="radio"
+              tabIndex={tabStop === mon.index ? 0 : -1}
+              aria-checked={source.kind === "monitor" && source.index === mon.index}
+              onClick={() =>
+                settings.setSource({
+                  kind: "monitor",
+                  index: mon.index,
+                  label: mon.label ?? name,
+                })
+              }
+            >
+              <span className="yui-mon__tick" aria-hidden="true" />
+              <span className="yui-mon__body">
+                <span className="yui-mon__name">{name}</span>
+                {mon.width !== undefined && mon.height !== undefined && (
+                  <span className="yui-mon__meta">{`${mon.width} × ${mon.height}`}</span>
+                )}
+              </span>
+              {mon.primary && (
+                <span className="yui-mon__badge">{t("screenshot.monitor_primary")}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
       {displays.kind === "loading" && (
         <p className="yui-mon__empty" role="status">

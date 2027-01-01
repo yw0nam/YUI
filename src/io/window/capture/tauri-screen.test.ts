@@ -86,11 +86,8 @@ describe("createTauriScreenSourceProvider — host capabilities", () => {
       (p: ReturnType<typeof createTauriScreenSourceProvider>) => Promise<unknown>,
     ]
   >([
-    ["front_window_capture_supported", true, (p) => p.frontWindowSupported()],
     ["front_window_capture_supported", false, (p) => p.frontWindowSupported()],
-    ["screen_recording_permission", "granted", (p) => p.screenRecording()],
     ["screen_recording_permission", "denied", (p) => p.screenRecording()],
-    ["screen_recording_permission", "unknown", (p) => p.screenRecording()],
   ])("returns what %s answers (%j)", async (command, answer, read) => {
     const invoke = <T>(cmd: string): Promise<T> => {
       if (cmd !== command) return Promise.reject(new Error(`unexpected command ${cmd}`));

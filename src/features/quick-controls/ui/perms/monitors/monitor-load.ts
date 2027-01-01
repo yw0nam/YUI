@@ -57,7 +57,7 @@ export function createMonitorLoad(deps: {
   }
 
   async function requestDisplays(): Promise<void> {
-    if (state.displays.kind !== "loading") set({ displays: { kind: "loading" } });
+    set({ displays: { kind: "loading" } });
     let monitors: MonitorInfo[];
     try {
       monitors = await sourceProvider.listMonitors();

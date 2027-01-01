@@ -269,44 +269,32 @@ export function buildStatusSegments({
           onClick: () => onOpenSettings("connection", "permissions"),
         }
       : null;
-    if (capture === "turned_off") {
-      const label = t("capture.turned_off");
-      segments.push({
-        key: "capture",
-        ariaLabel: label,
-        detail: label,
-        expanded: expanded === "capture",
-        tabIndex: 0,
-        captureDot: false,
-        actions: onUndoCapture ? [{ label: t("status.undo"), onClick: onUndoCapture }] : undefined,
-      });
-    } else if (capture === "window") {
-      const label = t("capture.watching_window");
-      const actions = [
-        ...(onTurnOffCapture ? [{ label: t("status.turn_off"), onClick: onTurnOffCapture }] : []),
-        ...(openConn ? [openConn] : []),
-      ];
-      segments.push({
-        key: "capture",
-        ariaLabel: label,
-        detail: label,
-        expanded: expanded === "capture",
-        tabIndex: 0,
-        captureDot: true,
-        actions: actions.length > 0 ? actions : undefined,
-      });
-    } else {
-      const label = t("capture.watching");
-      segments.push({
-        key: "capture",
-        ariaLabel: label,
-        detail: label,
-        expanded: expanded === "capture",
-        tabIndex: 0,
-        captureDot: true,
-        actions: openConn ? [openConn] : undefined,
-      });
-    }
+    const label =
+      capture === "turned_off"
+        ? t("capture.turned_off")
+        : capture === "window"
+          ? t("capture.watching_window")
+          : t("capture.watching");
+    const actions =
+      capture === "turned_off"
+        ? onUndoCapture
+          ? [{ label: t("status.undo"), onClick: onUndoCapture }]
+          : []
+        : [
+            ...(capture === "window" && onTurnOffCapture
+              ? [{ label: t("status.turn_off"), onClick: onTurnOffCapture }]
+              : []),
+            ...(openConn ? [openConn] : []),
+          ];
+    segments.push({
+      key: "capture",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "capture",
+      tabIndex: 0,
+      captureDot: capture !== "turned_off",
+      actions: actions.length > 0 ? actions : undefined,
+    });
   }
   if (voice.visible) {
     segments.push({

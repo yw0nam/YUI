@@ -74,26 +74,3 @@
 .yui-mon__error-row .yui-mon__error {
   margin: 0;
 }
-
-/* Group-level TroubleLine sits inset inside .yui-group without a hairline above it. */
-.yui-group > .yui-trouble-line {
-  padding: 0.5rem 0.875rem 0.625rem;
-  border-top: 0;
-}
-
-.yui-perms__note {
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-.yui-perms__note:lang(ko) {
-  word-break: keep-all;
-}
-
-.yui-perms__note:lang(ja) {
-  line-break: strict;
-}

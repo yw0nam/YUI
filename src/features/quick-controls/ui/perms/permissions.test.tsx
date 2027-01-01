@@ -288,6 +288,7 @@ describe("monitor list", () => {
     const display1 = view.getByRole("radio", { name: /Display 1/ });
     expect(frontRadio.getAttribute("aria-disabled")).toBe("true");
     expect(frontRadio.hasAttribute("disabled")).toBe(false);
+    expect([frontRadio.tabIndex, display1.tabIndex]).toEqual([-1, 0]);
     const descIds = (frontRadio.getAttribute("aria-describedby") ?? "")
       .split(/\s+/)
       .filter(Boolean);
@@ -369,6 +370,61 @@ describe("monitor list", () => {
       expect(alert).toBeNull();
       expect(link).toBeNull();
     }
+  });
+
+  it("keeps one roving Tab stop on the checked radio, or the first radio when none is checked, and arrowing onto a supported radio stores it", async () => {
+    const { settings, view, open } = build({ enabled: true, listMonitors: TWO });
+    await open();
+
+    const radios = view.getAllByRole("radio");
+    // Display 1 is checked initially, so it is the one Tab stop.
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+
+    radios[1]!.focus();
+    await act(async () => {
+      fireEvent.keyDown(radios[1]!, { key: "ArrowDown" });
+    });
+    expect(document.activeElement).toBe(radios[2]);
+    expect(settings.get().source).toEqual({ kind: "monitor", index: 1, label: "Display 2" });
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+
+    // When no listed radio is checked, the first radio becomes the Tab stop.
+    await act(async () => settings.setSource({ kind: "monitor", index: 9 }));
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+  });
+
+  it("re-checks screen recording on entered() and shows the trouble line when permission turns denied", async () => {
+    let permission: "granted" | "denied" | "unknown" = "granted";
+    const { page, view, open } = build({
+      enabled: true,
+      listMonitors: TWO,
+      screenRecording: async () => permission,
+    });
+    await open();
+    expect(view.queryByRole("alert")).toBeNull();
+
+    permission = "denied";
+    await act(async () => page.entered());
+
+    expect(view.getByRole("alert").textContent).toBe(
+      "Screen recording is off for YUI. Turn it on, then quit and reopen YUI.",
+    );
+  });
+
+  it("shows Excluded apps and hides Screen to send when only Let her look at my screen is on", async () => {
+    const { page } = build();
+    const allowSwitch = page.el.querySelector<HTMLButtonElement>(
+      ".yui-screenshot-requests-switch",
+    )!;
+
+    await act(async () => {
+      fireEvent.click(allowSwitch);
+    });
+
+    const summaries = [...page.el.querySelectorAll("summary .yui-row__label")].map(
+      (el) => el.textContent,
+    );
+    expect(summaries).toEqual(["Excluded apps"]);
   });
 });
 

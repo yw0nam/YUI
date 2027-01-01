@@ -8,8 +8,8 @@ import { DisclosureRow } from "../../../../ui/controls/disclosure-row/disclosure
 import { TroubleLine } from "../../../../ui/controls/trouble-line/trouble-line";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
-import { useSnapshot } from "../../../../ui/use-snapshot/use-snapshot";
-import { ExcludedAppsList, type ExcludedAppsPort } from "../excluded-apps/excluded-apps-list";
+import type { ExcludedAppsPort } from "../excluded-apps/excluded-apps-list";
+import { ExcludedAppsRow } from "../excluded-apps/excluded-apps-row";
 import { SwitchRow } from "../switches/switch-row";
 import { TabGroup } from "../tabs/tab-group";
 import { MonitorList } from "./monitors/monitor-list";
@@ -52,7 +52,6 @@ export function PermissionsGroup({
   const allowed = useSyncExternalStore(settings.subscribe, () => settings.current().allowRequests);
   const source = useSyncExternalStore(settings.subscribe, () => settings.current().source);
   const { permission } = useSyncExternalStore(monitors.subscribe, monitors.state);
-  const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const connected = useSyncExternalStore(connection.subscribe, connection.isSet);
   const shares = enabled || allowed;
   const denied = permission === "denied";
@@ -112,18 +111,12 @@ export function PermissionsGroup({
             />
           ) : null}
           {shares ? (
-            <DisclosureRow
-              label={t("excluded_apps.label")}
-              value={apps.length > 0 ? apps.join(", ") : t("playful.excluded_none")}
-            >
-              <ExcludedAppsList
-                excludedApps={excludedApps}
-                listOpenApps={listOpenApps}
-                revision={revision}
-                named={false}
-              />
-              <p className="yui-perms__note">{t("screenshot.excluded_note")}</p>
-            </DisclosureRow>
+            <ExcludedAppsRow
+              excludedApps={excludedApps}
+              listOpenApps={listOpenApps}
+              revision={revision}
+              note={t("screenshot.excluded_note")}
+            />
           ) : null}
         </div>
         {localAccessSection?.()}

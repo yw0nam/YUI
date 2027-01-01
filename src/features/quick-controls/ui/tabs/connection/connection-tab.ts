@@ -30,7 +30,7 @@ export function createConnectionTab(ctx: TabContext): TabController {
     sourceProvider: o.sourceProvider,
     connection,
     excludedApps: o.excludedAppsSettings,
-    listOpenApps: o.listOpenApps ?? (async () => []),
+    listOpenApps: o.listOpenApps,
     openScreenSettings: o.openScreenSettings,
     log,
     localAccessSection: o.localAccessSection,

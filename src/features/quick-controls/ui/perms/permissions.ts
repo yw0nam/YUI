@@ -44,13 +44,15 @@ export function createPermissions(deps: {
   const revision = createPageRevision();
   let prev = settings.current();
 
+  function loadScreens(): void {
+    if (!monitors.isLoaded()) void monitors.load();
+    void monitors.loadSupport();
+  }
+
   function refresh(): void {
     revision.bump();
     const { enabled, allowRequests } = settings.current();
-    if (enabled) {
-      if (!monitors.isLoaded()) void monitors.load();
-      void monitors.loadSupport();
-    }
+    if (enabled) loadScreens();
     if (enabled || allowRequests) void monitors.loadPermission();
   }
 
@@ -64,10 +66,7 @@ export function createPermissions(deps: {
     const turnedEnabled = !prev.enabled && next.enabled;
     const turnedAllowed = !prev.allowRequests && next.allowRequests;
     prev = next;
-    if (turnedEnabled) {
-      if (!monitors.isLoaded()) void monitors.load();
-      void monitors.loadSupport();
-    }
+    if (turnedEnabled) loadScreens();
     if (turnedEnabled || turnedAllowed) void monitors.loadPermission();
   }
 
