@@ -238,6 +238,8 @@ No line holds a key, conversation text, a window title, a picture or a body. The
 
 ## Settings
 
-**Remembers what I'm doing** and **Why {name} speaks up** on **Talk first** hold the **Remember open apps and windows** switch, provider, key, **Send recent chat too**, excluded apps, deletes and reasons. Turning remembering on also resumes when paused.
+**Remembers what I'm doing** and **Why {name} speaks up** on **Talk first** hold the **Remember open apps and windows** switch, provider, key, excluded apps, deletes, **Send recent chat too**, **Send a picture of the window you're using** and reasons. Turning remembering on also resumes when paused.
+
+The five editable times (picture interval, settle time, away time, break wait and response timeout) are changed under **Remembers what I'm doing › Timing** on **Talk first**.
 
 While noticing takes over, the rows of the sources it replaces say so and are locked. The stored rows are in [Configuration](configuration.md#noticing).

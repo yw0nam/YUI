@@ -36,7 +36,6 @@ import {
   createNoticingTimingSettings,
   NOTICING_TIMING_FIELDS,
   type NoticingTiming,
-  type NoticingTimingField,
   type NoticingTimingFieldSpec,
   noticingTimingRefusal,
 } from "../noticing/noticing-timing-settings";
@@ -144,14 +143,6 @@ const voiceOutputOf = (stores: SettingsStores) =>
     restSettings: stores.restSettings,
   });
 
-const TIMING_LABELS: Record<NoticingTimingField, string> = {
-  picture_interval_ms: "noticing.timing_picture_interval",
-  settle_ms: "noticing.timing_settle",
-  away_ms: "noticing.timing_away",
-  break_wait_ms: "noticing.timing_break_wait",
-  response_timeout_ms: "noticing.timing_response_timeout",
-};
-
 function timingRow(range: NoticingTimingFieldSpec): SettingRow {
   const { field } = range;
   const minutes = range.unitMs === 60_000;
@@ -161,7 +152,7 @@ function timingRow(range: NoticingTimingFieldSpec): SettingRow {
     field: [field],
     scope: "global",
     access: "allow",
-    labelKey: TIMING_LABELS[field],
+    labelKey: range.labelKey,
     min: range.min * range.unitMs,
     max: range.max * range.unitMs,
     integer: true,

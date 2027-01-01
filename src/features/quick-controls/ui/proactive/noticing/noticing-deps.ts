@@ -12,8 +12,8 @@ export interface NoticingDeps {
   keys: DecisionKeySettings;
   /** How the decision model last answered; the key check writes it too. */
   health: DecisionHealthSettingsStore;
-  /** The editable noticing times: the response limit is read when a key is checked. */
-  timing: Pick<NoticingTimingSettingsStore, "get">;
+  /** The editable noticing times: read by Timing, the Statement, and key checks. */
+  timing: NoticingTimingSettingsStore;
   /** The edited character's own reasons. */
   reasons: SpeakingReasonsSettingsStore;
   activity: Pick<ActivityClient, "status" | "onStatus" | "deleteSince" | "deleteAll">;

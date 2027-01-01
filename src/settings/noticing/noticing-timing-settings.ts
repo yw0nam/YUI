@@ -9,11 +9,46 @@ import {
 } from "../persisted-store";
 
 export const NOTICING_TIMING_FIELDS = [
-  { field: "picture_interval_ms", defaultMs: 180_000, min: 1, max: 60, unitMs: 60_000 },
-  { field: "settle_ms", defaultMs: 20_000, min: 5, max: 600, unitMs: 1_000 },
-  { field: "away_ms", defaultMs: 300_000, min: 1, max: 60, unitMs: 60_000 },
-  { field: "break_wait_ms", defaultMs: 1_800_000, min: 1, max: 240, unitMs: 60_000 },
-  { field: "response_timeout_ms", defaultMs: 8_000, min: 3, max: 30, unitMs: 1_000 },
+  {
+    field: "picture_interval_ms",
+    labelKey: "noticing.timing_picture_interval",
+    defaultMs: 180_000,
+    min: 1,
+    max: 60,
+    unitMs: 60_000,
+  },
+  {
+    field: "settle_ms",
+    labelKey: "noticing.timing_settle",
+    defaultMs: 20_000,
+    min: 5,
+    max: 600,
+    unitMs: 1_000,
+  },
+  {
+    field: "away_ms",
+    labelKey: "noticing.timing_away",
+    defaultMs: 300_000,
+    min: 1,
+    max: 60,
+    unitMs: 60_000,
+  },
+  {
+    field: "break_wait_ms",
+    labelKey: "noticing.timing_break_wait",
+    defaultMs: 1_800_000,
+    min: 1,
+    max: 240,
+    unitMs: 60_000,
+  },
+  {
+    field: "response_timeout_ms",
+    labelKey: "noticing.timing_response_timeout",
+    defaultMs: 8_000,
+    min: 3,
+    max: 30,
+    unitMs: 1_000,
+  },
 ] as const;
 
 export type NoticingTimingField = (typeof NOTICING_TIMING_FIELDS)[number]["field"];

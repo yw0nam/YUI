@@ -17,6 +17,10 @@ export interface NumberFieldProps {
   placeholder?: string;
   /** The widest value's digit count, which sets the field's width; 3 when left out. */
   digits?: 4 | 5 | 7;
+  /** Locks the field while its controlling switch is off. */
+  disabled?: boolean;
+  /** Ids of the row's sub-line or hint describing this field. */
+  describedBy?: string;
   /** The committed value: a blur after typing, Enter, or a step. */
   onCommit(value: number | null): void;
   /** What sits after the input in the field box, such as a unit. */
@@ -30,6 +34,8 @@ export function NumberField({
   max,
   placeholder,
   digits,
+  disabled,
+  describedBy,
   onCommit,
   children,
 }: NumberFieldProps) {
@@ -40,6 +46,7 @@ export function NumberField({
       value={value}
       min={min}
       max={max}
+      disabled={disabled}
       allowOutOfRange
       format={NO_GROUPING}
       onValueCommitted={(next) => onCommit(next)}
@@ -48,6 +55,7 @@ export function NumberField({
         className="yui-num-input"
         placeholder={placeholder}
         data-digits={digits}
+        aria-describedby={describedBy}
         onKeyDown={(event) => {
           if (event.key === "Home" || event.key === "End") {
             // Base UI jumps to the bound and commits it; leave the caret move to the browser.

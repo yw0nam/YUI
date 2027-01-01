@@ -49,6 +49,17 @@
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
+.yui-num-input:disabled {
+  border-color: var(--yui-edge);
+  background: var(--yui-selected);
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+
+.yui-num-input:disabled:hover {
+  border-color: var(--yui-edge);
+}
+
 .yui-num__unit {
   flex-shrink: 0;
   font-size: var(--yui-fs-caption);

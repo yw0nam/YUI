@@ -33,6 +33,10 @@
   line-height: 1.35;
 }
 
+.yui-row.is-disabled .yui-row__label {
+  color: var(--yui-text-mute);
+}
+
 .yui-row__sub,
 .yui-gain__sub {
   display: block;

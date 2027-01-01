@@ -365,7 +365,7 @@ These are the device and per-character settings that noticing reads. Through `yu
 
 The window-picture switch is stored in `yui.noticing` as `sendWindowImage` (default `false`), with `windowImageSetUp` marking that it was turned on once. It has no agent row.
 
-The five timing rows are allow rows stored in `yui.noticing-timing`; they accept 0 or a whole number of the unit shown, inside their range. The shared lull's 60 seconds and 5 minutes are not settings.
+The five timing rows are allow rows stored in `yui.noticing-timing`, and can be changed under **Remembers what I'm doing › Timing** on **Talk first**; they accept 0 or a whole number of the unit shown, inside their range. The shared lull's 60 seconds and 5 minutes are not settings.
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 

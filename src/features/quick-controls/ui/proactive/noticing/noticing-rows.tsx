@@ -8,7 +8,8 @@ import {
   DECISION_PROVIDER_INFO,
   decisionModelName,
 } from "../../../../../settings/noticing/decision-providers";
-import { SETTLE_MS, windowPictureState } from "../../../../../settings/noticing/noticing-settings";
+import { windowPictureState } from "../../../../../settings/noticing/noticing-settings";
+import { noticingTiming } from "../../../../../settings/noticing/noticing-timing-settings";
 import { firstBlockedTrouble } from "../../../../../settings/noticing/trouble-order";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
@@ -28,6 +29,7 @@ import type { NoticingDeps } from "./noticing-deps";
 import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./noticing-focus";
 import { RememberRow } from "./remember-row";
 import { Statement } from "./statement";
+import { TimingRow } from "./timing-row";
 import { useActivityStatus } from "./use-activity-status";
 import { useDecisionConnection } from "./use-decision-connection";
 import { useForget } from "./use-forget";
@@ -57,12 +59,17 @@ export function NoticingRows({
   revision,
   log,
 }: NoticingRowsProps) {
-  const { settings, reasons, activity, openScreenSettings } = deps;
+  const { settings, timing, reasons, activity, openScreenSettings } = deps;
   const { enabled, paused, setUp, sendConversation, sendWindowImage, windowImageSetUp } =
     useSnapshot(settings.get, settings.subscribe);
+  const timingOverrides = useSyncExternalStore(timing.subscribe, timing.current);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
   const forget = useForget(activity, log);
+  const [timingNotice, setTimingNotice] = useState("");
+  useEffect(() => {
+    if (forget.result) setTimingNotice("");
+  }, [forget.result]);
   const group = useRef<HTMLDivElement>(null);
   const { provider, accepted } = connection;
 
@@ -91,7 +98,7 @@ export function NoticingRows({
     openAndFocus(group.current?.querySelector(target));
   };
 
-  const settleSeconds = SETTLE_MS / 1000;
+  const settleSeconds = Math.round(noticingTiming(timingOverrides).settle_ms / 1_000);
   const picState = windowPictureState({
     sendWindowImage,
     windowImageSetUp,
@@ -234,6 +241,13 @@ export function NoticingRows({
         revision={revision}
         note={t("noticing.excluded_note")}
       />
+      <TimingRow
+        store={timing}
+        overrides={timingOverrides}
+        picState={picState}
+        onChange={() => setTimingNotice("")}
+        onResetAnnounce={setTimingNotice}
+      />
       <ForgetRow forget={forget} />
       {talk}
       {picture}
@@ -264,9 +278,9 @@ export function NoticingRows({
           }
         />
       </div>
-      {/* Outside the rows, so a closed one never silences a delete's end. */}
+      {/* Outside the rows, so a closed one never silences a delete's or reset's end. */}
       <p className="yui-noticing__live" role="status">
-        {forget.result}
+        {timingNotice || forget.result}
       </p>
     </>
   );

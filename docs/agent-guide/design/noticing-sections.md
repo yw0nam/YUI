@@ -1,6 +1,6 @@
 # Noticing and speaking reasons
 
-Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, excluded apps, the two deletes, the recent chat and window-picture switches and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
+Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, excluded apps, timing, the two deletes, the recent chat and window-picture switches and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
 
 The group stands after When she speaks up and has no heading, so it keeps a heading's distance itself. The code is in `src/features/quick-controls/ui/proactive/noticing/` and `.../reasons/`, with `noticing-rows.tsx` composing both. At rest a row is its name and its value: Off, On, Paused or Needs attention for the first, the number of reasons that are on for the second. Needs attention takes the Disclosure row's danger tone.
 
@@ -20,6 +20,7 @@ The group stands after When she speaks up and has no heading, so it keeps a head
 - **Remember open apps and windows:** the switch, with Pause or Resume as an inline link. While it is off or paused, one line says that what is stored is deleted after 14 days, with Delete now.
 - **AI that decides when to speak:** a Disclosure row whose value is the company and its model, over the same fields.
 - **Excluded apps:** a Disclosure row whose value names the apps, over the shared list (`excluded-apps/`), the same list as on Movement.
+- **Timing:** a closed Disclosure row after Excluded apps whose value reads "Default" or "{n} changed", over five `NumberRow`s drawn from `NOTICING_TIMING_FIELDS` (picture interval, settle time, away time, break wait, and AI answer wait). While window pictures are off or unsupported, the picture interval row is disabled with its reason. An out-of-range or empty commit keeps the last value and shows the allowed range as the row's hint. **Reset to default** appears while any value differs, restores all five defaults, announces the reset, and moves focus to the first enabled field on a keyboard press only. Not shown in setup.
 - **Delete memories:** Last hour and Everything. Each asks once more in a `ConfirmBox` (`sections/confirm-box/`) that starts on Cancel, and Escape answers Cancel. A double-click's second click is dropped. The result is the row's value.
 - **Send recent chat too** and **Send a picture of the window you're using:** the two switches directly above the Caution row.
 - **The Caution row.**
@@ -43,7 +44,7 @@ A key being edited shows no line until it is saved. No answer leaves the row's v
 
 One line stands under the switch at a time: the record first, then the agent, then the titles. While the record is not open, no line says that she remembers.
 
-One live region outside the rows reads the result of a delete out. It is always in the page and only visually hidden.
+One live region outside the rows reads the result of a delete or a timing reset out. It is always in the page and only visually hidden.
 
 **Landing:** `focus=noticing` opens the row on its switch, or on the key while there is no switch to turn; `focus=noticing_key` opens it on the key; `focus=noticing_picture` opens it on the window-picture switch.
 

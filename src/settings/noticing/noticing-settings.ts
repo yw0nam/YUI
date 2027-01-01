@@ -32,9 +32,6 @@ export interface NoticingSettings {
 
 export type NoticingStorage = PersistedStorage<NoticingSettings>;
 
-/** Four 5 s polls: a window has settled when app and title have not changed for 20 s. */
-export const SETTLE_MS = 20_000;
-
 export type WindowPictureState =
   | "unsupported"
   | "setup"

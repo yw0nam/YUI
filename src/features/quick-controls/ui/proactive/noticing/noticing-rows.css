@@ -93,6 +93,14 @@
   padding: 0.75rem 0.875rem;
 }
 
+.yui-noticing__timing-reset {
+  padding: 0.5rem 0.875rem 0.625rem;
+}
+
+.yui-noticing__timing-reset [data-variant="link"] {
+  margin-left: -0.25rem;
+}
+
 /* ── The statement ── */
 .yui-noticing__statement dd {
   max-width: 65ch;

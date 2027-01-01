@@ -6,7 +6,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../../../../../settings/settings-stores";
 import { setLocale } from "../../../../../ui/i18n";
-import { inView } from "../../tabs/rest-test-helpers";
+import { inView, rowNamed } from "../../tabs/rest-test-helpers";
 import {
   ACCEPTED,
   closePanels,
@@ -351,6 +351,96 @@ describe("Remembers what I'm doing — what is sent", () => {
       expected.picInStatement,
       expected.trouble,
     ]);
+  });
+
+  const PIC_INTERVAL = "Time between pictures of the same window";
+  const SETTLE_TIME = "Time on a window before she checks";
+
+  it("stores a changed picture interval, snaps an out-of-range value back with its range, and resets to default", async () => {
+    const { sees, stores, open, value, inside } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    expect(value("Timing", row.el)).toBe("Default");
+
+    const timing = inside(open("Timing", row.el));
+    expect(timing.button("Reset to default")).toBeNull();
+
+    const input = timing.field(PIC_INTERVAL);
+    expect(input.value).toBe("3");
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "10" } });
+    act(() => input.blur());
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(600_000);
+    expect(value("Timing", row.el)).toBe("1 changed");
+    expect(timing.button("Reset to default")).not.toBeNull();
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "90" } });
+    act(() => input.blur());
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(600_000);
+    expect(input.value).toBe("10");
+    expect(timing.text()).toContain("Use 1 to 60 min. Kept 10 min.");
+
+    await timing.click("button", "Reset to default", 0);
+    expect(stores.noticingTimingSettings.get().picture_interval_ms).toBe(0);
+    expect(input.value).toBe("3");
+    expect(value("Timing", row.el)).toBe("Default");
+    expect(timing.button("Reset to default")).toBeNull();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("disables the picture interval field with its reason while window pictures are off, and hides Timing in setup", async () => {
+    const setup = await openPanel();
+    expect(rowNamed(setup.sees().el, "Timing")).toBeUndefined();
+    closePanels();
+
+    const { sees, open, inside } = await openPanel({ stores: running });
+    const timing = inside(open("Timing", sees().el));
+    const input = timing.field(PIC_INTERVAL);
+    const describedBy = input.getAttribute("aria-describedby");
+    const reason = describedBy
+      ? describedBy
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent ?? "")
+          .join(" ")
+          .trim()
+      : "";
+
+    expect(input.disabled).toBe(true);
+    expect(reason).toBe("Turn on window pictures to use this.");
+    expect(timing.field(SETTLE_TIME).disabled).toBe(false);
+  });
+
+  it("shows a changed settle time in seconds in the picture switch line and in the Statement", async () => {
+    const { sees, stores, open, inside } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setSendWindowImage(true);
+      },
+    });
+    const row = sees();
+    const timing = inside(open("Timing", row.el));
+    const settleField = timing.field(SETTLE_TIME);
+
+    act(() => settleField.focus());
+    fireEvent.change(settleField, { target: { value: "90" } });
+    act(() => settleField.blur());
+
+    expect(stores.noticingTimingSettings.get().settle_ms).toBe(90_000);
+    const sw = within(row.el).getByRole<HTMLButtonElement>("switch", { name: PICTURE });
+    const sub = sw.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null;
+    const lines = statement(row.el);
+
+    expect(sub).toBe("Goes to Google after 90 seconds on a window. Not saved on this computer.");
+    expect(
+      lines.some((line) => line.includes("A picture goes after 90 seconds on a window.")),
+    ).toBe(true);
+    expect(lines).toContain("- A picture of the window you're using, after 90 seconds on a window");
   });
 });
 
