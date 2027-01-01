@@ -15,6 +15,12 @@ const MAX_QUESTIONS = 1000;
 // Google names a daily quota limit in the error message or its quota id.
 const PER_DAY_QUOTA = /per[_ ]?day|\brpd\b/i;
 
+/** The base64 payload of a data URL. */
+function imageBase64(dataUrl: string): string {
+  const comma = dataUrl.indexOf(",");
+  return comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
+}
+
 const pacificDay = new Intl.DateTimeFormat("en-CA", { timeZone: PACIFIC });
 const pacificHour = new Intl.DateTimeFormat("en-US", {
   timeZone: PACIFIC,
@@ -38,12 +44,19 @@ export class GoogleDecisionAdapter extends DecisionProviderAdapter {
   }
 
   request(connection: DecisionConnection, input: DecisionRequestInput) {
+    const text = JSON.stringify(input.state);
     return {
       url: DECISIONS_URL,
       headers: { "x-goog-api-key": connection.key, "Content-Type": "application/json" },
       body: {
         model: MODEL,
-        input: JSON.stringify(input.state),
+        input:
+          input.image === undefined
+            ? text
+            : [
+                { type: "text", text },
+                { type: "image", data: imageBase64(input.image), mime_type: "image/jpeg" },
+              ],
         questions: this.requestQuestions(input.questions),
       },
     };

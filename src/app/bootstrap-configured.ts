@@ -591,6 +591,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
         agentConnected: () => agentConnected.get(),
+        screenCapturer: phase1.screenCapturer,
         subscribeAgentConnected: (cb) => agentConnected.subscribe(cb),
         register,
       });

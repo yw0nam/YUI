@@ -36,7 +36,7 @@ export interface ContextProviders {
   /** The one StateSnapshot reader; absent only for a caller with no window state wired. */
   reader?: StateReader;
   /** The screenshot block; undefined when the switch is off or the capture failed. */
-  getScreenshot?: () => Promise<InputContext["screenshot"] | undefined>;
+  getScreenshot?: (env: BusEnvelope) => Promise<InputContext["screenshot"] | undefined>;
   onScreenshotError?: (error: unknown) => void;
   getPrevious?: () => PreviousTurn | undefined;
   /** The switchable tools the window declares, with the switch state read at this turn. */
@@ -660,7 +660,7 @@ export async function buildContext(
 
   if (providers.getScreenshot) {
     try {
-      const screenshot = await providers.getScreenshot();
+      const screenshot = await providers.getScreenshot(env);
       if (screenshot) ctx.screenshot = screenshot;
     } catch (error) {
       providers.onScreenshotError?.(error);

@@ -3,10 +3,11 @@
  * cue, with a fake bus, clock and decision client.
  */
 
-import { describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityEntry } from "../../../io/activity/activity-client";
 import type { DecisionAnswer, DecisionDecideInput } from "../../../io/decision/decision-client";
+import type { ScreenCaptureResult } from "../../../io/window/capture/screenshot-context";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
@@ -142,6 +143,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     enabled: true,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -172,15 +174,20 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const log = logger();
   const listen = fakeListen();
   const excluded = new Set<string>();
+  const capture = vi.fn(
+    async (): Promise<ScreenCaptureResult> => ({ ok: false, reason: "window_capture_failed" }),
+  );
   const chosenDecide = (over.decide ?? decide) as unknown as Mock & typeof decide;
   const chosenRecent = (over.recent ?? recent) as unknown as Mock & typeof recent;
   const chosenSimilar = (over.similar ?? similar) as unknown as Mock & typeof similar;
   const chosenFacts = (over.facts ?? facts) as unknown as Mock & typeof facts;
   const chosenLog = (over.logger ?? log) as typeof log;
   const spendReason = (over.spendReason ?? vi.fn()) as unknown as Mock & ((id: string) => void);
+  let nextSeqId = 1;
   const source = createNoticingSource({
     bus: {
       push: (env) => {
+        env.seq_id = nextSeqId++;
         pushed.push(env);
         return true;
       },
@@ -204,6 +211,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     logger: chosenLog,
     lull: lull.lull,
     agentConnected: () => true,
+    capture,
     ...over,
   });
   let lastWindow = { app: "A", title: "Doc" };
@@ -600,6 +608,7 @@ describe("noticing source — the state and question", () => {
         enabled: true,
         paused: false,
         sendConversation: false,
+        sendWindowImage: false,
         provider: "google",
         address: { google: "", alibaba: "" },
         accepted: { google: true, alibaba: false },
@@ -1412,5 +1421,251 @@ describe("noticing source — readiness bars", () => {
     await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     expect(h.pushed).toHaveLength(pushes);
     if (pushes === 1) expect(h.pushed[0]!.payload?.reason).toBe("bar");
+  });
+});
+
+describe("noticing source — window pictures", () => {
+  const LARGE = "data:image/jpeg;base64,AAAA";
+  const SMALL = "data:image/jpeg;base64,BBBB";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubJpeg() {
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage() {} }),
+      toDataURL: () => SMALL,
+    };
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 1280, height: 720, close: vi.fn() })),
+    );
+    vi.stubGlobal("document", {
+      createElement: (tag: string) => {
+        if (tag !== "canvas") throw new Error(`unexpected element ${tag}`);
+        return canvas;
+      },
+    });
+    return canvas;
+  }
+
+  function pictureMake(switchOn: boolean, capture?: () => Promise<ScreenCaptureResult>) {
+    const captureSpy = vi.fn(
+      capture ??
+        (async (): Promise<ScreenCaptureResult> => ({
+          ok: true,
+          data_url: LARGE,
+          window: { app: "A", title: "Doc" },
+        })),
+    );
+    const decide = vi.fn(
+      async (input: DecisionDecideInput): Promise<DecisionAnswer> => ({
+        ...stuckAnswer(input),
+        ...(input.image === undefined ? {} : { imageRead: true as const }),
+      }),
+    );
+    const h = make({ decide: decide as never, capture: captureSpy as never });
+    h.settings.sendWindowImage = switchOn;
+    return { h, capture: captureSpy, decide };
+  }
+
+  async function settle(
+    h: ReturnType<typeof make>,
+    at: number,
+    calls = 1,
+    app = "A",
+    title = "Doc",
+  ): Promise<void> {
+    h.now = at - 25_000;
+    h.emit(app, title, 200_000);
+    h.now = at - 20_000;
+    h.emit(app, title, 500);
+    h.now = at;
+    h.emit(app, title, 500);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(calls));
+  }
+
+  async function cameBack(h: ReturnType<typeof make>, at: number): Promise<void> {
+    h.now = at;
+    h.emit("A", "Doc", 500);
+    h.now = at + 1_000;
+    h.emit("A", "Doc", 200_000);
+    h.now = at + 1_000 + 5 * 60_000;
+    h.emit("A", "Doc", 500);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalled());
+  }
+
+  it.each([
+    ["settle with the switch on", true, "settle", true],
+    ["settle with the switch off", false, "settle", false],
+    ["came_back with the switch on", true, "came_back", false],
+  ] as const)("%s", async (_name, switchOn, moment, picture) => {
+    stubJpeg();
+    const { h, capture } = pictureMake(switchOn);
+    await h.source.start();
+    if (moment === "settle") await settle(h, T0 + 60_000);
+    else await cameBack(h, T0);
+
+    if (picture) {
+      expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+      expect(capture).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+      expect(
+        (
+          h.source as unknown as {
+            pictureFor(seqId?: number): unknown;
+          }
+        ).pictureFor?.(h.pushed[0]!.seq_id),
+      ).toEqual({ app: "A", title: "Doc", small: SMALL, large: LARGE });
+    } else {
+      expect(h.decide.mock.calls[0]![0].image).toBeUndefined();
+      expect(capture).not.toHaveBeenCalled();
+    }
+  });
+
+  it("asks the same window without a picture within three minutes of the model reading one and with one after", async () => {
+    stubJpeg();
+    const { h, capture } = pictureMake(true);
+    await h.source.start();
+
+    await settle(h, T0 + 60_000);
+    expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+
+    await settle(h, T0 + 120_000, 2);
+    expect(h.decide.mock.calls[1]![0].image).toBeUndefined();
+    expect(capture).toHaveBeenCalledOnce();
+
+    await settle(h, T0 + 240_000, 3);
+    expect(h.decide.mock.calls[2]![0].image).toBe(SMALL);
+    expect(capture).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not reset the three minutes when noticing pauses and resumes in between", async () => {
+    stubJpeg();
+    const { h, capture } = pictureMake(true);
+    await h.source.start();
+
+    await settle(h, T0 + 60_000);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+
+    h.now = T0 + 120_000;
+    h.settings.paused = true;
+    h.source.settingsChanged();
+    h.settings.paused = false;
+    h.source.settingsChanged();
+
+    await settle(h, T0 + 210_000, 2);
+    expect(h.decide.mock.calls[1]![0].image).toBeUndefined();
+    expect(capture).toHaveBeenCalledOnce();
+
+    await settle(h, T0 + 240_000, 3);
+    expect(h.decide.mock.calls[2]![0].image).toBe(SMALL);
+    expect(capture).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not start the three minutes when the request with the picture fails", async () => {
+    stubJpeg();
+    const capture = vi.fn(
+      async (): Promise<ScreenCaptureResult> => ({
+        ok: true,
+        data_url: LARGE,
+        window: { app: "A", title: "Doc" },
+      }),
+    );
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: "unreachable" })
+      .mockImplementation(
+        async (input: DecisionDecideInput): Promise<DecisionAnswer> => ({
+          ...stuckAnswer(input),
+          ...(input.image === undefined ? {} : { imageRead: true as const }),
+        }),
+      );
+    const h = make({ decide: decide as never, capture: capture as never });
+    h.settings.sendWindowImage = true;
+    await h.source.start();
+
+    await settle(h, T0 + 60_000);
+    expect(h.decide.mock.calls[0]![0].image).toBe(SMALL);
+    expect(h.pushed).toEqual([]);
+
+    await settle(h, T0 + 120_000, 2);
+    expect(h.decide.mock.calls[1]![0].image).toBe(SMALL);
+    expect(capture).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["another app", { app: "A", title: "Doc" }, { app: "B", title: "Doc" }],
+    ["another window of the same app", { app: "A", title: "Doc" }, { app: "A", title: "Other" }],
+    [
+      "a title only equal after normalising",
+      { app: "A", title: "(2) Budget" },
+      { app: "A", title: "Budget" },
+    ],
+  ] as const)("sends no picture when the capture shows %s", async (_name, asked, captured) => {
+    stubJpeg();
+    const { h, decide } = pictureMake(true, async () => ({
+      ok: true,
+      data_url: LARGE,
+      window: captured,
+    }));
+    await h.source.start();
+
+    await settle(h, T0 + 60_000, 1, asked.app, asked.title);
+    expect(decide.mock.calls[0]![0].image).toBeUndefined();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+    expect(
+      (h.source as unknown as { pictureFor(seqId?: number): unknown }).pictureFor?.(
+        h.pushed[0]!.seq_id,
+      ),
+    ).toBeNull();
+  });
+
+  it("aborts a request carrying a picture when the switch turns off and asks again without it", async () => {
+    stubJpeg();
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((input: DecisionDecideInput, signal?: AbortSignal) => {
+      signals.push(signal!);
+      if (signals.length === 1) {
+        return new Promise<DecisionAnswer>((_resolve, reject) => {
+          signal!.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      }
+      return Promise.resolve({
+        ...stuckAnswer(input),
+        ...(input.image === undefined ? {} : { imageRead: true as const }),
+      });
+    });
+    const capture = vi.fn(
+      async (): Promise<ScreenCaptureResult> => ({
+        ok: true,
+        data_url: LARGE,
+        window: { app: "A", title: "Doc" },
+      }),
+    );
+    const h = make({ decide: decide as never, capture });
+    h.settings.sendWindowImage = true;
+    await h.source.start();
+
+    await settle(h, T0 + 60_000);
+    expect(decide.mock.calls[0]![0].image).toBe(SMALL);
+    h.now = T0 + 60_050;
+    h.settings.sendWindowImage = false;
+    h.source.settingsChanged();
+
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    expect(signals[0]!.aborted).toBe(true);
+    expect(decide.mock.calls[1]![0].image).toBeUndefined();
+    expect(capture).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+    expect(
+      (h.source as unknown as { pictureFor(seqId?: number): unknown }).pictureFor?.(
+        h.pushed[0]!.seq_id,
+      ),
+    ).toBeNull();
   });
 });

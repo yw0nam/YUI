@@ -12,6 +12,7 @@ import {
 } from "../../../io/decision/decision-client";
 import { selectFetch as defaultSelectFetch } from "../../../io/http/select-fetch";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
+import type { ScreenCapturer } from "../../../io/window/capture/screen-source-provider";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealthSettingsStore } from "../../../settings/noticing/decision-health-settings";
@@ -59,6 +60,7 @@ export interface WireNoticingDeps {
   logger?: Logger;
   lull: Pick<Lull, "isInLull" | "subscribe">;
   agentConnected: () => boolean;
+  screenCapturer: Pick<ScreenCapturer, "capture">;
   subscribeAgentConnected?: (cb: () => void) => () => void;
   register: (dispose: () => void) => void;
 }
@@ -112,6 +114,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     logger: deps.logger,
     lull: deps.lull,
     agentConnected: deps.agentConnected,
+    capture: () => deps.screenCapturer.capture({ kind: "front_window" }),
   });
 
   const newsTiming = wireNews({

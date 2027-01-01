@@ -3,7 +3,7 @@
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import { createLogger } from "../../../logger";
-import { isNoticingActive } from "../../../settings/noticing/noticing-settings";
+import { isNoticingActive, isWindowImageOn } from "../../../settings/noticing/noticing-settings";
 import { noticingTakesOver } from "../../../settings/noticing/noticing-takes-over";
 import type { SpeakingReason } from "../../../settings/noticing/speaking-reasons-settings";
 import { createDecisionAsking } from "./decision-asking";
@@ -25,6 +25,7 @@ import {
 } from "./moments";
 import type { NoticingInFlight, NoticingSource, NoticingSourceDeps } from "./noticing-source-types";
 import { createReasonDisposition } from "./reason-disposition";
+import { createWindowPicture } from "./window-picture";
 
 export type { WaitingThread } from "./finished-turn";
 export type { NoticingSource, NoticingSourceDeps } from "./noticing-source-types";
@@ -33,6 +34,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const now = deps.now ?? Date.now;
   const log = deps.logger ?? createLogger("noticing-source");
   const health = createNoticingHealth({ get: deps.health.get, set: deps.health.set, now });
+  const pictures = createWindowPicture({ capture: deps.capture, now, log });
   const settle = createSettleDetector();
   const presence = createPresenceTracker();
   const finished = createFinishedTurn({
@@ -70,6 +72,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     reasons: () => deps.reasons(),
     canStartNormal: () => canStartFamily(false),
     push: (env) => deps.bus.push(env),
+    keepPicture: (seqId, picture) => pictures.keep(seqId, picture),
     finished,
   });
 
@@ -147,6 +150,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     health,
     getWaitingTitles: () => waitingNow().map((thread) => thread.title),
     canSend: () => active() && agentReady() && !excludedFront(),
+    isWindowImageOn: () => isWindowImageOn(deps.settings()),
+    takePicture: (window) => pictures.take(window),
   });
   async function askCue(cue: IdleCue, current: NoticingInFlight): Promise<void> {
     const outcome = await asking.ask({
@@ -179,6 +184,9 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       onConversation: (on) => {
         if (inFlight === current) current.withConversation = on;
       },
+      onPicture: (on) => {
+        if (inFlight === current) current.withPicture = on;
+      },
       prepare: ({ window, threadTitles }) => disposition.prepare(ask, window, threadTitles),
     });
     if (outcome.kind === "aborted" || outcome.kind === "skipped") return;
@@ -187,6 +195,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       return;
     }
     slots.answered(ask, outcome.context.window);
+    if (outcome.picture) pictures.read(outcome.picture);
     if (disposition.finish({ ask, outcome, currentWindow, held }) === "requeue") {
       slots.requeue(ask);
     }
@@ -196,6 +205,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       controller: new AbortController(),
       ask,
       withConversation: false,
+      withPicture: false,
     };
     inFlight = current;
     try {
@@ -249,6 +259,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       runner.stop();
       stopLull?.();
       stopLull = null;
+      pictures.drop();
       clearWork();
       settle.reset();
       presence.reset();
@@ -263,10 +274,16 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       flush();
     },
     settingsChanged(): void {
+      pictures.drop();
       if (!active()) {
         clearWork();
         settle.reset();
         presence.reset();
+        return;
+      }
+      if (inFlight?.withPicture && !isWindowImageOn(deps.settings())) {
+        abortInFlight(true);
+        flush();
         return;
       }
       if (inFlight?.withConversation && !deps.settings().sendConversation) {
@@ -283,6 +300,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       flush();
     },
     connectionChanged(): void {
+      pictures.drop();
       abortInFlight(true);
     },
     onTurnSpoken(env: BusEnvelope, spokeText: boolean): void {
@@ -290,11 +308,16 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     },
     activityDeleted(): void {
       lastDeletedAt = now();
+      pictures.forget();
       if (held.get()) held.drop("deleted");
       clearWork();
       currentWindow = null;
       settle.reset();
       finished.clear();
+    },
+    pictureFor: (seqId) => pictures.pictureFor(seqId),
+    get last() {
+      return pictures.last;
     },
   };
 }

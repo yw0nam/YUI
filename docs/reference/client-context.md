@@ -292,6 +292,8 @@ The line is present only when automatic attachment is enabled (`screenshot.enabl
 
 The pixels never ride in the line. On Chat Completions they arrive as a separate `image_url` content part, alongside the text. On WebSocket, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
 
+With the window-picture switch on, a noticed turn may carry a front-window picture without the screenshot switch on. It reads `front_window` with the window, and the decision model's small copy rides the turn. On WebSocket the picture is shrunk or left out like the automatic screenshot.
+
 When a capture is not attached, YUI sends the selected source line with `(not attached: <reason>)` and omits the screenshot image. A denied macOS Screen Recording permission reads `(not attached: the macOS Screen Recording permission is off)` instead.
 
 The line has one form per `ScreenSource` kind:

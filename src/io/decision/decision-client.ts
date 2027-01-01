@@ -24,6 +24,8 @@ const CHECK_QUESTION = "Is this state the connection check?";
 export type DecisionDecideInput = {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
+  /** A JPEG data URL the decision model reads with the state. */
+  image?: string;
 };
 
 export interface DecisionClient {
@@ -66,8 +68,13 @@ export function createDecisionClient(
     started: number,
     deadline: AbortSignal,
     signal?: AbortSignal,
+    image?: string,
   ): Promise<Sent> {
-    const request = adapter.request(connection, { state, questions });
+    const request = adapter.request(connection, {
+      state,
+      questions,
+      ...(image === undefined ? {} : { image }),
+    });
     const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const init = noRedirectInit({
       method: "POST",
@@ -120,13 +127,28 @@ export function createDecisionClient(
     const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
     try {
       const sent = await Promise.all(
-        chunks.map((questions) => send(input.state, questions, started, deadline.signal, signal)),
+        chunks.map((questions, index) =>
+          send(
+            input.state,
+            questions,
+            started,
+            deadline.signal,
+            signal,
+            index === 0 ? input.image : undefined,
+          ),
+        ),
       );
       const answers: DecisionAnswer[] = [];
       let firstFailure: DecisionFailure | null = null;
-      for (const result of sent) {
-        if (result.ok) answers.push(result.answer);
-        else firstFailure ??= result.failure;
+      let imageRead = false;
+      for (let index = 0; index < sent.length; index++) {
+        const result = sent[index]!;
+        if (result.ok) {
+          answers.push(result.answer);
+          if (index === 0 && input.image !== undefined) imageRead = true;
+        } else {
+          firstFailure ??= result.failure;
+        }
       }
       if (answers.length === 0) {
         return firstFailure ?? { kind: "unreachable" };
@@ -137,7 +159,11 @@ export function createDecisionClient(
         Object.assign(probabilities, answer.probabilities);
         inputTokens += answer.inputTokens;
       }
-      return { probabilities, inputTokens };
+      return {
+        probabilities,
+        inputTokens,
+        ...(imageRead ? { imageRead: true as const } : {}),
+      };
     } finally {
       deadline.clear();
     }

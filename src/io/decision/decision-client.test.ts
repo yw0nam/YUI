@@ -149,6 +149,87 @@ describe("createDecisionClient", () => {
     });
   });
 
+  it("sends 20 questions on Alibaba in two parts with the image only on the first, and marks the image read when that part answers", async () => {
+    const asked = Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`q${i}`, `Question ${i}?`]),
+    );
+    const image = "data:image/jpeg;base64,AAAA";
+    const state = { window_now: { app: "Editor", title: "notes.md" } };
+    const { fetchImpl, calls } = recordFetch((body) => {
+      const ids = Object.keys((body?.questions as object) ?? {});
+      return jsonResponse({
+        answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.5 }])),
+        usage: { input_tokens: ids.length },
+      });
+    });
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state, questions: asked, image },
+      signal,
+    );
+
+    expect(calls).toHaveLength(2);
+    expect(Object.keys(calls[0]!.body?.questions as object)).toHaveLength(16);
+    expect(Object.keys(calls[1]!.body?.questions as object)).toHaveLength(4);
+    expect(calls[0]!.body).toMatchObject({ state, image: { url: image } });
+    expect(calls[1]!.body).not.toHaveProperty("image");
+    expect(result).toEqual({
+      probabilities: Object.fromEntries(Object.keys(asked).map((id) => [id, 0.5])),
+      inputTokens: 20,
+      imageRead: true,
+    });
+  });
+
+  it("leaves imageRead out when only the second part of an Alibaba split was answered", async () => {
+    const asked = Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`q${i}`, `Question ${i}?`]),
+    );
+    let call = 0;
+    const { fetchImpl, calls } = recordFetch((body) => {
+      call++;
+      if (call === 1) return new Response("server error", { status: 500 });
+      const ids = Object.keys((body?.questions as object) ?? {});
+      return jsonResponse({
+        answers: Object.fromEntries(ids.map((id) => [id, { type: "noul", noul: 0.4 }])),
+        usage: { input_tokens: 4 },
+      });
+    });
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state: {}, questions: asked, image: "data:image/jpeg;base64,AAAA" },
+      signal,
+    );
+
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.body).not.toHaveProperty("image");
+    expect(result).toEqual({
+      probabilities: { q16: 0.4, q17: 0.4, q18: 0.4, q19: 0.4 },
+      inputTokens: 4,
+    });
+  });
+
+  it("sends Google the state as a text block and the image as an image block", async () => {
+    const state = { window_now: { app: "Editor", title: "notes.md" } };
+    const { fetchImpl, calls } = recordFetch(() => jsonResponse(GOOGLE_ANSWER));
+
+    await createDecisionClient(google(), { fetch: fetchImpl }).decide(
+      { state, questions: QUESTIONS, image: "data:image/jpeg;base64,AAAA" },
+      signal,
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual({
+      model: "gemini-decision-2",
+      input: [
+        { type: "text", text: JSON.stringify(state) },
+        { type: "image", data: "AAAA", mime_type: "image/jpeg" },
+      ],
+      questions: {
+        reason: { type: "noul", instructions: QUESTION },
+      },
+    });
+  });
+
   it("requests the address origin plus the systemone path when the address has a path", async () => {
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
 

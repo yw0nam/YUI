@@ -68,6 +68,7 @@ function setup(
     enabled: false,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -169,6 +170,12 @@ function setup(
     getCardText: () => ({ system: "card", postHistory: "" }),
     isMain: true,
     activity,
+    screenCapturer: {
+      capture: vi.fn(async () => ({
+        ok: false as const,
+        reason: "window_capture_failed" as const,
+      })),
+    },
     agentConnected: () => connected,
     subscribeAgentConnected: (cb) => {
       agentListeners.add(cb);

@@ -356,6 +356,8 @@ These are the device and per-character settings that noticing reads. Through `yu
 | `privacy.excluded_apps` | empty | Apps the activity record never writes or returns, that noticing skips, and that screen capture refuses: front-window and full-monitor capture both, while one is in front |
 | `character.speaking_reasons` | eight seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
 
+The window-picture switch is stored in `yui.noticing` as `sendWindowImage` (default `false`), with `windowImageSetUp` marking that it was turned on once. It has no agent row.
+
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 
 Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed. A `rest_until` date of today or earlier is dropped when the list is read.

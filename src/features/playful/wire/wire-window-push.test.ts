@@ -108,6 +108,7 @@ const OFF_NOTICING: NoticingSettings = {
   enabled: false,
   paused: false,
   sendConversation: false,
+  sendWindowImage: false,
   provider: "google",
   address: { google: "", alibaba: "" },
   accepted: { google: false, alibaba: false },

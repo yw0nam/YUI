@@ -13,6 +13,7 @@ import { wireThreadTurns } from "../../features/threads";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import type { ThreadsClient } from "../../io/threads/threads-client";
+import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { mergeScreen } from "../../settings/capture/screen-settings";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
@@ -68,6 +69,7 @@ export function wirePetSources(deps: {
   activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
   /** Whether this window's character agent can write her lines now. */
   agentConnected: () => boolean;
+  screenCapturer: Pick<ScreenCapturer, "capture">;
   subscribeAgentConnected?: (cb: () => void) => () => void;
   register: (dispose: () => void) => void;
 }): Pick<
@@ -148,6 +150,7 @@ export function wirePetSources(deps: {
     isMain: readBoundPresetId() === null,
     lull,
     agentConnected: deps.agentConnected,
+    screenCapturer: deps.screenCapturer,
     subscribeAgentConnected: deps.subscribeAgentConnected,
     register,
   });

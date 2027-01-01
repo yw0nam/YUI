@@ -3,6 +3,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSettingsStores } from "../settings-stores";
+import { createDecisionKeySettings } from "./decision-key-settings";
+import { createNoticingSettings } from "./noticing-settings";
 
 beforeEach(() => {
   localStorage.clear();
@@ -16,6 +18,7 @@ describe("noticingSettings", () => {
       enabled: false,
       paused: false,
       sendConversation: false,
+      sendWindowImage: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: false, alibaba: false },
@@ -140,6 +143,31 @@ describe("noticingSettings", () => {
     decisionHealthSettings.set({ kind: "refused" });
     noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
     expect(decisionHealthSettings.get()).toEqual({ kind: "ok" });
+  });
+
+  it("reads a stored value without the window-picture switch as off, and keeps the one-time set-up mark after turning it off", () => {
+    const stored = {
+      enabled: false,
+      paused: false,
+      sendConversation: false,
+      provider: "google",
+      address: { google: "", alibaba: "" },
+      accepted: { google: false, alibaba: false },
+    };
+    const old = createNoticingSettings({
+      keys: createDecisionKeySettings(),
+      storage: { load: () => stored as never, save: () => {} },
+    });
+    expect(old.get().sendWindowImage).toBe(false);
+
+    const { noticingSettings } = createSettingsStores();
+    noticingSettings.setSendWindowImage(true);
+    expect(noticingSettings.get().windowImageSetUp).toBe(true);
+    noticingSettings.setSendWindowImage(false);
+    expect(createSettingsStores().noticingSettings.get()).toMatchObject({
+      sendWindowImage: false,
+      windowImageSetUp: true,
+    });
   });
 
   it("hides an excluded app from observed windows only while noticing is on", () => {

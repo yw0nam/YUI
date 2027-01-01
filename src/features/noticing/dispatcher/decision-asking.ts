@@ -11,6 +11,7 @@ import type { NoticingHealth } from "./decision-health";
 import { buildDecisionState, RECENT_WINDOW_MINUTES } from "./decision-state";
 import { keepIncluded } from "./exclude";
 import type { MomentKind, WindowNow } from "./moments";
+import type { WindowPicture } from "./window-picture";
 
 export type AskingMoment = MomentKind | "quiet";
 
@@ -31,6 +32,9 @@ export interface DecisionAskingDeps {
   health: Pick<NoticingHealth, "canAsk" | "noteOk" | "noteFailure">;
   /** Noticing is active, her agent is connected and the front app is not excluded. */
   canSend: () => boolean;
+  /** Noticing is active and the window-picture switch is on. */
+  isWindowImageOn: () => boolean;
+  takePicture: (window: WindowNow) => Promise<WindowPicture | null>;
 }
 
 export interface DecisionContext {
@@ -56,6 +60,8 @@ export type DecisionOutcome<Extra> =
       asked: number;
       context: DecisionContext;
       data: Extra;
+      /** The picture the model read with the state. */
+      picture?: WindowPicture;
     };
 
 function lastWindowOf(entries: readonly ActivityEntry[]): WindowNow | null {
@@ -76,6 +82,8 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
       window: WindowNow | null;
       signal: AbortSignal;
       onConversation: (withConversation: boolean) => void;
+      /** The request is taking or carrying a picture; false when the capture gave none. */
+      onPicture?: (withPicture: boolean) => void;
       prepare: (input: {
         window: WindowNow;
         recent: ActivityEntry[];
@@ -106,6 +114,14 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
         const threadTitles = deps.getWaitingTitles();
         const prepared = request.prepare({ window, recent, similar, threadTitles });
         if (!prepared) return { kind: "skipped" };
+        let picture: WindowPicture | null = null;
+        if (request.moment === "settle" && deps.isWindowImageOn()) {
+          request.onPicture?.(true);
+          picture = await deps.takePicture(window);
+          if (request.signal.aborted) return { kind: "aborted" };
+          if (!deps.canSend()) return { kind: "skipped" };
+          if (picture === null) request.onPicture?.(false);
+        }
         const conversation = deps.getConversation();
         request.onConversation(conversation !== undefined);
         const state = buildDecisionState({
@@ -121,7 +137,14 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
         const started = deps.now();
         let result: DecisionAnswer | DecisionFailure;
         try {
-          result = await deps.decide({ state, questions: prepared.questions }, request.signal);
+          result = await deps.decide(
+            {
+              state,
+              questions: prepared.questions,
+              ...(picture === null ? {} : { image: picture.small }),
+            },
+            request.signal,
+          );
         } catch (err) {
           if (request.signal.aborted) return { kind: "aborted" };
           deps.log.warn("decision_failed", { moment: request.moment, error: String(err) });
@@ -151,6 +174,7 @@ export function createDecisionAsking(deps: DecisionAskingDeps) {
           asked,
           context: { window, recent, similar },
           data: prepared.data,
+          ...(picture !== null && result.imageRead === true ? { picture } : {}),
         };
       } catch (err) {
         if (request.signal.aborted) return { kind: "aborted" };

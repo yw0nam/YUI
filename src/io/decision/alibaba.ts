@@ -47,6 +47,7 @@ export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
       body: {
         model: MODEL,
         state: input.state,
+        ...(input.image === undefined ? {} : { image: { url: input.image } }),
         questions: this.requestQuestions(input.questions),
       },
     };

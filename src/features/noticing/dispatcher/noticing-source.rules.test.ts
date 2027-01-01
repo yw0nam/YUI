@@ -116,6 +116,7 @@ function make(over: Partial<RulesDeps> = {}) {
     enabled: true,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -175,6 +176,7 @@ function make(over: Partial<RulesDeps> = {}) {
     logger: log,
     lull: lull.lull,
     agentConnected: () => connected,
+    capture: vi.fn(async () => ({ ok: false as const, reason: "window_capture_failed" as const })),
     ...over,
   });
   return {

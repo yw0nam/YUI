@@ -48,6 +48,8 @@ A moment is a change that may ask the model.
 
 A due idle cue is not a moment: it asks one question of its own, below. You are present when the idle time is at or below the presence setting.
 
+Only a `settle` moment can send a picture of the front window. A `came_back` moment never does.
+
 ## When the model is asked
 
 - Noticing takes over when `noticingTakesOver` is true: noticing is active, decision health allows asking (`mayAsk`), her agent is connected, and at least one speaking reason is enabled and not resting today. The source and the Settings screen row read it.
@@ -76,6 +78,7 @@ Each request carries the state:
 
 - The local time and weekday.
 - The current window: app and title.
+- With the window-picture switch on, a JPEG picture of the front window, long edge up to 768 px, captured at 1280 px. After the model reads it, her agent's turn gets the 1280 px copy.
 - Up to 20 windows of the last 30 minutes, each with its minutes ago.
 - Up to 5 similar windows from earlier days, each with its day.
 - Up to 10 waiting Thread titles, only those she has not spoken about in a `missed` turn.
@@ -83,6 +86,10 @@ Each request carries the state:
 - `worked_over_three_hours_without_a_break` (`worked_minutes` at least 180), `past_midnight` (local hour 0 to 4), and `same_window_seen_on_five_or_more_days` (`days_seen` at least 5). The record answers `worked_minutes` and `days_seen` in [`activity_facts`](activity-record.md#facts).
 - While the conversation switch (`privacy.noticing.send_conversation`) is on, `recent_conversation`: the last 10 messages of the current session, oldest first. Each is `user: <text>` or `<her name>: <text>`, cut at 500 characters.
 - The chat history is read when each request is built. While the switch is off, the `recent_conversation` key is absent from reason, idle-cue and news requests.
+
+### The window picture
+
+A picture the model read holds the same app and normalised title out of later asks for 3 minutes. Each character counts its own 3 minutes. A pause does not reset them, and a failed request does not start them. The kept picture lives in memory until its turn reads it or the switch turns off.
 
 ### The questions
 
@@ -102,6 +109,8 @@ A change of provider, key or address aborts and forgets the request in flight. I
 
 Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it or the conversation.
 
+No picture is sent for a `came_back` moment, for a reason held for a lull, or for a noticed trigger that rides on another turn. The picture is never written to disk, the turn records or the context history.
+
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
 
 The Caution row in Settings, "App names and window and message titles are sent to {company}", tells this to the user; the recent-chat and title-less variants name their difference. Each line has its source:
@@ -113,6 +122,7 @@ The Caution row in Settings, "App names and window and message titles are sent t
 | What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded_name` in `excluded_apps.rs`, and `conversation.ts` while its switch is off |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
+| Window picture | `window-picture.ts` captures and keeps it, `decision-asking.ts` sends the small copy, and `getScreenshot` in `wire-dispatcher.ts` gives her agent the large one |
 
 The connected agent also receives titles. When a reason is picked, its turn carries the app and title of the current window and, when there is one, of an earlier window from a past day.
 
@@ -124,12 +134,12 @@ Only Alibaba Cloud takes an address.
 
 | Provider | Address | Request |
 | --- | --- | --- |
-| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, `questions` are noul questions, at most 1,000 a request |
-| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, `questions` are noul questions, at most 16 a request |
+| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, or a text block and an image block with a picture, `questions` are noul questions, at most 1,000 a request |
+| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, with top-level `image: { url }` when a picture rides it, `questions` are noul questions, at most 16 a request |
 
 An Alibaba address that fails that rule is refused without a request. A key with non-printable characters is refused the same way.
 
-More questions than one request takes go out in parallel requests under one deadline. Their answers and tokens are summed; when some fail the others count, and when all fail the first failure is returned.
+More questions than one request takes go out in parallel requests under one deadline. Their answers and tokens are summed; when some fail the others count, and when all fail the first failure is returned. Only the first request carries the picture, and an answer sets `imageRead` only when that part answered.
 
 ## Deciding
 
@@ -211,11 +221,14 @@ The failures above show there with their fix. So do a key not checked since it c
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `decision_failed`, when asking throws: `error` and `moment`.
+- `window_picture`, one per capture attempt. Fields: `taken`, and `reason` when not taken: `recent`, `another_window`, `encode_failed`, `capture_failed`, or the capture failure reason. It holds no app, title or image.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
+
+### Retention
 
 These lines are written at `warn`, and a successful `decision_call` at `info`. Release builds keep only `warn` and above, which hold the week of use.
 
-No line holds a key, conversation text, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
+No line holds a key, conversation text, a window title, a picture or a body. The stored context and the turn records also leave out window titles, the noticed windows and image pixels.
 
 ## Settings
 

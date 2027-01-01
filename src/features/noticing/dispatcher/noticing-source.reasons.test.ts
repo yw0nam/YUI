@@ -86,6 +86,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     enabled: true,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -140,6 +141,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     logger: log,
     lull: { isInLull: () => false, subscribe: () => () => {} },
     agentConnected: () => true,
+    capture: vi.fn(async () => ({ ok: false as const, reason: "window_capture_failed" as const })),
     ...over,
   });
   return {

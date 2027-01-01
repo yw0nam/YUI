@@ -19,11 +19,15 @@ export interface NoticingSettings {
   paused: boolean;
   /** The recent conversation goes to the decision model too. */
   sendConversation: boolean;
+  /** A picture of the front window goes to the decision model and her agent. */
+  sendWindowImage: boolean;
   provider: DecisionProvider;
   address: Record<DecisionProvider, string>;
   accepted: Record<DecisionProvider, boolean>;
   /** Remembering was turned on once: Settings shows its switch from then on, in place of the setup. */
   setUp?: true;
+  /** The window-picture switch was turned on once. */
+  windowImageSetUp?: true;
 }
 
 export type NoticingStorage = PersistedStorage<NoticingSettings>;
@@ -35,11 +39,22 @@ export function isNoticingActive(
   return settings.enabled && !settings.paused && settings.accepted[settings.provider];
 }
 
+/** Whether noticing is active and the window-picture switch is on. */
+export function isWindowImageOn(
+  settings: Pick<
+    NoticingSettings,
+    "enabled" | "paused" | "provider" | "accepted" | "sendWindowImage"
+  >,
+): boolean {
+  return isNoticingActive(settings) && settings.sendWindowImage;
+}
+
 function defaults(): NoticingSettings {
   return {
     enabled: false,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -68,10 +83,12 @@ function parse(v: unknown): NoticingSettings | null {
     enabled: s.enabled,
     paused: s.paused,
     sendConversation: s.sendConversation === true,
+    sendWindowImage: s.sendWindowImage === true,
     provider: s.provider,
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
     ...(s.enabled || s.setUp === true ? { setUp: true as const } : {}),
+    ...(s.windowImageSetUp === true ? { windowImageSetUp: true as const } : {}),
   };
   for (const provider of DECISION_PROVIDERS) {
     if (typeof address[provider] !== "string" || typeof accepted[provider] !== "boolean")
@@ -119,6 +136,14 @@ export function createNoticingSettings(opts: {
     setSendConversation(sendConversation: boolean): void {
       if (typeof sendConversation !== "boolean") return;
       core.update((current) => ({ ...current, sendConversation }));
+    },
+    setSendWindowImage(sendWindowImage: boolean): void {
+      if (typeof sendWindowImage !== "boolean") return;
+      core.update((current) => ({
+        ...current,
+        sendWindowImage,
+        ...(sendWindowImage ? { windowImageSetUp: true as const } : {}),
+      }));
     },
     setProvider(provider: DecisionProvider): void {
       if (!isProvider(provider)) return;

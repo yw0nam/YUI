@@ -21,6 +21,8 @@ export type DecisionFailure = {
 export type DecisionAnswer = {
   probabilities: Record<string, number>;
   inputTokens: number;
+  /** Present when the request part that carried the image was answered. */
+  imageRead?: true;
 };
 
 /** One yes-or-no question, alone or with what yes and no mean. */
@@ -32,6 +34,8 @@ export type DecisionQuestion =
 export interface DecisionRequestInput {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
+  /** A JPEG data URL the model reads with the state. */
+  image?: string;
 }
 
 export abstract class DecisionProviderAdapter {
