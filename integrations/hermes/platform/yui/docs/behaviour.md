@@ -104,7 +104,7 @@
 
 ## Home channel and cron
 
-- Makes the first chat that connects the platform's home channel, which is where the gateway delivers cron results and cross-platform messages.
+- Makes the first chat that connects the platform's home channel, which is where the gateway delivers cron results and cross-platform messages. A saved home stays, whichever chat connects later.
 - It registers `YUI_HOME_CHANNEL` as its cron home-channel variable, so a cron job with `deliver: yui` reaches that chat wherever the job was made (Telegram, the CLI), and `deliver: all` includes her.
 - For cron delivery the variable, when set, overrides the saved home channel.
 
