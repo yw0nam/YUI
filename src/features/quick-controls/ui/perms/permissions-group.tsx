@@ -1,11 +1,15 @@
-/** What the user allows: the two screen switches, the screen they send, and the files and commands row. */
+/** What the user allows: the two screen switches, the screen they send, excluded apps, and the files and commands row. */
 
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import type { createScreenshotSettings } from "../../../../settings/capture/screenshot-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../ui/controls/disclosure-row/disclosure-row";
+import { TroubleLine } from "../../../../ui/controls/trouble-line/trouble-line";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
+import type { ExcludedAppsPort } from "../excluded-apps/excluded-apps-list";
+import { ExcludedAppsRow } from "../excluded-apps/excluded-apps-row";
 import { SwitchRow } from "../switches/switch-row";
 import { TabGroup } from "../tabs/tab-group";
 import { MonitorList } from "./monitors/monitor-list";
@@ -21,8 +25,12 @@ interface PermissionsGroupProps {
   settings: ReturnType<typeof createScreenshotSettings>;
   monitors: MonitorLoad;
   connection: ConnectionSet;
+  excludedApps: ExcludedAppsPort;
+  listOpenApps: () => Promise<readonly string[]>;
+  openScreenSettings?: () => void;
+  revision: number;
   log: Logger;
-  /** A store change while the group is mounted: the monitor list loads once it is needed. */
+  /** A store change while the group is mounted: loads start when a switch turns on. */
   onSettingsChange(): void;
   localAccessSection?: () => ReactNode;
 }
@@ -31,6 +39,10 @@ export function PermissionsGroup({
   settings,
   monitors,
   connection,
+  excludedApps,
+  listOpenApps,
+  openScreenSettings,
+  revision,
   log,
   onSettingsChange,
   localAccessSection,
@@ -39,8 +51,10 @@ export function PermissionsGroup({
   const enabled = useSyncExternalStore(settings.subscribe, () => settings.current().enabled);
   const allowed = useSyncExternalStore(settings.subscribe, () => settings.current().allowRequests);
   const source = useSyncExternalStore(settings.subscribe, () => settings.current().source);
+  const { permission } = useSyncExternalStore(monitors.subscribe, monitors.state);
   const connected = useSyncExternalStore(connection.subscribe, connection.isSet);
   const shares = enabled || allowed;
+  const denied = permission === "denied";
   return (
     // A screen that may leave stays in view before a connection too, where the capture mark links.
     <div hidden={!connected && !shares}>
@@ -68,19 +82,41 @@ export function PermissionsGroup({
               log.info("screenshot_request_toggle", { allowed: on });
             }}
           />
-          {shares ? (
+          {enabled ? (
             <DisclosureRow
               label={t("screenshot.source_label")}
               value={
-                source.kind === "monitor"
-                  ? t("screenshot.display", { n: source.index + 1 })
-                  : undefined
+                source.kind === "front_window"
+                  ? t("screenshot.window_using")
+                  : t("screenshot.display", { n: source.index + 1 })
               }
+              tone={denied ? "danger" : undefined}
             >
               <div className="yui-stack">
                 <MonitorList settings={settings} monitors={monitors} />
               </div>
             </DisclosureRow>
+          ) : null}
+          {shares && denied ? (
+            <TroubleLine
+              danger
+              text={t("screenshot.permission_off")}
+              fix={
+                openScreenSettings ? (
+                  <Button variant="link" onClick={openScreenSettings}>
+                    {t("capture.action_screen_settings")}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : null}
+          {shares ? (
+            <ExcludedAppsRow
+              excludedApps={excludedApps}
+              listOpenApps={listOpenApps}
+              revision={revision}
+              note={t("screenshot.excluded_note")}
+            />
           ) : null}
         </div>
         {localAccessSection?.()}

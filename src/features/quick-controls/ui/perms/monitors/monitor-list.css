@@ -21,3 +21,56 @@
   line-height: 1.4;
   color: var(--yui-text-mute);
 }
+
+/* Multiline and aria-disabled radio rows for "Window you're using". */
+.yui-mon--multiline {
+  align-items: flex-start;
+}
+
+.yui-mon--multiline .yui-mon__tick {
+  margin-top: 0.15rem;
+}
+
+.yui-mon[aria-disabled="true"] {
+  color: var(--yui-text-mute);
+  cursor: default;
+}
+
+.yui-mon[aria-disabled="true"] .yui-mon__tick {
+  border-color: var(--yui-text-mute);
+}
+
+.yui-mon__stack {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.yui-mon__reason {
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+  text-wrap: pretty;
+  max-width: 65ch;
+}
+
+.yui-mon__reason:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-mon__reason:lang(ja) {
+  line-break: strict;
+}
+
+.yui-mon__error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.375rem;
+}
+
+.yui-mon__error-row .yui-mon__error {
+  margin: 0;
+}

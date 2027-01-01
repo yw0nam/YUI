@@ -11,10 +11,8 @@ import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclos
 import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
-import {
-  ExcludedAppsList,
-  type ExcludedAppsListProps,
-} from "../../excluded-apps/excluded-apps-list";
+import type { ExcludedAppsListProps } from "../../excluded-apps/excluded-apps-list";
+import { ExcludedAppsRow } from "../../excluded-apps/excluded-apps-row";
 import { SwitchRow } from "../../switches/switch-row";
 import { openAndFocus } from "../../tabs/open-and-focus";
 import { ReasonsRow } from "../reasons/reasons-row";
@@ -57,7 +55,6 @@ export function NoticingRows({
     settings.get,
     settings.subscribe,
   );
-  const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
   const forget = useForget(activity, log);
@@ -178,18 +175,12 @@ export function NoticingRows({
         onKey={() => land(DECISION_KEY_TARGET)}
       />
       {talk}
-      <DisclosureRow
-        label={t("excluded_apps.label")}
-        value={apps.length > 0 ? apps.join(", ") : t("playful.excluded_none")}
-      >
-        <ExcludedAppsList
-          excludedApps={excludedApps}
-          listOpenApps={listOpenApps}
-          revision={revision}
-          named={false}
-        />
-        <p className="yui-noticing__note">{t("noticing.excluded_note")}</p>
-      </DisclosureRow>
+      <ExcludedAppsRow
+        excludedApps={excludedApps}
+        listOpenApps={listOpenApps}
+        revision={revision}
+        note={t("noticing.excluded_note")}
+      />
       <ForgetRow forget={forget} />
       {statement}
     </>

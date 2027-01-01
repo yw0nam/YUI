@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "quit_app",
     "list_screen_sources",
     "screen_recording_permission",
+    "front_window_capture_supported",
     "app_started_at",
     "login_item_state",
     "set_login_item",

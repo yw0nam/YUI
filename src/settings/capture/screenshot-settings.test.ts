@@ -124,6 +124,33 @@ describe("createScreenshotSettings — setSource", () => {
   });
 });
 
+describe("createScreenshotSettings — two windows on one storage", () => {
+  it("keeps the source another window picked when this one turns sending off", () => {
+    let saved: ScreenshotSettings = {
+      enabled: true,
+      allowRequests: false,
+      source: DEFAULT_SOURCE,
+    };
+    const storage: ScreenshotStorage = {
+      load: () => saved,
+      save: (value) => {
+        saved = value;
+      },
+    };
+    const settingsWindow = createScreenshotSettings({ storage });
+    const characterWindow = createScreenshotSettings({ storage });
+
+    settingsWindow.setSource({ kind: "front_window" });
+    characterWindow.setEnabled(false);
+
+    expect(saved).toEqual({
+      enabled: false,
+      allowRequests: false,
+      source: { kind: "front_window" },
+    });
+  });
+});
+
 describe("screenshot request permission", () => {
   it("defaults request permission off", () => {
     expect(createScreenshotSettings().get().allowRequests).toBe(false);

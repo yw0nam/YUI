@@ -244,6 +244,14 @@
   pointer-events: auto;
 }
 
+/* Capture actions clear the 24px target floor (WCAG 2.2, 2.5.8) inside the 26px pill interior. */
+[data-status-seg="capture"] .yui-status__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 0 4px;
+}
+
 .yui-status:has(.yui-status__action:hover) {
   border-color: var(--yui-accent-soft);
 }

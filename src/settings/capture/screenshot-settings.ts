@@ -58,15 +58,15 @@ export function createScreenshotSettings(opts?: { storage?: ScreenshotStorage })
     current: core.current as () => Readonly<ScreenshotSettings>,
 
     setEnabled(enabled: boolean): void {
-      core.commit({ ...core.current(), enabled });
+      core.update((current) => ({ ...current, enabled }));
     },
 
     setAllowRequests(allowRequests: boolean): void {
-      core.commit({ ...core.current(), allowRequests });
+      core.update((current) => ({ ...current, allowRequests }));
     },
 
     setSource(source: ScreenSource): void {
-      core.commit({ ...core.current(), source });
+      core.update((current) => ({ ...current, source }));
     },
 
     reloadFromStorage: core.reloadFromStorage,

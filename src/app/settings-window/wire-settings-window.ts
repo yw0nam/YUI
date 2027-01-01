@@ -239,6 +239,7 @@ export async function wireSettingsWindow(deps: {
   if (mcpHost) register(mcpHost.dispose);
 
   // One object across the panel's re-mounts.
+  const openScreenSettings = privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() });
   const noticing = {
     settings: noticingSettings,
     keys: decisionKeySettings,
@@ -246,7 +247,7 @@ export async function wireSettingsWindow(deps: {
     reasons: speakingReasonsSettings,
     activity: createActivityClient(),
     getFetch: selectFetch,
-    openScreenSettings: privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() }),
+    openScreenSettings,
   };
 
   const cardImportGate = createImportGate();
@@ -340,6 +341,7 @@ export async function wireSettingsWindow(deps: {
       mouthTapeSettings,
       excludedAppsSettings,
       listOpenApps: () => listOpenApps({ isTauri, invoke }),
+      openScreenSettings,
       windows: isTauri() && isWindows(),
       gazeSettings,
       toolPanelsSettings,

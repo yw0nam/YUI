@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "settings pop-out window — hosts voice/VRM/motion management UI with cross-origin fetch to user-configured endpoints and local file-open dialogs, reads the card file dropped onto it, reads and deletes part of the activity record, reads and requests the macOS Accessibility permission for moving other apps' windows, and opens the cards guide, the key pages, VRoid Hub, the agents' install guides and setup skills in the default browser, and the system's login item, Screen Recording and Accessibility settings; no window creation",
+  "description": "settings pop-out window — hosts voice/VRM/motion management UI with cross-origin fetch to user-configured endpoints and local file-open dialogs, reads the card file dropped onto it, reads and deletes part of the activity record, reads and requests the macOS Accessibility permission for moving other apps' windows, and opens the cards guide, the key pages, VRoid Hub, the agents' install guides and setup skills in the default browser, and the system's login item, Screen Recording and Accessibility settings, and asks whether front-window capture is supported on this system; no window creation",
   "windows": ["settings", "settings-*"],
   "permissions": [
     "core:default",
@@ -20,6 +20,7 @@
     "allow-login-item-state",
     "allow-set-login-item",
     "allow-window-move-permission",
+    "allow-front-window-capture-supported",
     "allow-request-window-move-permission",
     "allow-local-access-snapshot",
     "allow-local-access-take-back",
