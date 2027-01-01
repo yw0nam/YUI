@@ -319,11 +319,16 @@ describe("monitor list", () => {
         { index: 1, width: 2560, height: 1440 },
       ]);
     const { settings, view, open } = build({ enabled: true, listMonitors });
-    await act(async () => settings.setSource({ kind: "monitor", index: 1 }));
+    const stored = { kind: "monitor", index: 1, label: "Studio Display" } as const;
+    await act(async () => settings.setSource(stored));
     await open();
 
-    const fallback = view.queryByRole("radio", { name: "Display 2" });
-    expect(fallback?.getAttribute("aria-checked")).toBe("true");
+    const fallback = view.getByRole("radio", { name: "Display 2" });
+    expect(fallback.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      fireEvent.click(fallback);
+    });
+    expect(settings.get().source).toEqual(stored);
     const retry = view.queryByRole("button", { name: "Try again" });
     expect(retry).not.toBeNull();
 

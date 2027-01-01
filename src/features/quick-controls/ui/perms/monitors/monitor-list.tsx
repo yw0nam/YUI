@@ -38,7 +38,7 @@ export function MonitorList({ settings, monitors }: MonitorListProps) {
     displays.kind === "list"
       ? displays.monitors
       : source.kind === "monitor"
-        ? [{ index: source.index }]
+        ? [{ index: source.index, label: source.label }]
         : [];
   const frontChecked = frontWindowSupported && source.kind === "front_window";
   const checkedDisplay =
