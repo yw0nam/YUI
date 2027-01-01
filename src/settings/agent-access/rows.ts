@@ -478,7 +478,7 @@ export const ROWS: readonly SettingRow[] = [
     write: (stores, value) =>
       stores.screenshotSettings.setSource({ kind: "monitor", index: value as number }),
     ordinalKey: "screenshot.display",
-    nullKey: "settings_request.not_display",
+    nullKey: "screenshot.window_using",
     factory: (storage) => createScreenshotSettings({ storage }),
   }),
   row({

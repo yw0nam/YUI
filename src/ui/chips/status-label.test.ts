@@ -923,7 +923,7 @@ describe("status label — screen recording blocked", () => {
     flushFrames();
 
     expect(p.tool()?.getAttribute("aria-label")).toBe("Looking…");
-    expect(p.label()?.textContent).toBe("Screen recording blocked");
+    expect(p.label()?.textContent).toBe("Screen recording is off for YUI");
     expect(p.action()?.textContent).toBe("Open screen settings");
     p.action()!.click();
     expect(openPane).toHaveBeenCalledOnce();
@@ -935,7 +935,7 @@ describe("status label — screen recording blocked", () => {
     p.notice.set(screenBlockedNotice());
     flushFrames();
 
-    expect(p.label()?.textContent).toBe("Screen recording blocked");
+    expect(p.label()?.textContent).toBe("Screen recording is off for YUI");
     expect(p.action()).toBeNull();
   });
 });

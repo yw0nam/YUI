@@ -108,15 +108,29 @@ pub(super) fn capture_window(
     objc2::rc::autoreleasepool(|_| capture_window_inner(target))
 }
 
+/// The ScreenCaptureKit classes front-window capture needs, or `None` before macOS 14.
+fn capture_classes() -> Option<(
+    &'static AnyClass,
+    &'static AnyClass,
+    &'static AnyClass,
+    &'static AnyClass,
+)> {
+    Some((
+        AnyClass::get(c"SCScreenshotManager")?,
+        AnyClass::get(c"SCShareableContent")?,
+        AnyClass::get(c"SCContentFilter")?,
+        AnyClass::get(c"SCStreamConfiguration")?,
+    ))
+}
+
+pub(super) fn capture_supported() -> bool {
+    capture_classes().is_some()
+}
+
 fn capture_window_inner(
     target: &crate::os_event_watcher::FrontWindowTarget,
 ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
-    let (Some(screenshot_cls), Some(shareable_cls), Some(filter_cls), Some(config_cls)) = (
-        AnyClass::get(c"SCScreenshotManager"),
-        AnyClass::get(c"SCShareableContent"),
-        AnyClass::get(c"SCContentFilter"),
-        AnyClass::get(c"SCStreamConfiguration"),
-    ) else {
+    let Some((screenshot_cls, shareable_cls, filter_cls, config_cls)) = capture_classes() else {
         return Err("unsupported_platform".into());
     };
 

@@ -16,6 +16,8 @@ export interface MonitorInfo {
 
 export interface ScreenSourceProvider {
   listMonitors(): Promise<MonitorInfo[]>;
+  frontWindowSupported(): Promise<boolean>;
+  screenRecording(): Promise<"granted" | "denied" | "unknown">;
 }
 
 export interface ScreenCapturer {
@@ -52,6 +54,12 @@ export function createBrowserScreenSourceProvider(screen?: {
         monitor.height = src.height;
       }
       return Promise.resolve([monitor]);
+    },
+    frontWindowSupported(): Promise<boolean> {
+      return Promise.resolve(true);
+    },
+    screenRecording(): Promise<"granted" | "denied" | "unknown"> {
+      return Promise.resolve("unknown");
     },
   };
 }

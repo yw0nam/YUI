@@ -216,7 +216,7 @@ export function buildStatusSegments({
       expanded: expanded === "allCommands",
       tabIndex: 0,
       action: {
-        label: t("status.allow_all_off"),
+        label: t("status.turn_off"),
         onClick: turnOffAllCommands,
         className: "yui-status__allow-all-off",
       },

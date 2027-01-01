@@ -41,7 +41,11 @@ function build({
   const page = renderPage(
     createPermissions({
       settings,
-      sourceProvider: { listMonitors },
+      sourceProvider: {
+        listMonitors,
+        frontWindowSupported: async () => true,
+        screenRecording: async () => "unknown",
+      },
       connection: { isSet: () => true, subscribe: () => () => {} },
       log,
       localAccessSection,
@@ -288,6 +292,8 @@ describe("createQuickControls — monitor picker error/empty state", () => {
           { index: 0, primary: true, width: 1920, height: 1080 },
           { index: 1, width: 2560, height: 1440 },
         ],
+        frontWindowSupported: async () => true,
+        screenRecording: async () => "unknown",
       },
     });
 
@@ -305,6 +311,8 @@ describe("createQuickControls — monitor picker error/empty state", () => {
         listMonitors: async () => {
           throw new Error("enumeration failed");
         },
+        frontWindowSupported: async () => true,
+        screenRecording: async () => "unknown",
       },
     });
 
@@ -318,7 +326,13 @@ describe("createQuickControls — monitor picker error/empty state", () => {
   });
 
   it("renders an explicit empty state when listMonitors() resolves to []", async () => {
-    const qc = await openQc({ sourceProvider: { listMonitors: async () => [] } });
+    const qc = await openQc({
+      sourceProvider: {
+        listMonitors: async () => [],
+        frontWindowSupported: async () => true,
+        screenRecording: async () => "unknown",
+      },
+    });
 
     const empty = qc.el.querySelector<HTMLParagraphElement>(".yui-monitors .yui-mon__empty");
     expect(empty).not.toBeNull();
