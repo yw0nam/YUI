@@ -15,9 +15,9 @@ export interface CaptureCue {
   /** True while the post-Turn-off Undo window is open. */
   inUndo(): boolean;
   /** Turns off every-message capture and opens the Undo window for the dwell duration. */
-  turnOff(): void;
-  /** Restores every-message capture, ends the Undo window, and focuses the capture icon. */
-  undo(): void;
+  turnOff(keyboard?: boolean): void;
+  /** Restores every-message capture, ends the Undo window, and focuses the capture icon for keyboard presses. */
+  undo(keyboard?: boolean): void;
   /** Ends the Undo window once its dwell has elapsed and pointer and focus have both left. */
   onHoldReleased(): void;
   dispose(): void;
@@ -58,7 +58,7 @@ export function createCaptureCue(deps: {
     return state.source.kind === "front_window" ? "window" : "display";
   }
 
-  function turnOff(): void {
+  function turnOff(keyboard = false): void {
     if (!settings || disposed) return;
     clearTimer();
     undoing = true;
@@ -70,16 +70,20 @@ export function createCaptureCue(deps: {
     }, readDwellMs());
     settings.setEnabled(false);
     disclosure.reveal("capture");
-    el.querySelector<HTMLButtonElement>('[data-status-seg="capture"] .yui-status__action')?.focus();
+    if (keyboard) {
+      el.querySelector<HTMLButtonElement>(
+        '[data-status-seg="capture"] .yui-status__action',
+      )?.focus();
+    }
   }
 
-  function undo(): void {
+  function undo(keyboard = false): void {
     if (!settings || disposed || !undoing) return;
     clearTimer();
     undoing = false;
     dwellElapsed = false;
     settings.setEnabled(true);
-    el.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')?.focus();
+    if (keyboard) el.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')?.focus();
   }
 
   function onHoldReleased(): void {

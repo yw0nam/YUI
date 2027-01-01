@@ -14,7 +14,7 @@ export type ToolMark = "running" | "done" | "failed";
 
 export interface StatusSegmentAction {
   label: string;
-  onClick: () => void;
+  onClick: (keyboard?: boolean) => void;
   className?: string;
 }
 
@@ -170,7 +170,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
               tabIndex={seg.tabIndex}
               // A double-click's second click may land on the next state's action, drawn in the same place.
               onClick={(e) => {
-                if (e.detail <= 1) action.onClick();
+                if (e.detail <= 1) action.onClick(e.detail === 0);
               }}
             >
               <span className="yui-status__action-label">{action.label}</span>

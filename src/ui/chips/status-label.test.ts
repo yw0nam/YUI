@@ -556,6 +556,55 @@ describe("status label — capture only", () => {
     expect(second.root().classList.contains("is-visible")).toBe(false);
     opacityTransitionEnd(second.root());
     expect(second.root().hidden).toBe(true);
+
+    // 3. Pressed with the pointer, pointer out, 5 s: gone with no blur.
+    const pointer = setup({ capture: true });
+    pointer.settings.setSource({ kind: "front_window" });
+    pointer.hover("capture");
+    pointer.actions()[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(document.activeElement).not.toBe(pointer.actions()[0]);
+    pointer.leave("capture");
+    vi.advanceTimersByTime(4999);
+    expect(pointer.root().classList.contains("is-visible")).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(pointer.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(pointer.root());
+    expect(pointer.root().hidden).toBe(true);
+
+    // 4. Hiding the document after 5 s while held ends the elapsed Undo.
+    const hidden = setup({ capture: true });
+    hidden.settings.setSource({ kind: "front_window" });
+    hidden.capture()!.click();
+    hidden.actions()[0]!.click();
+    vi.advanceTimersByTime(6000);
+    expect(hidden.root().classList.contains("is-visible")).toBe(true);
+    const origVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(hidden.root().classList.contains("is-visible")).toBe(false);
+      opacityTransitionEnd(hidden.root());
+      expect(hidden.root().hidden).toBe(true);
+    } finally {
+      if (origVisibility) Object.defineProperty(document, "visibilityState", origVisibility);
+      else Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("ends Undo at once and shows watching with its dot when sending turns back on elsewhere", () => {
+    const p = setup({ capture: true });
+    p.settings.setSource({ kind: "front_window" });
+    p.capture()!.click();
+    p.actions()[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).toBeNull();
+
+    p.settings.setEnabled(true);
+
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).not.toBeNull();
+    expect(p.capture()!.getAttribute("aria-label")).toBe("Watching this window");
+    p.capture()!.click();
+    expect(p.label()?.textContent).toBe("Watching this window");
+    expect(p.actions().map((b) => b.textContent)).toEqual(["Turn off", "Open Connection"]);
   });
 });
 

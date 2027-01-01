@@ -39,8 +39,8 @@ export interface StatusSegmentsInput {
   turnOffAllCommands: () => void;
   screenOn: boolean;
   capture: CaptureSegmentMode;
-  onTurnOffCapture?: () => void;
-  onUndoCapture?: () => void;
+  onTurnOffCapture?: (keyboard?: boolean) => void;
+  onUndoCapture?: (keyboard?: boolean) => void;
   voice: VoiceInputStatusSnapshot;
   tool: { state: ToolMark; label: string } | null;
   /** Her voice is off while a Focus runs. */

@@ -117,10 +117,26 @@ export function createStatusDisclosure({
     setExpanded(null);
   }
 
-  function onWindowBlur(): void {
+  function hasFocus(key: StatusSegmentKey): boolean {
+    if (focusedKey !== key) return false;
+    const seg = el.querySelector<HTMLElement>(`[data-status-seg="${key}"]`);
+    const active = doc.activeElement;
+    // Unmounting an action button drops activeElement to body without firing focusout.
+    if (!seg || !(active instanceof Node) || !seg.contains(active)) {
+      focusedKey = null;
+      return false;
+    }
+    return true;
+  }
+
+  function isHeld(key: StatusSegmentKey): boolean {
+    return hoveredKey === key || hasFocus(key);
+  }
+
+  function releaseOutside(): void {
     if (expandedKey !== null && keepOpen?.(expandedKey)) {
       const key = expandedKey;
-      const wasHeld = hoveredKey === key || focusedKey === key;
+      const wasHeld = isHeld(key);
       hoveredKey = null;
       focusedKey = null;
       clearHideTimer();
@@ -130,8 +146,12 @@ export function createStatusDisclosure({
     hideImmediately();
   }
 
+  function onWindowBlur(): void {
+    releaseOutside();
+  }
+
   function onVisibilityChange(): void {
-    if (doc.visibilityState === "hidden") hideImmediately();
+    if (doc.visibilityState === "hidden") releaseOutside();
   }
 
   function syncGlobalListeners(): void {
@@ -225,7 +245,7 @@ export function createStatusDisclosure({
     onPointerLeave(key): void {
       if (disposed) return;
       if (hoveredKey === key) hoveredKey = null;
-      if (focusedKey !== key) {
+      if (!hasFocus(key)) {
         onHoldReleased?.(key);
         if (expandedKey === key && foldTimer === null && !keepOpen?.(key)) scheduleHide(key);
       }
@@ -256,7 +276,7 @@ export function createStatusDisclosure({
     close,
     clearTimers,
     prune,
-    isHeld: (key) => hoveredKey === key || focusedKey === key,
+    isHeld,
     handlers,
     dispose(): void {
       disposed = true;
