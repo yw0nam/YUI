@@ -120,6 +120,22 @@ class HomeChannel:
     chat_id: str
     name: str
     thread_id: str | None = None
+    user_id: str | None = None
+    scope_id: str | None = None
+
+    def to_dict(self) -> dict:
+        optional = {k: v for k in ("thread_id", "user_id", "scope_id") if (v := getattr(self, k))}
+        return {"platform": self.platform.value, "chat_id": self.chat_id, "name": self.name, **optional}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> HomeChannel:
+        optional = {k: str(data[k]) if data.get(k) else None for k in ("thread_id", "user_id", "scope_id")}
+        return cls(
+            platform=Platform(data["platform"]),
+            chat_id=str(data["chat_id"]),
+            name=data.get("name", "Home"),
+            **optional,
+        )
 
 
 # What persist_home_channel was asked to write; tests read and clear it.
@@ -129,6 +145,10 @@ PERSISTED_HOMES: list[HomeChannel] = []
 def persist_home_channel(home: HomeChannel, *, enabled_if_new: bool = False) -> None:
     """The real one writes config.yaml; here the call itself is the observable."""
     PERSISTED_HOMES.append(home)
+    platform = STUB_CONFIG.setdefault("platforms", {}).setdefault(home.platform.value, {})
+    if enabled_if_new:
+        platform.setdefault("enabled", True)
+    platform["home_channel"] = home.to_dict()
 
 
 @dataclass
