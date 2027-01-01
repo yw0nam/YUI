@@ -192,7 +192,7 @@ describe("createDecisionClient", () => {
     expect(Object.keys(calls[0]!.body?.questions as object)).toEqual(
       appliesIds.slice(0, pictureCount),
     );
-    expect(calls[0]!.body).toMatchObject({ state, image: { url: image.url } });
+    expect(calls[0]!.body).toMatchObject({ state, image: { data_base64: "AAAA" } });
     expect(calls[1]!.body).not.toHaveProperty("image");
     expect(Object.keys(calls[1]!.body?.questions as object)).toHaveLength(textCount);
     expect(result).toEqual({
@@ -222,7 +222,7 @@ describe("createDecisionClient", () => {
     );
 
     expect(calls).toHaveLength(2);
-    expect(calls[0]!.body).toMatchObject({ image: { url: image.url } });
+    expect(calls[0]!.body).toMatchObject({ image: { data_base64: "AAAA" } });
     expect(calls[1]!.body).not.toHaveProperty("image");
     expect(result).toEqual({
       probabilities: Object.fromEntries(skipsIds.map((id) => [id, 0.4])),
@@ -252,28 +252,6 @@ describe("createDecisionClient", () => {
         Object.entries(questions).map(([id, text]) => [id, { type: "noul", instructions: text }]),
       ),
     });
-  });
-
-  it.each([
-    [
-      "a picture call",
-      { image: { url: "data:image/jpeg;base64,AAAA", questions: ["reason"] } },
-      { probabilities: { reason: 0.96 }, inputTokens: 226, imageRead: true },
-    ],
-    ["a text call", {}, { kind: "unreachable" }],
-  ] as const)("lets %s finish after 10 s only with the picture's 15 s limit", async (_name, extra, expected) => {
-    vi.useFakeTimers();
-    const fetchImpl: typeof globalThis.fetch = () =>
-      new Promise((resolve) => {
-        setTimeout(() => resolve(jsonResponse(ALIBABA_RECORDED_ANSWER)), 10_000);
-      });
-    const pending = createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, questions: QUESTIONS, ...extra },
-      signal,
-    );
-    await vi.advanceTimersByTimeAsync(10_000);
-
-    expect(await pending).toEqual(expected);
   });
 
   it("requests the address origin plus the systemone path when the address has a path", async () => {

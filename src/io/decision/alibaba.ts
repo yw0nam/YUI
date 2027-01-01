@@ -6,6 +6,7 @@ import {
   type DecisionFailure,
   DecisionProviderAdapter,
   type DecisionRequestInput,
+  imageBase64,
 } from "./decision-provider-adapter";
 
 const PATH = "/compatible-mode/v1/systemone";
@@ -48,7 +49,7 @@ export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
       body: {
         model: MODEL,
         state: input.state,
-        ...(input.image === undefined ? {} : { image: { url: input.image } }),
+        ...(input.image === undefined ? {} : { image: { data_base64: imageBase64(input.image) } }),
         questions: this.requestQuestions(input.questions),
       },
     };

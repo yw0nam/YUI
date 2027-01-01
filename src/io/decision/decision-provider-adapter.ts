@@ -30,6 +30,12 @@ export type DecisionQuestion =
   | string
   | { instructions: string; criteria: { true: string; false: string } };
 
+/** The base64 payload of a data URL. */
+export function imageBase64(dataUrl: string): string {
+  const comma = dataUrl.indexOf(",");
+  return comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
+}
+
 /** The request inputs shared by every provider. */
 export interface DecisionRequestInput {
   state: unknown;

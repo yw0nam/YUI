@@ -18,8 +18,6 @@ export { isValidDecisionAddress };
 
 // 8 s: all questions of one call with no retry; a moment that waits this long has passed.
 const TIMEOUT_MS = 8_000;
-// 15 s: Alibaba calls with a 768x480 picture took 4.8–6.8 s (measured 2027-01-01).
-const PICTURE_TIMEOUT_MS = 15_000;
 const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
 const CHECK_QUESTION = "Is this state the connection check?";
 
@@ -147,11 +145,7 @@ export function createDecisionClient(
         });
       }
     }
-    const hasPicture = chunks.some((chunk) => chunk.image !== undefined);
-    const deadline = createDeadlineSignal(
-      hasPicture ? PICTURE_TIMEOUT_MS : TIMEOUT_MS,
-      "Decision model request timed out",
-    );
+    const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
     try {
       const sent = await Promise.all(
         chunks.map((chunk) =>

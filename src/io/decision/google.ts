@@ -5,6 +5,7 @@ import {
   type DecisionFailure,
   DecisionProviderAdapter,
   type DecisionRequestInput,
+  imageBase64,
 } from "./decision-provider-adapter";
 
 const DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -14,12 +15,6 @@ const MAX_QUESTIONS = 1000;
 
 // Google names a daily quota limit in the error message or its quota id.
 const PER_DAY_QUOTA = /per[_ ]?day|\brpd\b/i;
-
-/** The base64 payload of a data URL. */
-function imageBase64(dataUrl: string): string {
-  const comma = dataUrl.indexOf(",");
-  return comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
-}
 
 const pacificDay = new Intl.DateTimeFormat("en-CA", { timeZone: PACIFIC });
 const pacificHour = new Intl.DateTimeFormat("en-US", {

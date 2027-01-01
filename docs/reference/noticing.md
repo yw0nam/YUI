@@ -135,19 +135,19 @@ Only Alibaba Cloud takes an address.
 | Provider | Address | Request |
 | --- | --- | --- |
 | Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, or a text block and an image block with a picture, `questions` are noul questions, at most 1,000 a request |
-| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, with top-level `image: { url }` when a picture rides it, `questions` are noul questions, at most 16 a request |
+| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, with top-level `image: { data_base64 }` holding the raw base64 when a picture rides it, `questions` are noul questions, at most 16 a request |
 
 An Alibaba address that fails that rule is refused without a request. A key with non-printable characters is refused the same way.
 
 With a picture, Alibaba sends one request holding the first 16 questions that need it and the image; every other question, including each when-not question, goes in text-only requests. Google splits as without a picture and puts the image on the first request.
 
-`imageRead` is set only when the request with the picture answered. A call with a picture has 15 seconds; one without has 8. More questions than one request takes go out in parallel requests under one deadline; their answers and tokens are summed, and when some fail the others count.
+`imageRead` is set only when the request with the picture answered. More questions than one request takes go out in parallel requests under one deadline; their answers and tokens are summed, and when some fail the others count.
 
 When all fail, the first failure is returned.
 
 ## Deciding
 
-- Each call has an 8-second limit, or 15 seconds with a picture, and no retry. Redirects are refused.
+- Each call has an 8-second limit and no retry. Redirects are refused.
 - An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
 - A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it.
 - Of the rows that count, an urgent row goes first, then the one with the highest probability above its bar; a tie goes to list order.
