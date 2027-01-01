@@ -15,7 +15,7 @@ let qc: ReturnType<typeof createQuickControls> | undefined;
 
 const NAMES: Record<Locale, string[]> = {
   en: ["Talk first", "Voice", "Character", "Movement", "Connection", "General"],
-  ko: ["말걸기", "목소리", "캐릭터", "움직임", "연결", "일반"],
+  ko: ["말 걸기", "목소리", "캐릭터", "움직임", "연결", "일반"],
   ja: ["話しかけ", "声", "キャラクター", "動き", "接続", "一般"],
 };
 

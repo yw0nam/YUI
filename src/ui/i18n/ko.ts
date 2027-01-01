@@ -8,8 +8,8 @@ const ko: Record<string, string> = {
   "command.empty": "출력 없음",
   "command.close": "응답 닫기",
   "command.group_skills": "스킬",
-  "command.group_commands": "명령",
-  "command.list_label": "명령과 스킬",
+  "command.group_commands": "명령어",
+  "command.list_label": "명령어와 스킬",
   "command.busy_self": "답변이 끝날 때까지 기다려 주세요.",
   "command.pending": "{name}이(가) 아직 /{command}을(를) 실행 중이에요.",
   "command.list_label_for": "{name}의 명령어",
@@ -154,7 +154,7 @@ const ko: Record<string, string> = {
   "push_to_talk.status_cleared": "단축키를 지웠어요.",
   "push_to_talk.status_cancelled": "취소했어요.",
   "push_to_talk.stt_failed": "음성 인식에 실패했어요.",
-  "push_to_talk.open_listening": "목소리 열기",
+  "push_to_talk.open_listening": "목소리 설정 열기",
   "ingress.dead_notice":
     '로컬 알림 수신을 시작하지 못했어요 (포트 {port} 사용 중). 이번 세션에는 "다른 프로그램의 신호 받기"가 꺼져 있어요.',
 
@@ -171,7 +171,7 @@ const ko: Record<string, string> = {
 
   // status label (screen & capture)
   "screen.watching": "화면 변화 감지 중",
-  "screen.action_open_page": "말걸기 열기",
+  "screen.action_open_page": "말 걸기 열기",
   "capture.watching": "화면 보는 중",
   "capture.action_open_page": "연결 열기",
   "capture.blocked": "화면 기록 차단됨",
@@ -337,7 +337,7 @@ const ko: Record<string, string> = {
   "root_fallback.copied": "복사했어요",
 
   // settings tabs, search, Advanced, and the scope lines beside a tab title and a group heading
-  "tabs.talk": "말걸기",
+  "tabs.talk": "말 걸기",
   "tabs.voice": "목소리",
   "tabs.character": "캐릭터",
   "tabs.movement": "움직임",
@@ -358,7 +358,7 @@ const ko: Record<string, string> = {
   "search.no_match": "찾는 설정이 없어요. 다른 말로 찾아보세요.",
   "settings.about": "{title} 도움말",
   "settings.advanced": "고급 설정 · {n}",
-  "settings.group_allowed": "허락한 것",
+  "settings.group_allowed": "허용한 항목",
   "settings.group_display": "화면",
   "settings.group_you": "나",
   "settings.group_talks": "나눈 이야기",
@@ -1721,7 +1721,7 @@ const ko: Record<string, string> = {
   "noticing.ask_note": "앱 이름과 창 제목이 직접 고른 외부 AI로 전송돼요.",
   "noticing.ask_go": "설정 열기",
   "noticing.ask_no": "괜찮아요",
-  "noticing.ask_later": "설정 › 말걸기에서 언제든 켤 수 있어요.",
+  "noticing.ask_later": "설정 › 말 걸기에서 언제든 켤 수 있어요.",
 
   // the notebook above her head and its menu
   "noticing.sign_on": "앱과 창 기억 중",
