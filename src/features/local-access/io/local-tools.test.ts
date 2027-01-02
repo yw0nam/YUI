@@ -169,7 +169,8 @@ describe("createLocalAccessTools", () => {
             limit: { type: "integer", description: "most lines or directory entries to return" },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,
@@ -195,7 +196,8 @@ describe("createLocalAccessTools", () => {
             regex: { type: "boolean", description: "treat query as a regular expression" },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,
@@ -220,7 +222,8 @@ describe("createLocalAccessTools", () => {
             content: { type: "string", description: "the UTF-8 text to write" },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,
@@ -245,7 +248,8 @@ describe("createLocalAccessTools", () => {
             new_string: { type: "string", description: "the text that replaces it" },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,
@@ -271,7 +275,8 @@ describe("createLocalAccessTools", () => {
             timeout_ms: { type: "integer", description: "1 to 60000; default 30000" },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,

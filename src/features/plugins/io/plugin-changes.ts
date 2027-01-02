@@ -14,7 +14,7 @@ import type {
   PluginErrorCode,
 } from "../../../io/mcp-host/mcp-host";
 import { createLogger } from "../../../logger";
-import { nameOf } from "./plugin-args";
+import { nameOf, whyOf } from "./plugin-args";
 
 /** The host's time after the Allow answer, which the put or remove call starts at. */
 const DEADLINE_MS = 45_000;
@@ -115,8 +115,9 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
   add: YuiMethod;
   remove: YuiMethod;
 } {
-  const add: YuiMethod = async (signal, value) => {
+  const add: YuiMethod = async (signal, value, opts) => {
     const spec = specOf(value);
+    const why = whyOf("add", opts);
     let preview: Awaited<ReturnType<McpHost["agentPreview"]>>;
     try {
       preview = await host.agentPreview(spec);
@@ -129,6 +130,7 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
         kind: approval.generation === null ? "add" : "update",
         plugin: { id: spec.name, description: spec.description, ...facts },
         expected_generation: approval.generation,
+        ...(why === undefined ? {} : { why }),
       },
       signal,
     );
@@ -145,8 +147,9 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
     return answer;
   };
 
-  const remove: YuiMethod = async (signal, name) => {
+  const remove: YuiMethod = async (signal, name, opts) => {
     const id = nameOf("remove", name);
+    const why = whyOf("remove", opts);
     const plugin = host.snapshot()?.plugins.find((p) => p.id === id);
     if (!plugin) return `error: unknown plugin: ${id}`;
     if (plugin.source !== "agent") return "error: not added by an agent";
@@ -170,6 +173,7 @@ export function createPluginChanges({ host, request }: { host: McpHost; request:
           skills: [],
         },
         expected_generation: approval.generation,
+        ...(why === undefined ? {} : { why }),
       },
       signal,
     );

@@ -1,13 +1,11 @@
 /** A Settings request's lines from i18n keys, each agent-written value as one line of plain text. */
 
 import { oneLine } from "../../../../io/chat/one-line";
+import { WHY_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import { ROWS, type SettingRow } from "../../../../settings/agent-access/rows";
 import { t } from "../../../../ui/i18n";
 import { untilDay } from "../../../../ui/until-day";
-
-// A why is one sentence; 200 code points keep the card readable at a glance, as the WebSocket placeholder cap does.
-const WHY_MAX = 200;
 
 /** One reason on the card: its label, what she does about it, and when it rests. */
 function reasonLine(item: Record<string, unknown>): string {

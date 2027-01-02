@@ -20,6 +20,9 @@ export interface SettingsRequestFrame {
 /** Code points a decision's note keeps, the cap the why has on the card. */
 export const NOTE_MAX = 200;
 
+/** Code points a why keeps on the card, matching the WebSocket placeholder cap. */
+export const WHY_MAX = 200;
+
 /** How long an expired or stopped request card stays visible before it leaves the Ask window. */
 export const ASK_LINGER_MS = 2_200;
 
@@ -39,6 +42,10 @@ export type AskWindowFrame =
   | LocalAccessRequestFrame;
 /** What the Ask window answers through the bridge: an Ask's Answer or a settings/plugin decision. */
 export type AskWindowAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
+
+/** The Ask window's key for one frame: an Ask's ask id, or the frame's type and request id. */
+export const askFrameKey = (frame: AskWindowFrame): string =>
+  frame.type === "ask" ? `ask:${frame.ask.ask_id}` : `${frame.type}:${frame.request_id}`;
 
 /** Whether a card still takes the user's answer: an Ask, or a request outside a phase. */
 export function takesAnswer(frame: AskWindowFrame): boolean {
