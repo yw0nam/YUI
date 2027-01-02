@@ -3774,7 +3774,7 @@ body {
             checklist: [
               { spot: "parked-cue", title: "Parked next sentence", desc: `Sentence 1 finished; "${t.parkedSentence2}" waits until the card closes.` },
               { spot: "bubble", title: "Break-off speech bubble", desc: isToday ? `Today: pool ask_allow_interject "${t.poolAskAllowInterject}".` : `Direct reason with zero invented prefix: "${pair.spoken.text}".` },
-              { spot: "card-box", title: "Command card beside Rin", desc: "Tool descriptions instruct the backend not to repeat the reason in the preceding reply." },
+              { spot: "card-box", title: "Command card beside Rin", desc: "Positive framing: why is her asking line when the card opens; yui-control calls first and replies from the user's answer." },
             ],
             today: `Interject pool: "${t.poolAskAllowInterject}"`,
             proposed: `Direct reason (no client prefix): "${pair.spoken.text}"`,
@@ -3785,7 +3785,7 @@ body {
             checklist: [
               { spot: "parked-cue", title: "대기 중인 다음 문장", desc: `첫 문장을 마친 뒤 "${t.parkedSentence2}"가 카드가 닫힐 때까지 기다려요.` },
               { spot: "bubble", title: "전환된 말풍선", desc: isToday ? `오늘: 끼어들기 풀 대사 "${t.poolAskAllowInterject}"` : `클라이언트 접두사 없이 이유를 바로 말해요: "${pair.spoken.text}"` },
-              { spot: "card-box", title: "린 옆의 명령 카드", desc: "도구 설명이 백엔드에 직전 답변에서 이유를 중복하지 않도록 안내해요." },
+              { spot: "card-box", title: "린 옆의 명령 카드", desc: "긍정형 지시(writing-for-agents): why가 곧 카드를 열며 건네는 한마디이고, yui-control은 먼저 호출한 뒤 사용자 응답을 보고 답해요." },
             ],
             today: `끼어들기 풀 대사: "${t.poolAskAllowInterject}"`,
             proposed: `접두사 없이 이유 직행: "${pair.spoken.text}"`,
@@ -3796,7 +3796,7 @@ body {
             checklist: [
               { spot: "parked-cue", title: "待機中の次の文", desc: `1文目を終えた後、「${t.parkedSentence2}」が閉じるまで待機します。` },
               { spot: "bubble", title: "切り替わったふきだし", desc: isToday ? `現在: 割り込みプール文「${t.poolAskAllowInterject}」` : `前置きを足さず理由を直接発話:「${pair.spoken.text}」` },
-              { spot: "card-box", title: "リンの横のコマンドカード", desc: "ツール説明で直前の返答に理由を重複させないよう案内します。" },
+              { spot: "card-box", title: "リンの横のコマンドカード", desc: "肯定形の指示: whyがカードを開く際の一言になり、yui-controlは先に呼び出してユーザーの応答から返答します。" },
             ],
             today: `割り込みプール文:「${t.poolAskAllowInterject}」`,
             proposed: `前置きなしで理由を発話:「${pair.spoken.text}」`,
