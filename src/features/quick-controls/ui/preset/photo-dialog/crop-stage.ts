@@ -28,6 +28,11 @@ export function clampStage(st: Stage, p: PhotoSize): Stage {
   };
 }
 
+/** Moves the photo by `(dx, dy)` stage px and keeps the circle covered. */
+export function moveStage(st: Stage, dx: number, dy: number, p: PhotoSize): Stage {
+  return clampStage({ ...st, left: st.left + dx, top: st.top + dy }, p);
+}
+
 export function stageOf(crop: PhotoCrop, p: PhotoSize): Stage {
   const zoom = between(Math.min(p.width, p.height) / (crop.size * p.width), MIN_ZOOM, MAX_ZOOM);
   const s = (zoom * CIRCLE) / Math.min(p.width, p.height);

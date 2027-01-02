@@ -5,6 +5,7 @@ import {
   type DecisionFailure,
   DecisionProviderAdapter,
   type DecisionRequestInput,
+  imageBase64,
 } from "./decision-provider-adapter";
 
 const DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -32,18 +33,26 @@ export function nextMidnightPacific(nowMs: number): string {
 
 export class GoogleDecisionAdapter extends DecisionProviderAdapter {
   readonly maxQuestions = MAX_QUESTIONS;
+  readonly imagePerQuestion = false;
 
   accepts(): boolean {
     return true;
   }
 
   request(connection: DecisionConnection, input: DecisionRequestInput) {
+    const text = JSON.stringify(input.state);
     return {
       url: DECISIONS_URL,
       headers: { "x-goog-api-key": connection.key, "Content-Type": "application/json" },
       body: {
         model: MODEL,
-        input: JSON.stringify(input.state),
+        input:
+          input.image === undefined
+            ? text
+            : [
+                { type: "text", text },
+                { type: "image", data: imageBase64(input.image), mime_type: "image/jpeg" },
+              ],
         questions: this.requestQuestions(input.questions),
       },
     };

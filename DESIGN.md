@@ -420,7 +420,7 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 
 ### Boot-failure notice
 
-A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+A dismissible floating notice (`boot-error.css`) shown when graphics, config, or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, a graphics failure offers a soft Try again button above Details that reloads the window, the raw error is folded under Details, and a quiet × removes the notice.
 
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
@@ -437,7 +437,7 @@ A settings tab that fails shows the fallback in its tab area under the tab title
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, deletes it, leaves out the app in front, or opens Settings.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, toggles window pictures, deletes memories, leaves out the app in front, or opens Settings.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/features/character-menu/ui`
@@ -451,14 +451,14 @@ The settings window is her stage: a column on the window's left shows her room, 
 
 ### Settings row + switch
 
-The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tabs/`, with its rows and controls in `row.css` and `controls.css`) puts six tabs on top beside the stage: 말걸기 / Talk first, 목소리 / Voice, 캐릭터 / Character, 움직임 / Movement, 연결 / Connection, 일반 / General. Each tab is its sticker icon (26 px, or 20 px beside the label in the two-row form) over its label; the selected tab takes the soft accent fill (`--yui-accent-faint`) with Accent ink, and the rest stay neutral.
+The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tabs/`, with its rows and controls in `row.css` and `controls.css`) puts six tabs on top beside the stage: 말 걸기 / Talk first, 목소리 / Voice, 캐릭터 / Character, 움직임 / Movement, 연결 / Connection, 일반 / General. Each tab is its sticker icon (26 px, or 20 px beside the label in the two-row form) over its label; the selected tab takes the soft accent fill (`--yui-accent-faint`) with Accent ink, and the rest stay neutral.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
 
 ### Noticing and speaking reasons
 
-Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, the recent chat switch, the excluded apps, the two deletes and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
+Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, excluded apps, timing, the two deletes, the recent chat and window-picture switches and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
 
 - **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
 - **Surface:** `src/features/quick-controls/ui/proactive`

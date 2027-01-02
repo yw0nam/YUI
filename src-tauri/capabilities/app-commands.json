@@ -22,6 +22,7 @@
     "allow-app-started-at",
     "allow-capture-screen",
     "allow-capture-screen-at",
+    "allow-capture-front-window",
     "allow-import-vrm-file",
     "allow-remove-user-vrm",
     "allow-import-voice-file",

@@ -379,6 +379,32 @@ describe("the first connection", () => {
     expect(s.stored()).toEqual(["chat_completions", URL_, "qwen3:8b", "mock-key"]);
   });
 
+  const expectFieldError = (
+    s: ReturnType<typeof start>,
+    invalidField: string | null,
+    fields: readonly string[] = ["Server address", "Key (optional)"],
+  ) => {
+    const line = s.outcome();
+    for (const name of fields) {
+      const input = s.field(name);
+      if (name === invalidField) {
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(document.getElementById(input.getAttribute("aria-describedby")!)?.textContent).toBe(
+          line,
+        );
+      } else {
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+        expect(input.getAttribute("aria-describedby")).toBeNull();
+      }
+    }
+  };
+
+  const expectCleared = (s: ReturnType<typeof start>, field: string) => {
+    expect(s.field(field).getAttribute("aria-invalid")).toBeNull();
+    expect(s.field(field).getAttribute("aria-describedby")).toBeNull();
+    expect(s.outcome()).toBeUndefined();
+  };
+
   it.each([
     ["no address", "", "Enter the server's address first."],
     ["a bare host", "127.0.0.1:11434", "An address starts with http:// or https://."],
@@ -391,6 +417,10 @@ describe("the first connection", () => {
     expect(s.outcome()).toBe(line);
     expect(document.activeElement).toBe(s.field("Server address"));
     expect(s.fetchMock).not.toHaveBeenCalled();
+    expectFieldError(s, "Server address");
+
+    s.type("Server address", URL_);
+    expectCleared(s, "Server address");
   });
 
   it.each<[string, typeof globalThis.fetch, string, string]>([
@@ -428,6 +458,12 @@ describe("the first connection", () => {
         : s.field(focus),
     );
     expect(s.field("Server address").value).toBe(URL_);
+    const invalidField = focus === "Connect" ? null : focus;
+    expectFieldError(s, invalidField);
+    if (invalidField) {
+      s.type(invalidField, "other-key");
+      expectCleared(s, invalidField);
+    }
   });
 
   it("asks a server without a model list for the model's name, then connects with it", async () => {
@@ -441,8 +477,10 @@ describe("the first connection", () => {
     );
     expect(document.activeElement).toBe(s.field("Model name"));
     expect(s.stored()).toEqual(["", "", "", ""]);
+    expectFieldError(s, "Model name", ["Server address", "Key (optional)", "Model name"]);
 
     s.type("Model name", "my-model");
+    expectCleared(s, "Model name");
     await s.connect();
 
     expect(s.stored()).toEqual(["chat_completions", URL_, "my-model", ""]);

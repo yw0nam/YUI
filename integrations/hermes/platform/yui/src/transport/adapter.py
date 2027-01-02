@@ -189,7 +189,6 @@ class YuiAdapter(BasePlatformAdapter):
         self._confirmations: set[asyncio.Task] = set()
         self._closings: set[asyncio.Task] = set()
         self._site: web.TCPSite | None = None
-        self._homed: set[str] = set()
         self._reasoning = reasoning.Coalescer(self._send_reasoning)
         self._speaker = speech.Speaker(self._send_speech, self._as_sent)
         self._sends: set[asyncio.Task] = set()
@@ -263,10 +262,27 @@ class YuiAdapter(BasePlatformAdapter):
             loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, self._declare_again)
 
     def _declare_again(self) -> None:
-        """The hooks, and the tools of every chat whose turn is still running."""
+        """The hooks, and the tools of every connected chat, a chat in a turn last."""
         hooks.declare()
-        for chat_id in state.chats_in_turn():
+        in_turn = state.chats_in_turn()
+        connected = state.connected_chats()
+        home = self._home_chat()
+        for chat_id in connected:
+            if chat_id not in in_turn and chat_id != home:
+                self._declare_tools(chat_id)
+        if home in connected and home not in in_turn:
+            self._declare_tools(home)
+        for chat_id in in_turn:
             self._declare_tools(chat_id)
+
+    def _home_chat(self) -> str | None:
+        """The chat scheduled jobs reach: the scoped secret first, then the adopted home channel."""
+        secret = get_scoped_secret("YUI_HOME_CHANNEL")
+        if secret:
+            return str(secret)
+        home = getattr(self.config, "home_channel", None)
+        chat_id = getattr(home, "chat_id", None)
+        return str(chat_id) if chat_id is not None else None
 
     def _declare_tools(self, chat_id: str) -> None:
         vocab = state.vocabulary(chat_id)
@@ -526,14 +542,22 @@ class YuiAdapter(BasePlatformAdapter):
             logger.info("yui: client gone chat=%s", chat_id)
 
     def _adopt_home_channel(self, chat_id: str) -> None:
-        """The chat on the socket is where cron results and cross-platform messages belong; without
-        one the gateway asks the user for `/sethome` on the first message of every session."""
-        if chat_id in self._homed or getattr(self.config, "home_channel", None) is not None:
+        """The saved config decides which chat is the home channel, because Hermes re-reads
+        config.yaml and may leave the live home empty. A chat becomes home only when none is saved.
+        The home is where cron results and cross-platform messages go, and without one the gateway
+        asks for `/sethome`."""
+        if getattr(self.config, "home_channel", None) is not None:
             return
-        self._homed.add(chat_id)
         try:
             from gateway.config import HomeChannel, persist_home_channel
+            from hermes_cli.config import load_config
 
+            saved = ((load_config().get("platforms") or {}).get(self.platform.value) or {}).get(
+                "home_channel"
+            )
+            if isinstance(saved, dict):
+                self.config.home_channel = HomeChannel.from_dict(saved)
+                return
             home = HomeChannel(platform=self.platform, chat_id=chat_id, name="YUI")
             persist_home_channel(home)
             self.config.home_channel = home

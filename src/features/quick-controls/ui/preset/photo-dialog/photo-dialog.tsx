@@ -5,7 +5,13 @@
  */
 
 import "./photo-dialog.css";
-import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  type PointerEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import { loadPhotoSize } from "../../../../../io/assets/card/photo-size";
 import type { Logger } from "../../../../../logger";
@@ -24,16 +30,27 @@ import { presetDisplayName } from "../../../../../ui/preset-display-name";
 import { usePrepended } from "../../../../../ui/use-prepended/use-prepended";
 import {
   CIRCLE,
-  clampStage,
   cropOf,
   MARGIN,
   MAX_ZOOM,
   MIN_ZOOM,
+  moveStage,
   STAGE,
   type Stage,
   stageOf,
   zoomAbout,
 } from "./crop-stage";
+
+/** Stage px moved per arrow press on the 300px circle. */
+const ARROW_STEP = 10;
+/** Max pointer travel in px for a press-and-release to count as a click. */
+const CLICK_SLOP = 4;
+const ARROW_DELTAS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-ARROW_STEP, 0],
+  ArrowRight: [ARROW_STEP, 0],
+  ArrowUp: [0, -ARROW_STEP],
+  ArrowDown: [0, ARROW_STEP],
+};
 
 /** The sizes a face is drawn at, with the place each one shows. */
 const PREVIEWS = [
@@ -130,7 +147,9 @@ export function PhotoDialog(props: PhotoDialogProps) {
   const [shown, setShown] = useState<{ size: PhotoSize; stage: Stage } | "failed" | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState(false);
-  const drag = useRef<{ x: number; y: number; from: Stage } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; from: Stage; moved: boolean } | null>(
+    null,
+  );
   const size = shown && shown !== "failed" ? shown.size : null;
   const stage = shown && shown !== "failed" ? shown.stage : null;
 
@@ -211,8 +230,10 @@ export function PhotoDialog(props: PhotoDialogProps) {
   const scale = size && stage ? (stage.zoom * CIRCLE) / Math.min(size.width, size.height) : 0;
   const zoom = stage?.zoom ?? MIN_ZOOM;
   const crop = size && stage ? cropOf(stage, size) : null;
-  const endDrag = (): void => {
-    drag.current = null;
+  const activeDrag = (e: PointerEvent<HTMLDivElement>) =>
+    drag.current?.id === e.pointerId ? drag.current : null;
+  const endDrag = (e: PointerEvent<HTMLDivElement>): void => {
+    if (activeDrag(e)) drag.current = null;
   };
 
   return (
@@ -238,22 +259,60 @@ export function PhotoDialog(props: PhotoDialogProps) {
         <div className="yui-photo-dialog__stagecol">
           <div
             className="yui-photo-dialog__stage"
+            role="application"
+            aria-label={t("photo.stage")}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: stage accepts arrow keys to position the photo
+            tabIndex={0}
+            onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+              if (e.metaKey || e.ctrlKey || e.altKey) return;
+              const delta = ARROW_DELTAS[e.key];
+              if (!delta || !stage || !size) return;
+              e.preventDefault();
+              setStage(moveStage(stage, delta[0], delta[1], size));
+            }}
             onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
-              if (!stage) return;
+              if (e.button !== 0 || !e.isPrimary || !stage) return;
               e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { x: e.clientX, y: e.clientY, from: stage };
+              drag.current = {
+                id: e.pointerId,
+                x: e.clientX,
+                y: e.clientY,
+                from: stage,
+                moved: false,
+              };
             }}
             onPointerMove={(e) => {
-              if (!drag.current || !size) return;
-              const { x, y, from } = drag.current;
+              const current = activeDrag(e);
+              if (!current || !size) return;
+              const dx = e.clientX - current.x;
+              const dy = e.clientY - current.y;
+              if (!current.moved && Math.hypot(dx, dy) > CLICK_SLOP) {
+                current.moved = true;
+              }
+              setStage(moveStage(current.from, dx, dy, size));
+            }}
+            onPointerUp={(e) => {
+              const current = activeDrag(e);
+              if (!current) return;
+              drag.current = null;
+              if (
+                !size ||
+                current.moved ||
+                Math.hypot(e.clientX - current.x, e.clientY - current.y) > CLICK_SLOP
+              ) {
+                return;
+              }
+              const rect = e.currentTarget.getBoundingClientRect();
+              const centre = MARGIN + CIRCLE / 2;
               setStage(
-                clampStage(
-                  { ...from, left: from.left + e.clientX - x, top: from.top + e.clientY - y },
+                moveStage(
+                  current.from,
+                  centre - (current.x - rect.left),
+                  centre - (current.y - rect.top),
                   size,
                 ),
               );
             }}
-            onPointerUp={endDrag}
             onPointerCancel={endDrag}
             onLostPointerCapture={endDrag}
           >

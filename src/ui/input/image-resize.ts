@@ -4,7 +4,7 @@
  * anyway, so we send the small-but-legible payload instead of full-res base64.
  */
 
-import { encodeJpeg } from "../../io/image/jpeg-encode";
+import { encodeJpeg } from "../../io/image/jpeg-codec";
 import { createLogger } from "../../logger";
 
 const log = createLogger("image-resize");

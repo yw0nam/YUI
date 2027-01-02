@@ -264,11 +264,30 @@ export interface ControlEnvelope {
 // Input Context Schema (client → backend)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Capture source. User selects from monitor / browser tab / window. */
+/** Capture source. User selects a monitor or the currently focused window. */
 export type ScreenSource =
   | { kind: "monitor"; index: number; label?: string }
-  | { kind: "browser_tab"; browser: string; tab_title: string; url?: string }
-  | { kind: "window"; app: string; window_title: string };
+  | { kind: "front_window" };
+
+/** Why a capture produced no image. */
+export type CaptureFailureReason =
+  | "screen_recording_denied"
+  | "app_excluded"
+  | "no_user_window"
+  | "window_hung"
+  | "window_minimized"
+  | "window_cloaked"
+  | "window_access_denied"
+  | "capture_policy_unavailable"
+  | "unsupported_platform"
+  | "window_capture_failed"
+  | "screen_capture_failed";
+
+/** Why a turn's image was not sent to the backend. */
+export type TurnImageDropReason = "image_too_large" | "image_transport_unsupported";
+
+/** Why no screenshot image is attached to the system context. */
+export type ScreenshotNotAttachedReason = CaptureFailureReason | TurnImageDropReason;
 
 export interface Posture {
   state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling";
@@ -447,9 +466,11 @@ export interface InputContext {
     /** Explicitly specifies the toggle state itself. */
     enabled: boolean;
     source: ScreenSource;
-    /** Set when the OS refused the capture for lack of the macOS Screen Recording permission. */
-    blocked?: true;
-    /** "data:image/png;base64,..." or "https://...". Internal use only; removed from system context. */
+    /** Captured window owner and title when `source.kind === "front_window"` succeeded. */
+    window?: { app: string; title?: string };
+    /** Reason no screenshot image is attached. */
+    not_attached?: ScreenshotNotAttachedReason;
+    /** "data:image/jpeg;base64,..." or "https://...". Internal use only; removed from system context. */
     data_url?: string;
   };
 
@@ -871,8 +892,10 @@ export interface ClientContext {
   screenshot?: {
     enabled: boolean;
     source: ScreenSource;
-    /** Set when the OS refused the capture for lack of the macOS Screen Recording permission. */
-    blocked?: true;
+    /** Captured window owner and title when a front_window capture succeeded. */
+    window?: { app: string; title?: string };
+    /** Reason no screenshot image is attached. */
+    not_attached?: ScreenshotNotAttachedReason;
   };
   /** Populated on every turn; `standing` is the free-state posture. */
   body_state?: StateBody;

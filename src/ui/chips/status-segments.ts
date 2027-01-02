@@ -6,7 +6,7 @@ import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { t } from "../i18n";
-import type { NoticingTell } from "./noticing-tell";
+import { formatLastPicture, type NoticingLastPicture, type NoticingTell } from "./noticing-tell";
 import type { StatusSegmentKey } from "./status-disclosure";
 import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
 import type { TurnNotice } from "./turn-notice";
@@ -29,6 +29,8 @@ export interface FailureInputs {
   onOpenMicSettings?: () => void;
 }
 
+export type CaptureSegmentMode = "off" | "display" | "window" | "turned_off" | "picture";
+
 export interface StatusSegmentsInput {
   /** The noticing feature's notebook; null while it is off. */
   noticing: NoticingTell | null;
@@ -36,7 +38,11 @@ export interface StatusSegmentsInput {
   allCommandsOn: boolean;
   turnOffAllCommands: () => void;
   screenOn: boolean;
-  captureOn: boolean;
+  capture: CaptureSegmentMode;
+  /** The recent noticing picture shown while capture is `"picture"`. */
+  pictureCue?: NoticingLastPicture | null;
+  onTurnOffCapture?: (keyboard?: boolean) => void;
+  onUndoCapture?: (keyboard?: boolean) => void;
   voice: VoiceInputStatusSnapshot;
   tool: { state: ToolMark; label: string } | null;
   /** Her voice is off while a Focus runs. */
@@ -189,7 +195,10 @@ export function buildStatusSegments({
   allCommandsOn,
   turnOffAllCommands,
   screenOn,
-  captureOn,
+  capture,
+  pictureCue,
+  onTurnOffCapture,
+  onUndoCapture,
   voice,
   tool,
   voiceOff,
@@ -215,11 +224,13 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "allCommands",
       tabIndex: 0,
-      action: {
-        label: t("status.allow_all_off"),
-        onClick: turnOffAllCommands,
-        className: "yui-status__allow-all-off",
-      },
+      actions: [
+        {
+          label: t("status.turn_off"),
+          onClick: turnOffAllCommands,
+          className: "yui-status__allow-all-off",
+        },
+      ],
     });
   }
   if (screenOn) {
@@ -230,10 +241,14 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "screen",
       tabIndex: 0,
-      action: onOpenSettings && {
-        label: t("screen.action_open_page"),
-        onClick: () => onOpenSettings("talk"),
-      },
+      actions: onOpenSettings
+        ? [
+            {
+              label: t("screen.action_open_page"),
+              onClick: () => onOpenSettings("talk"),
+            },
+          ]
+        : undefined,
     });
   }
   if (noticing !== null) {
@@ -247,22 +262,57 @@ export function buildStatusSegments({
       look: noticing.look,
       menuOpen: noticing.menuOpen,
       onIconClick: onNoticingPress,
-      action: noticing.action,
+      actions: noticing.action ? [noticing.action] : undefined,
     });
   }
-  if (captureOn) {
-    const label = t("capture.watching");
-    segments.push({
-      key: "capture",
-      ariaLabel: label,
-      detail: label,
-      expanded: expanded === "capture",
-      tabIndex: 0,
-      action: onOpenSettings && {
-        label: t("capture.action_open_page"),
-        onClick: () => onOpenSettings("connection", "permissions"),
-      },
-    });
+  if (capture !== "off") {
+    if (capture === "picture") {
+      if (pictureCue) {
+        const label = formatLastPicture(pictureCue);
+        segments.push({
+          key: "capture",
+          ariaLabel: label,
+          detail: label,
+          expanded: expanded === "capture",
+          tabIndex: 0,
+          captureDot: false,
+          liveOff: true,
+        });
+      }
+    } else {
+      const openConn = onOpenSettings
+        ? {
+            label: t("capture.action_open_page"),
+            onClick: () => onOpenSettings("connection", "permissions"),
+          }
+        : null;
+      const label =
+        capture === "turned_off"
+          ? t("capture.turned_off")
+          : capture === "window"
+            ? t("capture.watching_window")
+            : t("capture.watching");
+      const actions =
+        capture === "turned_off"
+          ? onUndoCapture
+            ? [{ label: t("status.undo"), onClick: onUndoCapture }]
+            : []
+          : [
+              ...(capture === "window" && onTurnOffCapture
+                ? [{ label: t("status.turn_off"), onClick: onTurnOffCapture }]
+                : []),
+              ...(openConn ? [openConn] : []),
+            ];
+      segments.push({
+        key: "capture",
+        ariaLabel: label,
+        detail: label,
+        expanded: expanded === "capture",
+        tabIndex: 0,
+        captureDot: capture !== "turned_off",
+        actions: actions.length > 0 ? actions : undefined,
+      });
+    }
   }
   if (voice.visible) {
     segments.push({
@@ -294,7 +344,7 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "voiceOff",
       tabIndex: 0,
-      action: { label: t("status.voice_turn_on"), onClick: onTurnVoiceOn },
+      actions: [{ label: t("status.voice_turn_on"), onClick: onTurnVoiceOn }],
     });
   }
   const restText = focusBreak
@@ -308,9 +358,9 @@ export function buildStatusSegments({
       onBreak: focusBreak !== null,
       expanded: expanded === "rest",
       tabIndex: 0,
-      action:
+      actions:
         (focusBreak !== null || isRunning(restState)) && onEndRest
-          ? { label: t("character_menu.rest_end"), onClick: onEndRest }
+          ? [{ label: t("character_menu.rest_end"), onClick: onEndRest }]
           : undefined,
     });
   }
@@ -331,7 +381,7 @@ export function buildStatusSegments({
       detail: activeFailure.message,
       expanded: expanded === "failure",
       tabIndex: 0,
-      action: activeFailure.action,
+      actions: activeFailure.action ? [activeFailure.action] : undefined,
     });
   }
 
@@ -342,12 +392,13 @@ export function buildStatusSegments({
       detail: activeInfo.message,
       expanded: expanded === "info",
       tabIndex: 0,
-      action: activeInfo.action,
+      actions: activeInfo.action ? [activeInfo.action] : undefined,
     });
   }
 
   const wrapFailure =
     (expanded === "noticing" && noticing?.look === "trouble" && !noticing.menuOpen) ||
+    (expanded === "capture" && capture === "turned_off") ||
     (expanded === "failure" && activeFailure !== null) ||
     (expanded === "info" && activeInfo !== null);
   const messaged =

@@ -4,7 +4,7 @@
  */
 
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
-import type { ScreenPoint, ScreenSource } from "../../../contract";
+import type { CaptureFailureReason, ScreenPoint, ScreenSource } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import { toCapturePoint } from "../geometry/tauri-frame-window";
@@ -15,7 +15,7 @@ import {
   type ScreenCapturer,
   type ScreenSourceProvider,
 } from "./screen-source-provider";
-import type { ScreenCapture } from "./screenshot-context";
+import type { ScreenCaptureResult } from "./screenshot-context";
 
 const log = createLogger("screen");
 
@@ -31,6 +31,11 @@ interface ScreenSourceDto {
 
 interface CaptureDto {
   dataUrl: string;
+}
+
+interface WindowCaptureDto extends CaptureDto {
+  app: string;
+  title?: string | null;
 }
 
 // ─── Injectable invoke signature ──────────────────────────────────────────────
@@ -53,50 +58,94 @@ export function createTauriScreenSourceProvider(
         primary: dto.isPrimary,
       }));
     },
+    frontWindowSupported(): Promise<boolean> {
+      return invoke<boolean>("front_window_capture_supported");
+    },
+    screenRecording(): Promise<"granted" | "denied" | "unknown"> {
+      return invoke<"granted" | "denied" | "unknown">("screen_recording_permission");
+    },
   };
 }
 
 // ─── Tauri screen capturer ────────────────────────────────────────────────────
 
-// The reserved IPC token the shell rejects with when macOS denies Screen Recording.
-const SCREEN_RECORDING_DENIED = "screen_recording_denied";
+const CAPTURE_FAILURE_RECORD: Record<CaptureFailureReason, true> = {
+  screen_recording_denied: true,
+  app_excluded: true,
+  no_user_window: true,
+  window_hung: true,
+  window_minimized: true,
+  window_cloaked: true,
+  window_access_denied: true,
+  capture_policy_unavailable: true,
+  unsupported_platform: true,
+  window_capture_failed: true,
+  screen_capture_failed: true,
+};
+
+const CAPTURE_FAILURE_REASONS = new Set<string>(Object.keys(CAPTURE_FAILURE_RECORD));
 
 export function createTauriScreenCapturer(
   maxEdge = 1280,
   invoke: InvokeFn = tauriInvoke,
   onBlocked?: () => void,
 ): ScreenCapturer {
-  async function captureWith(
-    command: string,
-    args: Record<string, unknown>,
-  ): Promise<ScreenCapture | "blocked" | null> {
-    try {
-      const dto = await invoke<CaptureDto>(command, args);
-      return { data_url: dto.dataUrl };
-    } catch (err) {
-      if (err === SCREEN_RECORDING_DENIED) {
+  function failureReason(err: unknown, fallback: CaptureFailureReason): CaptureFailureReason {
+    if (typeof err === "string" && CAPTURE_FAILURE_REASONS.has(err as CaptureFailureReason)) {
+      if (err === "screen_recording_denied") {
         log.warn("screen_capture_blocked");
         onBlocked?.();
-        return "blocked";
       }
-      log.error("screen_capture_failed", { error: String(err) });
-      return null;
+      return err as CaptureFailureReason;
+    }
+    log.error("screen_capture_failed", { error: String(err) });
+    return fallback;
+  }
+
+  async function callCapture<T extends CaptureDto>(
+    command: string,
+    args: Record<string, unknown>,
+    fallback: CaptureFailureReason,
+  ): Promise<{ ok: true; dto: T } | { ok: false; reason: CaptureFailureReason }> {
+    try {
+      return { ok: true, dto: await invoke<T>(command, args) };
+    } catch (err) {
+      return { ok: false, reason: failureReason(err, fallback) };
     }
   }
 
   return {
-    captureAt(point: ScreenPoint, scale: number): Promise<ScreenCapture | "blocked" | null> {
+    async captureAt(point: ScreenPoint, scale: number): Promise<ScreenCaptureResult> {
       // The capture command takes integer coordinates; a screen point may be fractional.
       const at = toCapturePoint(point, scale);
-      return captureWith("capture_screen_at", {
-        x: Math.round(at.x),
-        y: Math.round(at.y),
-        maxEdge,
-      });
+      const shot = await callCapture<CaptureDto>(
+        "capture_screen_at",
+        { x: Math.round(at.x), y: Math.round(at.y), maxEdge },
+        "screen_capture_failed",
+      );
+      return shot.ok ? { ok: true, data_url: shot.dto.dataUrl } : shot;
     },
-    capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null> {
-      if (source.kind !== "monitor") return Promise.resolve(null);
-      return captureWith("capture_screen", { index: source.index, maxEdge });
+    async capture(source: ScreenSource): Promise<ScreenCaptureResult> {
+      if (source.kind === "front_window") {
+        const shot = await callCapture<WindowCaptureDto>(
+          "capture_front_window",
+          { maxEdge },
+          "window_capture_failed",
+        );
+        if (!shot.ok) return shot;
+        const { dataUrl, app, title } = shot.dto;
+        return {
+          ok: true,
+          data_url: dataUrl,
+          window: { app, ...(title ? { title } : {}) },
+        };
+      }
+      const shot = await callCapture<CaptureDto>(
+        "capture_screen",
+        { index: source.index, maxEdge },
+        "screen_capture_failed",
+      );
+      return shot.ok ? { ok: true, data_url: shot.dto.dataUrl } : shot;
     },
   };
 }

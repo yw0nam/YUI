@@ -281,15 +281,122 @@ describe("PhotoDialog", () => {
     const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
     const img = stage.querySelector("img")!;
     const at = (type: string, x: number) =>
-      stage.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: 100, bubbles: true }));
+      stage.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: 100, isPrimary: true, bubbles: true }),
+      );
     const left0 = parseFloat(img.style.left);
 
     act(() => at("pointerdown", 100));
     act(() => at("pointermove", 110));
     expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
-    act(() => stage.dispatchEvent(new Event("pointercancel", { bubbles: true })));
+    act(() => at("pointercancel", 110));
     act(() => at("pointermove", 150));
 
     expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+  });
+
+  it("moves the photo with arrow keys on the focused stage", async () => {
+    open({ entry: { ...entry, crop: { x: 0.1, y: 0.2, size: 0.5 } } });
+    await ready();
+    const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
+    const img = stage.querySelector("img")!;
+    expect(stage.tabIndex).toBe(0);
+    expect(stage.getAttribute("role")).toBe("application");
+    expect(stage.getAttribute("aria-label")).toBe("Photo position");
+    const left0 = parseFloat(img.style.left);
+    const top0 = parseFloat(img.style.top);
+
+    stage.focus();
+    const right = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      stage.dispatchEvent(right);
+    });
+    expect(right.defaultPrevented).toBe(true);
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+    expect(parseFloat(img.style.top)).toBeCloseTo(top0, 6);
+
+    const modified = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      stage.dispatchEvent(modified);
+    });
+    expect(modified.defaultPrevented).toBe(false);
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+
+    act(() => {
+      stage.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(parseFloat(img.style.top)).toBeCloseTo(top0 + 10, 6);
+  });
+
+  it("centres the clicked point on a click and does not trigger on a drag", async () => {
+    Element.prototype.setPointerCapture = () => {};
+    open({ entry: { ...entry, crop: { x: 0.1, y: 0.2, size: 0.5 } } });
+    await ready();
+    const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
+    const img = stage.querySelector("img")!;
+    stage.getBoundingClientRect = () => ({ left: 20, top: 10, width: 360, height: 360 }) as DOMRect;
+    const at = (type: string, x: number, y: number) =>
+      stage.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, isPrimary: true, bubbles: true }),
+      );
+    const left0 = parseFloat(img.style.left);
+    const top0 = parseFloat(img.style.top);
+
+    // Stage point (230, 150) is (+50, -30) from the circle centre (180, 180).
+    act(() => at("pointerdown", 250, 160));
+    act(() => at("pointerup", 250, 160));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 - 50, 6);
+    expect(parseFloat(img.style.top)).toBeCloseTo(top0 + 30, 6);
+
+    // A drag past the click slop moves by its delta and does not centre on release.
+    act(() => at("pointerdown", 250, 160));
+    act(() => at("pointermove", 270, 160));
+    act(() => at("pointerup", 270, 160));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 - 30, 6);
+    expect(parseFloat(img.style.top)).toBeCloseTo(top0 + 30, 6);
+
+    // A release past the click slop with no move before it does not centre the photo.
+    act(() => at("pointerdown", 250, 160));
+    act(() => at("pointerup", 260, 160));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 - 30, 6);
+    expect(parseFloat(img.style.top)).toBeCloseTo(top0 + 30, 6);
+  });
+
+  it("a second pointer does not disturb an active drag", async () => {
+    Element.prototype.setPointerCapture = () => {};
+    open({ entry: { ...entry, crop: { x: 0.1, y: 0.2, size: 0.5 } } });
+    await ready();
+    const stage = document.querySelector<HTMLElement>(".yui-photo-dialog__stage")!;
+    const img = stage.querySelector("img")!;
+    const send = (type: string, x: number, pointerId: number, isPrimary: boolean) =>
+      stage.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: 100, pointerId, isPrimary, bubbles: true }),
+      );
+    const left0 = parseFloat(img.style.left);
+
+    act(() => send("pointerdown", 100, 1, true));
+    act(() => send("pointermove", 110, 1, true));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+
+    // A second finger presses, moves and lifts without affecting the first drag.
+    act(() => send("pointerdown", 200, 2, false));
+    act(() => send("pointermove", 250, 2, false));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 10, 6);
+    act(() => send("pointerup", 250, 2, false));
+
+    // The first finger's drag continues from where it was.
+    act(() => send("pointermove", 125, 1, true));
+    expect(parseFloat(img.style.left)).toBeCloseTo(left0 + 25, 6);
   });
 });

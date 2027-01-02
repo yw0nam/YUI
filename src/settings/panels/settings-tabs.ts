@@ -8,7 +8,14 @@ export function isSettingsTab(v: unknown): v is SettingsTab {
 }
 
 // Fields a settings request can ask the tab to focus, opening a closed disclosure that holds them.
-const FOCUSES = ["chat_key", "permissions", "voice_input", "noticing", "noticing_key"] as const;
+const FOCUSES = [
+  "chat_key",
+  "permissions",
+  "voice_input",
+  "noticing",
+  "noticing_key",
+  "noticing_picture",
+] as const;
 export type SettingsFocus = (typeof FOCUSES)[number];
 
 /** A settings tab to show and the field to focus there. */

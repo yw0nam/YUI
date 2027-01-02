@@ -14,6 +14,16 @@ import "./quick-start.css";
 
 /** The address a local model server commonly serves on. */
 const EXAMPLE_URL = "http://127.0.0.1:11434/v1";
+const OUTCOME_ERROR_ID = "yui-start-error";
+
+type OutcomeField = "url" | "key" | "model";
+
+const OUTCOME_FIELD: Partial<Record<ServerOutcome["kind"], OutcomeField>> = {
+  need_url: "url",
+  bad_url: "url",
+  refused: "key",
+  need_model: "model",
+};
 
 export function NoAgentPath(deps: ServerConnectDeps) {
   // The server in use fills the form; an agent's address and key do not.
@@ -32,21 +42,24 @@ export function NoAgentPath(deps: ServerConnectDeps) {
   const modelRef = useRef<HTMLInputElement>(null);
   const connectRef = useRef<HTMLButtonElement>(null);
   const waiting = outcome.kind === "waiting";
+  const errorField = OUTCOME_FIELD[outcome.kind];
 
   if (outcome.kind === "need_model" && !asksModel) setAsksModel(true);
 
   // Focus goes to what fixes the outcome.
   useLayoutEffect(() => {
-    const fixes: Partial<Record<ServerOutcome["kind"], RefObject<HTMLElement | null>>> = {
-      need_url: urlRef,
-      bad_url: urlRef,
-      need_model: modelRef,
-      refused: keyRef,
-      no_answer: connectRef,
-      error: connectRef,
+    const fieldRefs: Record<OutcomeField, RefObject<HTMLInputElement | null>> = {
+      url: urlRef,
+      key: keyRef,
+      model: modelRef,
     };
-    fixes[outcome.kind]?.current?.focus();
-  }, [outcome]);
+    const target = errorField
+      ? fieldRefs[errorField]
+      : outcome.kind === "no_answer" || outcome.kind === "error"
+        ? connectRef
+        : null;
+    target?.current?.focus();
+  }, [outcome, errorField]);
 
   return (
     <form
@@ -68,6 +81,7 @@ export function NoAgentPath(deps: ServerConnectDeps) {
           clearOutcome();
         }}
         disabled={waiting}
+        errorId={errorField === "url" ? OUTCOME_ERROR_ID : undefined}
         ref={urlRef}
       />
       <ServerField
@@ -75,9 +89,13 @@ export function NoAgentPath(deps: ServerConnectDeps) {
         labelKey="start.server_key"
         placeholder={t("start.server_key_placeholder")}
         value={key}
-        onChange={setKey}
+        onChange={(next) => {
+          setKey(next);
+          if (errorField === "key") clearOutcome();
+        }}
         secret
         disabled={waiting}
+        errorId={errorField === "key" ? OUTCOME_ERROR_ID : undefined}
         ref={keyRef}
       />
       {asksModel ? (
@@ -85,13 +103,17 @@ export function NoAgentPath(deps: ServerConnectDeps) {
           id="yui-start-model"
           labelKey="start.server_model"
           value={model}
-          onChange={setModel}
+          onChange={(next) => {
+            setModel(next);
+            if (errorField === "model") clearOutcome();
+          }}
           disabled={waiting}
+          errorId={errorField === "model" ? OUTCOME_ERROR_ID : undefined}
           ref={modelRef}
         />
       ) : null}
       <div className="yui-start__foot">
-        <ServerOutcomeLine outcome={outcome} />
+        <ServerOutcomeLine outcome={outcome} errorId={OUTCOME_ERROR_ID} />
         <Button ref={connectRef} variant="primary" size="sm" type="submit" disabled={waiting}>
           {t("start.connect")}
         </Button>

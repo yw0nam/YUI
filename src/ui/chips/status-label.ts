@@ -9,7 +9,6 @@
 import "./status-label.css";
 import { createElement } from "react";
 import type { ToolStatus as TurnToolStatus } from "../../contract";
-import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
@@ -21,6 +20,7 @@ import { subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
+import { type CaptureCue, type CaptureSettingsPort, createCaptureCue } from "./capture-cue";
 import type { NoticingTellSource } from "./noticing-tell";
 import { createStatusDisclosure } from "./status-disclosure";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
@@ -61,7 +61,7 @@ export interface StatusLabel extends ToolStatus {
 interface StatusLabelOptions {
   mount: HTMLElement;
   /** The screenshot setting behind the capture segment; without it the segment is absent. */
-  settings?: Pick<ReturnType<typeof createScreenshotSettings>, "get" | "subscribe">;
+  settings?: CaptureSettingsPort;
   /** The screen-watch setting behind the eye segment; without it the segment is absent. */
   screenSettings?: Pick<FlagSettingsStore, "get" | "subscribe">;
   voice: VoiceInputStatus;
@@ -138,10 +138,22 @@ export function createStatusLabel({
   // A zero token reads as absent, so a label never leaves the moment it opens.
   const dwellMs = (): number => readDurationMs(el, "--yui-dwell") || DEFAULT_DWELL_MS;
 
+  let captureCue: CaptureCue | undefined;
   const disclosure = createStatusDisclosure({
     el,
     onChange: () => render(),
     readHideDelayMs: () => readDurationMs(el, "--yui-dur") || DEFAULT_HIDE_DELAY_MS,
+    keepOpen: (key) => key === "capture" && (captureCue?.inUndo() ?? false),
+    onHoldReleased: (key) => {
+      if (key === "capture") captureCue?.onHoldReleased();
+    },
+  });
+  captureCue = createCaptureCue({
+    el,
+    settings,
+    disclosure,
+    readDwellMs: dwellMs,
+    onChange: () => render(),
   });
   const allCommandsCue = createAllCommandsCue(allCommands, () => render(), disclosure);
 
@@ -159,8 +171,10 @@ export function createStatusLabel({
   function render(): void {
     const allCommandsOn = allCommandsCue.on();
     const tell = noticing?.get() ?? null;
+    captureCue?.notePicture(tell?.lastPicture ?? null);
     const screenOn = (screenSettings?.get().enabled ?? false) && !tell?.coversScreen;
-    const captureOn = settings ? settings.get().enabled : false;
+    const capture = captureCue?.mode() ?? "off";
+    const captureOn = capture !== "off";
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const focusBreak = rest?.focusBreak() ?? null;
@@ -209,7 +223,7 @@ export function createStatusLabel({
           ...seg,
           tabIndex: -1,
           onIconClick: undefined,
-          action: seg.action ? { ...seg.action, onClick: () => {} } : undefined,
+          actions: seg.actions?.map((action) => ({ ...action, onClick: () => {} })),
         })),
       });
       setShown(false);
@@ -259,7 +273,10 @@ export function createStatusLabel({
       allCommandsOn,
       turnOffAllCommands: allCommandsCue.turnOff,
       screenOn,
-      captureOn,
+      capture,
+      pictureCue: captureCue?.picture() ?? null,
+      onTurnOffCapture: settings ? (keyboard) => captureCue?.turnOff(keyboard) : undefined,
+      onUndoCapture: settings ? (keyboard) => captureCue?.undo(keyboard) : undefined,
       voice: snapshot,
       tool,
       voiceOff,
@@ -365,7 +382,6 @@ export function createStatusLabel({
 
   render();
   const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});
-  const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
   const unsubscribeVoiceOutput = voiceOutput?.subscribe(render) ?? ((): void => {});
@@ -381,7 +397,7 @@ export function createStatusLabel({
     cancelFade?.();
     cancelFade = null;
     unsubscribeScreenSettings();
-    unsubscribeSettings();
+    captureCue?.dispose();
     unsubscribeVoice();
     unsubscribeDnd();
     unsubscribeVoiceOutput();

@@ -63,7 +63,7 @@ def clean():
     ):
         STUB_ENV.pop(name, None)
     yield
-    for chat in (CHAT, "other"):
+    for chat in (CHAT, "other", "yui-other"):
         state.reset(chat)
         state.set_connected(chat, False)
         state.close_turns(chat)
@@ -163,9 +163,9 @@ async def recv_raw(ws):
     return await asyncio.wait_for(ws.receive(), 2.0)
 
 
-def user_turn(adapter, turn_id):
+def user_turn(adapter, turn_id, chat_id=CHAT):
     return MessageEvent(
-        text="hi", message_id=turn_id, source=adapter.build_source(chat_id=CHAT, chat_type="dm")
+        text="hi", message_id=turn_id, source=adapter.build_source(chat_id=chat_id, chat_type="dm")
     )
 
 
@@ -792,7 +792,9 @@ async def test_a_delegation_that_ends_after_a_reload_closes_with_no_turn_between
     assert await delegation_states(ws) == ["done"]
 
 
-async def test_a_running_turn_has_its_own_tools_back_after_a_reload(client, adapter, hermes, monkeypatch):
+async def test_a_running_turn_wins_its_own_tools_over_the_home_chat_after_a_reload(
+    client, adapter, hermes, monkeypatch
+):
     for module in (registry, tools):
         monkeypatch.setattr(module, "_ctx", hermes)
     other = "yui-other"
@@ -805,16 +807,51 @@ async def test_a_running_turn_has_its_own_tools_back_after_a_reload(client, adap
         ]
         await ws.send_json({**hello, "vocabulary": {"emotion_ids": [emotion]}})
         assert (await recv(ws))["type"] == "ready"
-    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947", other))
 
     hermes.reload()
     assert hermes.tools == {}
     await asyncio.sleep(0.05)
 
-    assert set(hermes.tools) == {"yui_run", "only_curious", "generate_express"}
-    assert hermes.tools["yui_run"]["description"] == f"runs for {CHAT}"
+    assert set(hermes.tools) == {"yui_run", "only_curious", "only_sad", "generate_express"}
+    assert hermes.tools["yui_run"]["description"] == f"runs for {other}"
     cues = hermes.tools["generate_express"]["parameters"]["properties"]["cues"]
-    assert cues["items"]["properties"]["emotion_id"]["enum"] == ["curious"]
+    assert cues["items"]["properties"]["emotion_id"]["enum"] == ["sad"]
+
+
+@pytest.mark.parametrize(
+    ("secret", "home"),
+    [
+        pytest.param(None, "other", id="adopted-home"),
+        pytest.param(CHAT, CHAT, id="scoped-secret"),
+    ],
+)
+async def test_a_reload_declares_every_connected_chats_tools_with_the_home_chats_winning(
+    client, adapter, hermes, monkeypatch, secret, home
+):
+    if secret is not None:
+        monkeypatch.setitem(STUB_SECRETS, "YUI_HOME_CHANNEL", secret)
+    for module in (registry, tools):
+        monkeypatch.setattr(module, "_ctx", hermes)
+    chats = (("other", "curious"), (CHAT, "sad"))
+    for chat_id, emotion in chats:
+        ws = await client.ws_connect("/ws")
+        hello = {"type": "hello", "key": KEY, "chat_id": chat_id}
+        hello["tools"] = [
+            {"type": "function", "function": {"name": name, "description": f"runs for {chat_id}"}}
+            for name in ("yui_run", f"only_{emotion}")
+        ]
+        await ws.send_json({**hello, "vocabulary": {"emotion_ids": [emotion]}})
+        assert (await recv(ws))["type"] == "ready"
+
+    hermes.reload()
+    assert hermes.tools == {}
+    await asyncio.sleep(0.05)
+
+    assert set(hermes.tools) == {"yui_run", "only_curious", "only_sad", "generate_express"}
+    assert hermes.tools["yui_run"]["description"] == f"runs for {home}"
+    cues = hermes.tools["generate_express"]["parameters"]["properties"]["cues"]
+    assert cues["items"]["properties"]["emotion_id"]["enum"] == [dict(chats)[home]]
 
 
 async def test_a_turn_start_repairs_a_hook_whose_handle_still_reads_active(client, adapter, hermes):
@@ -1919,11 +1956,13 @@ async def test_the_first_client_becomes_the_platform_home_channel(client, adapte
     assert adapter.config.home_channel is home
 
 
-async def test_a_reconnecting_client_does_not_set_the_home_channel_again(client):
-    ws = await ready(client)
-    await ws.close()
+async def test_a_saved_home_channel_stays_home_when_the_live_one_is_cleared(client, adapter):
+    """Hermes re-reads config.yaml off the event loop and drops the live home it loaded earlier."""
     await ready(client)
-    assert len(PERSISTED_HOMES) == 1
+    adapter.config.home_channel = None
+    await ready(client, chat_id="yui-other")
+    assert [home.chat_id for home in PERSISTED_HOMES] == [CHAT]
+    assert adapter.config.home_channel.chat_id == CHAT
 
 
 async def test_a_configured_home_channel_is_left_alone(client, adapter):
@@ -1932,8 +1971,12 @@ async def test_a_configured_home_channel_is_left_alone(client, adapter):
     assert PERSISTED_HOMES == []
 
 
-async def test_a_home_channel_that_cannot_be_saved_leaves_the_client_connected(client, monkeypatch):
+async def test_a_home_channel_that_cannot_be_saved_leaves_the_client_connected_and_the_next_hello_saves_it(
+    client, adapter, monkeypatch
+):
     import gateway.config as gateway_config
+
+    real_persist = gateway_config.persist_home_channel
 
     def refuse(home, **_kwargs):
         raise OSError("read-only config")
@@ -1942,6 +1985,11 @@ async def test_a_home_channel_that_cannot_be_saved_leaves_the_client_connected(c
     ws = await ready(client)
     await ws.send_json({"type": "vocabulary", "vocabulary": {"emotion_ids": ["smug"], "motion_ids": []}})
     await wait_for(lambda: state.vocabulary(CHAT).emotion_ids == ["smug"])
+    await ws.close()
+    monkeypatch.setattr(gateway_config, "persist_home_channel", real_persist)
+    await ready(client)
+    assert [home.chat_id for home in PERSISTED_HOMES] == [CHAT]
+    assert adapter.config.home_channel.chat_id == CHAT
 
 
 # -- reasoning -------------------------------------------------------------------------------

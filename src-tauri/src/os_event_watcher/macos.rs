@@ -274,6 +274,15 @@ pub(crate) unsafe fn cfstring_to_string(s: CFStringRef) -> Option<String> {
     String::from_utf8(buf[..nul].to_vec()).ok()
 }
 
+/// Reads a name CFString and returns it trimmed, `None` when absent or blank.
+unsafe fn cfstring_name(value: CFStringRef) -> Option<String> {
+    if value.is_null() {
+        None
+    } else {
+        cfstring_to_string(value).and_then(|s| super::sanitise_window_title(&s))
+    }
+}
+
 /// Reads a f64 from a nested CFDictionary by UTF-8 key.
 unsafe fn dict_get_f64(dict: CFDictionaryRef, key: &str) -> Option<f64> {
     let key_cf = make_cfstring(key);
@@ -487,23 +496,9 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
         };
 
         // Name (optional — many windows report none).
-        let name = unsafe {
-            let name_ref = CFDictionaryGetValue(dict, kCGWindowName);
-            if name_ref.is_null() {
-                None
-            } else {
-                cfstring_to_string(name_ref).filter(|s| !s.is_empty())
-            }
-        };
+        let name = unsafe { cfstring_name(CFDictionaryGetValue(dict, kCGWindowName)) };
 
-        let owner_name = unsafe {
-            let owner_name_ref = CFDictionaryGetValue(dict, kCGWindowOwnerName);
-            if owner_name_ref.is_null() {
-                None
-            } else {
-                cfstring_to_string(owner_name_ref).filter(|s| !s.is_empty())
-            }
-        };
+        let owner_name = unsafe { cfstring_name(CFDictionaryGetValue(dict, kCGWindowOwnerName)) };
 
         collected.push(WindowRect {
             rect,
@@ -545,6 +540,40 @@ fn frontmost_user_window(windows: &[WindowRect]) -> Option<WindowAtPoint> {
         &[],
     );
     super::pure_helpers::first_user_window(listed, process_base_name)
+}
+
+/// The frontmost user window's identity and names, from one window-list snapshot.
+#[allow(dead_code)] // read by native screenshot capture paths
+pub(crate) fn frontmost_window_target() -> Option<super::FrontWindowTarget> {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    let window = frontmost_user_window(&windows)?;
+    Some(front_window_target_from(
+        &window,
+        process_base_name(window.pid),
+    ))
+}
+
+/// Builds a front-window target from a picked window and its executable name.
+#[allow(dead_code)] // called by frontmost_window_target, consumed in native capture
+fn front_window_target_from(
+    window: &WindowAtPoint,
+    executable_name: Option<String>,
+) -> super::FrontWindowTarget {
+    let owner_name = window
+        .owner_name
+        .as_deref()
+        .and_then(super::sanitise_window_title);
+    let title = window
+        .name
+        .as_deref()
+        .and_then(super::sanitise_window_title);
+    super::FrontWindowTarget {
+        pid: window.pid,
+        window_number: window.window_number,
+        owner_name: crate::activity_record::cap_text(owner_name),
+        executable_name,
+        title: crate::activity_record::cap_text(title),
+    }
 }
 
 /// `(pid, window number)` of the topmost user window, by the same picker that names the front app.
@@ -702,5 +731,57 @@ mod tests {
     fn process_base_name_rejects_an_unreadable_pid() {
         assert_eq!(process_base_name(0), None);
         assert_eq!(process_base_name(-1), None);
+    }
+
+    // ── front-window target construction ────────────────────────────────────
+
+    fn target_window(owner: Option<&str>, title: Option<&str>) -> WindowAtPoint {
+        WindowAtPoint {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height: 100.0,
+            name: title.map(str::to_string),
+            owner_name: owner.map(str::to_string),
+            pid: 4321,
+            window_number: 99,
+            own_label: None,
+        }
+    }
+
+    #[test]
+    fn front_target_drops_a_whitespace_only_owner_name_and_trims_names() {
+        let blank = front_window_target_from(
+            &target_window(Some("   "), Some("Doc")),
+            Some("Safari".into()),
+        );
+        assert_eq!(blank.owner_name, None);
+        assert_eq!(blank.pid, 4321);
+        assert_eq!(blank.window_number, 99);
+        assert_eq!(blank.executable_name, Some("Safari".into()));
+        assert_eq!(blank.title, Some("Doc".into()));
+
+        let padded = front_window_target_from(
+            &target_window(Some("  Safari  "), Some("  Start Page  ")),
+            Some("Safari".into()),
+        );
+        assert_eq!(padded.owner_name, Some("Safari".into()));
+        assert_eq!(padded.title, Some("Start Page".into()));
+    }
+
+    #[test]
+    fn front_target_keeps_an_untitled_window_with_none_title() {
+        let target =
+            front_window_target_from(&target_window(Some("Notes"), None), Some("Notes".into()));
+        assert_eq!(target.title, None);
+        assert_eq!(target.owner_name, Some("Notes".into()));
+    }
+
+    #[test]
+    fn front_target_caps_owner_name_and_title() {
+        let long = "x".repeat(300);
+        let target = front_window_target_from(&target_window(Some(&long), Some(&long)), None);
+        assert_eq!(target.owner_name, Some("x".repeat(256)));
+        assert_eq!(target.title, Some("x".repeat(256)));
     }
 }

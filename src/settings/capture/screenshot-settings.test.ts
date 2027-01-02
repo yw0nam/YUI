@@ -124,6 +124,33 @@ describe("createScreenshotSettings — setSource", () => {
   });
 });
 
+describe("createScreenshotSettings — two windows on one storage", () => {
+  it("keeps the source another window picked when this one turns sending off", () => {
+    let saved: ScreenshotSettings = {
+      enabled: true,
+      allowRequests: false,
+      source: DEFAULT_SOURCE,
+    };
+    const storage: ScreenshotStorage = {
+      load: () => saved,
+      save: (value) => {
+        saved = value;
+      },
+    };
+    const settingsWindow = createScreenshotSettings({ storage });
+    const characterWindow = createScreenshotSettings({ storage });
+
+    settingsWindow.setSource({ kind: "front_window" });
+    characterWindow.setEnabled(false);
+
+    expect(saved).toEqual({
+      enabled: false,
+      allowRequests: false,
+      source: { kind: "front_window" },
+    });
+  });
+});
+
 describe("screenshot request permission", () => {
   it("defaults request permission off", () => {
     expect(createScreenshotSettings().get().allowRequests).toBe(false);
@@ -169,7 +196,8 @@ describe("screenshot request permission", () => {
 describe("createScreenshotSettings — source validation", () => {
   const INVALID_SOURCES: Array<[string, unknown]> = [
     ["an unknown kind", { kind: "bogus", index: 0 }],
-    ["a window source without an app", { kind: "window", window_title: "Downloads" }],
+    ["a browser_tab source", { kind: "browser_tab", browser: "Chrome", tab_title: "Google" }],
+    ["the legacy window source", { kind: "window", app: "Finder", window_title: "Downloads" }],
     ["a negative monitor index", { kind: "monitor", index: -1 }],
     ["a fractional monitor index", { kind: "monitor", index: 1.5 }],
   ];
@@ -180,5 +208,17 @@ describe("createScreenshotSettings — source validation", () => {
     });
 
     expect(store.get()).toEqual({ enabled: false, allowRequests: false, source: DEFAULT_SOURCE });
+  });
+
+  it("accepts and persists a front_window source", () => {
+    const storage = fakeStorage(null);
+    const store = createScreenshotSettings({ storage });
+
+    store.setSource({ kind: "front_window" });
+
+    expect(store.get().source).toEqual({ kind: "front_window" });
+    expect(storage.saved[0].source).toEqual({ kind: "front_window" });
+    const reloaded = createScreenshotSettings({ storage: fakeStorage(storage.saved[0]) });
+    expect(reloaded.get().source).toEqual({ kind: "front_window" });
   });
 });

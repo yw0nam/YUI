@@ -2,7 +2,7 @@
 // A menu of rows another feature writes, drawn and picked in the Character menu.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { MenuRows } from "../../../io/bridge/settings-bridge";
+import { type CharacterMenu, channels, type MenuRows } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";
 import { createCharacterMenu, MENU_PILLS } from "./character-menu";
 
@@ -237,4 +237,43 @@ it("takes the pointer on the pills and on the question card", async () => {
   button("Last hour")?.click();
 
   expect(hit()[1]).toBe("Last hour, sure?What was already sent can't be called back.CancelDelete");
+});
+
+it.each([
+  [true, "menuitemcheckbox", "true", true],
+  [false, "menuitemcheckbox", "false", false],
+  ["mixed" as const, "menuitemcheckbox", "mixed", false],
+  [undefined, "menuitem", null, false],
+])("decodes checked=%s through the bridge and sets role, aria-checked and the rose fill", async (checked, role, ariaChecked, filled) => {
+  let decoded: CharacterMenu | undefined;
+  channels.CharacterMenu.read(
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU,
+        rows: [
+          {
+            id: "picture",
+            icon: "capture",
+            label: "Window picture",
+            value: "On",
+            ...(checked === undefined ? {} : { checked }),
+          },
+        ],
+      },
+    },
+    (message) => {
+      decoded = message;
+    },
+  );
+  expect(decoded?.type).toBe("state");
+  await open((decoded as Extract<CharacterMenu, { type: "state" }>).state as MenuRows);
+
+  const pill = button("Window picture");
+  expect([
+    pill?.getAttribute("role"),
+    pill?.getAttribute("aria-checked"),
+    pill?.classList.contains("is-on"),
+  ]).toEqual([role, ariaChecked, filled]);
 });

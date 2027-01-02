@@ -7,6 +7,7 @@ import type { DecisionAnswer, DecisionDecideInput } from "../../../io/decision/d
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import { NOTICING_TIMING_DEFAULTS } from "../../../settings/noticing/noticing-timing-settings";
 import type {
   SpeakingReason,
   SpeakingReasonsSettings,
@@ -86,6 +87,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     enabled: true,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -140,6 +142,8 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     logger: log,
     lull: { isInLull: () => false, subscribe: () => () => {} },
     agentConnected: () => true,
+    capture: vi.fn(async () => ({ ok: false as const, reason: "window_capture_failed" as const })),
+    timing: () => NOTICING_TIMING_DEFAULTS,
     ...over,
   });
   return {

@@ -11,7 +11,6 @@ import { createCursorSource } from "../io/window/pet/cursor-source";
 import { createHitTestController } from "../io/window/pet/hit-test";
 import { createLogger, initLogger } from "../logger";
 import { isTauri } from "../tauri-env";
-import { getLocale } from "../ui/i18n";
 
 const log = createLogger("character-menu-main");
 
@@ -19,7 +18,6 @@ async function bootstrap(): Promise<void> {
   await initLogger();
   const app = document.querySelector<HTMLDivElement>("#app");
   if (!app) throw new Error("#app mount point not found");
-  document.documentElement.lang = getLocale();
   const win = getCurrentWindow();
   const frame = isTauri() ? screenWindow() : null;
   if (!frame) throw new Error("the Character menu window runs in Tauri only");

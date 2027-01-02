@@ -7,6 +7,7 @@ import {
   effectiveHealth,
 } from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
+import { noticingTiming } from "../../../../../settings/noticing/noticing-timing-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
 import type { NoticingDeps } from "./noticing-deps";
 
@@ -17,8 +18,9 @@ export function useDecisionConnection({
   settings,
   keys,
   health: healthStore,
+  timing,
   getFetch,
-}: Pick<NoticingDeps, "settings" | "keys" | "health" | "getFetch">) {
+}: Pick<NoticingDeps, "settings" | "keys" | "health" | "timing" | "getFetch">) {
   useNotify(settings.subscribe);
   useNotify(keys.subscribe);
   const { provider, address, accepted } = settings.get();
@@ -27,7 +29,13 @@ export function useDecisionConnection({
   // The typed key is not the saved one, so the last answer says nothing about it.
   const [edited, setEdited] = useState(false);
   const running = useRef<AbortController | null>(null);
-  const checkDecision = createDecisionCheck({ settings, keys, health: healthStore, getFetch });
+  const checkDecision = createDecisionCheck({
+    settings,
+    keys,
+    health: healthStore,
+    timeoutMs: () => noticingTiming(timing.get()).response_timeout_ms,
+    getFetch,
+  });
 
   useEffect(() => () => running.current?.abort(), []);
 

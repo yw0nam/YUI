@@ -39,6 +39,7 @@ afterEach(() => {
 
 const ALIBABA_SETUP = (stores: Stores): void => {
   stores.noticingSettings.setProvider("alibaba");
+  stores.noticingSettings.setSendWindowImage(true);
   stores.decisionHealthSettings.set({ kind: "refused" });
 };
 const FAILING = (stores: Stores): void => {

@@ -36,7 +36,7 @@ export interface ContextProviders {
   /** The one StateSnapshot reader; absent only for a caller with no window state wired. */
   reader?: StateReader;
   /** The screenshot block; undefined when the switch is off or the capture failed. */
-  getScreenshot?: () => Promise<InputContext["screenshot"] | undefined>;
+  getScreenshot?: (env: BusEnvelope) => Promise<InputContext["screenshot"] | undefined>;
   onScreenshotError?: (error: unknown) => void;
   getPrevious?: () => PreviousTurn | undefined;
   /** The switchable tools the window declares, with the switch state read at this turn. */
@@ -555,9 +555,6 @@ function hideExcludedWindows(
     const { perched_on: _perched, ...keptPosture } = posture;
     out.body_state = { ...out.body_state!, posture: keptPosture };
   }
-  if (out.screenshot?.source.kind === "window" && hidden(out.screenshot.source.app)) {
-    delete out.screenshot;
-  }
   out.trigger = hideTriggerWindows(out.trigger, hidden);
   return out;
 }
@@ -597,7 +594,8 @@ export function buildClientContext(
     ? {
         enabled: ctx.screenshot.enabled,
         source: ctx.screenshot.source,
-        ...(ctx.screenshot.blocked ? { blocked: true as const } : {}),
+        ...(ctx.screenshot.window ? { window: ctx.screenshot.window } : {}),
+        ...(ctx.screenshot.not_attached ? { not_attached: ctx.screenshot.not_attached } : {}),
       }
     : undefined;
 
@@ -662,7 +660,7 @@ export async function buildContext(
 
   if (providers.getScreenshot) {
     try {
-      const screenshot = await providers.getScreenshot();
+      const screenshot = await providers.getScreenshot(env);
       if (screenshot) ctx.screenshot = screenshot;
     } catch (error) {
       providers.onScreenshotError?.(error);
@@ -679,9 +677,6 @@ export async function buildContext(
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
   const hidden = providers.hiddenApp;
-  if (hidden && ctx.screenshot?.source.kind === "window" && hidden(ctx.screenshot.source.app)) {
-    ctx.screenshot = undefined;
-  }
   const built = buildClientContext(ctx, env, {
     body: core?.body,
     frontmost: core?.frontmost,

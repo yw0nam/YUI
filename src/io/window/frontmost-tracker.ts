@@ -14,6 +14,8 @@ interface FrontmostTracker {
   get: () => FrontmostState | undefined;
   /** The app last in front, also while YUI itself is. */
   lastApp: () => string | undefined;
+  /** Runs when `lastApp()` changes. */
+  subscribe: (cb: () => void) => () => void;
   isFullscreen: () => boolean;
   isPresenting: () => boolean;
 }
@@ -30,6 +32,7 @@ export function createFrontmostTracker(): FrontmostTracker {
   let clearedAt: number | undefined;
   let fullscreen = false;
   let presenting = false;
+  const listeners = new Set<() => void>();
   return {
     onTick(payload) {
       if (payload.event_name === "os_presentation_mode") {
@@ -60,15 +63,23 @@ export function createFrontmostTracker(): FrontmostTracker {
         state = lastKnown;
         return;
       }
+      const prevApp = lastKnown?.app;
       state = {
         ...(app !== undefined ? { app } : {}),
         ...(windowTitle !== undefined ? { window_title: windowTitle } : {}),
         since: payload.ts,
       };
       lastKnown = state;
+      if (lastKnown.app !== prevApp) {
+        for (const cb of listeners) cb();
+      }
     },
     get: () => state,
     lastApp: () => lastKnown?.app,
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
     isFullscreen: () => fullscreen,
     isPresenting: () => presenting,
   };

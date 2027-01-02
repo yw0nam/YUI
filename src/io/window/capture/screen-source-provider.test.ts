@@ -8,7 +8,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { createBrowserScreenSourceProvider, noopScreenCapturer } from "./screen-source-provider";
+import {
+  createBrowserScreenSourceProvider,
+  noopScreenCapturer,
+  type ScreenCapturer,
+} from "./screen-source-provider";
+import type { ScreenCaptureResult } from "./screenshot-context";
 
 describe("createBrowserScreenSourceProvider — with injected screen", () => {
   it("returns a single monitor with injected width/height", async () => {
@@ -49,6 +54,14 @@ describe("createBrowserScreenSourceProvider — structure", () => {
   });
 });
 
-it("the noop capturer resolves null for a point", async () => {
-  await expect(noopScreenCapturer.captureAt({ x: 10, y: 20 }, 1)).resolves.toBeNull();
+describe("noopScreenCapturer", () => {
+  it.each<[string, (capturer: ScreenCapturer) => Promise<ScreenCaptureResult>]>([
+    ["capture", (capturer) => capturer.capture({ kind: "monitor", index: 0 })],
+    ["captureAt", (capturer) => capturer.captureAt({ x: 10, y: 20 }, 1)],
+  ])("reports unsupported_platform for %s", async (_name, call) => {
+    await expect(call(noopScreenCapturer)).resolves.toEqual({
+      ok: false,
+      reason: "unsupported_platform",
+    });
+  });
 });

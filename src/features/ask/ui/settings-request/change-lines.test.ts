@@ -55,6 +55,20 @@ it.each([
     "Wait after a conversation (5 min → 0 min)",
   ],
   [
+    "privacy.noticing.picture_interval_ms",
+    "noticing.timing_picture_interval",
+    0,
+    600_000,
+    "Time between pictures of the same window (Default (3 min) → 10 min)",
+  ],
+  [
+    "privacy.noticing.picture_interval_ms",
+    "noticing.timing_picture_interval",
+    600_000,
+    0,
+    "Time between pictures of the same window (10 min → Default (3 min))",
+  ],
+  [
     "privacy.screen_display",
     "screenshot.source_label",
     0,
@@ -66,7 +80,7 @@ it.each([
     "screenshot.source_label",
     null,
     1,
-    "Screen to send (A window or tab → Display 2)",
+    "Screen to send (Window you're using → Display 2)",
   ],
 ])("prints %s, labelled %s, from %j to %j as the settings window shows it", (path, labelKey, from, to, line) => {
   const change: SettingsChange = { path, labelKey, from, to };
@@ -168,7 +182,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "말 거는 이유 (막힌 것 · 이렇게 해줘: 탭을 다시 열어요 · 1월 1일까지 쉬어요 → 쉬어야 할 때 · 이렇게 해줘: 쉬자고 해요)",
+    "말 거는 이유 (막힌 것 · 이렇게 해줘: 탭을 다시 열어요 · 1월 1일부터 다시 말해요 → 쉬어야 할 때 · 이렇게 해줘: 쉬자고 해요)",
   ],
   [
     "ja",

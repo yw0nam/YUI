@@ -67,7 +67,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **Giving a character time of her own, and the letters she writes (any backend agent)** → `skills/yui-own-time/SKILL.md`
 - **Waking one YUI character from a backend agent or producer** → `coding-agents/yui-dev/skills/yui-wake-character/SKILL.md`
 - **Building a Thread producer for any source (PRs, mail, chat), run by the backend agent** → `skills/thread-producer/SKILL.md`
-- **Runtime evidence for a yui platform plugin change (live Hermes gateway, throwaway profile)** → `integrations/hermes/platform/yui/skills/yui-platform-smoke-test/SKILL.md`
+- **Runtime evidence for a yui platform plugin change (live Hermes gateway, temporary Hermes home)** → `integrations/hermes/platform/yui/skills/yui-platform-smoke-test/SKILL.md`
 - **IO or backend work (chat/STT/TTS)** → `docs/agent-guide/backend-integration.md`
 - **Coding-agent Threads (yui-notify plugin)** → `coding-agents/yui-notify/README.md`; which agent hook posts which Thread → `docs/agent-guide/agent-completion-hooks.md`
 - **Adding a TTS provider, or changing a provider's request, voice schema, voices or health check** → `docs/guide/add-a-tts-provider.md`

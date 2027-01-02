@@ -63,6 +63,11 @@
   cursor: grabbing;
 }
 
+.yui-photo-dialog__stage:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
 .yui-photo-dialog__stage > img {
   position: absolute;
   max-width: none;

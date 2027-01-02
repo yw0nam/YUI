@@ -2,16 +2,22 @@
 /** The pet window's Character menu wiring: an open menu follows a change of body, voice, base pace, and what Things to do can open. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createWindowPicture } from "../../features/noticing/dispatcher/window-picture";
 import { createVrmSelection } from "../../io/assets/vrm-selection";
 import { createSpeakerSelection } from "../../io/voice/voices/speaker-selection";
+import { createLogger } from "../../logger";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import { createDecisionHealthSettings } from "../../settings/noticing/decision-health-settings";
 import { createDecisionKeySettings } from "../../settings/noticing/decision-key-settings";
 import { createNoticingSettings } from "../../settings/noticing/noticing-settings";
+import { createNoticingTimingSettings } from "../../settings/noticing/noticing-timing-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
 import { createExcludedAppsSettings } from "../../settings/playful/excluded-apps-settings";
 import { createRestSettings } from "../../settings/rest/rest-settings";
+import { createStatusLabel } from "../../ui/chips/status-label";
+import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { wirePetMenu } from "./wire-pet-menu";
 
 const MONITOR = { bounds: { x: 0, y: 0, width: 1440, height: 900 }, scaleFactor: 2 };
@@ -74,6 +80,21 @@ function wired() {
   const restSettings = createRestSettings();
   const endpointsSettings = createEndpointsSettings();
   const unifiedChatSwitch = createFlagSettings(false);
+  const keys = createDecisionKeySettings();
+  const noticingSettings = createNoticingSettings({ keys });
+  const screenshotSettings = createScreenshotSettings();
+  const pictures = createWindowPicture({
+    capture: async () => ({ ok: false, reason: "window_capture_failed" }),
+    now: () => Date.now(),
+    pictureIntervalMs: () => 180_000,
+    log: createLogger("test"),
+  });
+  const statusLabel = createStatusLabel({
+    mount: overlay,
+    voice: createVoiceInputStatus(),
+    settings: screenshotSettings,
+  });
+  teardowns.push(() => statusLabel.dispose());
   const busy = observable(false);
   const unified = observable(false);
   const emitted: Array<{ type: string; id?: string; state?: Record<string, unknown> }> = [];
@@ -156,15 +177,24 @@ function wired() {
       basePaceSettings,
       unifiedChatSwitch,
       endpointsSettings,
-      noticingSettings: createNoticingSettings({ keys: createDecisionKeySettings() }),
+      noticingSettings,
+      noticingTimingSettings: createNoticingTimingSettings(),
       decisionHealthSettings: createDecisionHealthSettings(),
-      decisionKeySettings: createDecisionKeySettings(),
+      decisionKeySettings: keys,
       excludedAppsSettings: createExcludedAppsSettings(),
+      screenshotSettings,
     },
-    noticing: { takesOver: () => false },
+    noticing: {
+      takesOver: () => false,
+      get lastPicture() {
+        return pictures.lastPicture;
+      },
+      subscribeLastPicture: pictures.subscribe,
+    },
     agentConnected: { get: () => true, subscribe: () => () => {} },
     frontApp: () => undefined,
-    statusLabel: { setNoticing: vi.fn() },
+    subscribeFrontApp: () => () => {},
+    statusLabel,
     stepAside: vi.fn(),
     clickThrough: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
     voiceInputStatus: { get: () => ({ state: "idle" }), set: vi.fn() },
@@ -206,6 +236,9 @@ function wired() {
     vrmSelection,
     speakerSelection,
     basePaceSettings,
+    noticingSettings,
+    pictures,
+    statusLabel,
     busy,
     unified,
     letters,
@@ -257,4 +290,27 @@ it("redraws an open Character menu when the unread letters change and opens the 
   receive({ type: "action", id, action: "letters" } as never);
 
   expect([unread, openLetters.mock.calls.length]).toEqual([1, 1]);
+});
+
+it("shows the quiet capture icon when a picture is read and clears Last picture from the menu when the picture store forgets it", async () => {
+  const { emitted, noticingSettings, pictures, statusLabel, receive } = wired();
+  noticingSettings.setKey("google", "key");
+  noticingSettings.setAccepted("google", true);
+  noticingSettings.setEnabled(true);
+  noticingSettings.setSendWindowImage(true);
+
+  pictures.read({ app: "VS Code", title: "App.tsx", small: "data:,s", large: "data:,l" });
+  const captureBtn = statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="capture"]');
+  expect(captureBtn).not.toBeNull();
+  expect(captureBtn?.getAttribute("aria-expanded")).toBe("false");
+
+  statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="noticing"]')?.click();
+  await vi.waitFor(() => expect(emitted.some((m) => m.type === "open")).toBe(true));
+  const opened = emitted.find((m) => m.type === "open")!;
+  expect(opened.state?.substatus).toBe("Last picture: VS Code, just now");
+  receive({ type: "shown", id: opened.id } as never);
+
+  pictures.forget();
+  const updated = emitted.filter((m) => m.type === "state" && m.id === opened.id).at(-1);
+  expect(updated?.state?.substatus).toBeUndefined();
 });

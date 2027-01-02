@@ -46,6 +46,7 @@ interface PanelOptions {
   /** The decision server's reply. */
   answer?(): Response | Promise<Response>;
   titlesReadable?: boolean;
+  frontWindowSupported?: boolean;
   /** Whether the activity record opened; derived from the switch when absent. */
   recordOpen?: boolean;
   /** Holds a delete until it resolves. */
@@ -93,9 +94,16 @@ export async function openPanel(o: PanelOptions = {}) {
   const openScreenSettings = vi.fn();
   const closeWindow = vi.fn();
   const agent = fakeWebSocketPort(o.agent ?? { kind: "ready", chat_id: "c", base_url: AGENT_URL });
+  const baseArgs = defaultQcArgs(
+    o.mount ?? document.body.appendChild(document.createElement("div")),
+  );
   const qc = createQuickControls({
-    ...defaultQcArgs(o.mount ?? document.body.appendChild(document.createElement("div"))),
+    ...baseArgs,
     ...stores,
+    sourceProvider: {
+      ...baseArgs.sourceProvider,
+      frontWindowSupported: async () => o.frontWindowSupported ?? true,
+    },
     webSocketClient: agent,
     onCloseWindow: closeWindow,
     presetRegistry: createPresetRegistry(),
@@ -104,6 +112,7 @@ export async function openPanel(o: PanelOptions = {}) {
       settings: stores.noticingSettings,
       keys: stores.decisionKeySettings,
       health: stores.decisionHealthSettings,
+      timing: stores.noticingTimingSettings,
       reasons: stores.speakingReasonsSettings,
       activity: {
         status: async () => status(),

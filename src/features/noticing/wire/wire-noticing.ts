@@ -12,11 +12,16 @@ import {
 } from "../../../io/decision/decision-client";
 import { selectFetch as defaultSelectFetch } from "../../../io/http/select-fetch";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
+import type { ScreenCapturer } from "../../../io/window/capture/screen-source-provider";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealthSettingsStore } from "../../../settings/noticing/decision-health-settings";
 import type { DecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
 import type { NoticingSettingsStore } from "../../../settings/noticing/noticing-settings";
+import {
+  type NoticingTimingSettingsStore,
+  noticingTiming,
+} from "../../../settings/noticing/noticing-timing-settings";
 import type { SpeakingReasonsSettingsStore } from "../../../settings/noticing/speaking-reasons-settings";
 import type { ClampedIntSettingsStore } from "../../../settings/persisted-store";
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
@@ -35,6 +40,7 @@ export interface WireNoticingDeps {
   withdrawWaiting: (matches: (env: BusEnvelope) => boolean) => void;
   settings: {
     noticingSettings: Pick<NoticingSettingsStore, "get" | "subscribe">;
+    noticingTimingSettings: Pick<NoticingTimingSettingsStore, "get">;
     decisionKeySettings: Pick<DecisionKeySettings, "get" | "subscribe">;
     decisionHealthSettings: Pick<DecisionHealthSettingsStore, "get" | "set" | "subscribe">;
     speakingReasonsSettings: Pick<SpeakingReasonsSettingsStore, "get" | "spend" | "subscribe">;
@@ -59,6 +65,7 @@ export interface WireNoticingDeps {
   logger?: Logger;
   lull: Pick<Lull, "isInLull" | "subscribe">;
   agentConnected: () => boolean;
+  screenCapturer: Pick<ScreenCapturer, "capture">;
   subscribeAgentConnected?: (cb: () => void) => () => void;
   register: (dispose: () => void) => void;
 }
@@ -85,13 +92,19 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     name: deps.getConversationName,
     enabled: () => settings.noticingSettings.get().sendConversation,
   });
+  const timing = () => noticingTiming(settings.noticingTimingSettings.get());
+  const decide: Parameters<typeof createNoticingSource>[0]["decide"] = async (input, signal) => {
+    const fetch = await selectFetch();
+    return createClient(connection(), {
+      fetch,
+      logger: deps.logger,
+      timeoutMs: timing().response_timeout_ms,
+    }).decide(input, signal);
+  };
   const source = createNoticingSource({
     bus: deps.bus,
     canStart: deps.canStart,
-    decide: async (input, signal) => {
-      const fetch = await selectFetch();
-      return createClient(connection(), { fetch, logger: deps.logger }).decide(input, signal);
-    },
+    decide,
     now: deps.now,
     listen: deps.listen,
     settings: () => settings.noticingSettings.get(),
@@ -112,13 +125,12 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     logger: deps.logger,
     lull: deps.lull,
     agentConnected: deps.agentConnected,
+    capture: () => deps.screenCapturer.capture({ kind: "front_window" }),
+    timing,
   });
 
   const newsTiming = wireNews({
-    decide: async (input, signal) => {
-      const fetch = await selectFetch();
-      return createClient(connection(), { fetch, logger: deps.logger }).decide(input, signal);
-    },
+    decide,
     health: {
       get: () => settings.decisionHealthSettings.get(),
       set: (health) => settings.decisionHealthSettings.set(health),

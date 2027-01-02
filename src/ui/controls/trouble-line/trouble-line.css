@@ -4,6 +4,11 @@
   border-top: 0;
 }
 
+.yui-group > .yui-trouble-line {
+  padding: 0.5rem 0.875rem 0.625rem;
+  border-top: 0;
+}
+
 .yui-trouble-line__box {
   display: flex;
   flex-wrap: wrap;

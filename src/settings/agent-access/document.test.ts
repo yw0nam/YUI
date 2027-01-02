@@ -31,9 +31,14 @@ const EXPOSED_PATHS = [
   "performance.idle_throttle",
   "privacy.excluded_apps",
   "privacy.external_signals",
+  "privacy.noticing.away_ms",
+  "privacy.noticing.break_wait_ms",
   "privacy.noticing.enabled",
   "privacy.noticing.paused",
+  "privacy.noticing.picture_interval_ms",
+  "privacy.noticing.response_timeout_ms",
   "privacy.noticing.send_conversation",
+  "privacy.noticing.settle_ms",
   "privacy.screen_display",
   "privacy.screen_requests",
   "privacy.screen_watch.enabled",
@@ -219,7 +224,7 @@ describe("applyPatch", () => {
 
   it("asks to switch a window source to a display, and reads that source as no display", async () => {
     const stores = createSettingsStores();
-    stores.screenshotSettings.setSource({ kind: "window", app: "Cursor", window_title: "a.md" });
+    stores.screenshotSettings.setSource({ kind: "front_window" });
 
     expect(readDocument(stores)).toMatchObject({ privacy: { screen_display: null } });
     const result = await applyPatch(stores, { privacy: { screen_display: 1 } });

@@ -61,6 +61,7 @@ function setup(over: Partial<WireNewsDeps> = {}) {
     enabled: true,
     paused: false,
     sendConversation: false,
+    sendWindowImage: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },

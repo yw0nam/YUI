@@ -225,6 +225,34 @@ pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
     }
 }
 
+/// The front window's identity and names, taken from one platform snapshot.
+#[allow(dead_code)] // read by native screenshot capture paths
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FrontWindowTarget {
+    pub pid: i32,
+    pub window_number: u32,
+    pub owner_name: Option<String>,
+    pub executable_name: Option<String>,
+    pub title: Option<String>,
+}
+
+/// The frontmost window the user is looking at, with its names.
+#[allow(dead_code)] // read by native screenshot capture paths
+pub(crate) fn frontmost_window_target() -> Option<FrontWindowTarget> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::frontmost_window_target()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::frontmost_window_target()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        None
+    }
+}
+
 /// True when the on-screen window covers its display by the macOS fullscreen rule.
 #[cfg(target_os = "macos")]
 pub(crate) fn window_covers_its_display(window_number: u32) -> bool {

@@ -49,7 +49,7 @@ const TEXTS: Record<
 > = {
   agent: () => [t("noticing.trouble_agent"), t("noticing.fix_agent")],
   record: () => [t("noticing.trouble_record"), undefined, t("noticing.rest_record")],
-  titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],
+  titles: () => [t("capture.blocked"), t("capture.action_screen_settings")],
   refused: (provider) => [
     t("noticing.trouble_refused", { company: DECISION_PROVIDER_INFO[provider].company }),
     t("noticing.fix_refused"),

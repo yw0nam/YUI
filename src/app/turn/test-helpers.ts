@@ -1,7 +1,7 @@
 /** The real turn core, state reader and pet sources over a real bubble, with the backend, the synthesis fetch and the audio sink faked at the edge. */
 import { vi } from "vitest";
 import { guardrailsFixture } from "../../config/load-test-helpers";
-import type { ClientContext, EndpointsConfig } from "../../contract";
+import type { ClientContext, EndpointsConfig, InputContext } from "../../contract";
 import type { createBackendCaller } from "../../dispatcher/backend/backend-caller";
 import { createEventBus } from "../../dispatcher/core/event-bus";
 import { createUserInputSource } from "../../dispatcher/sources/user-input-source";
@@ -10,6 +10,7 @@ import { createEffectiveHold, createSuspension } from "../../features/step-aside
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
+import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { createSettingsStores } from "../../settings/settings-stores";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { createSurfaces } from "../../ui/surfaces/surfaces";
@@ -57,7 +58,10 @@ function fakeSocket() {
 }
 
 /** `silent` settles every call without a line; absent, each call speaks one and is ok. */
-export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
+export async function petWindow(
+  silent?: () => Outcome | Promise<Outcome>,
+  overrides: { screenCapturer?: Pick<ScreenCapturer, "capture"> } = {},
+) {
   const register = (teardown: () => void): void => void teardowns.push(teardown);
   const settings = createSettingsStores();
   settings.fillerSettings.setEnabled(false);
@@ -171,15 +175,21 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     noticing: () => settings.noticingSettings.get(),
     decisionHealth: () => settings.decisionHealthSettings.get(),
   });
-  const told: { doNotDisturb: ClientContext["do_not_disturb"]; payload: unknown }[] = [];
+  const told: {
+    doNotDisturb: ClientContext["do_not_disturb"];
+    payload: unknown;
+    screenshot?: InputContext["screenshot"];
+  }[] = [];
   const turnIds: string[] = [];
   // The backend at the call's edge: it reads the state a turn is sent with and speaks one line.
   const fakeCaller = ((deps: Parameters<typeof createBackendCaller>[0]) => ({
     async call(turn: { id: number; trigger: { event_name: string; payload?: unknown } }) {
       turnIds.push(String(turn.id));
+      const screenshot = await deps.contextProviders?.getScreenshot?.(turn.trigger as never);
       told.push({
         doNotDisturb: deps.contextProviders?.reader?.core().do_not_disturb,
         payload: turn.trigger.payload,
+        ...(screenshot === undefined ? {} : { screenshot }),
       });
       if (silent) return silent();
       deps.turnOutput?.speak(`Reply ${told.length}.`, {
@@ -226,7 +236,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     } as unknown as TurnCorePhase1,
     {
       contextProviders: { reader: stateReader.reader },
-      screenCapturer: {} as never,
+      screenCapturer: (overrides.screenCapturer ?? {}) as never,
       turnNotice: { show: () => {}, clear: () => {} },
       asks: { put: () => {}, remove: () => {} },
       hold,
@@ -257,6 +267,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     pacer: core.pacer,
     hold,
     paceFactor: activeHours.paceFactor,
+    screenCapturer: (overrides.screenCapturer ?? {}) as never,
     onCharacterAddressed: () => () => {},
     onUserTurnRouted: () => () => {},
     core,
@@ -293,6 +304,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     core,
     mount,
     push,
+    bus,
     rest: settings.restSettings,
     setAway,
     settings,

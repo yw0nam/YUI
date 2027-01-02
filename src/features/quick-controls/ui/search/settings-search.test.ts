@@ -147,7 +147,7 @@ it.each([
   search(query);
 
   expect(visible(tab)).toBe(false);
-  expect(empty()?.hidden).toBe(false);
+  expect(empty()?.textContent).toBe("No settings found. Try another word.");
   qc.dispose();
 });
 
@@ -169,7 +169,7 @@ it("does not match a section for the reset in its head", () => {
   search("Reset to default");
 
   expect(visible("talk")).toBe(false);
-  expect(empty()?.hidden).toBe(false);
+  expect(empty()?.textContent).toBe("No settings found. Try another word.");
   qc.dispose();
 });
 
@@ -179,7 +179,7 @@ it("does not find a row by the words of its hidden reason line", () => {
   search("Change transport");
 
   expect(visible("character")).toBe(false);
-  expect(empty()?.hidden).toBe(false);
+  expect(empty()?.textContent).toBe("No settings found. Try another word.");
   qc.dispose();
 });
 
@@ -274,12 +274,12 @@ it("finds a row inside the closed Advanced of a tab and opens it", () => {
 
 it("says when nothing matches", () => {
   const { qc, search, empty, visible } = build();
-  expect(empty()?.hidden).toBe(true);
+  expect(empty()?.getAttribute("role")).toBe("status");
+  expect(empty()?.hidden).toBe(false);
+  expect(empty()?.textContent).toBe("");
 
   search("zzzz nothing");
 
-  expect(empty()).not.toBeNull();
-  expect(empty()?.hidden).toBe(false);
   expect(empty()?.textContent).toBe("No settings found. Try another word.");
   for (const tab of ["talk", "voice", "character", "movement", "connection", "general"]) {
     expect(visible(tab)).toBe(false);

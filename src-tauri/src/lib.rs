@@ -9,6 +9,9 @@ mod foreign_window;
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 mod activity_record;
 
+// The excluded-app list shared by capture, watching and the activity record.
+mod excluded_apps;
+
 // Drag + multi-monitor / DPI.
 #[cfg(desktop)]
 mod drag;

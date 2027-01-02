@@ -5,7 +5,7 @@ use tauri::command;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "windows")]
-mod windows;
+pub(crate) mod windows;
 
 /// A foreign window named by its process and window number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -14,6 +14,7 @@ export function NumberRow({
   max,
   placeholder,
   digits,
+  disabled,
   unit,
   value,
   commit,
@@ -29,18 +30,32 @@ export function NumberRow({
   placeholder?: string;
   /** The widest value's digit count; the field's default width holds three. */
   digits?: 4 | 5 | 7;
+  /** Locks the field while its controlling switch is off. */
+  disabled?: boolean;
   unit?: string;
   /** The field's value; null shows it empty. */
   value: number | null;
   /** The committed value: a blur after typing, Enter, or a step. */
   commit(value: number | null): void;
 }) {
+  const subId = sub ? `${id}-sub` : undefined;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const describedBy = subId && hintId ? `${subId} ${hintId}` : (subId ?? hintId);
+
   return (
     <Row
+      className={disabled ? "is-disabled" : undefined}
       htmlFor={id}
       label={label}
       sub={sub}
-      detail={hint ? <span className="yui-row__sub">{hint}</span> : null}
+      subId={subId}
+      detail={
+        hint !== undefined ? (
+          <span className="yui-row__sub" id={`${id}-hint`} role="status">
+            {hint}
+          </span>
+        ) : null
+      }
     >
       <NumberField
         id={id}
@@ -49,6 +64,8 @@ export function NumberRow({
         max={max}
         placeholder={placeholder}
         digits={digits}
+        disabled={disabled}
+        describedBy={describedBy}
         onCommit={commit}
       >
         <span className="yui-num__unit">{unit}</span>

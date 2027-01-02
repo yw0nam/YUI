@@ -126,6 +126,8 @@ export function makeSettings() {
 function makeSourceProvider() {
   return {
     listMonitors: async () => [],
+    frontWindowSupported: async () => true,
+    screenRecording: async (): Promise<"granted" | "denied" | "unknown"> => "unknown",
   };
 }
 

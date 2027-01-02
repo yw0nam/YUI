@@ -312,6 +312,10 @@
   word-break: keep-all;
 }
 
+.is-rows :is(.yui-cmenu__label, .yui-cmenu__status):lang(ja) {
+  word-break: auto-phrase;
+}
+
 .yui-cmenu__measure.is-rows .yui-cmenu__value {
   width: auto;
 }
@@ -319,6 +323,9 @@
 /* The state, as a small line over the pills. */
 .is-rows > .yui-cmenu__status {
   align-self: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-height: 0;
   margin-left: 6px;
   padding: 2px 9px;
@@ -326,6 +333,21 @@
   border-radius: var(--yui-radius-control);
   font-weight: 500;
   line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.yui-cmenu__status-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.yui-cmenu__substatus {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 /* The round ends of one line of pill, also on one whose words take three. */

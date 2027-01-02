@@ -1,0 +1,197 @@
+//! Windows front-window capture with `PrintWindow` and GDI.
+
+use std::ffi::c_void;
+use windows::Win32::{
+    Foundation::{HWND, RECT},
+    Graphics::Gdi::{
+        CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetWindowDC,
+        ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
+        HDC, HGDIOBJ,
+    },
+    Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS},
+    UI::WindowsAndMessaging::{
+        GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
+        IsWindowVisible,
+    },
+};
+use xcap::image::{ImageBuffer, Rgba};
+
+use super::{is_all_black_bgra, visible_crop_rect};
+
+/// `PW_RENDERFULLCONTENT`: captures DirectComposition-rendered windows.
+const PW_RENDERFULLCONTENT: PRINT_WINDOW_FLAGS = PRINT_WINDOW_FLAGS(2);
+
+/// Releases a window DC with the window it came from.
+struct WindowDc {
+    hwnd: HWND,
+    hdc: HDC,
+}
+
+impl Drop for WindowDc {
+    fn drop(&mut self) {
+        unsafe { ReleaseDC(Some(self.hwnd), self.hdc) };
+    }
+}
+
+/// Deletes a memory DC.
+struct MemoryDc(HDC);
+
+impl Drop for MemoryDc {
+    fn drop(&mut self) {
+        let _ = unsafe { DeleteDC(self.0) };
+    }
+}
+
+/// Deletes a GDI bitmap.
+struct Bitmap(HBITMAP);
+
+impl Drop for Bitmap {
+    fn drop(&mut self) {
+        let _ = unsafe { DeleteObject(HGDIOBJ::from(self.0)) };
+    }
+}
+
+/// Restores the object a memory DC had selected before the bitmap.
+struct SelectedObject {
+    hdc: HDC,
+    previous: HGDIOBJ,
+}
+
+impl Drop for SelectedObject {
+    fn drop(&mut self) {
+        if !self.previous.is_invalid() {
+            unsafe { SelectObject(self.hdc, self.previous) };
+        }
+    }
+}
+
+pub(super) fn capture_window(
+    target: &crate::os_event_watcher::FrontWindowTarget,
+) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
+    let hwnd = crate::os_event_watcher::windows::window_handle(target.window_number);
+    if !unsafe { IsWindow(Some(hwnd)) }.as_bool() || !unsafe { IsWindowVisible(hwnd) }.as_bool() {
+        return Err("no_user_window".into());
+    }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    if pid != target.pid as u32 {
+        return Err("no_user_window".into());
+    }
+    if unsafe { IsIconic(hwnd) }.as_bool() {
+        return Err("window_minimized".into());
+    }
+    if crate::os_event_watcher::windows::is_cloaked(hwnd) {
+        return Err("window_cloaked".into());
+    }
+    if unsafe { IsHungAppWindow(hwnd) }.as_bool() {
+        return Err("window_hung".into());
+    }
+    if crate::foreign_window::windows::higher_or_unaskable(target.pid) {
+        return Err("window_access_denied".into());
+    }
+
+    let mut rc_win = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut rc_win) }.map_err(|_| "window_capture_failed".to_string())?;
+    let width = rc_win.right - rc_win.left;
+    let height = rc_win.bottom - rc_win.top;
+    if width <= 0 || height <= 0 {
+        return Err("window_capture_failed".into());
+    }
+
+    let window_dc = unsafe { GetWindowDC(Some(hwnd)) };
+    if window_dc.is_invalid() {
+        return Err("window_capture_failed".into());
+    }
+    let window_dc = WindowDc {
+        hwnd,
+        hdc: window_dc,
+    };
+    let memory_dc = unsafe { CreateCompatibleDC(None) };
+    if memory_dc.is_invalid() {
+        return Err("window_capture_failed".into());
+    }
+    let memory_dc = MemoryDc(memory_dc);
+    let bitmap = unsafe { CreateCompatibleBitmap(window_dc.hdc, width, height) };
+    if bitmap.is_invalid() {
+        return Err("window_capture_failed".into());
+    }
+    let bitmap = Bitmap(bitmap);
+
+    let bytes = print_window(hwnd, memory_dc.0, bitmap.0, width, height)
+        .ok_or_else(|| "window_capture_failed".to_string())?;
+
+    let mut rgba = Vec::with_capacity(bytes.len());
+    for &[b, g, r, _] in bytes.as_chunks::<4>().0 {
+        rgba.extend_from_slice(&[r, g, b, 255]);
+    }
+    let image = ImageBuffer::from_raw(width as u32, height as u32, rgba)
+        .ok_or_else(|| "window_capture_failed".to_string())?;
+
+    if let Some(ext) = crate::os_event_watcher::windows::extended_frame_bounds(hwnd) {
+        if let Some((x, y, w, h)) = visible_crop_rect(
+            (rc_win.left, rc_win.top, rc_win.right, rc_win.bottom),
+            (ext.left, ext.top, ext.right, ext.bottom),
+        ) {
+            return Ok(image::imageops::crop_imm(&image, x, y, w, h).to_image());
+        }
+    }
+    Ok(image)
+}
+
+/// Captures the window into the bitmap with `PrintWindow`, retrying without
+/// `PW_RENDERFULLCONTENT` when the first pass fails or comes back black.
+fn print_window(hwnd: HWND, hdc: HDC, bitmap: HBITMAP, width: i32, height: i32) -> Option<Vec<u8>> {
+    for flags in [PW_RENDERFULLCONTENT, PRINT_WINDOW_FLAGS(0)] {
+        // GetDIBits requires the bitmap to be deselected again after drawing.
+        let captured = {
+            let previous = unsafe { SelectObject(hdc, HGDIOBJ::from(bitmap)) };
+            let selected = !previous.is_invalid();
+            let _selected = SelectedObject { hdc, previous };
+            selected && unsafe { PrintWindow(hwnd, hdc, flags) }.as_bool()
+        };
+        if !captured {
+            continue;
+        }
+        let Some(bytes) = read_dib(hdc, bitmap, width, height) else {
+            continue;
+        };
+        if !is_all_black_bgra(&bytes) {
+            return Some(bytes);
+        }
+    }
+    None
+}
+
+/// Copies a top-down 32-bit BGRA DIB from the bitmap into `bytes`.
+fn read_dib(hdc: HDC, bitmap: HBITMAP, width: i32, height: i32) -> Option<Vec<u8>> {
+    let mut bytes = vec![
+        0u8;
+        (width as usize)
+            .checked_mul(height as usize)?
+            .checked_mul(4)?
+    ];
+    let mut info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let lines = unsafe {
+        GetDIBits(
+            hdc,
+            bitmap,
+            0,
+            height as u32,
+            Some(bytes.as_mut_ptr().cast::<c_void>()),
+            &mut info,
+            DIB_RGB_COLORS,
+        )
+    };
+    (lines == height).then_some(bytes)
+}

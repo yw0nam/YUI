@@ -15,6 +15,7 @@ interface SwitchRowProps {
   checked: boolean;
   onCheckedChange(next: boolean): void;
   disabled?: boolean;
+  ariaDisabled?: boolean;
   /** The switch's class beside `yui-switch`. */
   className?: string;
 }
@@ -30,6 +31,7 @@ export function SwitchRow({
   checked,
   onCheckedChange,
   disabled,
+  ariaDisabled,
   className,
 }: SwitchRowProps) {
   return (
@@ -47,6 +49,7 @@ export function SwitchRow({
         className={className}
         checked={checked}
         disabled={disabled}
+        ariaDisabled={ariaDisabled}
         label={ariaLabel}
         onCheckedChange={onCheckedChange}
       />

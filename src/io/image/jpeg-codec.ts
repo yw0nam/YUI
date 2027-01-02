@@ -1,4 +1,4 @@
-/** The one bitmap → JPEG data URL encode the image paths share. */
+/** The shared bitmap ↔ JPEG data URL codec the image paths use. */
 
 const JPEG_QUALITY = 0.72;
 
@@ -15,4 +15,13 @@ export function encodeJpeg(bitmap: ImageBitmap, width: number, height: number): 
   // A canvas with no backing store returns "data:," with no exception.
   if (!url.startsWith("data:image/jpeg;base64,")) throw new Error("no jpeg data");
   return url;
+}
+
+/** Decodes a JPEG data URL into a bitmap. */
+export async function decodeJpeg(dataUrl: string): Promise<ImageBitmap> {
+  const comma = dataUrl.indexOf(",");
+  const raw = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return createImageBitmap(new Blob([bytes]));
 }

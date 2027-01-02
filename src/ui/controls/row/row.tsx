@@ -9,6 +9,8 @@ type RowProps = {
   /** The label element's id, for a control named by aria-labelledby. */
   labelId?: string;
   sub?: ReactNode;
+  /** The sub-line's id, for a control described by aria-describedby. */
+  subId?: string;
   detail?: ReactNode;
   children?: ReactNode;
 } & Omit<ComponentProps<"div">, "children">;
@@ -19,6 +21,7 @@ export function Row({
   htmlFor,
   labelId,
   sub,
+  subId,
   detail,
   children,
   className,
@@ -36,7 +39,11 @@ export function Row({
             {label}
           </span>
         )}
-        {sub ? <span className="yui-row__sub">{sub}</span> : null}
+        {sub ? (
+          <span className="yui-row__sub" id={subId}>
+            {sub}
+          </span>
+        ) : null}
         {detail}
       </div>
       {children}

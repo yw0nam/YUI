@@ -24,6 +24,8 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::screenshot::list_screen_sources,
         #[cfg(desktop)]
         crate::screenshot::screen_recording_permission,
+        #[cfg(desktop)]
+        crate::screenshot::front_window_capture_supported,
         crate::process_state::app_started_at,
         crate::login_item::login_item_state,
         crate::login_item::set_login_item,
@@ -31,6 +33,8 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::screenshot::capture_screen,
         #[cfg(desktop)]
         crate::screenshot::capture_screen_at,
+        #[cfg(desktop)]
+        crate::screenshot::capture_front_window,
         crate::vrm_import::import_vrm_file,
         crate::vrm_import::remove_user_vrm,
         crate::vrma_import::import_vrma_files,

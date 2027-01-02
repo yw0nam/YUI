@@ -241,6 +241,29 @@ it.each([
     expect(actionRect.right).toBeLessThanOrEqual(rect.right);
     expect(actionRect.width).toBeGreaterThan(0);
   }
+
+  // Front-window capture shows both Turn off and Open Connection inside 400px at >= 24px height.
+  settings.setSource({ kind: "front_window" });
+  root.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')!.click();
+  await settle();
+
+  const detail = root.querySelector<HTMLElement>(".yui-status__detail")!;
+  const actions = [
+    ...root.querySelectorAll<HTMLElement>(".yui-status__detail .yui-status__action"),
+  ];
+  expect(actions).toHaveLength(2);
+  const rect = root.getBoundingClientRect();
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(400);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth + 1);
+  for (const action of actions) {
+    const actionRect = action.getBoundingClientRect();
+    expect(actionRect.left).toBeGreaterThanOrEqual(0);
+    expect(actionRect.right).toBeLessThanOrEqual(400);
+    expect(actionRect.right).toBeLessThanOrEqual(rect.right);
+    expect(actionRect.height).toBeGreaterThanOrEqual(24);
+  }
 });
 
 it.each([
@@ -371,6 +394,50 @@ it.each([
     true,
     true,
   ]);
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("fits the note-pic notebook and quiet picture capture icon inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice,
+  });
+  disposers.push(() => statusLabel.dispose());
+  statusLabel.setNoticing({
+    get: () => ({
+      look: "pic",
+      text: "Remembering",
+      danger: false,
+      menuOpen: false,
+      coversScreen: true,
+      lastPicture: { app: "VS Code", at: Date.now() },
+    }),
+    subscribe: () => () => {},
+    onPress() {},
+  });
+  await settle();
+
+  const root = statusLabel.el;
+  const capBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="capture"]')!;
+  expect(root.querySelector('[data-status-btn="noticing"] [data-icon="note-pic"]')).not.toBeNull();
+  expect(capBtn.getAttribute("aria-expanded")).toBe("false");
+  capBtn.click();
+  await settle();
+
+  const label = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__label")!;
+  const rect = root.getBoundingClientRect();
+  expect([
+    label.scrollWidth <= label.clientWidth + 1,
+    rect.left >= 0,
+    rect.right <= 400,
+    rect.width <= 377,
+  ]).toEqual([true, true, true, true]);
 });
 
 it("anchors the settled status label at top 10px, centered inside a 600x600 window", async () => {

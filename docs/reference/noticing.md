@@ -34,7 +34,7 @@ flowchart TB
   timing -->|"urgent or now"| push
   timing -->|"break"| hold
   hold -->|"at a lull"| push
-  hold -->|"30 minutes"| none
+  hold -->|"break wait (30 min default)"| none
 ```
 
 ## Moments
@@ -43,10 +43,12 @@ A moment is a change that may ask the model.
 
 | Moment | Happens when |
 | --- | --- |
-| `settle` | The front app and title have not changed for 20 seconds, while you are present |
-| `came_back` | You are present again after at least 5 minutes away |
+| `settle` | The front app and title have not changed for the settle time (20 seconds by default), while you are present |
+| `came_back` | You are present again after at least the away time (5 minutes by default) away |
 
 A due idle cue is not a moment: it asks one question of its own, below. You are present when the idle time is at or below the presence setting.
+
+Only a `settle` moment can send a picture of the front window. A `came_back` moment never does. The away time governs `came_back`; the shared lull below keeps its own 60 seconds and 5 minutes.
 
 ## When the model is asked
 
@@ -76,6 +78,7 @@ Each request carries the state:
 
 - The local time and weekday.
 - The current window: app and title.
+- With the window-picture switch on, a JPEG picture of the front window, long edge up to 768 px, captured at 1280 px. After the model reads it and a picked reason is sent at once, her agent's turn gets the 1280 px copy.
 - Up to 20 windows of the last 30 minutes, each with its minutes ago.
 - Up to 5 similar windows from earlier days, each with its day.
 - Up to 10 waiting Thread titles, only those she has not spoken about in a `missed` turn.
@@ -83,6 +86,12 @@ Each request carries the state:
 - `worked_over_three_hours_without_a_break` (`worked_minutes` at least 180), `past_midnight` (local hour 0 to 4), and `same_window_seen_on_five_or_more_days` (`days_seen` at least 5). The record answers `worked_minutes` and `days_seen` in [`activity_facts`](activity-record.md#facts).
 - While the conversation switch (`privacy.noticing.send_conversation`) is on, `recent_conversation`: the last 10 messages of the current session, oldest first. Each is `user: <text>` or `<her name>: <text>`, cut at 500 characters.
 - The chat history is read when each request is built. While the switch is off, the `recent_conversation` key is absent from reason, idle-cue and news requests.
+
+### The window picture
+
+A picture the model read holds the same app and normalised title out of later asks for its picture interval, 3 minutes by default. Each character counts its own wait.
+
+A pause does not reset it, and a failed request does not start it. The kept picture lives in memory only; switching off or pausing drops it, and a delete forgets it.
 
 ### The questions
 
@@ -102,6 +111,8 @@ A change of provider, key or address aborts and forgets the request in flight. I
 
 Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it or the conversation.
 
+No picture goes to her agent for a `came_back` moment, for a reason held for a lull, or for a noticed trigger that rides on another turn. The picture is never written to disk, the turn records or the context history.
+
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
 
 The Caution row in Settings, "App names and window and message titles are sent to {company}", tells this to the user; the recent-chat and title-less variants name their difference. Each line has its source:
@@ -110,9 +121,10 @@ The Caution row in Settings, "App names and window and message titles are sent t
 | --- | --- |
 | When she asks | `onTick` in `noticing-source.ts`, the due idle cue in `idle-cue.ts`, and the news timing in `wire-news.ts` |
 | What is sent | `buildDecisionState` in `decision-state.ts`, `conversation.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, the card from `wire-noticing.ts`, and the news timing state in `news-timing.ts` |
-| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs`, and `conversation.ts` while its switch is off |
+| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded_name` in `excluded_apps.rs`, and `conversation.ts` while its switch is off |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
+| Window picture | `window-picture.ts` captures and keeps it, `decision-asking.ts` sends the small copy, and `getScreenshot` in `wire-dispatcher.ts` gives her agent the large one |
 
 The connected agent also receives titles. When a reason is picked, its turn carries the app and title of the current window and, when there is one, of an earlier window from a past day.
 
@@ -124,16 +136,20 @@ Only Alibaba Cloud takes an address.
 
 | Provider | Address | Request |
 | --- | --- | --- |
-| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, `questions` are noul questions, at most 1,000 a request |
-| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, `questions` are noul questions, at most 16 a request |
+| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, or a text block and an image block with a picture, `questions` are noul questions, at most 1,000 a request |
+| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, with top-level `image: { data_base64 }` holding the raw base64 when a picture rides it, `questions` are noul questions, at most 16 a request |
 
 An Alibaba address that fails that rule is refused without a request. A key with non-printable characters is refused the same way.
 
-More questions than one request takes go out in parallel requests under one deadline. Their answers and tokens are summed; when some fail the others count, and when all fail the first failure is returned.
+With a picture, Alibaba sends one request holding the first 16 questions that need it and the image; every other question, including each when-not question, goes in text-only requests. Google splits as without a picture and puts the image on the first request.
+
+`imageRead` is set only when the request with the picture answered. More questions than one request takes go out in parallel requests under one deadline; their answers and tokens are summed, and when some fail the others count.
+
+When all fail, the first failure is returned. When the request with the picture is `unreachable`, its questions are asked once more without the picture, within the same deadline; `imageRead` stays unset. If those questions stay unanswered, the call returns that failure, even when other parts answered. `refused` and `used_up` are not asked again.
 
 ## Deciding
 
-- Each request has an 8-second limit and no retry. Redirects are refused.
+- Each call has its response limit, 8 seconds by default. Redirects are refused. A call retries only a picture request that fails as unreachable: its questions are asked once more without the picture, within the same deadline.
 - An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
 - A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it.
 - Of the rows that count, an urgent row goes first, then the one with the highest probability above its bar; a tie goes to list order.
@@ -157,7 +173,7 @@ A waiting Thread with an unsent signal group is left out, since news timing tell
 - **Urgent** (`timing: "urgent"`): the `noticed_urgent` family. It is not paced by the proactive gap, is held by do-not-disturb and a Focus, waits for presence, and is dispatched directly like urgent signals rather than waiting in the list. It is dropped with a `reason_ended` line when it cannot start at once.
 - Only the user sets an urgent timing. An agent write keeps a row urgent only on the same id, with `applies`, `skips` and `readiness` unchanged, and does not switch it on.
 - **Now** (`timing: "now"`): pushed after the answer as `proactive.noticed`. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
-- **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
+- **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after its break wait, 30 minutes by default.
 - **Rest** (`rest_until`): a row with a `rest_until` after today is not asked, and `reason_rested { reason }` is logged once a local day. A `rest_until` of today or earlier is dropped when the list is read.
 - **Before a held reason goes out**: its row is on and unedited, its app and `earlier` app are not excluded, and a turn may start.
 
@@ -191,7 +207,7 @@ While the key is refused or the quota is used up, noticing does not take over. T
 - **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of provider, key or address resets it, and so does a key check that succeeds.
 - **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
 - **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the provider, key or address changes, or the next local day begins.
-- **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
+- **Unreachable.** Timeouts, other errors, and answers that cannot be read. A picture request that fails this way asks its questions once more without the picture, within the same deadline, and the call fails if they stay unanswered. Asks again at the next moment.
 - A good answer clears the state.
 
 ## The notebook above her head
@@ -206,19 +222,24 @@ The failures above show there with their fix. So do a key not checked since it c
 
 - `decision`, one per answer. Fields: `moment`, `reason` (a reason id, `welcome` for a sent idle cue, or `none`), `probability`, `tokens`, `ms` and `asked`. An idle cue under 0.75 logs `none`; a failed call logs `kind` with probability 0 and tokens 0.
 - When speaking reasons were asked and none is picked, `decision` also has `closest_reason` and `closest_probability`: the row whose applies answer is highest relative to its readiness bar (answer minus bar), even if its skips answer ruled it out, and that answer. `closest_skips` is its skips answer, if any. With no applies answer, all three are absent.
-- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 30 minutes`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
+- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `waited too long`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
 - `reason_rested`, once a local day when a resting row is left out. Field: `reason`.
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `decision_failed`, when asking throws: `error` and `moment`.
+- `window_picture`, one per picture attempt. Fields: `taken`, and `reason` when not taken: `recent`, `another_window`, `encode_failed`, `capture_failed`, or the capture failure reason. It holds no app, title or image.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
+
+### Levels and what the lines hold
 
 These lines are written at `warn`, and a successful `decision_call` at `info`. Release builds keep only `warn` and above, which hold the week of use.
 
-No line holds a key, conversation text, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
+No line holds a key, conversation text, a window title, a picture or a body. The stored context and the turn records also leave out window titles, the noticed windows and image pixels.
 
 ## Settings
 
-**Remembers what I'm doing** and **Why {name} speaks up** on **Talk first** hold the **Remember open apps and windows** switch, provider, key, **Send recent chat too**, excluded apps, deletes and reasons. Turning remembering on also resumes when paused.
+**Remembers what I'm doing** and **Why {name} speaks up** on **Talk first** hold the **Remember open apps and windows** switch, provider, key, excluded apps, deletes, **Send recent chat too**, **Send a picture of the window you're using** and reasons. Turning remembering on also resumes when paused.
+
+The five editable times (picture interval, settle time, away time, break wait and response timeout) are changed under **Remembers what I'm doing › Timing** on **Talk first**.
 
 While noticing takes over, the rows of the sources it replaces say so and are locked. The stored rows are in [Configuration](configuration.md#noticing).

@@ -6,7 +6,7 @@
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use image::codecs::jpeg::JpegEncoder;
-use image::{DynamicImage, ImageBuffer, Rgba};
+use image::{DynamicImage, ImageBuffer, Rgb, RgbImage, Rgba};
 
 /// JPEG quality used when encoding images (0–100).
 const JPEG_QUALITY: u8 = 72;
@@ -36,13 +36,23 @@ pub fn encode_capture(
     let src_h = raw.height();
     let (dst_w, dst_h) = fit_long_edge(src_w, src_h, max_edge);
 
-    let final_img: ImageBuffer<Rgba<u8>, Vec<u8>> = if (dst_w, dst_h) == (src_w, src_h) {
-        raw
+    let composited: RgbImage = RgbImage::from_fn(src_w, src_h, |x, y| {
+        let Rgba([r, g, b, a]) = *raw.get_pixel(x, y);
+        Rgb(blend_on_white([r, g, b], a))
+    });
+
+    let final_img: RgbImage = if (dst_w, dst_h) == (src_w, src_h) {
+        composited
     } else {
-        image::imageops::resize(&raw, dst_w, dst_h, image::imageops::FilterType::Lanczos3)
+        image::imageops::resize(
+            &composited,
+            dst_w,
+            dst_h,
+            image::imageops::FilterType::Lanczos3,
+        )
     };
 
-    let rgb = DynamicImage::ImageRgba8(final_img).to_rgb8();
+    let rgb = DynamicImage::ImageRgb8(final_img);
 
     let mut jpeg_bytes: Vec<u8> = Vec::new();
     JpegEncoder::new_with_quality(&mut jpeg_bytes, JPEG_QUALITY)
@@ -56,6 +66,20 @@ pub fn encode_capture(
         "data:image/jpeg;base64,{}",
         B64.encode(&jpeg_bytes)
     ))
+}
+
+/// Composites one straight-alpha pixel onto opaque white.
+fn blend_on_white(rgb: [u8; 3], alpha: u8) -> [u8; 3] {
+    if alpha == 255 {
+        return rgb;
+    }
+    if alpha == 0 {
+        return [255, 255, 255];
+    }
+    let blend = |v: u8| {
+        ((u32::from(v) * u32::from(alpha) + 255 * (255 - u32::from(alpha)) + 127) / 255) as u8
+    };
+    [blend(rgb[0]), blend(rgb[1]), blend(rgb[2])]
 }
 
 #[cfg(test)]
@@ -156,5 +180,40 @@ mod tests {
         let b64 = data_url.strip_prefix("data:image/jpeg;base64,").unwrap();
         let bytes = B64.decode(b64).unwrap();
         assert!(!bytes.is_empty());
+    }
+
+    #[test]
+    fn encode_capture_transparent_corners_composite_to_white() {
+        let mut raw =
+            ImageBuffer::<Rgba<u8>, Vec<u8>>::from_pixel(8, 8, Rgba([255, 255, 255, 255]));
+        for (x, y) in [(0, 0), (7, 0), (0, 7), (7, 7)] {
+            raw.put_pixel(x, y, Rgba([0, 0, 0, 0]));
+        }
+        let img = decoded(&encode_capture(raw, 4).unwrap());
+        assert_eq!(img.dimensions(), (4, 4));
+        for (x, y) in [(0, 0), (3, 0), (0, 3), (3, 3)] {
+            let pixel = img.get_pixel(x, y);
+            assert!(
+                pixel.0.iter().all(|&channel| channel >= 250),
+                "corner ({x}, {y}) is near-white: {pixel:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn encode_capture_semi_transparent_pixels_blend_to_mid_gray() {
+        let raw = ImageBuffer::<Rgba<u8>, Vec<u8>>::from_pixel(8, 8, Rgba([0, 0, 0, 128]));
+        let img = decoded(&encode_capture(raw, 4).unwrap());
+        assert_eq!(img.dimensions(), (4, 4));
+        for (x, y) in [(0, 0), (3, 0), (0, 3), (3, 3)] {
+            let pixel = img.get_pixel(x, y);
+            assert!(
+                pixel
+                    .0
+                    .iter()
+                    .all(|&channel| (115..=140).contains(&channel)),
+                "corner ({x}, {y}) is mid-gray: {pixel:?}"
+            );
+        }
     }
 }

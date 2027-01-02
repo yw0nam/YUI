@@ -62,8 +62,10 @@ export const ICON_ART = {
   term: '<rect x="5" y="7" width="22" height="18" rx="3.8" fill="var(--yui-icon-plum)"/><path d="M10 12.6l3.4 3-3.4 3" stroke="var(--yui-icon-butter)" stroke-width="2.4"/><path d="M16.4 19.4h5.2" stroke="var(--yui-icon-cream)" stroke-width="2.4"/>',
   break:
     '<path d="M20.6 15h2.2a3.2 3.2 0 0 1 0 6.4h-2.6" stroke-width="2.4"/><path d="M5.6 12.4h15.2v7.2a6.4 6.4 0 0 1-6.4 6.4H12a6.4 6.4 0 0 1-6.4-6.4z" fill="var(--yui-icon-peach)"/><path d="M6.5 13.3h13.4v2.8H6.5z" fill="var(--yui-icon-cream)" stroke="none"/><path d="M10.6 8.8c-1.2-1.4 1.2-2.2 0-3.8M15.8 8.8c-1.2-1.4 1.2-2.2 0-3.8" stroke="var(--yui-icon-rose)" stroke-width="2.2"/>',
-  // The notebook above her head: remembering, paused, and in need of a look
+  // The notebook above her head: remembering, with window pictures, paused, and in need of a look
   note: '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7M12.6 14.6h4.4" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M15.6 27.2l1.3-5 7.6-7.6a2.35 2.35 0 0 1 3.4 3.4l-7.6 7.6z" fill="var(--yui-icon-butter)"/><path d="M22.7 16.4l3.4 3.4"/>',
+  "note-pic":
+    '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><rect x="14.2" y="15.8" width="13.4" height="10.4" rx="2.6" fill="var(--yui-icon-rose)"/><circle cx="20.9" cy="21" r="2.7" fill="var(--yui-icon-cream)"/>',
   "note-paused":
     '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-cream)"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M13.6 11.4v8.6M19.2 11.4v8.6" stroke-width="3.2"/>',
   "note-fail":

@@ -168,6 +168,9 @@ function setup(
     detail: () => mount.querySelector<HTMLElement>(".yui-status__detail"),
     label: () => mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__label"),
     action: () => mount.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action"),
+    actions: () => [
+      ...mount.querySelectorAll<HTMLButtonElement>(".yui-status__detail .yui-status__action"),
+    ],
     hover: (key: string) => {
       mount
         .querySelector<HTMLElement>(`[data-status-seg="${key}"]`)
@@ -469,6 +472,139 @@ describe("status label — capture only", () => {
 
     p.settings.setEnabled(true);
     expect(p.root().hidden).toBe(false);
+  });
+
+  it.each([
+    [
+      "front_window",
+      { kind: "front_window" as const },
+      "Watching this window",
+      ["Turn off", "Open Connection"],
+    ],
+    [
+      "display",
+      { kind: "monitor" as const, index: 0 },
+      "Watching your screen",
+      ["Open Connection"],
+    ],
+  ])("shows the detail and actions for a %s source", (_name, source, detail, expectedActions) => {
+    const p = setup({ capture: true });
+    p.settings.setSource(source);
+
+    p.capture()!.click();
+    expect(p.capture()!.getAttribute("aria-label")).toBe(detail);
+    expect(p.label()?.textContent).toBe(detail);
+    expect(p.actions().map((b) => b.textContent)).toEqual(expectedActions);
+  });
+
+  it("Turn off disables sending, removes the dot, and focuses Undo; Undo restores it and focuses the icon button", () => {
+    const p = setup({ capture: true });
+    p.settings.setAllowRequests(true);
+    p.settings.setSource({ kind: "front_window" });
+
+    p.capture()!.click();
+    p.actions()[0]!.click();
+
+    expect(p.settings.get().enabled).toBe(false);
+    expect(p.settings.get().allowRequests).toBe(true);
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).toBeNull();
+    expect(p.label()?.textContent).toBe("Screen with each message turned off");
+    expect(p.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+    expect(document.activeElement).toBe(p.actions()[0]);
+
+    p.actions()[0]!.click();
+
+    expect(p.settings.get().enabled).toBe(true);
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).not.toBeNull();
+    expect(document.activeElement).toBe(p.capture());
+  });
+
+  it("holds the Turn off undo segment for 5 s across window blur, extends while focused, and ends when focus leaves", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    // 1. After 5 s without focus/pointer, the segment is gone (window blur inside 5 s does not end it).
+    const first = setup({ capture: true });
+    first.settings.setSource({ kind: "front_window" });
+    first.capture()!.click();
+    first.actions()[0]!.click();
+    vi.advanceTimersByTime(2000);
+    window.dispatchEvent(new Event("blur"));
+    expect(first.root().hidden).toBe(false);
+    expect(first.label()?.textContent).toBe("Screen with each message turned off");
+    expect(first.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+
+    vi.advanceTimersByTime(2999);
+    expect(first.root().classList.contains("is-visible")).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(first.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(first.root());
+    expect(first.root().hidden).toBe(true);
+
+    // 2. With focus inside past 5 s, it stays and ends once focus leaves.
+    const second = setup({ capture: true });
+    second.settings.setSource({ kind: "front_window" });
+    second.capture()!.click();
+    second.actions()[0]!.click();
+    const undoBtn = second.actions()[0]!;
+    expect(document.activeElement).toBe(undoBtn);
+
+    vi.advanceTimersByTime(6000);
+    expect(second.root().classList.contains("is-visible")).toBe(true);
+    expect(second.actions().map((b) => b.textContent)).toEqual(["Undo"]);
+
+    undoBtn.blur();
+    expect(second.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(second.root());
+    expect(second.root().hidden).toBe(true);
+
+    // 3. Pressed with the pointer, pointer out, 5 s: gone with no blur.
+    const pointer = setup({ capture: true });
+    pointer.settings.setSource({ kind: "front_window" });
+    pointer.hover("capture");
+    pointer.actions()[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(document.activeElement).not.toBe(pointer.actions()[0]);
+    pointer.leave("capture");
+    vi.advanceTimersByTime(4999);
+    expect(pointer.root().classList.contains("is-visible")).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(pointer.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(pointer.root());
+    expect(pointer.root().hidden).toBe(true);
+
+    // 4. Hiding the document after 5 s while held ends the elapsed Undo.
+    const hidden = setup({ capture: true });
+    hidden.settings.setSource({ kind: "front_window" });
+    hidden.capture()!.click();
+    hidden.actions()[0]!.click();
+    vi.advanceTimersByTime(6000);
+    expect(hidden.root().classList.contains("is-visible")).toBe(true);
+    const origVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(hidden.root().classList.contains("is-visible")).toBe(false);
+      opacityTransitionEnd(hidden.root());
+      expect(hidden.root().hidden).toBe(true);
+    } finally {
+      if (origVisibility) Object.defineProperty(document, "visibilityState", origVisibility);
+      else Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("ends Undo at once and shows watching with its dot when sending turns back on elsewhere", () => {
+    const p = setup({ capture: true });
+    p.settings.setSource({ kind: "front_window" });
+    p.capture()!.click();
+    p.actions()[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).toBeNull();
+
+    p.settings.setEnabled(true);
+
+    expect(p.capture()!.querySelector(".yui-status__capture-dot")).not.toBeNull();
+    expect(p.capture()!.getAttribute("aria-label")).toBe("Watching this window");
+    p.capture()!.click();
+    expect(p.label()?.textContent).toBe("Watching this window");
+    expect(p.actions().map((b) => b.textContent)).toEqual(["Turn off", "Open Connection"]);
   });
 });
 
@@ -923,7 +1059,7 @@ describe("status label — screen recording blocked", () => {
     flushFrames();
 
     expect(p.tool()?.getAttribute("aria-label")).toBe("Looking…");
-    expect(p.label()?.textContent).toBe("Screen recording blocked");
+    expect(p.label()?.textContent).toBe("Screen recording is off for YUI");
     expect(p.action()?.textContent).toBe("Open screen settings");
     p.action()!.click();
     expect(openPane).toHaveBeenCalledOnce();
@@ -935,7 +1071,7 @@ describe("status label — screen recording blocked", () => {
     p.notice.set(screenBlockedNotice());
     flushFrames();
 
-    expect(p.label()?.textContent).toBe("Screen recording blocked");
+    expect(p.label()?.textContent).toBe("Screen recording is off for YUI");
     expect(p.action()).toBeNull();
   });
 });
@@ -1888,5 +2024,85 @@ describe("the notebook of the noticing feature", () => {
       null,
       "Watching screen changes",
     ]);
+  });
+
+  it("draws the note-pic icon and shows a folded 5 s capture icon inside aria-live=off after a picture is read", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const PIC: NoticingTell = {
+      ...ON,
+      look: "pic",
+      text: "Remembering apps and windows · with window pictures",
+      lastPicture: null,
+    };
+    const p = noticing(PIC);
+    const liveTextOutsideOff = (): string => {
+      const clone = p.root().cloneNode(true) as HTMLElement;
+      for (const off of clone.querySelectorAll('[aria-live="off"]')) off.remove();
+      return (clone.textContent ?? "").trim();
+    };
+    const before = liveTextOutsideOff();
+    expect([p.icon(), p.btn("capture")]).toEqual(["note-pic", null]);
+
+    p.tell({ ...PIC, lastPicture: { app: "VS Code", at: Date.now() } });
+    const seg = p.seg("capture");
+    const capBtn = p.btn("capture");
+    expect([
+      seg?.getAttribute("aria-live"),
+      capBtn?.getAttribute("aria-expanded"),
+      capBtn?.querySelector(".yui-status__capture-dot"),
+      p.detail(),
+      liveTextOutsideOff(),
+    ]).toEqual(["off", "false", null, null, before]);
+
+    capBtn?.focus();
+    expect([
+      capBtn?.getAttribute("aria-expanded"),
+      p.label()?.textContent,
+      liveTextOutsideOff(),
+    ]).toEqual(["true", "Last picture: VS Code, just now", before]);
+
+    vi.advanceTimersByTime(5000);
+    expect([p.btn("capture") !== null, p.label()?.textContent]).toEqual([
+      true,
+      "Last picture: VS Code, just now",
+    ]);
+
+    capBtn?.blur();
+    expect([p.btn("capture"), liveTextOutsideOff()]).toEqual([null, before]);
+
+    p.tell({ ...PIC, lastPicture: { app: "Safari", at: Date.now() + 10 } });
+    p.hover("capture");
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("capture")).not.toBeNull();
+    window.dispatchEvent(new Event("blur"));
+    expect(p.btn("capture")).toBeNull();
+  });
+
+  it("adds no second capture icon while the every-message sign or its Undo shows", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const PIC: NoticingTell = {
+      ...ON,
+      look: "pic",
+      text: "Remembering apps and windows · with window pictures",
+      lastPicture: null,
+    };
+    const p = noticing(PIC, { capture: true });
+    p.settings.setSource({ kind: "front_window" });
+
+    p.tell({ ...PIC, lastPicture: { app: "VS Code", at: Date.now() } });
+    expect([
+      p.mount.querySelectorAll('[data-status-btn="capture"]').length,
+      p.seg("capture")?.getAttribute("aria-live"),
+      p.btn("capture")?.querySelector(".yui-status__capture-dot") !== null,
+    ]).toEqual([1, null, true]);
+
+    p.btn("capture")!.click();
+    p.actions()[0]!.click();
+    p.tell({ ...PIC, lastPicture: { app: "Safari", at: Date.now() + 1 } });
+    expect([
+      p.mount.querySelectorAll('[data-status-btn="capture"]').length,
+      p.label()?.textContent,
+      p.actions().map((b) => b.textContent),
+    ]).toEqual([1, "Screen with each message turned off", ["Undo"]]);
   });
 });

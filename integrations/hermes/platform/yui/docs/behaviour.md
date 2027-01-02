@@ -104,7 +104,7 @@
 
 ## Home channel and cron
 
-- Makes the first chat that connects the platform's home channel, which is where the gateway delivers cron results and cross-platform messages.
+- Makes the first chat that connects the platform's home channel, which is where the gateway delivers cron results and cross-platform messages. A saved home stays, whichever chat connects later.
 - It registers `YUI_HOME_CHANNEL` as its cron home-channel variable, so a cron job with `deliver: yui` reaches that chat wherever the job was made (Telegram, the CLI), and `deliver: all` includes her.
 - For cron delivery the variable, when set, overrides the saved home channel.
 
@@ -149,10 +149,11 @@
 
 ## Client tools
 
-- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `show_artifact`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` from every Tauri pet window, and `body_action` and `yui_look_screen` from `main` alone.
-- Client tools register at hello and at every turn start, and `generate_express` at plugin load and at every turn start with the chat's vocabulary; every registration happens again even when nothing changed. A Hermes plugin reload drops them: they come back one second later while a turn runs, and otherwise at the next hello (client tools) or turn start.
+- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `show_artifact`, `yui_run`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` from every Tauri pet window, and `body_action` from `main` alone.
+- Client tools register at hello and at every turn start, and `generate_express` at plugin load and at every turn start with the chat's vocabulary; every registration happens again even when nothing changed.
+- A Hermes plugin reload drops them: they come back one second later for every connected chat, an idle chat first, the home chat after the other idle chats, and a chat whose turn runs last.
 - A name whose schema differs per chat is registered again at turn start with that chat's schema, because Hermes keeps one schema per tool name.
-- A `tools` frame only replaces the tools stored for the chat; the next turn start registers them, or a plugin reload while a turn runs, so a description that changed while connected reaches the model from then on, and a name the new list omits stays registered.
+- A `tools` frame only replaces the tools stored for the chat; the next turn start or a plugin reload registers them, so a description that changed while connected reaches the model from then on. A name the new list omits stays registered until a plugin reload.
 - So the model calls `body_action` to move the character, `yui_look_screen` to see her screen, and `yui_run` to reach her yui API: her state, Threads, letters, terminals, plugins, the waiting list, activity and the guides.
 
 ## Tool search

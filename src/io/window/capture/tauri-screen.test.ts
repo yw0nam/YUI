@@ -3,14 +3,15 @@
  *
  * Verifies:
  *  - createTauriScreenSourceProvider: DTO → MonitorInfo mapping (label fallback when name is null, primary mapping)
- *  - createTauriScreenCapturer: capture_screen DTO → ScreenCapture mapping (data_url)
+ *  - createTauriScreenCapturer: capture_screen DTO → capture result (data_url)
+ *  - createTauriScreenCapturer: capture_front_window DTO → capture result with window
  *  - createTauriScreenCapturer: passes { index, maxEdge } to invoke
- *  - createTauriScreenCapturer: returns null for a kind !== "monitor" source (invoke not called)
- *  - createTauriScreenCapturer: returns null when invoke rejects (does not throw)
+ *  - createTauriScreenCapturer: keeps a known failure token as the reason
+ *  - createTauriScreenCapturer: returns a fallback reason when invoke rejects (does not throw)
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ScreenSource } from "../../../contract";
+import type { CaptureFailureReason, ScreenSource } from "../../../contract";
 import { createTauriScreenCapturer, createTauriScreenSourceProvider } from "./tauri-screen";
 
 // ─── createTauriScreenSourceProvider ──────────────────────────────────────────
@@ -77,17 +78,36 @@ describe("createTauriScreenSourceProvider — DTO mapping", () => {
   });
 });
 
+describe("createTauriScreenSourceProvider — host capabilities", () => {
+  it.each<
+    [
+      string,
+      boolean | "granted" | "denied" | "unknown",
+      (p: ReturnType<typeof createTauriScreenSourceProvider>) => Promise<unknown>,
+    ]
+  >([
+    ["front_window_capture_supported", false, (p) => p.frontWindowSupported()],
+    ["screen_recording_permission", "denied", (p) => p.screenRecording()],
+  ])("returns what %s answers (%j)", async (command, answer, read) => {
+    const invoke = <T>(cmd: string): Promise<T> => {
+      if (cmd !== command) return Promise.reject(new Error(`unexpected command ${cmd}`));
+      return Promise.resolve(answer as unknown as T);
+    };
+    await expect(read(createTauriScreenSourceProvider(invoke))).resolves.toBe(answer);
+  });
+});
+
 // ─── createTauriScreenCapturer ────────────────────────────────────────────────
 
 describe("createTauriScreenCapturer — monitor source", () => {
-  it("maps capture_screen DTO to ScreenCapture", async () => {
+  it("maps capture_screen DTO to a capture result", async () => {
     const fakeInvoke = vi.fn().mockResolvedValue({
       dataUrl: "data:image/png;base64,iVBORw0KGgo=",
     });
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
     const source: ScreenSource = { kind: "monitor", index: 0 };
     const result = await capturer.capture(source);
-    expect(result).toEqual({ data_url: "data:image/png;base64,iVBORw0KGgo=" });
+    expect(result).toEqual({ ok: true, data_url: "data:image/png;base64,iVBORw0KGgo=" });
   });
 
   it("calls invoke with { index, maxEdge } matching the source and config", async () => {
@@ -115,52 +135,108 @@ describe("createTauriScreenCapturer — monitor source", () => {
   });
 });
 
-describe("createTauriScreenCapturer — non-monitor source", () => {
-  it("returns null for browser_tab source without calling invoke", async () => {
-    const fakeInvoke = vi.fn();
-    const capturer = createTauriScreenCapturer(1280, fakeInvoke);
-    const source: ScreenSource = { kind: "browser_tab", browser: "Chrome", tab_title: "Google" };
-    const result = await capturer.capture(source);
-    expect(result).toBeNull();
-    expect(fakeInvoke).not.toHaveBeenCalled();
+describe("createTauriScreenCapturer — front_window source", () => {
+  it("maps capture_front_window DTO to a capture result with the window", async () => {
+    const fakeInvoke = vi.fn().mockResolvedValue({
+      dataUrl: "data:image/jpeg;base64,YQ==",
+      app: "Cursor",
+      title: "contract.md",
+    });
+    const capturer = createTauriScreenCapturer(960, fakeInvoke);
+    await expect(capturer.capture({ kind: "front_window" })).resolves.toEqual({
+      ok: true,
+      data_url: "data:image/jpeg;base64,YQ==",
+      window: { app: "Cursor", title: "contract.md" },
+    });
+    expect(fakeInvoke).toHaveBeenCalledWith("capture_front_window", { maxEdge: 960 });
   });
 
-  it("returns null for window source without calling invoke", async () => {
-    const fakeInvoke = vi.fn();
+  it("omits the title when the DTO has none", async () => {
+    const fakeInvoke = vi.fn().mockResolvedValue({
+      dataUrl: "data:image/jpeg;base64,YQ==",
+      app: "Finder",
+      title: null,
+    });
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
-    const source: ScreenSource = { kind: "window", app: "Finder", window_title: "Downloads" };
-    const result = await capturer.capture(source);
-    expect(result).toBeNull();
-    expect(fakeInvoke).not.toHaveBeenCalled();
+    await expect(capturer.capture({ kind: "front_window" })).resolves.toEqual({
+      ok: true,
+      data_url: "data:image/jpeg;base64,YQ==",
+      window: { app: "Finder" },
+    });
   });
 });
 
 describe("createTauriScreenCapturer — invoke failure", () => {
-  it("returns null when invoke rejects (never throws)", async () => {
+  it.each<[string, ScreenSource, string]>([
+    ["a monitor capture", { kind: "monitor", index: 0 }, "screen_capture_failed"],
+    ["a front_window capture", { kind: "front_window" }, "window_capture_failed"],
+  ])("returns the fallback reason when %s rejects with an unknown error", async (_name, source, reason) => {
     const fakeInvoke = vi.fn().mockRejectedValue(new Error("capture permission denied"));
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
-    const source: ScreenSource = { kind: "monitor", index: 0 };
-    await expect(capturer.capture(source)).resolves.toBeNull();
+    await expect(capturer.capture(source)).resolves.toEqual({ ok: false, reason });
   });
 });
 
-describe("createTauriScreenCapturer — Screen Recording denied", () => {
-  const denied = () => vi.fn().mockRejectedValue("screen_recording_denied");
+describe("createTauriScreenCapturer — typed failure reasons", () => {
+  const REASONS: CaptureFailureReason[] = [
+    "screen_recording_denied",
+    "app_excluded",
+    "no_user_window",
+    "window_hung",
+    "window_minimized",
+    "window_cloaked",
+    "window_access_denied",
+    "capture_policy_unavailable",
+    "unsupported_platform",
+    "window_capture_failed",
+    "screen_capture_failed",
+  ];
 
-  it("capture reports blocked and calls the denial callback for the reserved token", async () => {
+  it.each(REASONS)("keeps the %s token as the failure reason", async (reason) => {
+    const fakeInvoke = vi.fn().mockRejectedValue(reason);
+    const capturer = createTauriScreenCapturer(1280, fakeInvoke);
+    await expect(capturer.capture({ kind: "monitor", index: 0 })).resolves.toEqual({
+      ok: false,
+      reason,
+    });
+  });
+
+  it("calls the denial callback only for screen_recording_denied", async () => {
     const onBlocked = vi.fn();
-    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
-    const source: ScreenSource = { kind: "monitor", index: 0 };
+    const denied = createTauriScreenCapturer(
+      1280,
+      vi.fn().mockRejectedValue("screen_recording_denied"),
+      onBlocked,
+    );
+    await expect(denied.capture({ kind: "monitor", index: 0 })).resolves.toEqual({
+      ok: false,
+      reason: "screen_recording_denied",
+    });
+    expect(onBlocked).toHaveBeenCalledTimes(1);
 
-    await expect(capturer.capture(source)).resolves.toBe("blocked");
+    const other = createTauriScreenCapturer(
+      1280,
+      vi.fn().mockRejectedValue("no_user_window"),
+      onBlocked,
+    );
+    await expect(other.capture({ kind: "front_window" })).resolves.toEqual({
+      ok: false,
+      reason: "no_user_window",
+    });
     expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 
-  it("captureAt reports blocked and calls the denial callback for the reserved token", async () => {
+  it("calls the denial callback for a denied point capture", async () => {
     const onBlocked = vi.fn();
-    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
-
-    await expect(capturer.captureAt({ x: 10, y: 20 }, 1)).resolves.toBe("blocked");
+    const capturer = createTauriScreenCapturer(
+      1280,
+      vi.fn().mockRejectedValue("screen_recording_denied"),
+      onBlocked,
+    );
+    await expect(capturer.captureAt({ x: 10, y: 20 }, 1)).resolves.toEqual({
+      ok: false,
+      reason: "screen_recording_denied",
+    });
     expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 });
@@ -174,6 +250,7 @@ describe("Tauri point capture", () => {
     const invoke = vi.fn().mockResolvedValue({ dataUrl: "data:image/jpeg;base64,YQ==" });
     const capturer = createTauriScreenCapturer(undefined, invoke);
     await expect(capturer.captureAt({ x: -600, y: -100 }, 1)).resolves.toEqual({
+      ok: true,
       data_url: "data:image/jpeg;base64,YQ==",
     });
     expect(invoke).toHaveBeenCalledWith("capture_screen_at", { x: -600, y: -100, maxEdge: 1280 });
@@ -194,10 +271,10 @@ describe("Tauri point capture", () => {
     expect(invoke).toHaveBeenCalledWith("capture_screen_at", { x: 15, y: 30, maxEdge: 1280 });
   });
 
-  it("point capture resolves null when invoke rejects", async () => {
+  it("point capture reports the fallback reason when invoke rejects", async () => {
     const invoke = vi.fn().mockRejectedValue(new Error("capture denied"));
     await expect(
       createTauriScreenCapturer(1280, invoke).captureAt({ x: 10, y: 20 }, 1),
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: false, reason: "screen_capture_failed" });
   });
 });

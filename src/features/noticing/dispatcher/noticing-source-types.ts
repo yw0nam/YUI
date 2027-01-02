@@ -8,14 +8,18 @@ import type {
   DecisionDecideInput,
   DecisionFailure,
 } from "../../../io/decision/decision-client";
+import type { ScreenCaptureResult } from "../../../io/window/capture/screenshot-context";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import type { NoticingTiming } from "../../../settings/noticing/noticing-timing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
+import type { NoticingLastPicture } from "../../../ui/chips/noticing-tell";
 import type { WaitingThread } from "./finished-turn";
 import type { Ask } from "./moment-slots";
 import type { IdleCue } from "./moments";
+import type { WindowPicture } from "./window-picture";
 
 export interface NoticingSourceDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -44,6 +48,10 @@ export interface NoticingSourceDeps {
   lull: Pick<Lull, "isInLull" | "subscribe">;
   /** Whether her agent is connected; nothing is asked and noticing does not take over while false. */
   agentConnected: () => boolean;
+  /** One front-window capture at the capturer's size limit. */
+  capture: () => Promise<ScreenCaptureResult>;
+  /** The effective noticing times, read at each check. */
+  timing: () => NoticingTiming;
 }
 
 export interface NoticingSource {
@@ -67,7 +75,18 @@ export interface NoticingSource {
   onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
   /** The record's deleted span must not be sent: clears request, held, pending, pairs and current window. */
   activityDeleted(): void;
+  /** The kept picture of a turn, emptied when taken. */
+  pictureFor(seqId: number | undefined): WindowPicture | null;
+  /** The app of the last picture the model read and when. */
+  readonly lastPicture: NoticingLastPicture | null;
+  /** Runs when `lastPicture` is updated or cleared. */
+  subscribeLastPicture(cb: () => void): () => void;
 }
 
 /** One decision request in flight. */
-export type NoticingInFlight = { controller: AbortController; ask: Ask; withConversation: boolean };
+export type NoticingInFlight = {
+  controller: AbortController;
+  ask: Ask;
+  withConversation: boolean;
+  withPicture: boolean;
+};

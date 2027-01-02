@@ -71,3 +71,20 @@
 .yui-excluded-apps__name {
   overflow-wrap: anywhere;
 }
+
+.yui-excluded-apps__note {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.yui-excluded-apps__note:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-excluded-apps__note:lang(ja) {
+  line-break: strict;
+}
