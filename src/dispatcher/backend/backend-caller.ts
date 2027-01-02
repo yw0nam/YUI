@@ -68,7 +68,7 @@ interface BackendCallerDeps extends WebSocketCallDeps, SettleDeps, StreamAttempt
 }
 
 export interface BackendCaller {
-  /** Runs one admitted turn without throwing; stream errors with a status reach onErrorDetail before the failure outcome resolves. */
+  /** Runs one admitted turn without throwing; a stream error with an HTTP status or a WebSocket error frame with {message} reaches onErrorDetail before the failure outcome resolves. */
   call(
     turn: Turn,
     externalSignal?: AbortSignal,

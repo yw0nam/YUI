@@ -39,7 +39,7 @@ export function stepFactor(deltaY: number): number {
   return deltaY < 0 ? RESIZE_STEP : 1 / RESIZE_STEP;
 }
 
-/** Scale-step bounds with `feet` fixed; whole points because macOS rounds a fractional frame's bottom edge and height up. */
+/** Scale-step bounds with `feet` fixed; a peek pin drifts x by its offset × (1 − f), and the bounds are whole points because macOS rounds a fractional frame's bottom edge and height up. */
 export function nextBounds(
   pos: { x: number; y: number },
   size: { width: number; height: number },

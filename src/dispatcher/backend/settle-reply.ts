@@ -33,7 +33,7 @@ export function createReplySettler(deps: SettleDeps, log: Logger): ReplySettler 
   function settle(args: SettleArgs): boolean {
     const { envelope, streamedAny, cueStreamed } = args;
 
-    // Applies an envelope's emotion or motion unless a streamed cue already handed that to the TTS pipeline.
+    // The TTS pipeline owns streamed cues only when speech also streamed; otherwise (including a silent turn with a cue) the envelope applies here.
     const pipelineOwnsCues = cueStreamed && streamedAny;
     const carriesChannel = "emotion" in envelope || "motion" in envelope;
     if (pipelineOwnsCues || !carriesChannel) {
