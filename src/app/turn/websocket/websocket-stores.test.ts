@@ -96,4 +96,27 @@ describe("createWebSocketStores", () => {
 
     expect(register).toHaveBeenCalledTimes(3);
   });
+
+  it("clears the bound vocabulary, tools and stop on unbind", () => {
+    const { stores, socketDeps } = createStores();
+    const stop = vi.fn();
+    const avatarTools = createAvatarTools(
+      () => null,
+      async () => [],
+    );
+    stores.bind({ vocabulary: () => PAYLOAD, stopTurn: stop, windowTools: avatarTools });
+
+    stores.unbind();
+
+    expect(socketDeps.vocabulary()).toEqual({
+      emotion_ids: [],
+      motion_ids: [],
+      motion_hold: null,
+      voice_schema: null,
+      voice_spec_id: null,
+    });
+    expect(socketDeps.tools()).toEqual([]);
+    stores.stopTurn();
+    expect(stop).not.toHaveBeenCalled();
+  });
 });

@@ -51,6 +51,7 @@ export function createWebSocketStores(deps: {
     stopTurn: () => void;
     windowTools?: readonly ClientTool[];
   }): void;
+  unbind(): void;
 } {
   let publishedVocabulary: (() => ExpressVocabulary) | null = null;
   // The window tools land with bind(); the socket declares them in `hello.tools` and in each `tools` frame.
@@ -90,6 +91,11 @@ export function createWebSocketStores(deps: {
       publishedVocabulary = bound.vocabulary;
       stopTurn = bound.stopTurn;
       windowTools = bound.windowTools ?? [];
+    },
+    unbind: () => {
+      publishedVocabulary = null;
+      stopTurn = () => {};
+      windowTools = [];
     },
   };
 }

@@ -368,7 +368,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   // Config-driven load: configs/*.json → validated AppConfig. endpoints/motions etc
   // consumed during dispatcher·tts wiring. VRM displayed via avatar.vrm_url.
-  let configuredDisposers: ReturnType<typeof createDisposers> | null = createDisposers();
+  const configuredDisposers = createDisposers();
   register(configuredDisposers.dispose);
   try {
     const cfg = await config.load();
@@ -444,16 +444,14 @@ async function bootstrap(): Promise<BootstrapHandle> {
       getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
-    handles = configured;
     configuredDisposers.register(configured.dispose);
     if (isDisposed()) return { dispose };
-    help.bindInteraction(configured.noteInteraction);
-    sessionReset.bindGreeting(configured.greetLocal);
     webSocket.bind({
       vocabulary: configured.vocabulary.vocabulary,
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
+    configuredDisposers.register(webSocket.unbind);
     // The Threads chip mounts after the signal chips and before the delegation chip.
     wirePetThreads({
       threads,
@@ -531,6 +529,9 @@ async function bootstrap(): Promise<BootstrapHandle> {
       log,
       register: configuredDisposers.register,
     });
+    handles = configured;
+    help.bindInteraction(configured.noteInteraction);
+    sessionReset.bindGreeting(configured.greetLocal);
     // DEV-only: polling watcher runs — edits to configs/*.json reflected immediately.
     if (import.meta.env.DEV) {
       try {
@@ -542,14 +543,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
     log.info("bootstrap_ready");
   } catch (err) {
     handles = null;
-    if (configuredDisposers) {
-      const child = configuredDisposers;
-      configuredDisposers = null;
-      try {
-        child.dispose();
-      } catch (cleanupErr) {
-        log.error("configured_cleanup_failed", { error: String(cleanupErr) });
-      }
+    try {
+      configuredDisposers.dispose();
+    } catch (cleanupErr) {
+      log.error("configured_cleanup_failed", { error: String(cleanupErr) });
     }
     if (isDisposed()) return { dispose };
     log.error("config_or_vrm_load_failed", { error: String(err) });

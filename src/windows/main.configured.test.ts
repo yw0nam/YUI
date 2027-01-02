@@ -540,12 +540,33 @@ it("shows the bubble's name plate while a second character is open", async () =>
 });
 
 it("tears down configured wiring and shows the boot-failure card when a post-bootstrap step throws", async () => {
-  stubDesktop({});
+  const menuRequests: unknown[] = [];
+  const callbacks: Array<(event: unknown) => void> = [];
+  vi.stubGlobal("__TAURI_EVENT_PLUGIN_INTERNALS__", { unregisterListener: () => {} });
+  stubDesktop({
+    transformCallback: (cb: (event: unknown) => void) => callbacks.push(cb) - 1,
+    unregisterListener: () => {},
+    invoke: async (
+      command: string,
+      args?: { event?: string; payload?: unknown; ignore?: boolean },
+    ) => {
+      if (command === "plugin:event|emit" && args?.event === "yui://character-menu") {
+        menuRequests.push(args.payload);
+      }
+      await h.invoke(command, args);
+    },
+  });
   h.failure.postBootstrapWiring = true;
 
   await import("./main");
   await vi.waitFor(() => expect(document.querySelector("#app .yui-boot-error")).not.toBeNull());
 
+  // The first false is hitTest.start(); the second is showPetBootError.
   await vi.waitFor(() => expect(h.clickThrough).toEqual([false, false]));
   expect(document.querySelector(".yui-threadchip")).toBeNull();
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(menuRequests).toEqual([]);
 });
