@@ -37,12 +37,15 @@ export function createAskChip({
   mount,
   window,
   name,
+  onRetry,
 }: {
   mount: HTMLElement;
   /** The Ask window the chip opens, retries and follows. */
   window: Pick<AskWindowController, "send" | "show" | "isOpen" | "side" | "onShown">;
   /** Her name, the window's label. */
   name: () => string;
+  /** Retries a failed open through her Ask performance; without it the chip sends the cards itself. */
+  onRetry?: () => void;
 }): AskChip {
   const el = document.createElement("button");
   el.type = "button";
@@ -122,7 +125,8 @@ export function createAskChip({
       // A failed open left no window to show, so the card opens a new one.
       failed = false;
       knownSide = undefined;
-      window.send({ frames, name: name() });
+      if (onRetry) onRetry();
+      else window.send({ frames, name: name() });
     } else if (later) {
       later = false;
       window.show();

@@ -115,6 +115,33 @@ it("draws the warn and key icons on the risk line and a key label", () => {
   expect([icon(".yui-ask-card__risk"), icon(".yui-plugin-card__key")]).toEqual(["warn", "key"]);
 });
 
+it("quotes the why on one line under the facts box, keeping the description inside it", () => {
+  const w = buildAskWindow([{ ...frame, why: "So I can\nread your notes." }]);
+  const fact = w.card()!.querySelector(".yui-ask-card__fact")!;
+  expect(fact.querySelector(".yui-settings-card__why")?.textContent).toBe(
+    "“Watches pull requests.”",
+  );
+  const why = fact.nextElementSibling;
+  expect(why?.tagName).toBe("P");
+  expect([why?.className, why?.textContent]).toEqual([
+    "yui-settings-card__why",
+    "“So I can read your notes.”",
+  ]);
+});
+
+it("caps the why at 200 code points", () => {
+  const w = buildAskWindow([{ ...frame, why: "a".repeat(300) }]);
+  const fact = w.card()!.querySelector(".yui-ask-card__fact")!;
+  expect(fact.nextElementSibling?.textContent).toBe(`“${"a".repeat(200)}”`);
+});
+
+it("shows no why when the frame has none", () => {
+  const w = buildAskWindow([frame]);
+  const why = w.card()!.querySelectorAll(".yui-settings-card__why");
+  expect(why).toHaveLength(1);
+  expect(why[0]!.closest(".yui-ask-card__fact")).not.toBeNull();
+});
+
 it("shows a failure's first line, and the rest on a click", () => {
   const w = buildAskWindow([
     { ...frame, phase: "failed", expires_at: undefined, reason: "spawn npx ENOENT\n  at onexit" },

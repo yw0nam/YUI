@@ -15,6 +15,8 @@ import { type AskQueue, createAskQueue } from "../requests/ask-queue";
 interface AskPerformancePort {
   cardsChanged(frames: AskWindowFrame[]): void;
   windowHidden(): void;
+  cardShown?(key: string, revision: number): void;
+  retryOpen?(): void;
 }
 
 export function wirePetAskWindow({
@@ -37,7 +39,12 @@ export function wirePetAskWindow({
   // Her Ask performance is wired after the queue, so it attaches once it exists.
   let performance: AskPerformancePort | null = null;
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
-  const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
+  const chip = createAskChip({
+    mount: surfaces.askChipSlot,
+    window,
+    name,
+    onRetry: () => performance?.retryOpen?.(),
+  });
 
   const queue = createAskQueue({
     surfaces: {
@@ -65,6 +72,9 @@ export function wirePetAskWindow({
         break;
       case "height":
         window.resize(op.px);
+        break;
+      case "shown":
+        performance?.cardShown?.(op.key, op.revision);
         break;
       case "ready":
         break;

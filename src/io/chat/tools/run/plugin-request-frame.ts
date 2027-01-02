@@ -26,6 +26,8 @@ export interface PluginRequestFrame {
   plugin: PluginRequestPlugin;
   /** The approval token's generation the host checks before it writes; null when no entry has the id. */
   expected_generation: number | null;
+  /** The agent's why for the request, quoted on the card. */
+  why?: string;
   /** Past its answer: busy while the host works, then done or failed with its reason; or expired unanswered, or stopped by the turn. */
   phase?: "busy" | "done" | "failed" | "expired" | "stopped";
   reason?: string;
@@ -44,7 +46,10 @@ export interface PluginRequestDecision {
 }
 
 /** What the caller asks: the frame's facts, without what the owner stamps. */
-export type PluginRequest = Pick<PluginRequestFrame, "kind" | "plugin" | "expected_generation">;
+export type PluginRequest = Pick<
+  PluginRequestFrame,
+  "kind" | "plugin" | "expected_generation" | "why"
+>;
 
 /** Allowed with a value for each declared secret the user typed, denied, or unanswered. */
 export type PluginDecision = { secrets: Record<string, string> } | "denied" | "no answer";

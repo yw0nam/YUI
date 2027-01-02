@@ -75,7 +75,7 @@ export interface SpeechBreakOff {
   /** Resolved whenever the handle is cut, before or after "held". */
   readonly cut: Promise<void>;
   /** Speaks one line while held: the bubble parks the interrupted line and shows this one. "spoken" when it played, failed or was skipped; "cut" on interrupt/abort/dispose. Ignored (resolves "cut") unless held. */
-  say(line: string, tier: FillerTier): Promise<"spoken" | "cut">;
+  say(line: string, tier?: FillerTier): Promise<"spoken" | "cut">;
   /** Ends the break-off. `resumeLine` is drawn only when she will speak it: a line was said and speech is queued. */
   release(resumeLine: () => string | undefined): void;
 }
@@ -121,7 +121,7 @@ export interface SpeechPlayback {
   /** One speech-text unit (whole): sugar for onSpeechDelta + onSpeechEnd. */
   onSpeech(text: string, identity: UtteranceIdentity): void;
   /** One client-side phrase (thinking filler, failure): spoken like onSpeech, never tracked as backend speech. */
-  speakAside(text: string, tier: FillerTier): void;
+  speakAside(text: string, tier?: FillerTier): void;
   /** speakAside that resolves "spoken" at the first playback end after which no speech is owed, "cut" on interrupt, abort or dispose. */
   speakAsideAndWait(text: string, tier: FillerTier): Promise<"spoken" | "cut">;
   /** One client-side aside with its own voice and face; null while another line is open. done settles when the line leaves the pipeline, cut when cancelled; cancel returns nothing. */
@@ -149,6 +149,8 @@ export interface SpeechPlayback {
   releaseMute(): void;
   /** Whether she is speaking: audio still owed (speech the backend started on its own included), or a break-off live. */
   hasOutstandingSpeech(): boolean;
+  /** Whether an utterance is open: between its first delta and its end. */
+  hasOpenUtterance(): boolean;
   /** Cleanup on abnormal end (error/network drop): dispose the pipeline + release the held bubble immediately. No rebuild, as there's no next turn. */
   abort(): void;
   /** Registers a one-shot callback for the boundary of the speech queued so far (the open utterance, else the last queued one; with none, the next boundary) — a caller sequencing its own work behind it. */
@@ -358,7 +360,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   async function speakLine(
     line: string,
     parks: "new" | "keep",
-    tier: FillerTier,
+    tier?: FillerTier,
   ): Promise<PlaybackOutcome | "cut"> {
     const began = Date.now();
     surfaces.beginSpeech(undefined, { aside: true, parks });
@@ -369,7 +371,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     surfaces.endSpeech({ defer: true });
     let lineFace: FaceLease | null | undefined;
     const pending = pipeline.interject(spoken, options.isWritten?.(), tier, () => {
-      lineFace = askFace(options.asideEmotion?.(tier));
+      lineFace = tier === undefined ? null : askFace(options.asideEmotion?.(tier));
     });
     reportAudioOwed();
     const result = await pending;
@@ -621,7 +623,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   ): void {
     if (open === null) {
       resetLine();
-      const aside = tier !== undefined || startAside !== undefined;
+      const aside = identity === undefined;
       lineTier = tier;
       lineVoice = startAside?.voice;
       const written =
@@ -677,7 +679,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
   }
 
-  function speakAside(text: string, tier: FillerTier): void {
+  function speakAside(text: string, tier?: FillerTier): void {
+    if (tier === undefined && open !== null) return;
     delta(text, undefined, tier);
     end();
   }
@@ -821,6 +824,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     hasOutstandingSpeech() {
       return speechOwed();
+    },
+    hasOpenUtterance() {
+      return open !== null;
     },
     breakOff() {
       if (onBreak) {

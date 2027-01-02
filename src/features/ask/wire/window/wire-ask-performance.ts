@@ -21,7 +21,10 @@ export function wireAskPerformance(deps: {
   voice: {
     filler: AskPerformanceDeps["filler"];
     resumeThinking(): void;
-    speechPlayback: Pick<SpeechPlayback, "speakAside" | "breakOff" | "hasOutstandingSpeech">;
+    speechPlayback: Pick<
+      SpeechPlayback,
+      "speakAside" | "breakOff" | "hasOutstandingSpeech" | "hasOpenUtterance"
+    >;
   };
   surfaces: Pick<Surfaces, "leanTail">;
   settings: Pick<SettingsStores, "fillerSettings">;
@@ -50,5 +53,6 @@ export function wireAskPerformance(deps: {
     isInTurnReactionFree: deps.isInTurnReactionFree,
     isInTurnBodyFree: deps.isInTurnBodyFree,
     hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+    hasOpenUtterance: () => voice.speechPlayback.hasOpenUtterance(),
   });
 }

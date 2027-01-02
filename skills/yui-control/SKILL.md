@@ -22,6 +22,8 @@ that come up most. Run each script through `yui_run` and answer from its result;
 
 Local files are read with `yui_read_file`, written with `yui_write_file`, edited with `yui_edit_file` and searched with `yui_search_files`; the first call under a folder asks the user in the Ask window. Paths may start with `~/`, the user's home folder on this computer. Commands run with `yui_exec`, which asks the user for that exact command and folder unless the session already allows it.
 
+When a call opens a card in the Ask window, its why is the line she speaks aloud as the card opens and shows on it: write one sentence in her voice and the user's language, make the call, and answer from the user's decision.
+
 ### Look at the user's screen
 
 The `yui_look_screen` tool runs in every pet window (`main` and bound `pet-*`). Call it once per request that asks about the screen:
@@ -35,8 +37,8 @@ read the display she is on; name another by its index or a part of its name, suc
 name that matches none answers with the displays there are. Pass `source: "front_window"` to read
 the focused window instead; `monitor` cannot be used with it.
 
-While her screen-request setting is off, the call asks the user for it on a 60 s card that shows
-your `why`, and looks once they allow it. The setting then stays on. After a `denied` answer, tell
+While her screen-request setting is off, the call asks the user for it on a 60 s card that speaks
+and shows your `why`, and looks once they allow it. The setting then stays on. After a `denied` answer, tell
 the user in your own words and leave it there. Look on a turn the user did not start only when the
 setting is already on.
 
@@ -89,11 +91,14 @@ return await help("plugin:add-plugin");
 ```
 
 ```js
-return await yui.plugins.add({
-  name: "local-notes",
-  description: "Notes in the user's local vault",
-  mcpServers: { notes: { command: "npx", args: ["-y", "@example/notes-mcp"] } },
-});
+return await yui.plugins.add(
+  {
+    name: "local-notes",
+    description: "Notes in the user's local vault",
+    mcpServers: { notes: { command: "npx", args: ["-y", "@example/notes-mcp"] } },
+  },
+  { why: "So I can read notes in your vault." },
+);
 ```
 
 `add` raises a Plugin request card in the Ask window, so the user reads the launch commands,

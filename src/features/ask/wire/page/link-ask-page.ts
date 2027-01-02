@@ -8,7 +8,10 @@ export function linkAskPage({
   view,
 }: {
   bridge: Pick<AskBridge, "onFrames" | "onEnter" | "emitOp">;
-  view: Pick<AskWindowView, "set" | "enter" | "onAnswer" | "onLater" | "onDismiss" | "onHeight">;
+  view: Pick<
+    AskWindowView,
+    "set" | "enter" | "onAnswer" | "onLater" | "onDismiss" | "onHeight" | "onShownCard"
+  >;
 }): () => void {
   // The owner decides; the card takes the send as done.
   view.onAnswer((answer) => {
@@ -18,7 +21,14 @@ export function linkAskPage({
   view.onLater(() => bridge.emitOp({ op: "later" }));
   view.onDismiss((id) => bridge.emitOp({ op: "dismiss", id }));
   view.onHeight((px) => bridge.emitOp({ op: "height", px }));
-  const offFrames = bridge.onFrames(({ frames, name }) => view.set(frames, name));
+  let revision: number | undefined;
+  view.onShownCard((key) => {
+    if (revision !== undefined) bridge.emitOp({ op: "shown", key, revision });
+  });
+  const offFrames = bridge.onFrames(({ frames, name, revision: next, focusKey }) => {
+    revision = next;
+    view.set(frames, name, focusKey);
+  });
   const offEnter = bridge.onEnter(view.enter);
   return () => {
     offFrames();

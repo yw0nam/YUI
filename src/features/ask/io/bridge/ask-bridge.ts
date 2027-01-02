@@ -20,19 +20,22 @@ const CH_FRAMES = "yui://ask-frames";
 const CH_ENTER = "yui://ask-enter";
 const CH_OP = "yui://ask-op";
 
-/** Pet → its Ask window: the open frames, oldest first, and her name. */
+/** Pet → its Ask window: the open frames, oldest first, her name, and the revision and focus the page confirms. */
 export interface AskFrames {
   frames: AskWindowFrame[];
   name: string;
+  revision?: number;
+  focusKey?: string;
 }
 
-/** Ask window → its owner pet window: an answer, 나중에, a failed card's 닫기, its content height, or its boot. */
+/** Ask window → its owner pet window: an answer, 나중에, a failed card's 닫기, its content height, its boot, or the page it shows. */
 export type AskOp =
   | { op: "answer"; answer: AskWindowAnswer }
   | { op: "later" }
   | { op: "dismiss"; id: string }
   | { op: "height"; px: number }
-  | { op: "ready" };
+  | { op: "ready" }
+  | { op: "shown"; key: string; revision: number };
 
 export interface AskBridge {
   /** Pet → the Ask window labelled `target`. */
@@ -111,6 +114,12 @@ function readOp(op: Record<string, unknown>): AskOp | null {
     case "later":
     case "ready":
       return { op: op.op };
+    case "shown":
+      return typeof op.key === "string" &&
+        typeof op.revision === "number" &&
+        Number.isFinite(op.revision)
+        ? { op: "shown", key: op.key, revision: op.revision }
+        : null;
     default:
       return null;
   }

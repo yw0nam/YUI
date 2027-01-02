@@ -63,7 +63,7 @@ function fakeHost(snapshot: PluginHostSnapshot | null = { revision: 1, plugins: 
   let latest = snapshot;
   const listeners = new Set<(next: PluginHostSnapshot) => void>();
   const host = {
-    snapshot: () => latest,
+    snapshot: vi.fn(() => latest),
     call: vi.fn<McpHost["call"]>(async () => ({
       content: [{ type: "text", text: "found" }],
       isError: false,
@@ -150,6 +150,56 @@ describe("yui.plugins.add", () => {
     expect(deadlineMs).toBeGreaterThan(44_000);
     expect(deadlineMs).toBeLessThanOrEqual(45_000);
     expect(settled).toEqual([{ ok: true }]);
+  });
+
+  it("forwards the why on the request", async () => {
+    const { host } = fakeHost();
+    const { request } = fakeRequest(ALLOW);
+
+    await run(
+      host,
+      request,
+      `return await yui.plugins.add(${JSON.stringify(SPEC)}, { why: "So I can read your notes." })`,
+    );
+
+    const [asked] = vi.mocked(request).mock.calls[0]!;
+    expect(asked.why).toBe("So I can read your notes.");
+  });
+
+  it.each([
+    ["omitted opts", ""],
+    ["null opts", ", null"],
+    ["an empty why", ', { why: "" }'],
+  ])("omits the why key with %s", async (_label, opts) => {
+    const { host } = fakeHost();
+    const { request } = fakeRequest(ALLOW);
+
+    await run(host, request, `return await yui.plugins.add(${JSON.stringify(SPEC)}${opts})`);
+
+    const [asked] = vi.mocked(request).mock.calls[0]!;
+    expect(Object.hasOwn(asked, "why")).toBe(false);
+  });
+
+  it.each([
+    ["a string opts", ', "bad"', "opts must be an object"],
+    ["an array opts", ", []", "opts must be an object"],
+    ["a non-string why", ", { why: 5 }", "why must be a string"],
+  ])("throws for %s, without calling the host or the user", async (_label, opts, message) => {
+    const { host } = fakeHost();
+    const { request } = fakeRequest(ALLOW);
+
+    await expect(
+      run(host, request, `return await yui.plugins.add(${JSON.stringify(SPEC)}${opts})`),
+    ).resolves.toMatchObject({
+      status: "error",
+      error: `Error: yui.plugins.add: ${message}`,
+    });
+    expect(host.snapshot).not.toHaveBeenCalled();
+    expect(host.agentPreview).not.toHaveBeenCalled();
+    expect(host.agentToken).not.toHaveBeenCalled();
+    expect(host.agentPut).not.toHaveBeenCalled();
+    expect(host.agentRemove).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -382,6 +432,56 @@ describe("yui.plugins.remove", () => {
     expect(approval).toEqual({ id: "notes", generation: 4 });
     expect(deadlineMs).toBeGreaterThan(44_000);
     expect(settled).toEqual([{ ok: true }]);
+  });
+
+  it("forwards the why on the request", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    const { request } = fakeRequest({ secrets: {} });
+
+    await run(
+      host,
+      request,
+      'return await yui.plugins.remove("notes", { why: "Cleaning up the old tool." })',
+    );
+
+    const [asked] = vi.mocked(request).mock.calls[0]!;
+    expect(asked.why).toBe("Cleaning up the old tool.");
+  });
+
+  it.each([
+    ["omitted opts", ""],
+    ["null opts", ", null"],
+    ["an empty why", ', { why: "" }'],
+  ])("omits the why key with %s", async (_label, opts) => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    const { request } = fakeRequest({ secrets: {} });
+
+    await run(host, request, `return await yui.plugins.remove("notes"${opts})`);
+
+    const [asked] = vi.mocked(request).mock.calls[0]!;
+    expect(Object.hasOwn(asked, "why")).toBe(false);
+  });
+
+  it.each([
+    ["a string opts", ', "bad"', "opts must be an object"],
+    ["an array opts", ", []", "opts must be an object"],
+    ["a non-string why", ", { why: 5 }", "why must be a string"],
+  ])("throws for %s, without calling the host or the user", async (_label, opts, message) => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    const { request } = fakeRequest({ secrets: {} });
+
+    await expect(
+      run(host, request, `return await yui.plugins.remove("notes"${opts})`),
+    ).resolves.toMatchObject({
+      status: "error",
+      error: `Error: yui.plugins.remove: ${message}`,
+    });
+    expect(host.snapshot).not.toHaveBeenCalled();
+    expect(host.agentPreview).not.toHaveBeenCalled();
+    expect(host.agentToken).not.toHaveBeenCalled();
+    expect(host.agentPut).not.toHaveBeenCalled();
+    expect(host.agentRemove).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it.each([

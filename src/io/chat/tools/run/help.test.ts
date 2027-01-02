@@ -622,7 +622,7 @@ describe("helpText", () => {
     expect(main).toContain('decision_model: "connected"');
     expect(main).toContain("  activity: {");
     expect(main).toContain(
-      "3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.",
+      "3. Batch Allow settings in one write, with why as one spoken sentence in her voice and the user's language. A second pending write errors.",
     );
     expect(main).toContain("under writes");
     expect(main).toContain(

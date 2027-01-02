@@ -365,6 +365,7 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
+- `why` is normalized to one line, shown on the card, and spoken when it opens the Ask window (not when queued or while busy): up to 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent, with no pool fallback.
 - A character's filler emotion rows are `voice.filler.emotions.<kind>` for the 16 lists and `tool`. Each reads the emotion in use (`"none"` when none); `null` goes back to the default, and the value holds for every filler language. Values are the ten emotions and `"none"`.
 
 #### The state snapshot
@@ -488,7 +489,9 @@ The decision model's provider, address, keys and acceptance have no row. A patch
 
 An allow write raises one Settings request for all of its allow paths. The character's Ask window shows it on its own card, whose title names the character.
 
-Each allow path has a line with its label and the value it changes from and to. Then come the `why` text, up to 200 characters, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
+Each allow path lists its label and changed values. Then come the `why` (one line, up to 200 code points, spoken when it opens the Ask window, not when queued or busy) and the shared-setting line. Below sit "Add a note", Deny and Allow.
+
+A raw `[SILENT]` keeps her silent with no pool fallback. A missing or blank `why` falls back to the `ask_allow` pool line, or `ask_allow_interject` on a break-off.
 
 The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/wire/requests/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/features/ask/ui/settings-request/settings-request-card.tsx)).
 
@@ -521,6 +524,7 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 - `monitor` matches index or name substring (case-insensitive, whole before part). Digits mean index. Omitting it captures her display.
 - Unknown or ambiguous `monitor` returns `error: no such display; displays: 0 "<name>", 1 "<name>"`.
 - When `privacy.screen_requests` is off, it raises the [Settings request](#settings-request) first. Any user note appends `; the user's note: <note>`.
+- Its `why` is shown on the card and spoken when it opens the Ask window (not when queued or while busy): one line of at most 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent with no pool fallback.
 - Deny returns `denied` or `denied: <note>`; timeout (60 s) returns `denied: no answer in 60 s`. Neither captures.
 - Screen Recording denial returns `error: screen recording permission is off` without prompting. Other failures return `error: <reason>` using the eleven capture tokens in [Not attached](client-context.md#not-attached), plus `error: screen capture is off` and `error: screen capture failed`.
 
@@ -597,7 +601,7 @@ An `hours` that is not a finite number throws, and one outside 1..336 is held to
 - `list()` returns `{ name, summary }` for each enabled tool, plus `skills` — the names of its plugin's skills the `yui_run` description lists — when the plugin has any.
 - `describe(name)` returns the tool's description, JSON input schema and the same `skills`, or `error: unknown tool: <name>`.
 - `call(name, args?)` runs the tool and returns `{ text, images }`. A `null` `args` counts as absent, and `args` that is not an object throws.
-- `add(plugin)` and `remove(name)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)).
+- `add(plugin, opts?)` and `remove(name, opts?)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)). The optional `opts?: { why?: string }` leaves `why` unset when omitted or empty `""`.
 
 `call` checks `args` against the tool's input schema before it sends the call. A violation throws `yui.plugins.call: invalid arguments (<location>: <message>)`, followed by the schema (`plugins-api.ts`; `src/features/plugins/io/first-violation.ts`). A schema the check cannot read is not checked, and the call goes to the server.
 
@@ -605,11 +609,15 @@ An `hours` that is not a finite number throws, and one outside 1..336 is held to
 
 `add` and `remove` first raise a Plugin request: a card in the Ask window with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says any keys saved for it are deleted too (`src/features/ask/ui/plugin-request/plugin-facts.tsx`).
 
+When `add` or `remove` passes `why`, the card quotes it on one line, up to 200 code points, immediately below the facts box, and speaks it when it opens the Ask window (not when queued or while busy).
+
 The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out answers `denied: no answer in 60 s`.
 
 #### Arguments
 
 `help()` prints the signatures of `add` and `remove`. The limits it does not print follow. `name` is 1 to 64 lowercase letters, digits and `-`, and `description` is 1 to 300 characters. `mcpServers` holds 1 to 4 servers.
+
+A non-object or array `opts` throws `Error: yui.plugins.<add|remove>: opts must be an object`; a non-string `opts.why` throws `Error: yui.plugins.<add|remove>: why must be a string`. QuickJS hands the host's `TypeError` to the guest as a plain `Error`.
 
 `files` holds at most 64 files, each at most 256 KiB, 1 MiB in all. `secrets` holds at most 16 key names, which are uppercase letters, digits and `_`, other than `PATH` (`src-tauri/src/mcp_host/agent/spec.rs`). A wrong type throws, as the other `yui.plugins` methods do. A value past a limit answers `invalid <field>: <why>`.
 
@@ -737,7 +745,7 @@ Reads a local file and returns its text to the model, lists a directory, or retu
 | `path` | A string: an absolute file or directory path, or one that starts with `~/` |
 | `offset` | An integer: the 1-based first line, or first directory entry. Defaults to 1 |
 | `limit` | An integer: the most lines or directory entries to return |
-| `why` | A string: why the call is made, shown on the Ask card |
+| `why` | A string: her spoken line when the Ask card opens (also shown on it) |
 
 ### Result
 
@@ -780,7 +788,7 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 |---|---|
 | `path` | A string: an absolute file path, or one that starts with `~/` |
 | `content` | A string: the UTF-8 text to write |
-| `why` | A string: why the call is made, shown on the Ask card |
+| `why` | A string: her spoken line when the Ask card opens (also shown on it) |
 
 ### Result
 
@@ -807,7 +815,7 @@ Replaces one exact, unique substring in a local UTF-8 text file. Every Tauri pet
 | `path` | A string: an absolute file path, or one that starts with `~/` |
 | `old_string` | A string: the exact text to replace |
 | `new_string` | A string: the text that replaces it |
-| `why` | A string: why the call is made, shown on the Ask card |
+| `why` | A string: her spoken line when the Ask card opens (also shown on it) |
 
 ### Result
 
@@ -832,7 +840,7 @@ Searches file names and UTF-8 lines under a local folder and returns the hits. E
 | `path` | A string: an absolute directory path, or one that starts with `~/` |
 | `query` | A string: the text or pattern to find. An empty query is refused |
 | `regex` | A boolean: treat `query` as a Rust regular expression. Literal text by default |
-| `why` | A string: why the call is made, shown on the Ask card |
+| `why` | A string: her spoken line when the Ask card opens (also shown on it) |
 
 ### Result
 
@@ -861,7 +869,7 @@ Runs one non-interactive shell command in a local folder. Every Tauri pet window
 | `command` | A string: the shell command line |
 | `cwd` | A string: the absolute folder to run in, or one that starts with `~/` |
 | `timeout_ms` | An integer: 1 to 60000, default 30000 |
-| `why` | A string: why the call is made, shown on the Ask card |
+| `why` | A string: her spoken line when the Ask card opens (also shown on it) |
 
 A `command` or `cwd` that is missing or not a string answers `error: <key> must be a string`, and a `timeout_ms` that is not an integer answers `error: timeout_ms must be an integer`, both before Rust runs.
 

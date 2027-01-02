@@ -54,7 +54,8 @@ export function createLookScreenTool(
             },
             why: {
               type: "string",
-              description: "why this call is made, shown when the user is asked for access",
+              description:
+                "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language",
             },
           },
           additionalProperties: false,

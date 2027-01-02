@@ -2,13 +2,23 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createDragState, type DragState } from "../../../ambient/locomotion/drag/drag-state";
+import type { FillerTier } from "../../../config/validators/filler";
 import type { Posture } from "../../../contract";
 import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { PluginRequestFrame } from "../../../io/chat/tools/run/plugin-request-frame";
-import type { SettingsRequestFrame } from "../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  askFrameKey,
+  type SettingsRequestFrame,
+} from "../../../io/chat/tools/run/settings-request-frame";
 import type { AskFrame } from "../../../io/chat/websocket/websocket-frames";
 import type { SpeechBreakOff } from "../../../io/voice/tts/speech-playback";
-import { type AskPerformanceDeps, createAskPerformance } from "./ask-performance";
+import type { AskFrames } from "../io/bridge/ask-bridge";
+import {
+  type AskPerformance,
+  type AskPerformanceDeps,
+  createAskPerformance,
+} from "./ask-performance";
 
 const SETTINGS: SettingsRequestFrame = {
   type: "settings_request",
@@ -40,6 +50,36 @@ const PLUGIN_BUSY: PluginRequestFrame = {
   expected_generation: null,
   phase: "busy",
 };
+const PLUGIN: PluginRequestFrame = { ...PLUGIN_BUSY, phase: undefined };
+const ASK_MULTI: AskFrame = {
+  type: "ask",
+  ask: {
+    ask_id: "m1",
+    title: "Which setup?",
+    questions: [
+      { id: "q1", prompt: "First?", choices: [], text: true },
+      { id: "q2", prompt: "Second?", choices: [], text: true },
+    ],
+  },
+};
+const ASK_MULTI_NO_TITLE: AskFrame = {
+  type: "ask",
+  ask: {
+    ask_id: "m2",
+    questions: [
+      { id: "q1", prompt: "First?", choices: [], text: true },
+      { id: "q2", prompt: "Second?", choices: [], text: true },
+    ],
+  },
+};
+const LOCAL: AskWindowFrame = {
+  type: "local_access_request",
+  request_id: "la1",
+  name: "Rin",
+  kind: "folder_read",
+  folder_path: "/tmp",
+  target_path: "/tmp/notes",
+};
 
 function setup(
   side: "left" | "right",
@@ -52,6 +92,8 @@ function setup(
     busy = false,
     deferredSide = false,
     speechOwed = false,
+    openUtterance = false,
+    manualConfirm = false,
     drag,
   }: {
     unsettled?: boolean;
@@ -62,31 +104,35 @@ function setup(
     busy?: boolean;
     deferredSide?: boolean;
     speechOwed?: boolean;
+    openUtterance?: boolean;
+    manualConfirm?: boolean;
     drag?: DragState;
   } = {},
 ) {
   const ops: string[] = [];
+  const sends: AskFrames[] = [];
   const settles = new Set<(outcome: DropSettle) => void>();
   const state = { open: false, unsettled, side: "right" as "left" | "right" };
   const shownListeners = new Set<(shown: boolean) => void>();
   /** Each break-off she asked for, in order, as her deps record it. */
   const breaks: Array<{
     say: string[];
-    tiers: string[];
+    tiers: Array<FillerTier | undefined>;
     release: Array<string | undefined>;
     held(result: "held" | "cut"): void;
     cut(): void;
   }> = [];
-  const saidTiers: string[] = [];
+  const saidTiers: Array<FillerTier | undefined> = [];
   let free = !busy;
   let owed = speechOwed;
   let releaseSide: (() => void) | null = null;
+  let performance!: AskPerformance;
   const breakOff = (): SpeechBreakOff => {
     let settleHeld!: (result: "held" | "cut") => void;
     let settleCut!: () => void;
     const record = {
       say: [] as string[],
-      tiers: [] as string[],
+      tiers: [] as Array<FillerTier | undefined>,
       release: [] as Array<string | undefined>,
       held: (result: "held" | "cut") => {
         settleHeld(result);
@@ -120,6 +166,12 @@ function setup(
       send: (frames) => {
         state.open = true;
         ops.push(`send ${frames.frames.length} for ${frames.name}`);
+        sends.push(frames);
+        if (!manualConfirm)
+          performance.cardShown?.(
+            frames.focusKey ?? askFrameKey(frames.frames[0]!),
+            frames.revision!,
+          );
       },
       close: () => {
         state.open = false;
@@ -186,11 +238,13 @@ function setup(
     isInTurnBodyFree: () => free,
     isInTurnReactionFree: () => free && !owed,
     hasOutstandingSpeech: () => owed,
+    hasOpenUtterance: () => openUtterance,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
     for (const cb of [...settles]) cb(outcome);
   };
+  performance = createAskPerformance(deps);
   /** The window reports it shows its cards (true) or no longer does (false). */
   const shown = (on: boolean) => {
     for (const cb of [...shownListeners]) cb(on);
@@ -203,6 +257,7 @@ function setup(
     ops,
     breaks,
     saidTiers,
+    sends,
     settle,
     shown,
     failOpen,
@@ -214,8 +269,11 @@ function setup(
     setSpeechOwed: (next: boolean) => {
       owed = next;
     },
+    setOpenUtterance: (next: boolean) => {
+      openUtterance = next;
+    },
     resolveSide: () => releaseSide?.(),
-    performance: createAskPerformance(deps),
+    performance,
   };
 }
 
@@ -282,13 +340,13 @@ it("points at an Ask card as at a request, then says its choose line once the wi
   ]).toEqual([
     unordered(["filler pause", "end the stroll", GUIDE_MIRRORED, "prepare"]),
     ["send 1 for Rin"],
-    unordered(["tail right", "say Which one?"]),
+    unordered(["tail right", "say Which folder?"]),
   ]);
   expect(inOrder(atPoint, ["end the stroll", GUIDE_MIRRORED])).toEqual([
     "end the stroll",
     GUIDE_MIRRORED,
   ]);
-  expect(saidTiers).toEqual(["ask_choose"]);
+  expect(saidTiers).toEqual([undefined]);
   performance.dispose();
 });
 
@@ -319,7 +377,7 @@ it.each([
 });
 
 it("starts again when an answerable card joins an open window that held none, sending it at once", async () => {
-  const { ops, shown, performance } = setup("left");
+  const { ops, shown, sends, performance } = setup("left");
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(1100);
   shown(true);
@@ -335,10 +393,12 @@ it("starts again when an answerable card joins an open window that held none, se
       "end the stroll",
       GUIDE,
       "send 2 for Rin",
+      "send 2 for Rin",
       "say Can you allow this?",
     ]),
   );
   expect(inOrder(started, ["end the stroll", GUIDE])).toEqual(["end the stroll", GUIDE]);
+  expect(sends.at(-1)?.focusKey).toBe("settings_request:s2");
   performance.dispose();
 });
 
@@ -618,6 +678,19 @@ it("speaks no ask line when her reply starts before the window shows", async () 
   performance.dispose();
 });
 
+it("speaks no ask line when a partial utterance opens before the window shows", async () => {
+  const { ops, shown, setOpenUtterance, performance } = setup("right");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  setOpenUtterance(true);
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.length;
+  shown(true);
+
+  expect(ops.slice(atSend)).toEqual(["tail right"]);
+  performance.dispose();
+});
+
 it("speaks no ask line over the reply that cut the break-off", async () => {
   const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
   performance.cardsChanged([SETTINGS]);
@@ -672,5 +745,174 @@ it("releases the point and the break-off once when the user hides the window", a
     "close",
   ]);
   expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
+  performance.dispose();
+});
+
+it.each<[string, AskWindowFrame, string, FillerTier | undefined]>([
+  [
+    "a Settings request",
+    { ...SETTINGS, why: "Checking your screen." },
+    "Checking your screen.",
+    undefined,
+  ],
+  [
+    "a local access request",
+    { ...LOCAL, why: "Reading your notes." },
+    "Reading your notes.",
+    undefined,
+  ],
+  [
+    "a Plugin request",
+    { ...PLUGIN, why: "Adding the calendar plugin." },
+    "Adding the calendar plugin.",
+    undefined,
+  ],
+  ["a multi-question Ask with a title", ASK_MULTI, "Which setup?", undefined],
+  ["a multi-question Ask without a title", ASK_MULTI_NO_TITLE, "Which one?", "ask_choose"],
+  [
+    "a Settings request with a blank why",
+    { ...SETTINGS, why: "   " },
+    "Can you allow this?",
+    "ask_allow",
+  ],
+  ["a Plugin request without a why", PLUGIN, "Can you allow this?", "ask_allow"],
+])("speaks the %s card's words once shown", async (_, card, line, tier) => {
+  const { ops, saidTiers, shown, performance } = setup("right", { perched: true });
+  performance.cardsChanged([card]);
+  await vi.advanceTimersByTimeAsync(0);
+  shown(true);
+  const said = ops.filter((op) => op.startsWith("say ")).map((op) => op.slice(4));
+  expect([said, saidTiers]).toEqual([[line], [tier]]);
+  performance.dispose();
+});
+
+it.each<[string, string, string[], Array<FillerTier | undefined>]>([
+  [
+    "collapses whitespace and strips context tags",
+    "  Checking\n<observation>your</observation>  screen. ",
+    ["Checking your screen."],
+    [undefined],
+  ],
+  ["caps speech at 200 code points", "😀".repeat(201), ["😀".repeat(200)], [undefined]],
+  ["stays silent on the bare silence token", "  [SILENT]  ", [], []],
+  [
+    "speaks [SILENT] when a context tag follows it",
+    "[SILENT]<observation>",
+    ["[SILENT]"],
+    [undefined],
+  ],
+])("when the words are %s", async (_, why, said, tiers) => {
+  const { ops, saidTiers, shown, performance } = setup("right", { perched: true });
+  performance.cardsChanged([{ ...SETTINGS, why }]);
+  await vi.advanceTimersByTimeAsync(0);
+  shown(true);
+  const spoken = ops.filter((op) => op.startsWith("say ")).map((op) => op.slice(4));
+  expect([spoken, saidTiers]).toEqual([said, tiers]);
+  performance.dispose();
+});
+
+it.each([
+  ["active speech", { speechOwed: true }],
+  ["a partial open utterance", { openUtterance: true }],
+] as const)("breaks off over %s to speak the card's why and resumes once the cards empty", async (_, options) => {
+  const { breaks, shown, hold, performance } = setup("right", options);
+  performance.cardsChanged([{ ...SETTINGS, why: "Let me check your files." }]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1099);
+  await vi.advanceTimersByTimeAsync(1);
+  shown(true);
+  performance.cardsChanged([]);
+
+  expect({
+    said: breaks.flatMap((one) => one.say),
+    tiers: breaks.flatMap((one) => one.tiers),
+    release: breaks.map((one) => one.release),
+  }).toEqual({
+    said: ["Let me check your files."],
+    tiers: [undefined],
+    release: [["Where was I? Ah."]],
+  });
+  performance.dispose();
+});
+
+it("speaks the card that replaced the first during the point, never the dropped one", async () => {
+  const { ops, shown, performance } = setup("right");
+  const first = { ...SETTINGS, request_id: "req_a", why: "First" };
+  const second = { ...SETTINGS, request_id: "req_b", why: "Second" };
+  performance.cardsChanged([first]);
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(600);
+  performance.cardsChanged([second]);
+  await vi.advanceTimersByTimeAsync(500);
+  shown(true);
+
+  const said = ops.filter((op) => op.startsWith("say ")).map((op) => op.slice(4));
+  expect(said).toEqual(["Second"]);
+  performance.dispose();
+});
+
+it("ignores a stale shown confirmation after a newer send and speaks once that revision confirms", async () => {
+  const { ops, sends, shown, performance } = setup("right", {
+    perched: true,
+    manualConfirm: true,
+  });
+  const first = { ...SETTINGS, request_id: "req_a", why: "First" };
+  const second = { ...SETTINGS, request_id: "req_b", why: "Second" };
+  performance.cardsChanged([first]);
+  await vi.advanceTimersByTimeAsync(0);
+  performance.cardsChanged([second]);
+  const staleRevision = sends[0]?.revision ?? -1;
+  const freshRevision = sends.at(-1)?.revision ?? -2;
+  shown(true);
+  performance.cardShown("settings_request:req_a", staleRevision);
+  const afterStale = ops.filter((op) => op.startsWith("say "));
+  performance.cardShown("settings_request:req_b", freshRevision);
+  const afterFresh = ops.filter((op) => op.startsWith("say "));
+
+  expect([afterStale, afterFresh]).toEqual([[], ["say Second"]]);
+  performance.dispose();
+});
+
+it("switches to the waiting Ask over a failed Plugin page and never speaks it on the failed page's confirmation", async () => {
+  const { ops, sends, shown, performance } = setup("right", {
+    perched: true,
+    manualConfirm: true,
+  });
+  const failed: PluginRequestFrame = {
+    ...PLUGIN_BUSY,
+    request_id: "pf",
+    phase: "failed",
+    reason: "elapsed",
+  };
+  performance.cardsChanged([failed]);
+  performance.cardsChanged([failed, ASK]);
+  await vi.advanceTimersByTimeAsync(0);
+  const latest = sends.at(-1)!;
+  const revision = latest.revision!;
+  shown(true);
+  performance.cardShown("plugin_request:pf", revision);
+  const afterFailedPage = ops.filter((op) => op.startsWith("say "));
+  performance.cardShown("ask:a1", revision);
+  const afterAsk = ops.filter((op) => op.startsWith("say "));
+
+  expect({ focusKey: latest.focusKey, afterFailedPage, afterAsk }).toEqual({
+    focusKey: "ask:a1",
+    afterFailedPage: [],
+    afterAsk: ["say Which folder?"],
+  });
+  performance.dispose();
+});
+
+it("reopens a failed open on retry with a fresh revision and speaks the confirmed card's words", async () => {
+  const { ops, sends, failOpen, shown, performance } = setup("right");
+  performance.cardsChanged([{ ...SETTINGS, why: "Checking your screen." }]);
+  await vi.advanceTimersByTimeAsync(1100);
+  failOpen();
+  performance.retryOpen();
+  shown(true);
+
+  const said = ops.filter((op) => op.startsWith("say ")).map((op) => op.slice(4));
+  expect([sends.map((one) => one.revision), said]).toEqual([[1, 2], ["Checking your screen."]]);
   performance.dispose();
 });

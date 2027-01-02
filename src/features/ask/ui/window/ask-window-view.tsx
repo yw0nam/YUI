@@ -12,7 +12,7 @@ import { createAskWindowStore } from "./ask-window-store";
 
 export interface AskWindowView {
   /** Shows these frames, oldest first, under her `name`; a frame's card keeps its DOM and draft while its kind and id stay. No frames plays the exit with the last card still drawn. */
-  set(frames: AskWindowFrame[], name: string): void;
+  set(frames: AskWindowFrame[], name: string, focusKey?: string): void;
   /** Plays the entrance, grown from the side that faces her: she sits to the window's `side`'s opposite. */
   enter(side: "left" | "right"): void;
   onAnswer(cb: (answer: AskWindowAnswer) => boolean): void;
@@ -22,6 +22,8 @@ export interface AskWindowView {
   onDismiss(cb: (id: string) => void): void;
   /** The height the window needs to show the page whole, from its first cards on. */
   onHeight(cb: (px: number) => void): void;
+  /** The key of the page shown, on every set and page change. */
+  onShownCard(cb: (key: string) => void): void;
   dispose(): void;
 }
 
@@ -38,7 +40,22 @@ export function createAskWindowView(deps: {
   const laterHandlers: Array<() => void> = [];
   const dismissHandlers: Array<(id: string) => void> = [];
   const heightHandlers: Array<(px: number) => void> = [];
+  const shownCardHandlers: Array<(key: string) => void> = [];
   const store = createAskWindowStore();
+  function reportShownCard(): void {
+    const state = store.current();
+    if (state.leaving || state.shown === undefined) return;
+    for (const cb of shownCardHandlers) cb(state.shown);
+  }
+  const viewStore = {
+    ...store,
+    go(step: number): boolean {
+      const before = store.current().shown;
+      const moved = store.go(step);
+      if (moved && store.current().shown !== before) reportShownCard();
+      return moved;
+    },
+  };
   const container = document.createElement("div");
   container.className = "yui-ask-root";
   deps.mount.append(container);
@@ -48,7 +65,7 @@ export function createAskWindowView(deps: {
   const root = mountReactRoot(
     container,
     <AskWindow
-      store={store}
+      store={viewStore}
       mount={deps.mount}
       face={deps.face}
       onAnswer={(answer) => answerHandlers.map((cb) => cb(answer))[0] ?? false}
@@ -67,7 +84,10 @@ export function createAskWindowView(deps: {
   const stopWatchingFallback = watchAskFallbackHeight(deps.mount, container, reportHeight);
 
   return {
-    set: store.set,
+    set(frames, name, focusKey) {
+      store.set(frames, name, focusKey);
+      reportShownCard();
+    },
     enter: (side) =>
       store.enter(
         side,
@@ -77,6 +97,7 @@ export function createAskWindowView(deps: {
     onLater: (cb) => void laterHandlers.push(cb),
     onDismiss: (cb) => void dismissHandlers.push(cb),
     onHeight: (cb) => void heightHandlers.push(cb),
+    onShownCard: (cb) => void shownCardHandlers.push(cb),
     dispose() {
       stopWatchingFallback();
       root.unmount();

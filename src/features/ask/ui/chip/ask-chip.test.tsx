@@ -71,11 +71,16 @@ function fakeAskWindow() {
   };
 }
 
-function setup() {
+function setup(onRetry?: () => void) {
   const mount = document.createElement("div");
   document.body.append(mount);
   const askWindow = fakeAskWindow();
-  const instance = createAskChip({ mount, window: askWindow.window, name: () => "Rin" });
+  const instance = createAskChip({
+    mount,
+    window: askWindow.window,
+    name: () => "Rin",
+    ...(onRetry ? { onRetry } : {}),
+  });
   chip = instance;
   const q = <T extends Element>(selector: string): T => mount.querySelector<T>(selector)!;
   return {
@@ -189,6 +194,18 @@ describe("the Ask chip", () => {
     expect(chip.askWindow.send).toHaveBeenCalledWith({ frames, name: "Rin" });
     expect(chip.label().textContent).toBe("Request waiting");
     expect(chip.button().classList.contains("is-failed")).toBe(false);
+  });
+
+  it("calls onRetry instead of re-sending the cards when a failed-open chip is clicked", () => {
+    const onRetry = vi.fn();
+    const chip = setup(onRetry);
+    chip.setFrames([ask("a-1")]);
+    act(() => chip.askWindow.emit(false));
+
+    act(() => void fireEvent.click(chip.button()));
+
+    expect([onRetry.mock.calls.length, chip.askWindow.send.mock.calls.length]).toEqual([1, 0]);
+    expect(chip.label().textContent).toBe("Request waiting");
   });
 
   it("hides 200 ms after the last card goes, and a re-show cancels the stale exit", () => {

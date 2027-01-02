@@ -1789,6 +1789,44 @@ describe("createSpeechPlayback — onQueueDrained", () => {
   });
 });
 
+describe("createSpeechPlayback — tierless aside", () => {
+  it("speaks an aside with no tier as an aside and asks for no face", async () => {
+    const asked: string[] = [];
+    const h = setup({
+      asideEmotion: (tier) => {
+        asked.push(tier);
+        return "relaxed";
+      },
+    });
+
+    h.sp.speakAside("One moment.");
+    await settle();
+
+    expect(h.bubbleCalls).toEqual(["begin:aside", "push:One moment.", "end"]);
+    expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual([
+      ["One moment.", undefined],
+    ]);
+    expect(asked).toEqual([]);
+  });
+
+  it("ignores a tierless aside while a reply is open and reports the open utterance", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Hello. ", ID);
+    h.sp.onSpeechDelta("Next", ID);
+    expect(h.sp.hasOpenUtterance()).toBe(true);
+
+    h.sp.speakAside("One moment.");
+    await settle();
+
+    expect(h.bubbleCalls).toEqual(["begin", "push:Hello."]);
+    expect(h.bubble.ended).toBe(false);
+    h.sp.onSpeechEnd();
+    expect(h.sp.hasOpenUtterance()).toBe(false);
+    await h.playOut();
+    expect(h.synth.texts()).toEqual(["Hello.", "Next"]);
+  });
+});
+
 describe("createSpeechPlayback — speakAsideAndWait", () => {
   it("speaks the line as an aside and resolves spoken at its playback end", async () => {
     const h = setup();
@@ -1930,6 +1968,104 @@ describe("createSpeechPlayback — break-off", () => {
       ["Hello.", undefined],
       ["Aside.", undefined],
     ]);
+  });
+
+  it.each<{
+    label: string;
+    start: (h: Harness) => Promise<void>;
+    requests: Array<[string, TtsSynthOptions | undefined]>;
+    bubbleCalls: string[];
+  }>([
+    {
+      label: "an active sentence",
+      start: async (h) => {
+        h.sp.onSpeech("One. Two.", ID);
+        await h.startClip();
+        await h.startLine("Two.");
+      },
+      requests: [
+        ["One.", undefined],
+        ["Two.", undefined],
+        ["Hold on.", undefined],
+        ["Back to it.", { tier: "resume" }],
+      ],
+      bubbleCalls: [
+        "begin",
+        "push:One.",
+        "push: Two.",
+        "end",
+        "playback:start",
+        "playback:end",
+        "begin:aside:new",
+        "push:Hold on.",
+        "end",
+        "begin:aside:keep",
+        "push:Back to it.",
+        "end",
+        "restore",
+        "playback:start",
+        "playback:end",
+        "finish:played",
+      ],
+    },
+    {
+      label: "a partial open utterance",
+      start: async (h) => {
+        h.sp.onSpeechDelta("One. ", ID);
+        h.sp.onSpeechDelta("Two.", ID);
+        await h.startClip();
+      },
+      requests: [
+        ["One.", undefined],
+        ["Hold on.", undefined],
+        ["Back to it.", { tier: "resume" }],
+      ],
+      bubbleCalls: [
+        "begin",
+        "push:One.",
+        "playback:start",
+        "playback:end",
+        "begin:aside:new",
+        "push:Hold on.",
+        "end",
+        "begin:aside:keep",
+        "push:Back to it.",
+        "end",
+        "restore",
+      ],
+    },
+  ])("says a tierless break-off line over $label, asks for no face, and restores the reply on release", async ({
+    start,
+    requests,
+    bubbleCalls,
+  }) => {
+    const asked: string[] = [];
+    const h = setup({
+      asideEmotion: (tier) => {
+        asked.push(tier);
+        return undefined;
+      },
+    });
+    await start(h);
+
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("Hold on.");
+    await h.startLine("Hold on.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+
+    turn.release(() => "Back to it.");
+    await h.startLine("Back to it.");
+    await h.finishClip();
+    await settle();
+    await h.finishClip();
+
+    expect(asked).toEqual(["resume"]);
+    expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual(requests);
+    expect(h.bubbleCalls).toEqual(bubbleCalls);
   });
 
   it("finishes a break-off's last temporary line once, after it played, not after each line", async () => {

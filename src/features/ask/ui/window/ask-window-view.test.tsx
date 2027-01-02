@@ -629,6 +629,27 @@ it("marks the card while more of it sits below", () => {
   expect([scrollTo(0), scrollTo(200)]).toEqual([true, false]);
 });
 
+it("reports the shown card on set, on a same-height update, and when focusKey picks another card", () => {
+  const w = build([]);
+  const shown: string[] = [];
+  w.view.onShownCard((key) => shown.push(key));
+  act(() => w.view.set([PLUGIN, ASK], "유이"));
+  act(() => w.view.set([{ ...PLUGIN, phase: "busy" }], "유이"));
+  act(() => w.view.set([PLUGIN, ASK], "유이", "ask:a1"));
+  act(() => w.view.set([], "유이"));
+  expect(shown).toEqual(["plugin_request:r1", "plugin_request:r1", "ask:a1"]);
+});
+
+it("reports the shown card when the pager arrows move to another page", () => {
+  const w = build([PLUGIN, ASK]);
+  const shown: string[] = [];
+  w.view.onShownCard((key) => shown.push(key));
+  w.click(w.button(NEXT));
+  w.key("ArrowLeft");
+  w.key("ArrowRight");
+  expect(shown).toEqual(["ask:a1", "plugin_request:r1", "ask:a1"]);
+});
+
 it("asks for no new height when a fractional one rounds the other way in its own window", () => {
   const measure: (() => void)[] = [];
   vi.stubGlobal(
