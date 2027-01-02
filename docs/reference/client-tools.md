@@ -365,7 +365,7 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
-- `why` is normalized to one line, shown on the card, and spoken aloud when the card opens: up to 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent, with no pool fallback.
+- `why` is normalized to one line, shown on the card, and spoken when it opens the Ask window (not when queued or while busy): up to 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent, with no pool fallback.
 - A character's filler emotion rows are `voice.filler.emotions.<kind>` for the 16 lists and `tool`. Each reads the emotion in use (`"none"` when none); `null` goes back to the default, and the value holds for every filler language. Values are the ten emotions and `"none"`.
 
 #### The state snapshot
@@ -489,7 +489,7 @@ The decision model's provider, address, keys and acceptance have no row. A patch
 
 An allow write raises one Settings request for all of its allow paths. The character's Ask window shows it on its own card, whose title names the character.
 
-Each allow path has a line with its label and the value it changes from and to. Then come the `why`, quoted on one line up to 200 code points and spoken when the card opens, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
+Each allow path lists its label and changed values. Then come the `why` (one line, up to 200 code points, spoken when it opens the Ask window, not when queued or busy) and the shared-setting line. Below sit "Add a note", Deny and Allow.
 
 A raw `[SILENT]` keeps her silent with no pool fallback. A missing or blank `why` falls back to the `ask_allow` pool line, or `ask_allow_interject` on a break-off.
 
@@ -524,7 +524,7 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 - `monitor` matches index or name substring (case-insensitive, whole before part). Digits mean index. Omitting it captures her display.
 - Unknown or ambiguous `monitor` returns `error: no such display; displays: 0 "<name>", 1 "<name>"`.
 - When `privacy.screen_requests` is off, it raises the [Settings request](#settings-request) first. Any user note appends `; the user's note: <note>`.
-- Its `why` is shown on the card and spoken when the card opens: one line of at most 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent with no pool fallback.
+- Its `why` is shown on the card and spoken when it opens the Ask window (not when queued or while busy): one line of at most 200 code points, with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` keeps her silent with no pool fallback.
 - Deny returns `denied` or `denied: <note>`; timeout (60 s) returns `denied: no answer in 60 s`. Neither captures.
 - Screen Recording denial returns `error: screen recording permission is off` without prompting. Other failures return `error: <reason>` using the eleven capture tokens in [Not attached](client-context.md#not-attached), plus `error: screen capture is off` and `error: screen capture failed`.
 
@@ -609,7 +609,7 @@ An `hours` that is not a finite number throws, and one outside 1..336 is held to
 
 `add` and `remove` first raise a Plugin request: a card in the Ask window with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says any keys saved for it are deleted too (`src/features/ask/ui/plugin-request/plugin-facts.tsx`).
 
-When `add` or `remove` passes `why`, the card quotes it on one line, up to 200 code points, immediately below the facts box, and speaks it when the card opens.
+When `add` or `remove` passes `why`, the card quotes it on one line, up to 200 code points, immediately below the facts box, and speaks it when it opens the Ask window (not when queued or while busy).
 
 The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out answers `denied: no answer in 60 s`.
 

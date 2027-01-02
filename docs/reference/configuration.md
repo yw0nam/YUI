@@ -290,8 +290,8 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - `gap_ms` (`7000`), `gap_jitter_ms` (`1500`) and `gap_growth` (`2`) space the repeat lines.
 - `max_repeats` (`3`) caps the repeats before one long-wait line.
 - `long_wait_ms` (`40000`) is the silence before that long-wait line.
-- `pools` holds the default lines for each language (`ja`, `en`, `ko`): first, repeat and long-wait lines, per-tool lines with a `_default`, timeout and unreachable lines, Threads `threads_open` and `threads_raise`, and Ask `ask_allow` and `ask_choose`, spoken when the open Ask card has no spoken reason or question prompt of its own.
-- The break-off lines sit in those pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks and has no spoken reason or question prompt of its own, and `resume` to pick her speech up with.
+- `pools` holds default lines (`ja`, `en`, `ko`): first, repeat, long-wait, per-tool (`_default`), timeout, unreachable, `threads_open`, `threads_raise`, and Ask `ask_allow` / `ask_choose`, used when the open card has no spoken line (no `why`, or multi-question Ask without `title`).
+- Break-off lines sit in those pools: `ask_allow_interject` and `ask_choose_interject` for a card arriving mid-speech without its own spoken line (no `why`, or multi-question Ask without `title`), and `resume` to pick her speech up with.
 - The quit-confirm line sits in those pools: `quit_confirm` is said while she holds the Quit pill and asks before YUI quits.
 - The doze lines sit there too: `sleep_talk` as she dozes in the Focus armchair and for a message that finds her asleep, then `wake_light` or `wake_deep`, by depth, once her eyes are open.
 

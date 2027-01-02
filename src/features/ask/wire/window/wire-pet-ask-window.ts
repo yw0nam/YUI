@@ -39,21 +39,16 @@ export function wirePetAskWindow({
   // Her Ask performance is wired after the queue, so it attaches once it exists.
   let performance: AskPerformancePort | null = null;
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
-  let currentFrames: AskWindowFrame[] = [];
   const chip = createAskChip({
     mount: surfaces.askChipSlot,
     window,
     name,
-    onRetry: () => {
-      if (performance?.retryOpen) performance.retryOpen();
-      else window.send({ frames: currentFrames, name: name() });
-    },
+    onRetry: () => performance?.retryOpen?.(),
   });
 
   const queue = createAskQueue({
     surfaces: {
       setAsks(next) {
-        currentFrames = next;
         surfaces.setAsks(next);
         chip.setFrames(next);
         performance?.cardsChanged(next);
