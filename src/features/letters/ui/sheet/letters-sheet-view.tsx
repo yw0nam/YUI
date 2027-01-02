@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import {
   type PointerEvent as ReactPointerEvent,
+  type Ref,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
 import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
 import type { Letter } from "../../../../settings/letters/letters-store";
 import { Button } from "../../../../ui/controls/button/button";
+import { Tip, TooltipHost, type TooltipHostHandle } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
@@ -65,6 +67,7 @@ interface LettersSheetViewActions {
 
 interface LettersSheetViewProps {
   store: DrawStore<LettersSheetDraw>;
+  tooltip?: Ref<TooltipHostHandle>;
   face?: HTMLElement;
   actions: LettersSheetViewActions;
 }
@@ -86,7 +89,7 @@ function currentTextScale(doc: Document): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
-export function LettersSheetView({ store, face, actions }: LettersSheetViewProps) {
+export function LettersSheetView({ store, tooltip, face, actions }: LettersSheetViewProps) {
   const draw = useSyncExternalStore(store.subscribe, store.get);
   const {
     open,
@@ -226,6 +229,11 @@ export function LettersSheetView({ store, face, actions }: LettersSheetViewProps
 
   const showBack = mode === "past" || mode === "pastone";
   const showPastButton = past.length > 0 && !confirm;
+  const backLabel = t("letters.back");
+  const closeLabel = t("letters.close");
+  const newerLabel = t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria");
+  const olderLabel = t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria");
+  const readOnLabel = t("letters.read_on");
 
   const throwControls = confirm ? (
     <>
@@ -249,230 +257,239 @@ export function LettersSheetView({ store, face, actions }: LettersSheetViewProps
   );
 
   return (
-    <div ref={shellRef} className="yui-letters-shell">
-      <section
-        ref={cardRef}
-        className={clsx(
-          "yui-card-window",
-          "yui-letters",
-          shown && "is-open",
-          capped && "is-capped",
-        )}
-        role="dialog"
-        aria-label={t("letters.title")}
-        lang={locale}
-        data-side={side}
-      >
-        <div className="yui-letters__box">
-          <div
-            className="yui-card-window__head yui-letters__head"
-            onPointerDown={handleHeadPointerDown}
-          >
-            <span className="yui-card-window__kind">
-              <Icon name="letter" size={60} />
-            </span>
-            <div className="yui-card-window__titles">
-              <div className="yui-card-window__title-row">
-                {showBack && (
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    iconOnly
-                    className="yui-letters__back"
-                    aria-label={t("letters.back")}
-                    title={t("letters.back")}
-                    onClick={mode === "pastone" ? actions.onShowPast : actions.onBackFromPast}
-                  >
-                    <Glyph attrs={ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
-                  </Button>
+    <TooltipHost handle={tooltip}>
+      <div ref={shellRef} className="yui-letters-shell">
+        <section
+          ref={cardRef}
+          className={clsx(
+            "yui-card-window",
+            "yui-letters",
+            shown && "is-open",
+            capped && "is-capped",
+          )}
+          role="dialog"
+          aria-label={t("letters.title")}
+          lang={locale}
+          data-side={side}
+        >
+          <div className="yui-letters__box">
+            <div
+              className="yui-card-window__head yui-letters__head"
+              onPointerDown={handleHeadPointerDown}
+            >
+              <span className="yui-card-window__kind">
+                <Icon name="letter" size={60} />
+              </span>
+              <div className="yui-card-window__titles">
+                <div className="yui-card-window__title-row">
+                  {showBack && (
+                    <Tip text={backLabel}>
+                      <Button
+                        variant="quiet"
+                        size="sm"
+                        iconOnly
+                        className="yui-letters__back"
+                        aria-label={backLabel}
+                        onClick={mode === "pastone" ? actions.onShowPast : actions.onBackFromPast}
+                      >
+                        <Glyph attrs={ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
+                      </Button>
+                    </Tip>
+                  )}
+                  <div className="yui-card-window__title">{title}</div>
+                  <Tip text={closeLabel}>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      iconOnly
+                      className="yui-letters__close"
+                      aria-label={closeLabel}
+                      onClick={actions.onClose}
+                    >
+                      <Glyph attrs={ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
+                    </Button>
+                  </Tip>
+                </div>
+                <div className="yui-card-window__meta yui-letters__meta">
+                  {face && (
+                    <RefMount
+                      className="yui-card-window__face"
+                      mount={(host) => {
+                        host.append(face);
+                        return () => face.remove();
+                      }}
+                      deps={[face]}
+                    />
+                  )}
+                  <span className="yui-card-window__name" title={name}>
+                    {name}
+                  </span>
+                  {mode === "open" && shownOpen && open.length > 1 && (
+                    <div className="yui-card-window__pager">
+                      <span className="yui-card-window__count" aria-live="polite">
+                        {`${openIndex + 1}/${open.length}`}
+                      </span>
+                      <Tip text={newerLabel}>
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          iconOnly
+                          className={clsx(
+                            "yui-card-window__arrow",
+                            "yui-letters__arrow",
+                            hasNewerUnread && "is-dot",
+                          )}
+                          aria-disabled={atNewest || undefined}
+                          aria-label={newerLabel}
+                          onClick={() => {
+                            if (!atNewest) actions.onPage(-1);
+                          }}
+                        >
+                          <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
+                        </Button>
+                      </Tip>
+                      <Tip text={olderLabel}>
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          iconOnly
+                          className={clsx(
+                            "yui-card-window__arrow",
+                            "yui-letters__arrow",
+                            hasOlderUnread && "is-dot",
+                          )}
+                          aria-disabled={atOldest || undefined}
+                          aria-label={olderLabel}
+                          onClick={() => {
+                            if (!atOldest) actions.onPage(1);
+                          }}
+                        >
+                          <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
+                        </Button>
+                      </Tip>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <section
+              ref={bodyRef}
+              className={clsx(
+                "yui-letters__body",
+                plain && "is-plain",
+                scrollState.hasMore && "is-more",
+              )}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable letter region must be keyboard-scrollable
+              tabIndex={0}
+              aria-label={t("letters.body")}
+              onScroll={handleBodyScroll}
+            >
+              <div
+                key={swapKey}
+                ref={contentRef}
+                className={clsx("yui-letters__content", swapKey > 0 && "is-swap")}
+              >
+                {mode === "open" && shownOpen ? (
+                  <>
+                    {paragraphs(shownOpen.text).map((para, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs are static lines of one letter
+                      <p key={i}>{para}</p>
+                    ))}
+                    <p className="yui-letters__sign">{name}</p>
+                  </>
+                ) : mode === "past" ? (
+                  <ul className="yui-letters__past">
+                    {past.map((letter) => (
+                      <li key={letter.id}>
+                        <button
+                          type="button"
+                          className="yui-letters__past-btn"
+                          onClick={() => actions.onSelectPast(letter.id)}
+                        >
+                          <span className="yui-letters__past-first">
+                            {previewLine(letter.text)}
+                          </span>
+                          <span className="yui-letters__past-when">
+                            {letterDate(letter.written_at, now)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : mode === "pastone" && shownPast ? (
+                  <>
+                    {paragraphs(shownPast.text).map((para, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs are static lines of one letter
+                      <p key={i}>{para}</p>
+                    ))}
+                    <p className="yui-letters__sign">{name}</p>
+                  </>
+                ) : past.length > 0 ? (
+                  <p>{t("letters.none_new")}</p>
+                ) : (
+                  <>
+                    <p>{t("letters.none")}</p>
+                    <p>
+                      {t("letters.none_hint", {
+                        things: t("things.name"),
+                        row: t("things.own_time_title"),
+                      })}
+                    </p>
+                  </>
                 )}
-                <div className="yui-card-window__title">{title}</div>
+              </div>
+            </section>
+
+            <div
+              ref={arrowWrapRef}
+              className={clsx(
+                "yui-letters__on",
+                scrollState.canScroll && "is-on",
+                !scrollState.hasMore && "is-at-end",
+              )}
+            >
+              <Tip text={readOnLabel}>
                 <Button
                   variant="quiet"
                   size="sm"
                   iconOnly
-                  className="yui-letters__close"
-                  aria-label={t("letters.close")}
-                  title={t("letters.close")}
-                  onClick={actions.onClose}
+                  aria-label={readOnLabel}
+                  onClick={handleReadOn}
                 >
-                  <Glyph attrs={ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
+                  <Glyph attrs={ICON_ATTRS} paths={CHEVRON_DOWN_PATHS} />
                 </Button>
-              </div>
-              <div className="yui-card-window__meta yui-letters__meta">
-                {face && (
-                  <RefMount
-                    className="yui-card-window__face"
-                    mount={(host) => {
-                      host.append(face);
-                      return () => face.remove();
-                    }}
-                    deps={[face]}
-                  />
-                )}
-                <span className="yui-card-window__name" title={name}>
-                  {name}
-                </span>
-                {mode === "open" && shownOpen && open.length > 1 && (
-                  <div className="yui-card-window__pager">
-                    <span className="yui-card-window__count" aria-live="polite">
-                      {`${openIndex + 1}/${open.length}`}
-                    </span>
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      iconOnly
-                      className={clsx(
-                        "yui-card-window__arrow",
-                        "yui-letters__arrow",
-                        hasNewerUnread && "is-dot",
-                      )}
-                      aria-disabled={atNewest || undefined}
-                      aria-label={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}
-                      title={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}
-                      onClick={() => {
-                        if (!atNewest) actions.onPage(-1);
-                      }}
-                    >
-                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
-                    </Button>
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      iconOnly
-                      className={clsx(
-                        "yui-card-window__arrow",
-                        "yui-letters__arrow",
-                        hasOlderUnread && "is-dot",
-                      )}
-                      aria-disabled={atOldest || undefined}
-                      aria-label={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}
-                      title={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}
-                      onClick={() => {
-                        if (!atOldest) actions.onPage(1);
-                      }}
-                    >
-                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
-                    </Button>
-                  </div>
-                )}
-              </div>
+              </Tip>
             </div>
-          </div>
 
-          <section
-            ref={bodyRef}
-            className={clsx(
-              "yui-letters__body",
-              plain && "is-plain",
-              scrollState.hasMore && "is-more",
-            )}
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable letter region must be keyboard-scrollable
-            tabIndex={0}
-            aria-label={t("letters.body")}
-            onScroll={handleBodyScroll}
-          >
-            <div
-              key={swapKey}
-              ref={contentRef}
-              className={clsx("yui-letters__content", swapKey > 0 && "is-swap")}
-            >
-              {mode === "open" && shownOpen ? (
+            <div className={clsx("yui-letters__foot", confirm && "is-asking")}>
+              {mode === "open" && shownOpen && (
                 <>
-                  {paragraphs(shownOpen.text).map((para, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs are static lines of one letter
-                    <p key={i}>{para}</p>
-                  ))}
-                  <p className="yui-letters__sign">{name}</p>
-                </>
-              ) : mode === "past" ? (
-                <ul className="yui-letters__past">
-                  {past.map((letter) => (
-                    <li key={letter.id}>
-                      <button
-                        type="button"
-                        className="yui-letters__past-btn"
-                        onClick={() => actions.onSelectPast(letter.id)}
-                      >
-                        <span className="yui-letters__past-first">{previewLine(letter.text)}</span>
-                        <span className="yui-letters__past-when">
-                          {letterDate(letter.written_at, now)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : mode === "pastone" && shownPast ? (
-                <>
-                  {paragraphs(shownPast.text).map((para, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs are static lines of one letter
-                    <p key={i}>{para}</p>
-                  ))}
-                  <p className="yui-letters__sign">{name}</p>
-                </>
-              ) : past.length > 0 ? (
-                <p>{t("letters.none_new")}</p>
-              ) : (
-                <>
-                  <p>{t("letters.none")}</p>
-                  <p>
-                    {t("letters.none_hint", {
-                      things: t("things.name"),
-                      row: t("things.own_time_title"),
-                    })}
-                  </p>
+                  {throwControls}
+                  {showPastButton && (
+                    <Button variant="quiet" size="sm" onClick={actions.onShowPast}>
+                      {t("letters.past")}
+                    </Button>
+                  )}
                 </>
               )}
-            </div>
-          </section>
 
-          <div
-            ref={arrowWrapRef}
-            className={clsx(
-              "yui-letters__on",
-              scrollState.canScroll && "is-on",
-              !scrollState.hasMore && "is-at-end",
-            )}
-          >
-            <Button
-              variant="quiet"
-              size="sm"
-              iconOnly
-              aria-label={t("letters.read_on")}
-              title={t("letters.read_on")}
-              onClick={handleReadOn}
-            >
-              <Glyph attrs={ICON_ATTRS} paths={CHEVRON_DOWN_PATHS} />
-            </Button>
-          </div>
+              {mode === "pastone" && shownPast && throwControls}
 
-          <div className={clsx("yui-letters__foot", confirm && "is-asking")}>
-            {mode === "open" && shownOpen && (
-              <>
-                {throwControls}
-                {showPastButton && (
+              {mode === "blank" &&
+                (past.length > 0 ? (
                   <Button variant="quiet" size="sm" onClick={actions.onShowPast}>
                     {t("letters.past")}
                   </Button>
-                )}
-              </>
-            )}
-
-            {mode === "pastone" && shownPast && throwControls}
-
-            {mode === "blank" &&
-              (past.length > 0 ? (
-                <Button variant="quiet" size="sm" onClick={actions.onShowPast}>
-                  {t("letters.past")}
-                </Button>
-              ) : (
-                <Button variant="soft" size="sm" onClick={actions.onOpenThings}>
-                  {t("letters.open_things", { things: t("things.name") })}
-                </Button>
-              ))}
+                ) : (
+                  <Button variant="soft" size="sm" onClick={actions.onOpenThings}>
+                    {t("letters.open_things", { things: t("things.name") })}
+                  </Button>
+                ))}
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </TooltipHost>
   );
 }

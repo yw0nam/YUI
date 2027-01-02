@@ -2,7 +2,9 @@
 
 import "../../../../ui/controls/card-window/card-window.css";
 import "./letters-sheet.css";
+import { createRef } from "react";
 import type { Letter, LettersStore } from "../../../../settings/letters/letters-store";
+import type { TooltipHostHandle } from "../../../../ui/controls/tooltip";
 import { getLocale, subscribe as subscribeLocale } from "../../../../ui/i18n";
 import { createDrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
@@ -181,6 +183,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     deps.actions.close();
   }
 
+  const tooltip = createRef<TooltipHostHandle>();
   const container = document.createElement("div");
   container.className = "yui-letters-root";
   host.append(container);
@@ -189,6 +192,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     container,
     <LettersSheetView
       store={store}
+      tooltip={tooltip}
       face={deps.face}
       actions={{
         onPage(delta) {
@@ -310,6 +314,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     },
     leave() {
       if (disposed) return;
+      tooltip.current?.close();
       confirmTarget = null;
       sentReads.clear();
       store.set({ shown: false, confirm: false });

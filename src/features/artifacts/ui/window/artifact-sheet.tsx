@@ -1,9 +1,10 @@
 /** React view component for the read-only Artifact window sheet. */
 
 import clsx from "clsx";
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Button } from "../../../../ui/controls/button/button";
+import { Tip, TooltipHost, type TooltipHostHandle } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, CROSS_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../../ui/glyph/icon/icon";
@@ -41,6 +42,7 @@ function formatClock(shownAt: number): string {
 
 export interface ArtifactSheetProps {
   store: DrawStore<ArtifactWindowDraw>;
+  tooltip?: Ref<TooltipHostHandle>;
   startDragging: () => void;
   onCopy: () => void;
   onClose: (generation: number) => void;
@@ -50,6 +52,7 @@ export interface ArtifactSheetProps {
 
 export function ArtifactSheet({
   store,
+  tooltip,
   startDragging,
   onCopy,
   onClose,
@@ -128,94 +131,100 @@ export function ArtifactSheet({
         : t("artifact_window.copy");
   const copyTextLabel =
     copyState === "failed" ? t("artifact_window.copy_failed") : t("artifact_window.copy");
+  const closeLabel = t("artifact_window.close");
 
   return (
-    <div className="yui-artifact-shell">
-      {payload ? (
-        <section
-          className={clsx(
-            "yui-artifact-window",
-            entered && "is-entered",
-            closing && "is-closing",
-            instant && "is-instant",
-            updating && "is-updating",
-          )}
-          data-side={side}
-          data-density="compact"
-          lang={locale}
-          aria-label={payload.title}
-        >
-          <header className="yui-artifact__head" onPointerDown={handleHeadPointerDown}>
-            <Icon name="doc" size={28} />
-            <div className="yui-artifact__title-block">
-              <h1 className="yui-artifact__title">{payload.title}</h1>
-              <div className="yui-artifact__meta">
-                {payload.kind === "code" && payload.language?.trim() && (
-                  <span className="yui-artifact__kind-pill">{payload.language.trim()}</span>
-                )}
-                <span className="yui-artifact__name">{payload.name}</span>
-                {stamp !== "" && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className={clsx(payload.updated && "yui-artifact__fresh")}>{stamp}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="yui-artifact__actions">
-              <Button
-                size="sm"
-                className={clsx(
-                  "yui-artifact__copy",
-                  copyState === "copied" && "is-copied",
-                  copyState === "failed" && "is-copy-failed",
-                )}
-                aria-label={copyAriaLabel}
-                onClick={onCopy}
-              >
-                <span className="yui-artifact__copy-icon-wrap" aria-hidden="true">
-                  <Glyph attrs={{ ...ICON_ATTRS, className: "icon-copy" }} paths={COPY_PATHS} />
-                  <Glyph attrs={{ ...ICON_ATTRS, className: "icon-check" }} paths={CHECK_PATHS} />
-                </span>
-                <span>{copyTextLabel}</span>
-              </Button>
-              <Button
-                variant="quiet"
-                iconOnly
-                aria-label={t("artifact_window.close")}
-                title={t("artifact_window.close")}
-                onClick={() => onClose(payload.generation)}
-              >
-                <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-              </Button>
-            </div>
-          </header>
-
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks from rendered link buttons */}
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: native <button> elements fire click on Enter/Space */}
-          <div
-            ref={bodyRef}
-            className={clsx("yui-artifact__body", updating && "is-flash")}
-            onClick={handleBodyClick}
-          >
-            {payload.kind === "markdown" ? (
-              <div key="markdown" ref={proseRef} className="yui-artifact__prose" />
-            ) : payload.kind === "html" ? (
-              <div key="html" ref={proseRef} className="yui-report" />
-            ) : payload.kind === "code" ? (
-              <pre className="yui-artifact__code-pre">
-                <CodeHighlight content={payload.content} language={payload.language} />
-              </pre>
-            ) : (
-              <pre className="yui-artifact__text">{payload.content}</pre>
+    <TooltipHost handle={tooltip}>
+      <div className="yui-artifact-shell">
+        {payload ? (
+          <section
+            className={clsx(
+              "yui-artifact-window",
+              entered && "is-entered",
+              closing && "is-closing",
+              instant && "is-instant",
+              updating && "is-updating",
             )}
-          </div>
-        </section>
-      ) : null}
+            data-side={side}
+            data-density="compact"
+            lang={locale}
+            aria-label={payload.title}
+          >
+            <header className="yui-artifact__head" onPointerDown={handleHeadPointerDown}>
+              <Icon name="doc" size={28} />
+              <div className="yui-artifact__title-block">
+                <h1 className="yui-artifact__title">{payload.title}</h1>
+                <div className="yui-artifact__meta">
+                  {payload.kind === "code" && payload.language?.trim() && (
+                    <span className="yui-artifact__kind-pill">{payload.language.trim()}</span>
+                  )}
+                  <span className="yui-artifact__name">{payload.name}</span>
+                  {stamp !== "" && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className={clsx(payload.updated && "yui-artifact__fresh")}>
+                        {stamp}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="yui-artifact__actions">
+                <Button
+                  size="sm"
+                  className={clsx(
+                    "yui-artifact__copy",
+                    copyState === "copied" && "is-copied",
+                    copyState === "failed" && "is-copy-failed",
+                  )}
+                  aria-label={copyAriaLabel}
+                  onClick={onCopy}
+                >
+                  <span className="yui-artifact__copy-icon-wrap" aria-hidden="true">
+                    <Glyph attrs={{ ...ICON_ATTRS, className: "icon-copy" }} paths={COPY_PATHS} />
+                    <Glyph attrs={{ ...ICON_ATTRS, className: "icon-check" }} paths={CHECK_PATHS} />
+                  </span>
+                  <span>{copyTextLabel}</span>
+                </Button>
+                <Tip text={closeLabel}>
+                  <Button
+                    variant="quiet"
+                    iconOnly
+                    aria-label={closeLabel}
+                    onClick={() => onClose(payload.generation)}
+                  >
+                    <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
+                  </Button>
+                </Tip>
+              </div>
+            </header>
 
-      <div className="yui-artifact__sr-only" role="status" aria-live="polite">
-        {announcement}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks from rendered link buttons */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: native <button> elements fire click on Enter/Space */}
+            <div
+              ref={bodyRef}
+              className={clsx("yui-artifact__body", updating && "is-flash")}
+              onClick={handleBodyClick}
+            >
+              {payload.kind === "markdown" ? (
+                <div key="markdown" ref={proseRef} className="yui-artifact__prose" />
+              ) : payload.kind === "html" ? (
+                <div key="html" ref={proseRef} className="yui-report" />
+              ) : payload.kind === "code" ? (
+                <pre className="yui-artifact__code-pre">
+                  <CodeHighlight content={payload.content} language={payload.language} />
+                </pre>
+              ) : (
+                <pre className="yui-artifact__text">{payload.content}</pre>
+              )}
+            </div>
+          </section>
+        ) : null}
+
+        <div className="yui-artifact__sr-only" role="status" aria-live="polite">
+          {announcement}
+        </div>
       </div>
-    </div>
+    </TooltipHost>
   );
 }

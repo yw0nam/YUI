@@ -4,6 +4,11 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLettersStore, type Letter } from "../../../../settings/letters/letters-store";
+import {
+  hoverTip,
+  keyboardFocus,
+  shownTip,
+} from "../../../../ui/controls/tooltip/tip-test-helpers";
 import { setLocale } from "../../../../ui/i18n";
 import { createLettersSheet, type LetterRef, type LettersSheet } from "./letters-sheet";
 
@@ -63,6 +68,7 @@ afterEach(() => {
     for (const s of mounted.splice(0)) s.dispose();
   });
   document.body.replaceChildren();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -295,5 +301,62 @@ describe("createLettersSheet", () => {
     const head = host.querySelector(".yui-letters__head");
     expect(head?.contains(face)).toBe(true);
     expect(head?.textContent).toContain("Yui");
+  });
+
+  it("tips the icon buttons through the shared tooltip, dismisses on Escape before closing, and clears on leave", () => {
+    vi.useFakeTimers();
+    const { store, host, sheet, close } = setup();
+    mustWrite(store, { text: "Older open letter." }, 1000);
+    mustWrite(store, { text: "Newer open letter." }, 2000);
+    const past = mustWrite(store, { text: "Past letter." }, 500);
+    store.close(past.id, 1500);
+
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
+
+    const closeBtn = within(host).getByRole("button", { name: "Close" });
+    const newerBtn = within(host).getByRole("button", { name: "Newer letter" });
+    const olderBtn = within(host).getByRole("button", { name: "Older letter, unread" });
+    const readOnBtn = within(host).getByRole("button", { name: "Read on" });
+
+    expect(newerBtn.getAttribute("aria-disabled")).toBe("true");
+    for (const [btn, label] of [
+      [closeBtn, "Close"],
+      [newerBtn, "Newer letter"],
+      [olderBtn, "Older letter, unread"],
+      [readOnBtn, "Read on"],
+    ] as const) {
+      expect(btn.hasAttribute("title")).toBe(false);
+      keyboardFocus(btn);
+      act(() => vi.advanceTimersByTime(1));
+      expect(shownTip()).toBe(label);
+      act(() => {
+        fireEvent.keyDown(btn, { key: "Escape" });
+        vi.advanceTimersByTime(1);
+      });
+      expect(shownTip()).toBeUndefined();
+      expect(close).not.toHaveBeenCalled();
+    }
+
+    fireEvent.click(within(host).getByRole("button", { name: "Past letters" }));
+    const backBtn = within(host).getByRole("button", { name: "Back" });
+    expect(backBtn.hasAttribute("title")).toBe(false);
+    keyboardFocus(backBtn);
+    act(() => vi.advanceTimersByTime(1));
+    expect(shownTip()).toBe("Back");
+
+    act(() => {
+      fireEvent.keyDown(backBtn, { key: "Escape" });
+      vi.advanceTimersByTime(1);
+    });
+    expect(shownTip()).toBeUndefined();
+    expect(close).not.toHaveBeenCalled();
+
+    hoverTip(backBtn);
+    act(() => vi.advanceTimersByTime(150));
+    expect(shownTip()).toBe("Back");
+
+    act(() => sheet.leave());
+    act(() => vi.advanceTimersByTime(1));
+    expect(shownTip()).toBeUndefined();
   });
 });

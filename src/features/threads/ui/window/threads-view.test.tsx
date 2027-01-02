@@ -8,8 +8,10 @@ import { readFileSync } from "node:fs";
 import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AttachedThread, Thread, ThreadsSnapshot } from "../../../../contract";
+import { keyboardFocus, shownTip } from "../../../../ui/controls/tooltip/tip-test-helpers";
 import { setLocale } from "../../../../ui/i18n";
 import type { TabBody, TabShell } from "./tab-body";
+import { listShortcut } from "./threads-keys";
 import { createThreadsView, type ThreadsView } from "./threads-view";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -743,4 +745,16 @@ it("anchors the transcript at its newest entry with a column-reverse scroll", ()
   expect(readFileSync("src/features/threads/ui/window/thread-pane.css", "utf8")).toMatch(
     /\.yui-threads-pane__transcript \{[^}]*flex-direction:\s*column-reverse/,
   );
+});
+
+it("tips the sidebar toggle through the shared tooltip on focus, with no native title", () => {
+  const { $ } = build();
+  const toggle = $<HTMLButtonElement>(".yui-threads__toggle");
+  const expected = `Sidebar (${listShortcut().label})`;
+
+  expect(toggle.hasAttribute("title")).toBe(false);
+
+  keyboardFocus(toggle);
+  expect(shownTip()).toBe(expected);
+  expect(toggle.getAttribute("aria-describedby")).toBe("yui-hint-tip");
 });

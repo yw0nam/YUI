@@ -2,6 +2,8 @@
 
 import "./artifact-window.css";
 import "../report/artifact-report.css";
+import { createRef } from "react";
+import type { TooltipHostHandle } from "../../../../ui/controls/tooltip";
 import { copyText } from "../../../../ui/copy-text/copy-text";
 import { getLocale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore } from "../../../../ui/react-root/draw-store";
@@ -106,6 +108,7 @@ export function createArtifactWindowView(deps: {
     emitClose(current.generation);
   }
 
+  const tooltip = createRef<TooltipHostHandle>();
   const container = document.createElement("div");
   container.className = "yui-artifact-root";
   deps.mount.append(container);
@@ -114,6 +117,7 @@ export function createArtifactWindowView(deps: {
     container,
     <ArtifactSheet
       store={store}
+      tooltip={tooltip}
       startDragging={deps.startDragging}
       onCopy={handleCopy}
       onClose={emitClose}
@@ -165,6 +169,7 @@ export function createArtifactWindowView(deps: {
     close(generation) {
       if (disposed) return;
       if (store.get().payload?.generation !== generation) return;
+      tooltip.current?.close();
       store.set({ closing: true });
     },
 

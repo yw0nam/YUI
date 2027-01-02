@@ -207,7 +207,7 @@
     width: 264px;
     border-right: 1px solid var(--yui-edge);
     box-shadow: var(--yui-float);
-    animation: yui-threads-overlay-in 160ms var(--yui-ease);
+    animation: yui-threads-overlay-in var(--yui-dur-fast) var(--yui-ease);
   }
 }
 

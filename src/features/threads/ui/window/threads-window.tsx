@@ -17,7 +17,7 @@ import type { ThreadsTab as TabId } from "../../../../io/bridge/settings-bridge"
 import type { ThreadTurnsLevel } from "../../../../settings/threads/thread-turns-settings";
 import { Button } from "../../../../ui/controls/button/button";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../../ui/controls/tabs";
-import { TooltipHost } from "../../../../ui/controls/tooltip";
+import { Tip, TooltipHost } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
@@ -105,17 +105,18 @@ export function ThreadsWindow({
             if (!(e.target as Element).closest("button")) onHeadPointerDown(e.nativeEvent);
           }}
         >
-          <Button
-            className="yui-threads__toggle"
-            variant="quiet"
-            iconOnly
-            aria-controls={THREADS_LIST_ID}
-            aria-keyshortcuts={shortcut.aria}
-            aria-label={sidebar}
-            title={`${sidebar} (${shortcut.label})`}
-          >
-            <Glyph attrs={ICON_ATTRS} paths={SIDEBAR_PATHS} />
-          </Button>
+          <Tip text={`${sidebar} (${shortcut.label})`}>
+            <Button
+              className="yui-threads__toggle"
+              variant="quiet"
+              iconOnly
+              aria-controls={THREADS_LIST_ID}
+              aria-keyshortcuts={shortcut.aria}
+              aria-label={sidebar}
+            >
+              <Glyph attrs={ICON_ATTRS} paths={SIDEBAR_PATHS} />
+            </Button>
+          </Tip>
           <Tabs.List
             className="yui-threads__tabs"
             aria-label={t("threads.tabs_aria")}
