@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }));
+const mocks = vi.hoisted(() => ({
+  isTauri: vi.fn<typeof import("../../tauri-env").isTauri>(() => false),
+}));
 
-vi.mock("../../tauri-env", () => ({ isTauri: mocks.isTauri }));
+vi.mock(
+  "../../tauri-env",
+  () => ({ isTauri: mocks.isTauri }) satisfies Partial<typeof import("../../tauri-env")>,
+);
 
 const shortcut = vi.hoisted(() => ({
   register: vi.fn<typeof import("@tauri-apps/plugin-global-shortcut").register>(),

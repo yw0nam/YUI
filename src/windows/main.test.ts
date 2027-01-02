@@ -18,10 +18,14 @@ const h = vi.hoisted(() => ({
   stageRendererError: null as Error | null,
 }));
 
-vi.mock("../logger", () => ({
-  initLogger: async () => {},
-  createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
-}));
+vi.mock(
+  "../logger",
+  () =>
+    ({
+      initLogger: async () => {},
+      createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
+    }) satisfies Partial<typeof import("../logger")>,
+);
 // WebGL: the stage stays out of jsdom.
 vi.mock("../app/stage/stage-renderer", () => ({
   createStageRenderer: vi.fn<typeof import("../app/stage/stage-renderer").createStageRenderer>(
