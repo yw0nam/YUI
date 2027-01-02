@@ -370,7 +370,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 
 ## Artifact offers
 
-`features/artifacts/wire/offer/artifact-offer.ts` logs through the `wire-artifact-window` logger that `features/artifacts/wire/window/wire-artifact-window.ts` hands it at boot. Titles and content are never logged.
+`features/artifacts/ui/offer/artifact-offer.ts` logs through the `wire-artifact-window` logger that `features/artifacts/wire/window/wire-artifact-window.ts` hands it at boot. Titles and content are never logged.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|

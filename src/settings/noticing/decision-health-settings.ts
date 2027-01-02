@@ -1,6 +1,5 @@
 /** How the decision model last answered, under yui.decision-health: the noticing requests and a key check write it. */
 
-import { localDay } from "../local-day";
 import { createPersistedStore, isPlainObject, localStorageStore } from "../persisted-store";
 
 const KINDS = ["ok", "refused", "used_up", "unreachable"] as const;
@@ -13,19 +12,31 @@ export interface DecisionHealth {
   usedUpAt?: string;
 }
 
+/** The time a used-up quota opens again, or undefined when it has no scheduled reset. */
+export function quotaResetAt(health: Readonly<DecisionHealth>): number | undefined {
+  if (health.kind !== "used_up") return undefined;
+  if (health.resetsAt !== undefined) {
+    const at = Date.parse(health.resetsAt);
+    return Number.isNaN(at) ? undefined : at;
+  }
+  if (health.usedUpAt !== undefined) {
+    const at = Date.parse(health.usedUpAt);
+    if (Number.isNaN(at)) return undefined;
+    const day = new Date(at);
+    day.setHours(24, 0, 0, 0);
+    return day.getTime();
+  }
+  return undefined;
+}
+
 /** Whether the decision model may be asked at `now` from the stored health. */
 export function mayAsk(health: Readonly<DecisionHealth>, now: number): boolean {
   if (health.kind === "refused") return false;
   if (health.kind !== "used_up") return true;
-  if (health.resetsAt !== undefined) {
-    const at = Date.parse(health.resetsAt);
-    return Number.isNaN(at) || now >= at;
-  }
-  if (health.usedUpAt !== undefined) {
-    const at = Date.parse(health.usedUpAt);
-    return Number.isNaN(at) || localDay(now) > localDay(at);
-  }
-  return false;
+  const at = quotaResetAt(health);
+  if (at !== undefined) return now >= at;
+  // An unreadable time leaves no reset to wait for, so the quota may be asked at once.
+  return health.resetsAt !== undefined || health.usedUpAt !== undefined;
 }
 
 /** The health as the next request reads it: a used-up quota that may be asked again counts as okay. */

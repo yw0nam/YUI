@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
 import type { Letter } from "../../../../settings/letters/letters-store";
 import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
@@ -196,7 +197,7 @@ export function LettersSheetView({ store, face, actions }: LettersSheetViewProps
   function handleReadOn(): void {
     const body = bodyRef.current;
     if (!body) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion();
     body.scrollBy({
       top: Math.max(40, body.clientHeight - READ_ON_OVERLAP_PX),
       behavior: reduced ? "auto" : "smooth",
