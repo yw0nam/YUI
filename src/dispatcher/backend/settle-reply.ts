@@ -7,7 +7,7 @@ import type { WebSocketCallDeps } from "./websocket-call";
 
 /** The subset of `createBackendCaller`'s deps that settling a reply reads. */
 export interface SettleDeps extends Pick<WebSocketCallDeps, "turnOutput"> {
-  /** B4 speech-gate outcome sink — whether the turn returned speech text, independent of TTS. */
+  /** Speech-gate outcome sink — whether the turn returned speech text, independent of TTS. */
   reportSpokeText?: (turnId: number, spoke: boolean) => void;
   /** render directive sink (applyDirective). */
   renderer: Pick<Renderer, "applyDirective">;
@@ -33,12 +33,7 @@ export function createReplySettler(deps: SettleDeps, log: Logger): ReplySettler 
   function settle(args: SettleArgs): boolean {
     const { envelope, streamedAny, cueStreamed } = args;
 
-    // B5 (render half): when per-beat cue streamed and speech present (streamedAny), TTS pipeline
-    //   applies cue audio-timed at sentence playback — don't double-apply here.
-    //   Otherwise (no cue, or cue but silent turn), apply once at completed:
-    //   firing≠judgment — silent-turn-with-cue still renders emotion/motion,
-    //   and completed-only backend without express streaming is preserved.
-    //   An envelope carrying neither channel renders nothing: expression and motion stay as they are.
+    // The TTS pipeline owns streamed cues only when speech also streamed; otherwise (including a silent turn with a cue) the envelope applies here.
     const pipelineOwnsCues = cueStreamed && streamedAny;
     const carriesChannel = "emotion" in envelope || "motion" in envelope;
     if (pipelineOwnsCues || !carriesChannel) {
@@ -68,8 +63,7 @@ export function createReplySettler(deps: SettleDeps, log: Logger): ReplySettler 
       deps.turnOutput?.cue({ voice: envelope.voice });
     }
 
-    // B4 (speech gate): speak only when speech_text has non-whitespace text and is not the [SILENT] token.
-    //   Whitespace-only text or a bare [SILENT] = silence — no separate flag/decision, no failure outcome.
+    // Blank speech_text or a bare [SILENT] token means silence, not a failure, with no separate flag.
     const silentToken = isSilenceToken(envelope.speech_text);
     if (streamedAny) {
       // Streaming path: delta already drove speech, only signal end (don't call speak).

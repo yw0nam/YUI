@@ -58,7 +58,7 @@ import {
 } from "./perch-watch";
 import { createPlacement } from "./placement";
 
-const log = createLogger("window-drop");
+const log = createLogger("window-drop-source");
 
 /** Tauri event channel every window hears at a native drag's release; the payload is the dragged window's label. */
 const RELEASE_EVENT = "window_drop_release";

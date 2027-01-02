@@ -17,23 +17,8 @@ walk("src");
 // Namespaces that predate the rule and are cited by log-line docs and skills; the list only shrinks.
 const KNOWN = new Set([
   "src/app/bootstrap-configured.ts:bootstrap",
-  "src/app/message/wire-message-surface-ops.ts:message-bootstrap",
-  "src/app/settings-window/wire-settings-window.ts:settings-bootstrap",
-  "src/app/stage/wire-window-geometry.ts:window-geometry",
-  "src/app/turn/turn-core.ts:bootstrap",
-  "src/dispatcher/sources/gesture/window-drop/perch-watch.ts:window-drop",
-  "src/dispatcher/sources/gesture/window-drop/placement.ts:window-drop",
-  "src/dispatcher/sources/gesture/window-drop/window-drop-source.ts:window-drop",
-  "src/io/bridge/core/bridge-core.ts:settings-bridge",
-  "src/io/window/capture/tauri-screen.ts:screen",
-  "src/io/window/pet/gesture/click-gesture.ts:drag",
-  "src/io/window/pet/gesture/window-drag.ts:drag",
-  "src/io/window/pet/window-resize-source.ts:window-resize",
   "src/renderer/index.ts:renderer",
-  "src/windows/devtools-main.ts:devtools-bootstrap",
   "src/windows/main.ts:bootstrap",
-  "src/windows/message-main.ts:message-bootstrap",
-  "src/windows/settings-main.ts:settings-bootstrap",
 ]);
 
 const EVENT = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;

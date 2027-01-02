@@ -66,7 +66,7 @@ export function createStreamAttempt(
 ): StreamAttempt {
   async function run(args: AttemptArgs): Promise<AttemptResult> {
     const { turn, owner, externalSignal, abort, request, streamOpts, endThinking } = args;
-    // B3: Receive ControlEnvelope from chat-client's completed event (no SSE re-parsing).
+    // chat-client's completed event carries the ControlEnvelope without re-parsing SSE.
     let envelope: ControlEnvelope | undefined;
     // Streaming speech: did at least one delta arrive (completion drives turnOutput.end branching).
     let streamedAny = false;

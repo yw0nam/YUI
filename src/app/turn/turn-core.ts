@@ -62,7 +62,7 @@ import { wireBackendCommands } from "./websocket/wire-backend-commands";
 import { wireStopButton, wireWebSocketTransport } from "./websocket/wire-websocket";
 import { type DispatcherSources, wireDispatcher } from "./wire-dispatcher";
 
-const log = createLogger("bootstrap");
+const log = createLogger("turn-core");
 
 type DispatcherDeps = Parameters<typeof wireDispatcher>[0];
 

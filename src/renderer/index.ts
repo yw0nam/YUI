@@ -253,14 +253,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     sampleFace: (now) => emotion.sampleAt(now),
   });
 
-  // ── VrmParticipant unification ──────────────────────────────────────────
-  // pins/grounding/gaze/emotion/mouth share the same per-frame lifecycle (adopt on load,
-  // step before vrm.update, drop on dispose, report convergence) under mismatched
-  // vocabularies (onVrmLoaded/onVrmDisposed/reset; step; isConverging/isFading/
-  // openValue). buildVrmParticipants adapts each once here (not per frame, so the
-  // per-frame step loop stays monomorphic) into the fixed order animate() already
-  // ran them in: scene and bones (pins/grounding/gaze) before expression weights (emotion/mouth), all
-  // before vrm.update. Order + adapter wiring is unit-tested in vrm-participant.test.ts.
+  // VrmParticipants adapt once here and step in a fixed order: scene and bones before expression weights, all before vrm.update.
   const grounding = createGrounding({
     groundedWeight: () => motion.groundedWeight(),
     perchOffsetY: () => pins.perchOffsetY(),

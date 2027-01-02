@@ -18,7 +18,7 @@ import { containsSeat } from "../../../../io/window/geometry/perch";
 import { createLogger } from "../../../../logger";
 import type { DropInvoke, DropWindow } from "./perch-watch";
 
-const log = createLogger("window-drop");
+const log = createLogger("placement");
 
 /** What a commit landed on; placement only reads the kind. */
 interface CommitOutcome {

@@ -13,7 +13,7 @@ import { wireSettingsWindow } from "../app/settings-window/wire-settings-window"
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
 
-const log = createLogger("settings-bootstrap");
+const log = createLogger("settings-main");
 
 async function bootstrap(): Promise<void> {
   excludeOwnOriginFromCorsFetch();

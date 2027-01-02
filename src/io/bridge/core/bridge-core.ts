@@ -13,7 +13,7 @@ import { createLogger } from "../../../logger";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
 import { isTauri } from "../../../tauri-env";
 
-const log = createLogger("settings-bridge");
+const log = createLogger("bridge-core");
 
 export type WindowKind =
   | "pet"
