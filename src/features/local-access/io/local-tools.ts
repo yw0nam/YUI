@@ -57,7 +57,8 @@ export interface LocalAccessToolsDeps {
 
 type ToolArgs = Record<string, unknown>;
 
-const WHY_DESCRIPTION = "why this call is made, shown when the user is asked for access";
+const WHY_DESCRIPTION =
+  "her spoken line when the card opens (also shown on it): one sentence in her voice and the user's language";
 /** 60 s Ask card plus up to 10 s for the operation after Allow. */
 const TOOL_WAIT_MS = 70_000;
 /** 60 s Ask card, 60 s of command, and 10 s for the 2 s drain and the IPC. */
