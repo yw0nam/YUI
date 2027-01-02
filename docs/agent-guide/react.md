@@ -49,20 +49,20 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts`.
 - Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/features/quick-controls/ui/sections/key-row/key-row.tsx` (`apiKey`).
 - Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts`). It keeps one value until the source notifies, so React sees no change between notifies: `src/features/quick-controls/ui/tabs/talk/talk-tab-view.tsx` (`proactive`).
-- `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/features/quick-controls/ui/preset/preset-scope.tsx` (`useNotify`).
+- `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/features/quick-controls/ui/preset/use-edited-name.ts` (`useNotify`).
 - Do not add a global state library.
 
 ## 7. Effects
 
 - Put logic caused by a user action in its event handler, not in an effect: `src/features/quick-controls/ui/sections/key-row/key-row.tsx` (`handleBlur`).
 - Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/features/quick-controls/ui/connection/setup/guided-setup.tsx`.
-- Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/features/quick-controls/ui/sections/key-entry/paste-key-row.tsx`. Example, a DOM write before paint: `src/features/quick-controls/ui/sections/key-row/key-row.tsx`.
+- Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/features/quick-controls/ui/sections/key-entry/use-paste-key.ts`. Example, a DOM write before paint: `src/features/quick-controls/ui/sections/key-row/key-row.tsx`.
 - Before adding an effect, read https://react.dev/learn/you-might-not-need-an-effect.
 
 ## 8. Refs and handles
 
 - `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
-- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx` (`TabsHandle`).
+- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/use-tabs.ts` (`TabsHandle`).
 - Type the prop as `Ref<T>`, not `RefObject<T | null>`. The `child-handle` concept rule rejects the `{ current: null }` literal and a `RefObject<…Handle>` or `RefObject<…Commit>` prop.
 
 ## 9. Styling
@@ -92,10 +92,9 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 12. Existing code
 
 - Code written before these rules is fixed when its file is next touched:
-  - props typed inline or as `props:`: `src/features/quick-controls/ui/sections/server-line/server-line.tsx`
-  - hook files without the `use-` prefix: `src/features/quick-controls/ui/sections/endpoint-fields/endpoint-form.ts`
+  - props typed inline: `src/features/quick-controls/ui/sections/status-line/status-line.tsx`
+  - hook files without the `use-` prefix: `src/features/ask/ui/window/ask-window-height.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`
-  - test files named `qc-*.test.tsx`: `src/features/quick-controls/ui/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/features/quick-controls/ui/plugins/plugin-parts.tsx` (`yui-plg-chev`)
 - The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
 

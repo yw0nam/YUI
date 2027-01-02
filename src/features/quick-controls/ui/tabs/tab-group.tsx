@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { Toggletip } from "../../../../ui/controls/toggletip/toggletip";
 import { t } from "../../../../ui/i18n";
-import { type Scope, scopeLineText, useTabScope } from "./tab-scope";
+import { scopeLineText } from "./tab-scope";
+import { type Scope, useTabScope } from "./use-tab-scope";
 
 interface TabGroupProps {
   scope: Scope;

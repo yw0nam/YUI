@@ -603,7 +603,7 @@ body {
     <h2>Implementation notes (shared card, keyboard &amp; DESIGN.md)</h2>
     <ul>
       <li><b>Shared card override (the one change):</b> Uses shared <code>.yui-btn</code> sizing and styles for <code>Deny</code> (outline), <code>Run once</code> (<code>.yui-settings-card__allow</code> filled primary), and <code>Allow this command here for this session</code> (outline, full width). The only override the implementation brings to the shared card is allowing button labels to wrap (<code>white-space: normal</code>, with <code>padding-block: 5px</code> on the wrapped session button) so the long label fits inside <code>350 px</code> at <code>140%</code> text without horizontal overflow.</li>
-      <li><b>Focus, Escape, and DOM order:</b> Initial focus lands on the card heading (<code>h2.yui-ask-window__title</code>, <code>tabindex="-1"</code>), never on an approve button. Pressing <code>Escape</code> on any waiting card runs <code>later()</code> (confirmed in <code>src/features/ask/ui/window/ask-window-keys.ts:29-34</code>): hides the Ask window, answers nothing, and leaves the request waiting on the Ask chip. DOM/tab order: card heading (initial focus) → <code>Later</code> → note textarea (when open) → <code>Add a note</code> (when closed) → <code>Deny</code> → <code>Run once</code> → <code>Allow this command here for this session</code>.</li>
+      <li><b>Focus, Escape, and DOM order:</b> Initial focus lands on the card heading (<code>h2.yui-ask-window__title</code>, <code>tabindex="-1"</code>), never on an approve button. Pressing <code>Escape</code> on any waiting card runs <code>later()</code> (confirmed in <code>src/features/ask/ui/window/use-ask-keys.ts:35-43</code>): hides the Ask window, answers nothing, and leaves the request waiting on the Ask chip. DOM/tab order: card heading (initial focus) → <code>Later</code> → note textarea (when open) → <code>Add a note</code> (when closed) → <code>Deny</code> → <code>Run once</code> → <code>Allow this command here for this session</code>.</li>
       <li><b>Command wrapping:</b> Command text breaks at spaces first and breaks inside a token only when one token exceeds the line width (<code>overflow-wrap: break-word</code>, not <code>anywhere</code>).</li>
       <li><b>DESIGN.md §3 Typography addition:</b> Extend the approved-command monospace exception (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) from the Plugin request card's launch command to a command the user reads before approving on the <code>yui_exec</code> Ask card and its active allowance row in Settings › Permissions › Local files and commands.</li>
     </ul>
@@ -1522,7 +1522,7 @@ body {
   $("#step-next").addEventListener("click", () => goFrame(state.frameIdx + 1));
 
   document.addEventListener("keydown", (e) => {
-    // Escape on a waiting Ask card runs Later (ask-window-keys.ts:29-34).
+    // Escape on a waiting Ask card runs Later (use-ask-keys.ts:35-43).
     const laterBtn = $("#ask-later");
     if (e.key === "Escape" && laterBtn && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();

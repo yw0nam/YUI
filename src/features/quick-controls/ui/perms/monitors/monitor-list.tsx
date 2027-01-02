@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import "../../asset-list/asset-list.css";
 import "./monitor-list.css";
 import type { MonitorInfo } from "../../../../../io/window/capture/screen-source-provider";
 import type { createScreenshotSettings } from "../../../../../settings/capture/screenshot-settings";

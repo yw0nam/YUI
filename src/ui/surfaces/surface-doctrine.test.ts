@@ -117,9 +117,16 @@ describe("surfaces.css — input error uses doctrine tokens", () => {
 // The divider above the start-fresh footer is the History tab's one separator;
 // a border on the retention note would stack a second rule right beside it.
 describe("history-section.css — a single separator above the start-fresh footer", () => {
-  it(".yui-hist__foot carries no border of its own", () => {
+  it(".yui-hist__foot owns its layout and muted typography with no border of its own", () => {
     const css = read("../../features/quick-controls/ui/history/history-section.css");
-    expect(extractBlock(css, ".yui-hist__foot")).not.toMatch(/border-top/);
+    const block = extractBlock(css, ".yui-hist__foot");
+    expect(block).not.toMatch(/border-top/);
+    expect(block).toMatch(/margin:\s*0;/);
+    expect(block).toMatch(/padding:\s*0\.625rem 0\.875rem/);
+    expect(block).toMatch(/font-size:\s*var\(--yui-fs-sub\)/);
+    expect(block).toMatch(/line-height:\s*1\.5/);
+    expect(block).toMatch(/color:\s*var\(--yui-text-mute\)/);
+    expect(block).toMatch(/text-wrap:\s*pretty/);
   });
 });
 

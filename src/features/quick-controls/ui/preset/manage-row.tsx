@@ -19,7 +19,7 @@ import { useNotify } from "../../../../ui/use-snapshot/use-notify";
 import type { EditedPreset } from "./edited-preset";
 import { PhotoDialog } from "./photo-dialog/photo-dialog";
 import { type PhotoRequest, PresetManage } from "./preset-manage";
-import { useEditedName } from "./preset-scope";
+import { useEditedName } from "./use-edited-name";
 
 export interface ManageRowProps {
   edited: EditedPreset;

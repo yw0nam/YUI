@@ -2,7 +2,7 @@
 
 import type { AgentPreset } from "../../../../../../settings/backend/chat-provider-presets";
 import { Button } from "../../../../../../ui/controls/button/button";
-import { useCopyText } from "../../../../../../ui/copy-text/copy-text";
+import { useCopyText } from "../../../../../../ui/copy-text/use-copy-text";
 import { t } from "../../../../../../ui/i18n";
 import { AgentError } from "../agent-error";
 import { slowReport } from "../setup-prompt";

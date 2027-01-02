@@ -12,7 +12,8 @@ import type { ServerAnswer } from "../../sections/server-line/server-line";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
 import { VoiceServerRow } from "../../voice/server/voice-server-row";
-import { type Tuning, TuningRows, useTuning } from "../../voice/tuning/tuning-section";
+import { TuningRows } from "../../voice/tuning/tuning-section";
+import { type Tuning, useTuning } from "../../voice/tuning/use-tuning";
 import { TabGroup } from "../tab-group";
 
 type VadSettings = ReturnType<typeof createVadSettings>;

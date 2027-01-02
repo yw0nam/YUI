@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
 import { KeyLink } from "../../sections/key-entry/key-link";
-import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
+import { PasteKeyRow } from "../../sections/key-entry/paste-key-row";
+import { usePasteKey } from "../../sections/key-entry/use-paste-key";
 import { setValue } from "../../sections/set-value/set-value";
 import { KeyOk } from "./key-ok";
 import { DECISION_KEY_ID } from "./noticing-focus";

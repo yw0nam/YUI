@@ -16,7 +16,7 @@ import type { ServerRead } from "../chat/server-read";
 import { type ChatConnection, isSocketReady } from "../chat-connection";
 import { ConnectedState } from "../connected/connected-state";
 import type { NextRowProps } from "../connected/next-row";
-import { useReleaseDone } from "../connected/release-done";
+import { useReleaseDone } from "../connected/use-release-done";
 import type { ServerConnectDeps } from "../quick-start/use-server-connect";
 import type { WebSocketClientPanelPort } from "../websocket-client-port";
 import { NO_AGENT } from "./choice-row";

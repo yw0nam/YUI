@@ -20,7 +20,7 @@ import { VoiceRow } from "../../voice/voice-row";
 import { openAndFocus } from "../open-and-focus";
 import { TabAdvanced } from "../tab-advanced";
 import { TabGroup } from "../tab-group";
-import { useTabScope } from "../tab-scope";
+import { useTabScope } from "../use-tab-scope";
 import { VoiceAdvancedContent } from "./voice-advanced-content";
 
 type VadSettings = ReturnType<typeof createVadSettings>;

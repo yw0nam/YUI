@@ -1,58 +1,12 @@
 /** The voice tuning rows: the active provider's synthesis parameters, stored per character. */
 
-import { useSyncExternalStore } from "react";
-import { ttsProviderOf } from "../../../../../config/tts-provider";
-import type { EndpointsConfig, TtsProviderName } from "../../../../../contract";
-import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
-import type {
-  TtsParamSchema,
-  TtsParamValues,
-  TtsProviderAdapter,
-} from "../../../../../io/voice/tts-providers/tts-provider-adapter";
+import type { TtsParamSchema } from "../../../../../io/voice/tts-providers/tts-provider-adapter";
 import type { Logger } from "../../../../../logger";
-import type { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import type { TtsParamsSettingsStore } from "../../../../../settings/voice/tts-params/tts-params-settings";
 import { Button } from "../../../../../ui/controls/button/button";
 import { Slider } from "../../../../../ui/controls/slider";
 import { t } from "../../../../../ui/i18n";
 import { NumberRow } from "../../sections/number-row/number-row";
-
-type TuningStore = Pick<
-  TtsParamsSettingsStore,
-  "current" | "subscribe" | "setParam" | "resetProvider"
->;
-
-export interface Tuning {
-  provider: TtsProviderName;
-  adapter: TtsProviderAdapter;
-  properties: Record<string, TtsParamSchema>;
-  values: TtsParamValues;
-  edited: boolean;
-}
-
-/** The active provider's tuning, or null while no server is set or it takes no parameters. */
-export function useTuning(
-  store: TuningStore,
-  endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "subscribe">,
-  getEndpoints?: () => EndpointsConfig | null,
-): Tuning | null {
-  const stored = useSyncExternalStore(store.subscribe, store.current);
-  // One primitive snapshot: the provider and the server URL decide together what the rows show.
-  const source = useSyncExternalStore(endpointsSettings.subscribe, () => {
-    const endpoints = getEndpoints?.();
-    return `${ttsProviderOf(endpoints ?? {})}\u0000${endpoints?.tts_base_url ?? ""}`;
-  });
-  const [provider, baseUrl] = source.split("\u0000") as [TtsProviderName, string];
-  if (baseUrl === "") return null;
-  const adapter = TTS_ADAPTERS[provider];
-  const properties = adapter.paramsSpec.properties;
-  if (Object.keys(properties).length === 0) return null;
-  const values = adapter.effectiveParams(stored[provider]);
-  const edited = Object.entries(properties).some(
-    ([name, schema]) => values[name] !== schema.default,
-  );
-  return { provider, adapter, properties, values, edited };
-}
+import type { Tuning, TuningStore } from "./use-tuning";
 
 /** Two decimals, minus a trailing zero: 1 → "1.0", 1.25 → "1.25". */
 function formatValue(value: number): string {

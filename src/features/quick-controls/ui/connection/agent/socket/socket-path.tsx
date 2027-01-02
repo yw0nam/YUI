@@ -10,7 +10,8 @@ import {
   type AgentPreset,
   agentUrl,
 } from "../../../../../../settings/backend/chat-provider-presets";
-import { PasteKeyRow, usePasteKey } from "../../../sections/key-entry/paste-key-row";
+import { PasteKeyRow } from "../../../sections/key-entry/paste-key-row";
+import { usePasteKey } from "../../../sections/key-entry/use-paste-key";
 import { hostOf } from "../../../sections/server-line/host";
 import type { ChatConnection, ChatReading } from "../../chat-connection";
 import { CommandLine } from "../command-line";

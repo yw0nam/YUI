@@ -4,10 +4,6 @@
   box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
-.yui-vrm__badge {
-  margin-left: auto;
-}
-
 .yui-vrm__more {
   margin: 0;
   padding: 0.625rem 0.875rem;

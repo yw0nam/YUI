@@ -11,7 +11,7 @@ import {
   CHEVRON_PATHS,
 } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
-import { useArrowAlerts } from "./ask-window-alert";
+import { useArrowAlerts } from "./use-arrow-alerts";
 
 interface AskPagerProps {
   frames: AskWindowFrame[];

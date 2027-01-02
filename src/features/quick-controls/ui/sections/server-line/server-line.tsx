@@ -24,7 +24,7 @@ export const NO_ANSWER: ServerAnswer = { view: null, act: () => {}, state: null 
 /** The line's run, which the page calls when it is entered. */
 export type ServerLineRun = () => void;
 
-export function ServerLine(props: {
+export interface ServerLineProps {
   /** Asks the server; null says there is nothing to check — the line hides. */
   check: () => Promise<ServerCheck | null>;
   /** The host the line names; "" hides the line and skips the check. */
@@ -40,16 +40,26 @@ export function ServerLine(props: {
   refusedAction?: { label: string; run: () => void };
   /** Hears each answer the line shows, with what its button does. */
   onAnswer?: (answer: ServerAnswer) => void;
-}) {
+}
+
+export function ServerLine({
+  check,
+  host,
+  watch,
+  subscribe,
+  subscribeKey,
+  run,
+  refusedAction,
+  onAnswer,
+}: ServerLineProps) {
   const [view, setView] = useState<StatusView | null>(null);
   const [state, setState] = useState<ServerAnswerState>(null);
   const [refused, setRefused] = useState(false);
   // The line keeps the getters and subscriptions it mounted with.
   const [line] = useState(() => {
-    const { check, host, watch, subscribe, subscribeKey } = props;
     let seq = 0;
     let watched = "";
-    async function run(): Promise<void> {
+    async function runCheck(): Promise<void> {
       const mine = ++seq;
       watched = watch();
       const name = host();
@@ -74,13 +84,13 @@ export function ServerLine(props: {
       );
     }
     return {
-      run,
+      run: runCheck,
       bind(): () => void {
         const off = subscribe(() => {
-          if (watch() !== watched) void run();
+          if (watch() !== watched) void runCheck();
         });
         const offKey = subscribeKey(() => {
-          void run();
+          void runCheck();
         });
         return () => {
           off();
@@ -91,7 +101,6 @@ export function ServerLine(props: {
       },
     };
   });
-  const { run, refusedAction, onAnswer } = props;
 
   useImperativeHandle(run, () => () => void line.run(), [line]);
 

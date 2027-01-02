@@ -11,7 +11,7 @@ import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclos
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import { PLUS_GLYPH } from "../../glyphs";
-import { useTabScope } from "../../tabs/tab-scope";
+import { useTabScope } from "../../tabs/use-tab-scope";
 import { ReasonRow } from "./reason-row";
 import "./reasons-row.css";
 

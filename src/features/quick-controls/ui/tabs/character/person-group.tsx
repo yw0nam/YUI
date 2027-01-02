@@ -12,7 +12,7 @@ import { NameRow } from "../../persona/card/name-row";
 import { PersonalityRow } from "../../persona/card/personality-row";
 import type { TabContext } from "../tab-controller";
 import { TabGroup } from "../tab-group";
-import { useTabScope } from "../tab-scope";
+import { useTabScope } from "../use-tab-scope";
 
 interface PersonGroupProps {
   ctx: TabContext;
