@@ -59,7 +59,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
 .st.warn { color: var(--yui-accent-ink); }
 .yui-row__sub.danger { color: var(--yui-danger); }
 .yui-row__sub.warn { color: var(--yui-accent-ink); }
-.acts { display: flex; gap: 0.5rem; justify-content: flex-end; flex: 1; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; justify-content: flex-end; flex: 1; }
 .btn { font: inherit; font-size: var(--yui-fs-sub); font-weight: 600; padding: 6px 14px; border-radius: var(--yui-radius-control); border: 1px solid var(--yui-edge-strong); background: var(--yui-field); color: var(--yui-text); cursor: pointer; }
 .btn.primary { background: var(--yui-text); border-color: var(--yui-text); color: var(--yui-panel-bg); }
 .btn:disabled { opacity: 0.4; cursor: default; }
@@ -84,7 +84,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
   <header style="display:grid;gap:8px">
     <span class="mute">mocks/settings · #1937</span>
     <h1>프리셋을 파일 하나로 내보내고 가져오기</h1>
-    <p class="lede">설정 › 페르소나 › 카드 섹션입니다. 버튼을 눌러 흐름을 따라가 보세요. 왼쪽에서 VRM 라이선스와 음성 상태를 바꾸면 내보내기 내용이 달라집니다. 버튼 배치는 L1, PNG 카드는 바로 저장(P1)으로 정했습니다(2026-11-09). 다른 선택지는 비교용으로 남겨 둡니다.</p>
+    <p class="lede">설정 › 페르소나 › 카드 섹션입니다. 버튼을 눌러 흐름을 따라가 보세요. 왼쪽에서 VRM 라이선스와 음성 상태를 바꾸면 내보내기 내용이 달라집니다. 버튼 배치는 L1로 정했습니다(2026-11-09). L2는 비교용으로 남겨 둡니다.</p>
   </header>
   <div class="layout">
     <aside class="side">
@@ -96,7 +96,6 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
       </div>
       <div class="dgroup">
         <div class="drow"><span class="ask">버튼 배치 · L1로 결정</span><div class="seg" id="segLayout"><button type="button" data-v="L1" aria-pressed="true">L1 한 줄</button><button type="button" data-v="L2">L2 가져오기 / 내보내기 두 줄</button></div><span class="mute">L1: 링크 버튼 세 개를 한 줄에. L2: 가져오기 줄과 내보내기 줄을 나눔.</span></div>
-        <div class="drow"><span class="ask">PNG 카드 권리 확인 · P1로 결정</span><div class="seg" id="segPng"><button type="button" data-v="P1" aria-pressed="true">P1 바로 저장</button><button type="button" data-v="P2">P2 같은 확인 후 저장</button></div><span class="mute">PNG 카드에는 카드 글과 썸네일 그림이 들어갑니다. VRM과 음성은 없습니다.</span></div>
       </div>
     </aside>
 
@@ -139,13 +138,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
                 <p class="xp-title" id="xpTitle">프리셋 파일에 넣을 것</p>
                 <div class="yui-group" id="xpRows"></div>
                 <p class="yui-sec__foot">API 키, 연결 설정, 대화 기록, 관계 값은 넣지 않아요.</p>
-                <div class="yui-group" style="margin-top:0.5rem" id="rightsGroup">
-                  <div class="yui-row">
-                    <div class="yui-row__main"><span class="yui-row__label">이 파일들을 공유할 권리가 있어요</span><span class="yui-row__sub">모델이나 목소리가 다른 사람의 것일 수 있어요</span></div>
-                    <button class="yui-switch" id="rights" type="button" role="checkbox" aria-checked="false" aria-label="이 파일들을 공유할 권리가 있어요"></button>
-                  </div>
-                </div>
-                <div class="yui-row yui-row--action"><div class="acts"><button class="btn" type="button" id="xpCancel">취소</button><button class="btn primary" type="button" id="xpGo" disabled>내보내기…</button></div></div>
+                <div class="yui-row yui-row--action"><div class="acts"><button class="yui-btn" data-variant="link" type="button" id="xpPng" style="margin-right:auto">카드만 내보내기 (PNG)…</button><button class="btn" type="button" id="xpCancel">취소</button><button class="btn primary" type="button" id="xpGo">내보내기…</button></div></div>
               </div>
               <p class="done-line" id="exportDone" hidden></p>
             </div>
@@ -171,8 +164,8 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const state = { mode: "after", lic: "cc", voice: "clip", layout: "L1", png: "P1", xp: null, imported: 0 };
-  try { Object.assign(state, JSON.parse(localStorage.getItem("yui-mock-bundle") || "{}"), { xp: null, imported: 0 }); } catch (e) {}
+  const state = { mode: "after", lic: "cc", voice: "clip", layout: "L1", xp: false, imported: 0 };
+  try { Object.assign(state, JSON.parse(localStorage.getItem("yui-mock-bundle") || "{}"), { xp: false, imported: 0 }); } catch (e) {}
   const LIC = {
     cc: { st: "in", label: "넣음", sub: "Yui_AUT0154" },
     v1true: { st: "in", label: "넣음", sub: "Yui_AUT0154" },
@@ -191,8 +184,8 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
       return;
     }
     const imp = linkBtn("가져오기…", () => { $("pickFile").hidden = false; closeXp(); });
-    const exY = linkBtn("프리셋 내보내기 (.yui)", () => openXp("yui"));
-    const exP = linkBtn("카드만 내보내기 (PNG)…", () => { if (state.png === "P1") { closeXp(); done("exportDone", "저장했어요"); } else openXp("png"); });
+    const exY = linkBtn("프리셋 내보내기 (.yui)", openXp);
+    const exP = linkBtn("카드만 내보내기 (PNG)…", () => { closeXp(); done("exportDone", "저장했어요"); });
     if (state.layout === "L1") {
       host.append(el("div", { class: "yui-row yui-row--action yui-card__io" }, imp, exY, exP),
         el("p", { class: "yui-row__sub yui-card__io-note", text: "프리셋 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 프리셋 파일이나 PNG 카드로 해요" }));
@@ -203,10 +196,9 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
     }
   }
   function done(id, text) { const p = $(id); p.textContent = text; p.hidden = false; }
-  function closeXp() { state.xp = null; $("xp").hidden = true; }
-  function openXp(kind) {
-    state.xp = kind; $("xp").hidden = false; $("exportDone").hidden = true; $("pickFile").hidden = true;
-    $("rights").setAttribute("aria-checked", "false");
+  function closeXp() { state.xp = false; $("xp").hidden = true; }
+  function openXp() {
+    state.xp = true; $("xp").hidden = false; $("exportDone").hidden = true; $("pickFile").hidden = true;
     renderXp();
   }
   function rowOf(label, st, stText, sub, subCls) {
@@ -215,23 +207,15 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
   function renderXp() {
     if (!state.xp) return;
     const rows = $("xpRows"); rows.replaceChildren();
-    if (state.xp === "png") {
-      $("xpTitle").textContent = "PNG 카드에 넣을 것";
-      rows.append(rowOf("카드", "in", "넣음", "Yui · 대기 대사 포함"), rowOf("썸네일 그림", "in", "넣음", "카드를 담는 그림"));
-    } else {
-      $("xpTitle").textContent = "프리셋 파일에 넣을 것";
-      const L = LIC[state.lic];
-      rows.append(rowOf("카드", "in", "넣음", "Yui"), rowOf("썸네일", "in", "넣음", ""), rowOf("VRM", L.st, L.label, L.sub, L.cls),
-        state.voice === "clip" ? rowOf("음성", "in", "넣음", "받는 사람이 자기 TTS에 다시 등록해요") : rowOf("음성", "out", "빠짐", "로컬 클립이 없는 음성이에요", "danger"));
-    }
-    syncGo();
+    $("xpTitle").textContent = "프리셋 파일에 넣을 것";
+    const L = LIC[state.lic];
+    rows.append(rowOf("카드", "in", "넣음", "Yui"), rowOf("썸네일", "in", "넣음", ""), rowOf("VRM", L.st, L.label, L.sub, L.cls),
+      state.voice === "clip" ? rowOf("음성", "in", "넣음", "받는 사람이 자기 TTS에 다시 등록해요") : rowOf("음성", "out", "빠짐", "로컬 클립이 없는 음성이에요", "danger"));
   }
-  function syncGo() { $("xpGo").disabled = $("rights").getAttribute("aria-checked") !== "true"; }
-  $("rights").addEventListener("click", (e) => { const b = e.currentTarget; b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); syncGo(); });
+  $("xpPng").addEventListener("click", () => { closeXp(); done("exportDone", "저장했어요"); });
   $("xpCancel").addEventListener("click", closeXp);
   $("xpGo").addEventListener("click", () => {
-    const kind = state.xp; closeXp();
-    if (kind === "png") { done("exportDone", "저장했어요"); return; }
+    closeXp();
     const vrmIn = LIC[state.lic].st !== "out";
     done("exportDone", vrmIn ? "저장했어요" : "저장했어요 · VRM은 빠졌어요");
   });
@@ -254,13 +238,12 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
   bind("segLic", "lic", renderXp);
   bind("segVoice", "voice", renderXp);
   bind("segLayout", "layout", renderIo);
-  bind("segPng", "png", () => { if (state.xp === "png" && state.png === "P1") closeXp(); });
   $("segTheme").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg("segTheme", b.dataset.v); if (b.dataset.v === "hearth") document.documentElement.setAttribute("data-theme", "hearth"); else document.documentElement.removeAttribute("data-theme"); });
   try { if (window.matchMedia("(prefers-color-scheme: dark)").matches || document.documentElement.getAttribute("data-theme") === "dark") { document.documentElement.setAttribute("data-theme", "hearth"); setSeg("segTheme", "hearth"); } } catch (e) {}
 
-  const LBL = { L1: "L1 한 줄", L2: "L2 두 줄", P1: "P1 PNG 바로 저장", P2: "P2 PNG도 권리 확인" };
-  const answer = () => `버튼 배치: ${LBL[state.layout]}\nPNG 권리 확인: ${LBL[state.png]}`;
-  function renderPicks() { const h = $("picks"); h.replaceChildren(); for (const k of ["layout", "png"]) h.append(el("span", { text: LBL[state[k]] })); }
+  const LBL = { L1: "L1 한 줄", L2: "L2 두 줄" };
+  const answer = () => `버튼 배치: ${LBL[state.layout]}`;
+  function renderPicks() { const h = $("picks"); h.replaceChildren(); for (const k of ["layout"]) h.append(el("span", { text: LBL[state[k]] })); }
   $("copy").addEventListener("click", () => { const t = answer(); try { navigator.clipboard.writeText(t).then(() => { $("status").textContent = "복사했습니다."; }, () => { $("status").textContent = t.replace(/\n/g, " · "); }); } catch (e) { $("status").textContent = t.replace(/\n/g, " · "); } });
   (async () => {
     let db = null;
@@ -269,7 +252,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
     const btn = $("save"); btn.hidden = false;
     btn.addEventListener("click", async () => {
       btn.disabled = true; $("status").textContent = "저장 중…";
-      try { await db.doc("picks/bundle").set({ layout: state.layout, png: state.png, text: answer(), savedAt: new Date().toISOString() }); $("status").textContent = "저장했습니다. Claude가 읽을 수 있습니다."; }
+      try { await db.doc("picks/bundle").set({ layout: state.layout, text: answer(), savedAt: new Date().toISOString() }); $("status").textContent = "저장했습니다. Claude가 읽을 수 있습니다."; }
       catch (e) { $("status").textContent = "저장하지 못했습니다. 답변 복사를 쓰세요."; }
       btn.disabled = false;
     });

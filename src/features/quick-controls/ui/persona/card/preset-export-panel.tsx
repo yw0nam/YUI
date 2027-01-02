@@ -1,4 +1,4 @@
-/** The preset export panel: what a preset file carries, the rights check, and Cancel / Export…. */
+/** The preset export panel: what a preset file carries and Cancel / Export…. */
 
 import { useEffect, useState } from "react";
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
@@ -77,7 +77,6 @@ export function PresetExportPanel({
   // Both selections clone on read, so the snapshot keeps the value until the source notifies.
   const vrm = useSnapshot(vrmSelection.getActive, vrmSelection.subscribe);
   const voice = useSnapshot(speakerSelection.getActive, speakerSelection.subscribe);
-  const [rights, setRights] = useState(false);
   // The last license read, keyed by VRM id; a read for another id is dropped when it lands.
   const [inspected, setInspected] = useState<{ id: string; license: Inspected | null } | null>(
     null,
@@ -155,7 +154,7 @@ export function PresetExportPanel({
   ];
 
   async function exportNow(): Promise<void> {
-    if (rights !== true || exporting) return;
+    if (exporting) return;
     setExporting(true);
     if (await onExport(request)) onClose();
     else setExporting(false);
@@ -177,19 +176,6 @@ export function PresetExportPanel({
         ))}
       </div>
       <p className="yui-sec__foot">{t("preset_export.foot")}</p>
-      <div className="yui-preset-export__rights">
-        <Row label={t("preset_export.rights")}>
-          {/* biome-ignore lint/a11y/useSemanticElements: the rights control is a switch-styled button */}
-          <button
-            className="yui-switch"
-            type="button"
-            role="checkbox"
-            aria-checked={rights}
-            aria-label={t("preset_export.rights")}
-            onClick={() => setRights((r) => !r)}
-          />
-        </Row>
-      </div>
       <div className="yui-preset-export__acts">
         <Button
           variant="link"
@@ -202,12 +188,7 @@ export function PresetExportPanel({
         <Button size="sm" onClick={onClose}>
           {t("preset_export.cancel")}
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={exporting || !rights}
-          onClick={() => void exportNow()}
-        >
+        <Button variant="primary" size="sm" disabled={exporting} onClick={() => void exportNow()}>
           {t("preset_export.go")}
         </Button>
       </div>

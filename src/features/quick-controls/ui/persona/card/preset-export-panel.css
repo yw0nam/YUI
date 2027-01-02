@@ -9,8 +9,7 @@
   padding-inline: 0;
 }
 
-.yui-preset-export__items > * + *,
-.yui-preset-export__rights {
+.yui-preset-export__items > * + * {
   border-top: 1px solid var(--yui-edge);
 }
 

@@ -543,7 +543,6 @@ const ja: Record<string, string> = {
   "preset_export.voice_in": "受け取った人が自分の TTS に登録し直します",
   "preset_export.voice_no_clip": "ローカルのクリップがない音声です",
   "preset_export.foot": "API キー、接続設定、会話履歴、関係の値は含めません。",
-  "preset_export.rights": "これらのファイルを共有する権利があります",
   "preset_export.cancel": "キャンセル",
   "preset_export.go": "書き出す…",
   "websocket.reason_card":
