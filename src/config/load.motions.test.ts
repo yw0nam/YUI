@@ -1,5 +1,5 @@
 /**
- * load-motions.test.ts — unit tests for the loadConfig motions.* section.
+ * load.motions.test.ts — unit tests for the loadConfig motions.* section.
  * variants/variant_policy, cycle_dwell_ms, pingpong·loop_cycles, fade_ms.
  */
 

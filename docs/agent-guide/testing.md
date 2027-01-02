@@ -23,7 +23,7 @@ A test is written at a seam: the public interface where a behaviour is observed 
 
 ## Placement and names
 
-1. A test sits beside the code it pins, and its file name starts with that source file's name: `x.test.ts`, or `x.<behaviour>.test.ts` when the tests of `x.ts` are split by behaviour. A test that pins a feature folder through its public entry takes the folder's feature name (`qc-vrm-section.test.ts`).
+1. A test sits beside the code it pins, and its file name starts with that source file's name: `x.test.ts`, or `x.<behaviour>.test.ts` when the tests of `x.ts` are split by behaviour. A test that pins a feature folder through its public entry takes the folder's feature name (`vrm.test.tsx`).
 2. A test file is named after the code it pins. A fix, an issue, or a PR never names it.
 3. Before adding a test, read the existing tests of the same unit. The same setup with another input is a new row in that file's `it.each` table.
 

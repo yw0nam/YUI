@@ -17,11 +17,23 @@ import { defaultQcArgs, makeVoiceOutput } from "../../test-helpers";
 
 beforeEach(() => setLocale("en"));
 
+const mounted: ReturnType<typeof createQuickControls>[] = [];
+
 afterEach(() => {
+  act(() => {
+    while (mounted.length > 0) mounted.pop()?.dispose();
+  });
   document.body.innerHTML = "";
 });
 
 const REFUSED = "The server refused the key";
+
+/** Dispose a panel mid-test and keep afterEach from disposing it again. */
+function disposeNow(qc: ReturnType<typeof createQuickControls>) {
+  const index = mounted.indexOf(qc);
+  if (index >= 0) mounted.splice(index, 1);
+  act(() => qc.dispose());
+}
 
 async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; mic?: boolean }) {
   return openWith({
@@ -58,6 +70,7 @@ async function openWith(o: {
     checkTtsServer: o.tts,
     checkSttServer: o.stt,
   });
+  mounted.push(qc);
   await act(async () => qc.open({ page: "voice" }));
   const panel = qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
   /** The failure lines a user sees with every fold closed. */
@@ -73,7 +86,7 @@ async function openWith(o: {
 const settle = () => act(async () => new Promise<void>((r) => setTimeout(r, 0)));
 
 it("says beside Speak replies aloud that the voice server refused the key", async () => {
-  const { qc, seen, value, panel } = await open({ tts: { kind: "refused" } });
+  const { seen, value, panel } = await open({ tts: { kind: "refused" } });
 
   expect(seen()).toEqual([expect.stringContaining(REFUSED)]);
   expect(value(".yui-voice-server")).not.toContain("connected");
@@ -83,37 +96,33 @@ it("says beside Speak replies aloud that the voice server refused the key", asyn
   )!;
   act(() => change.click());
   expect(document.activeElement?.id).toBe("yui-ttskey-input");
-  qc.dispose();
 });
 
 it("says nothing about the voice server while replies are not spoken", async () => {
-  const { qc, seen } = await open({ tts: { kind: "refused" }, speak: false });
+  const { seen } = await open({ tts: { kind: "refused" }, speak: false });
 
   expect(seen()).toEqual([]);
-  qc.dispose();
 });
 
 it("reads the server as connected only after it answered, with no line at rest", async () => {
-  const { qc, seen, value } = await open({});
+  const { seen, value } = await open({});
 
   expect(seen()).toEqual([]);
   expect(value(".yui-voice-server")).toContain("connected");
-  qc.dispose();
 });
 
 it("says beside Listen on the mic that the speech recognition server is out of reach, only while the mic listens", async () => {
   const off = await open({ stt: { kind: "unreachable" } });
   expect(off.seen()).toEqual([]);
-  off.qc.dispose();
+  disposeNow(off.qc);
 
   const on = await open({ stt: { kind: "unreachable" }, mic: true });
   expect(on.seen()).toEqual([expect.stringContaining("stt.test")]);
-  on.qc.dispose();
 });
 
 it("keeps the line mounted and hidden before a failure, so its live region reads the failure out", async () => {
   const pending: ((r: ServerCheck | null) => void)[] = [];
-  const { qc, panel } = await openWith({
+  const { panel } = await openWith({
     tts: () => new Promise<ServerCheck | null>((resolve) => pending.push(resolve)),
     stt: async () => ({ kind: "ok" }),
   });
@@ -127,23 +136,21 @@ it("keeps the line mounted and hidden before a failure, so its live region reads
 
   expect(line.hidden).toBe(false);
   expect(line.textContent).toContain(REFUSED);
-  qc.dispose();
 });
 
 it("does not read the voice server as connected before the check answers", async () => {
   const pending: ((r: ServerCheck | null) => void)[] = [];
-  const { qc, value } = await openWith({
+  const { value } = await openWith({
     tts: () => new Promise<ServerCheck | null>((resolve) => pending.push(resolve)),
     stt: async () => ({ kind: "ok" }),
   });
   expect(value(".yui-voice-server")).not.toContain("connected");
-  qc.dispose();
 });
 
 it("keeps the failed line and its Reconnect button while the check runs again", async () => {
   const pending: ((r: ServerCheck | null) => void)[] = [];
   let calls = 0;
-  const { qc, panel } = await openWith({
+  const { panel } = await openWith({
     tts: () => {
       calls += 1;
       return calls === 1
@@ -175,5 +182,4 @@ it("keeps the failed line and its Reconnect button while the check runs again", 
   await settle();
   await settle();
   expect(line.hidden).toBe(true);
-  qc.dispose();
 });

@@ -1,5 +1,5 @@
 /**
- * load-core.test.ts — unit tests for loadConfig core contract.
+ * load.core.test.ts — unit tests for loadConfig core contract.
  * happy path, guardrails, cross-section validation failures, reader rejection propagation,
  * default fetch reader, filler, hotkeys.
  *

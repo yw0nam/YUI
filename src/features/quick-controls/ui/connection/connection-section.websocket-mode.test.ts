@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * qc-websocket-mode.test.ts — what the settings panel's chat section shows and does in WebSocket mode:
+ * connection-section.websocket-mode.test.ts — what the settings panel's chat section shows and does in WebSocket mode:
  * the Hermes provider preset, the hidden model row, the connection status line, and the reset frame.
  */
 

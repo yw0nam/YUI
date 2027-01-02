@@ -1,5 +1,5 @@
 /**
- * load-avatar.test.ts — unit tests for the loadConfig avatar.* section.
+ * load.avatar.test.ts — unit tests for the loadConfig avatar.* section.
  * available manifest, framing, hit_test, gaze.
  */
 

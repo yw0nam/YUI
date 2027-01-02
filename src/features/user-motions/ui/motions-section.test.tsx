@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * qc-motions-section.test.tsx — the Character tab's motion rows through the createMotionsSection facade
+ * motions-section.test.tsx — the Character tab's motion rows through the createMotionsSection facade
  * and the tab that holds them: custom motions import/rename/delete, one-clip overrides, variant group
  * switches/add/remove, conversation agent switches, Play preview and away/closed gating.
  */
