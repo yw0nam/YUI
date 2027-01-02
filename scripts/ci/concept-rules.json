@@ -6,7 +6,7 @@
     "patterns": [
       {
         "regex": "(?<![A-Za-z0-9_-])yui-start(?:__(?:checking|dot|err-text|err-help|err|fade)|-fade|-pulse)(?![A-Za-z0-9_-])",
-        "paths": ["src/**", "mocks/**"]
+        "paths": ["src/**"]
       },
       {
         "regex": "\\.yui-check__[A-Za-z0-9_-]+|@keyframes\\s+yui-check-[A-Za-z0-9_-]+",

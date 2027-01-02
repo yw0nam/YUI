@@ -1,7 +1,7 @@
 /** Canvas 2D painter for the Mouth tape's crossed strips on a 256x256 canvas. */
 
 const CANVAS_SIZE = 256;
-/** Width of the X's box in mocks/character-window/mouth-tape.html (variant 3 at mouth size) drawing units. */
+/** Width of the X's box in drawing units. */
 const X_BOX_WIDTH = 22.8;
 /** Margin left clear on each side of the canvas. */
 const MARGIN_RATIO = 0.06;

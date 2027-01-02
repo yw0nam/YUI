@@ -10,7 +10,7 @@ import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
 import { BUBBLE } from "../../../../ui/surfaces/interactive-overlay";
 
-/** Envelope button width and height in CSS px (mocks/character-window/letters.html). */
+/** Envelope button width and height in CSS px. */
 const MARK_SIZE_PX = 56;
 /** Half of the envelope button, from centre to edge. */
 const MARK_HALF_PX = MARK_SIZE_PX / 2;
