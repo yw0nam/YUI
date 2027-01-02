@@ -779,6 +779,8 @@ An Ask holds 1 to 4 questions the backend keeps open for the user in a character
 | `title` | Optional non-empty string, at most 128 code points; shown in the window head for multi-question Asks |
 | `questions` | Required array of 1 to 4 questions with unique `id` values |
 
+- When the Ask card opens, a single-question Ask speaks its `prompt` and a multi-question Ask speaks its `title`, one line of at most 200 code points with no filler emotion, voice direction or filler audio cache. A raw `[SILENT]` stays silent; absent or blank text falls back to `ask_choose`, or `ask_choose_interject` on a break-off.
+
 #### Question fields
 
 | Field | Rule |
