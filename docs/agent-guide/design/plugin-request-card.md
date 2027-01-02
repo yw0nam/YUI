@@ -3,6 +3,8 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 The risk line comes first. The fact box follows with the plugin id (600), the agent's description quoted as the character's words, and a two-column list: each server's launch command in mono at the sub size, wrapping at any character, then Files, Env and Skills. With several servers each command stands under its server's name. On an update, a command that changed is tagged "Changed" and shows "was:" with its old command. Past three files, Files folds to an "N files" toggle, a quiet small `Button`. On an update, Files lists only changed files, or "No files changed". A source line, "Written by {name}", closes the box. A remove has no risk line, and its box shows the id, the description, "Any keys saved for it are deleted too" and the source line.
 
+When `yui.plugins.add` or `yui.plugins.remove` passes `why`, its quoted one-line reason, up to 200 code points, stands immediately below the fact box; `plugin.description` stays inside the fact box.
+
 Under the box stands one password field per secret the agent declared, its name in mono behind the `key` icon. A secret already stored shows "Saved" in Text dim beside its name and may stay empty. A help line in Text dim says the key stays on this computer, goes only to this plugin, and that what the plugin returns can reach the character.
 
 The answers are Deny (soft) and Allow (outline). Allow stays disabled while a secret that is not saved is empty, and a Text-dim line over the two names the first such field. On a remove, focus starts on Deny. The card scrolls with the page, under its answers.

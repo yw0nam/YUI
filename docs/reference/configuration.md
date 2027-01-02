@@ -290,10 +290,10 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - `gap_ms` (`7000`), `gap_jitter_ms` (`1500`) and `gap_growth` (`2`) space the repeat lines.
 - `max_repeats` (`3`) caps the repeats before one long-wait line.
 - `long_wait_ms` (`40000`) is the silence before that long-wait line.
-- `pools` holds the default lines for each language (`ja`, `en`, `ko`): a first line, repeat lines, a long-wait line, per-tool lines with a `_default`, a timeout line, an unreachable line, the Threads lines `threads_open` and `threads_raise`, and the Ask lines `ask_allow` and `ask_choose`.
-- The break-off lines sit in the same pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks, and `resume` for the line she picks her speech up with.
-- The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
-- The doze lines sit there too: `sleep_talk` as she starts a doze in the Focus armchair, and for a message that finds her asleep; then `wake_light` or `wake_deep`, by depth, once her eyes are open.
+- `pools` holds the default lines for each language (`ja`, `en`, `ko`): first, repeat and long-wait lines, per-tool lines with a `_default`, timeout and unreachable lines, Threads `threads_open` and `threads_raise`, and Ask `ask_allow` and `ask_choose`, spoken when the open Ask card has no spoken reason or question prompt of its own.
+- The break-off lines sit in those pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks and has no spoken reason or question prompt of its own, and `resume` to pick her speech up with.
+- The quit-confirm line sits in those pools: `quit_confirm` is said while she holds the Quit pill and asks before YUI quits.
+- The doze lines sit there too: `sleep_talk` as she dozes in the Focus armchair and for a message that finds her asleep, then `wake_light` or `wake_deep`, by depth, once her eyes are open.
 
 **Fillers while thinking** on **Voice** edits these lists per language, grouped by situation. Press a kind's name for its phrases; empty uses the default.
 
