@@ -538,7 +538,6 @@ const en: Record<string, string> = {
   "preset_export.voice_no_clip": "This voice has no local clip",
   "preset_export.foot":
     "API keys, connection settings, chat history and relations are not included.",
-  "preset_export.rights": "I have the right to share these files",
   "preset_export.cancel": "Cancel",
   "preset_export.go": "Export…",
   "websocket.reason_card":

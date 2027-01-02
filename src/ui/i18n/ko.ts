@@ -538,7 +538,6 @@ const ko: Record<string, string> = {
   "preset_export.voice_in": "받는 쪽에서 사용 중인 TTS에 다시 등록해야 해요",
   "preset_export.voice_no_clip": "로컬 클립이 없는 음성이에요",
   "preset_export.foot": "API 키, 연결 설정, 대화 기록, 관계 값은 넣지 않아요.",
-  "preset_export.rights": "이 파일들을 공유할 권리가 있어요",
   "preset_export.cancel": "취소",
   "preset_export.go": "내보내기…",
   "websocket.reason_card":

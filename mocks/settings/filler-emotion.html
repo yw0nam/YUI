@@ -944,7 +944,6 @@ h1 {
       exportBuiltIn: "Included (built in)",
       exportVoiceSub: "The receiver registers it with their own TTS",
       exportFoot: "API keys, connection settings, chat history and relations are left out.",
-      exportRights: "I have the right to share these files",
       exportCancel: "Cancel",
       exportGo: "Export…",
       charAdvanced: "Advanced · 7",
@@ -1056,7 +1055,6 @@ h1 {
       exportBuiltIn: "넣음 (내장)",
       exportVoiceSub: "받는 쪽에서 사용 중인 TTS에 다시 등록해야 해요",
       exportFoot: "API 키, 연결 설정, 대화 기록, 관계 값은 넣지 않아요.",
-      exportRights: "이 파일들을 공유할 권리가 있어요",
       exportCancel: "취소",
       exportGo: "내보내기…",
       charAdvanced: "고급 설정 · 7",
@@ -1168,7 +1166,6 @@ h1 {
       exportBuiltIn: "含む (内蔵)",
       exportVoiceSub: "受け取った人が自分の TTS に登録し直します",
       exportFoot: "API キー、接続設定、会話履歴、関係の値は含めません。",
-      exportRights: "これらのファイルを共有する権利があります",
       exportCancel: "キャンセル",
       exportGo: "書き出す…",
       charAdvanced: "詳細設定 · 7",
@@ -1368,7 +1365,6 @@ h1 {
     playTimer: null,
     reconnectTimer: null,
     cardExportOpen: true,
-    cardRights: true,
     cardLine: null,
   };
 
@@ -1452,7 +1448,6 @@ h1 {
     state.playingLine = "";
     state.playingEmotion = "idle";
     state.cardExportOpen = true;
-    state.cardRights = true;
     state.cardLine = null;
     state.fillerLang = state.uiLang;
 
@@ -1954,16 +1949,10 @@ h1 {
                           </div>
                         </div>
                         <p class="yui-sec__foot">${esc(s.exportFoot)}</p>
-                        <div class="yui-preset-export__rights">
-                          <div class="yui-row">
-                            <div class="yui-row__main"><span class="yui-row__label">${esc(s.exportRights)}</span></div>
-                            <button class="yui-switch js-card-rights" type="button" role="checkbox" aria-checked="${state.cardRights}" aria-label="${esc(s.exportRights)}"></button>
-                          </div>
-                        </div>
                         <div class="yui-preset-export__acts">
                           <button class="yui-btn yui-preset-export__png" data-variant="link" type="button">${esc(s.cardExportPng)}</button>
                           <button class="yui-btn js-card-cancel" data-variant="soft" data-size="sm" type="button">${esc(s.exportCancel)}</button>
-                          <button class="yui-btn js-card-go" data-variant="primary" data-size="sm" type="button"${state.cardRights ? "" : " disabled"}>${esc(s.exportGo)}</button>
+                          <button class="yui-btn js-card-go" data-variant="primary" data-size="sm" type="button">${esc(s.exportGo)}</button>
                         </div>
                       </div>`
                     : ""
@@ -2502,13 +2491,6 @@ h1 {
     if (cardExport) {
       cardExport.addEventListener("click", () => {
         state.cardExportOpen = !state.cardExportOpen;
-        paint({ keepScroll: true, skipAutoStop: true });
-      });
-    }
-    const cardRights = $(".js-card-rights");
-    if (cardRights) {
-      cardRights.addEventListener("click", () => {
-        state.cardRights = !state.cardRights;
         paint({ keepScroll: true, skipAutoStop: true });
       });
     }

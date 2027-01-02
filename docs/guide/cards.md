@@ -20,7 +20,7 @@ A card holds her persona: her name, who she is, how she talks, and how a convers
     - **Reset to default** returns the character to the default card.
     - With **Send personality to the agent** off, the backend gets only the expression instructions.
 3. **Export…** in the **Character file** row lists what the [character file](#character-file) carries.
-4. In that panel, **Export card only (PNG)…** writes the card into the character's photo and opens the save dialog for the PNG card, without a list or rights check. It is disabled without a photo.
+4. In that panel, **Export card only (PNG)…** writes the card into the character's photo and opens the save dialog for the PNG card, without opening a list. It is disabled without a photo.
     - Both exports write the card as `chara_card_v2`, named after the character. Fields that only V3 knows stay under `extensions`, and import keeps them.
     - Filler phrases and their emotions travel in `extensions.yui.filler` on export and import.
 
@@ -33,7 +33,6 @@ A character file is one `.yui` file holding the card, the photo with its framing
 - **VRM.** A VRM that ships with the app goes in by id only, and a VRM set in the config file is left out. An imported VRM 1.0 is left out unless `allowRedistribution` is true.
 - **VRM 0.x.** It is left out under `Redistribution_Prohibited` and goes in under any other license name. With no license, or `Other`, the list shows **Check needed** and the VRM still goes in.
 - **Voice.** An imported voice's reference clip goes in. A voice with no local clip, such as the TTS server's own voice or a pasted voice id, is left out.
-- **Rights check.** **Export…** stays disabled until the switch "I have the right to share these files" is on.
 - **Import.** A character file creates a new character. Its VRM joins the VRM list and is selected for that character. A VRM that ships with the app is selected when this app has it.
 - **Voice on import.** The clip is registered with your TTS server and selected when the provider takes reference clips (Irodori, Fish Audio). Otherwise the character keeps the default voice, and a line under the buttons says the voice could not be registered.
 - **Voice names.** On Irodori, a name your list or the server already holds becomes `name 2`, then `name 3`, so no voice is replaced.

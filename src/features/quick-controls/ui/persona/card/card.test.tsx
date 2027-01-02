@@ -109,7 +109,6 @@ describe("createQuickControls — card section", () => {
     expect(btn?.textContent).toBe(label);
     return btn!;
   };
-  const rightsSwitch = () => panel()!.querySelector<HTMLButtonElement>('[role="checkbox"]')!;
   /** Each listed row as [label, status, sub]. */
   const panelRows = (): string[][] =>
     [...(panel()?.querySelectorAll<HTMLElement>(".yui-preset-export__item") ?? [])].map((row) => [
@@ -118,12 +117,11 @@ describe("createQuickControls — card section", () => {
       row.querySelector(".yui-row__sub")?.textContent ?? "",
     ]);
   const doneLine = () => sec().querySelector<HTMLElement>(".yui-card-file__line")?.textContent;
-  /** Opens the panel, turns the rights switch on and presses Export…; returns the request. */
+  /** Opens the panel and presses Export…; returns the request. */
   const exportPreset = async (
     exportPresetFile: ReturnType<typeof vi.fn<(r: PresetExportRequest) => unknown>>,
   ): Promise<PresetExportRequest> => {
     fireEvent.click(ioButton("Export…"));
-    fireEvent.click(rightsSwitch());
     fireEvent.click(panelButton("Export…"));
     await vi.waitFor(() => expect(exportPresetFile).toHaveBeenCalledTimes(1));
     return exportPresetFile.mock.calls[0][0];
@@ -482,14 +480,7 @@ describe("createQuickControls — card section", () => {
       );
     expect(names()).toEqual(["Import…", "Export…"]);
     fireEvent.click(ioButton("Export…"));
-    expect(names()).toEqual([
-      "Import…",
-      "Export…",
-      "I have the right to share these files",
-      "Export card only (PNG)…",
-      "Cancel",
-      "Export…",
-    ]);
+    expect(names()).toEqual(["Import…", "Export…", "Export card only (PNG)…", "Cancel", "Export…"]);
     fireEvent.click(panelButton("Cancel"));
     expect(names()).toEqual(["Import…", "Export…"]);
   });
@@ -593,9 +584,15 @@ describe("createQuickControls — card section", () => {
     );
   });
 
-  it("Export… stays disabled until the rights switch is on, then sends the card, picture, VRM and voice", async () => {
+  it("Export… is enabled on open, disables while saving, and sends the card, picture, VRM and voice", async () => {
     pictured();
-    const exportPresetFile = vi.fn(async (_r: PresetExportRequest) => "cancelled" as const);
+    let finish!: (result: "cancelled") => void;
+    const exportPresetFile = vi.fn(
+      (_r: PresetExportRequest) =>
+        new Promise<"cancelled">((resolve) => {
+          finish = resolve;
+        }),
+    );
     build({
       vrmSelection: userVrm(),
       speakerSelection: userVoice(),
@@ -604,12 +601,16 @@ describe("createQuickControls — card section", () => {
     });
     fireEvent.click(ioButton("Export…"));
     const go = panelButton("Export…");
-    expect(go.disabled).toBe(true);
-    fireEvent.click(rightsSwitch());
-    expect([rightsSwitch().getAttribute("aria-checked"), go.disabled]).toEqual(["true", false]);
+    expect(go.disabled).toBe(false);
     fireEvent.click(go);
+    expect(go.disabled).toBe(true);
     await vi.waitFor(() => expect(exportPresetFile).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      finish("cancelled");
+    });
+    expect(go.disabled).toBe(false);
     const { cardJson, ...rest } = exportPresetFile.mock.calls[0][0];
+    expect(typeof cardJson).toBe("string");
     expect(rest).toEqual({
       defaultName: "natsume.yui",
       thumbnailPresetId: "aaaa0001",
