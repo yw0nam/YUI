@@ -19,7 +19,7 @@ import {
 import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
-import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
+import { useFieldForm } from "../../sections/endpoint-fields/use-field-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
 import {

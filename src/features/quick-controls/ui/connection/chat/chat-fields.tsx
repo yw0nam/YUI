@@ -24,10 +24,10 @@ import {
 import { Row } from "../../../../../ui/controls/row/row";
 import { Select } from "../../../../../ui/controls/select";
 import { t } from "../../../../../ui/i18n";
-import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
+import { useFieldForm } from "../../sections/endpoint-fields/use-field-form";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 import { TabGroup } from "../../tabs/tab-group";
 import type { ChatConnection } from "../chat-connection";

@@ -8,7 +8,6 @@ import { Select } from "../../../../ui/controls/select";
 import { t } from "../../../../ui/i18n";
 import { threadSource } from "../thread-source";
 import { relativeTime } from "./relative-time";
-import { useKeepRowFocus } from "./row-focus";
 import {
   kindSelect,
   type ThreadFilter,
@@ -16,6 +15,7 @@ import {
   type ThreadNavProps,
 } from "./thread-list-view";
 import { SourceLine, StateWord } from "./thread-meta";
+import { useKeepRowFocus } from "./use-keep-row-focus";
 
 /** The list pane's id, which the head's toggle controls. */
 export const THREADS_LIST_ID = "yui-threads-list";

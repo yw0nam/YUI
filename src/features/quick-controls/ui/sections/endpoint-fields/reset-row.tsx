@@ -2,7 +2,7 @@
 
 import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
-import type { EndpointForm, ServiceId } from "./endpoint-form";
+import type { EndpointForm, ServiceId } from "./use-field-form";
 
 export function ResetRow<K extends string>({
   svc,

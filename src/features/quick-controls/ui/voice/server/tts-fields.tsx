@@ -12,9 +12,9 @@ import type {
 import { Row } from "../../../../../ui/controls/row/row";
 import { Select } from "../../../../../ui/controls/select";
 import { t } from "../../../../../ui/i18n";
-import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
+import type { EndpointForm } from "../../sections/endpoint-fields/use-field-form";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 
 export interface TtsFieldsProps {

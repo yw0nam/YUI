@@ -4,74 +4,18 @@
  */
 
 import { clsx } from "clsx";
-import {
-  type ReactNode,
-  type RefObject,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { Button, type ButtonProps } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
 import { RevealToggle } from "../key-row/reveal-toggle";
 import { KeyLink } from "./key-link";
+import type { KeyError } from "./use-paste-key";
 import "../../../../../ui/controls/check-line/check-line.css";
 import "./key-entry.css";
 
-/** Why a pasted key was not confirmed; `keyLink` shows the key page link beside it. */
-export interface KeyError {
-  textKey: string;
-  keyLink: boolean;
-}
-
-/** The row's field, its error, and a focus request the field takes after the next render. */
-export function usePasteKey() {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<KeyError | null>(null);
-  const [focusRequest, requestFocus] = useReducer((n: number) => n + 1, 0);
-
-  useLayoutEffect(() => {
-    if (focusRequest > 0) inputRef.current?.focus();
-  }, [focusRequest]);
-
-  return {
-    inputRef,
-    error,
-    requestFocus,
-    clearError: () => setError(null),
-    showError(textKey: string, keyLink = false): void {
-      setError({ textKey, keyLink });
-      requestFocus();
-    },
-    /** The pasted key, trimmed. */
-    typedKey: (): string => inputRef.current?.value.trim() ?? "",
-  };
-}
-
-export function PasteKeyRow({
-  id,
-  labelKey,
-  subKey,
-  detail,
-  before,
-  placeholderKey = "start.paste_placeholder",
-  actionKey,
-  actionVariant = "primary",
-  checkingKey,
-  keyUrl,
-  classes,
-  inputRef,
-  busy,
-  error,
-  hidden,
-  onAction,
-  onInput,
-  onBlur,
-  children,
-}: {
+export interface PasteKeyRowProps {
   id: string;
   labelKey: string;
   /** A line under the label. */
@@ -101,7 +45,29 @@ export function PasteKeyRow({
   onBlur?(): void;
   /** Lines between the checking line and the error. */
   children?: ReactNode;
-}) {
+}
+
+export function PasteKeyRow({
+  id,
+  labelKey,
+  subKey,
+  detail,
+  before,
+  placeholderKey = "start.paste_placeholder",
+  actionKey,
+  actionVariant = "primary",
+  checkingKey,
+  keyUrl,
+  classes,
+  inputRef,
+  busy,
+  error,
+  hidden,
+  onAction,
+  onInput,
+  onBlur,
+  children,
+}: PasteKeyRowProps) {
   const [revealed, setRevealed] = useState(false);
   return (
     <Row

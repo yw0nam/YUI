@@ -108,6 +108,26 @@
   white-space: nowrap;
 }
 
+.yui-mon__badge,
+.yui-vrm__badge {
+  margin-left: auto;
+}
+
+/* Speaker names ellipsize; the badge keeps its width. */
+.yui-spk__body {
+  overflow: hidden;
+}
+
+.yui-spk__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yui-spk__badge {
+  flex: 0 0 auto;
+}
+
 /* List stops at ~4 rows; anything beyond scrolls internally — doesn't expand panel.
    A partial 5th row shows through to signal overflow. */
 .yui-vrm-scroll,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { AgentPreset } from "../../../../../settings/backend/chat-provider-presets";
 import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
-import { useCopyText } from "../../../../../ui/copy-text/copy-text";
+import { useCopyText } from "../../../../../ui/copy-text/use-copy-text";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";

@@ -6,7 +6,7 @@ import { AGENT_PRESETS } from "../../../../../settings/backend/chat-provider-pre
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { Row } from "../../../../../ui/controls/row/row";
-import { useCopyText } from "../../../../../ui/copy-text/copy-text";
+import { useCopyText } from "../../../../../ui/copy-text/use-copy-text";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
 import { setupPrompt } from "../agent/setup-prompt";

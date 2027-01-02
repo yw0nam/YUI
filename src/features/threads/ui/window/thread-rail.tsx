@@ -16,9 +16,9 @@ import { GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { threadSource } from "../thread-source";
-import { useKeepRowFocus } from "./row-focus";
 import { kindSelect, type ThreadNavProps } from "./thread-list-view";
 import { stateText } from "./thread-meta";
+import { useKeepRowFocus } from "./use-keep-row-focus";
 
 const FUNNEL_PATHS = '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>';
 

@@ -3,7 +3,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { act, cleanup, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "./tabs";
+import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "./index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

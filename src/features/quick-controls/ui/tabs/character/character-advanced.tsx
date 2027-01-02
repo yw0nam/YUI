@@ -14,7 +14,7 @@ import { SendCardRow } from "../../persona/card/send-card-row";
 import { StoreSwitchRow } from "../../switches/store-switch-row";
 import type { TabContext } from "../tab-controller";
 import { TabGroup } from "../tab-group";
-import { useTabScope } from "../tab-scope";
+import { useTabScope } from "../use-tab-scope";
 import type { MessageWindowRow } from "./message-window";
 
 interface CharacterAdvancedProps {

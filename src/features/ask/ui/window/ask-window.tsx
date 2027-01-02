@@ -32,9 +32,9 @@ import { PluginRequestCard } from "../plugin-request/plugin-request-card";
 import { SettingsRequestCard } from "../settings-request/settings-request-card";
 import { AskHead } from "./ask-head";
 import { useAskHeight } from "./ask-window-height";
-import { useAskKeys } from "./ask-window-keys";
 import { revealAboveActions } from "./ask-window-reveal";
 import { type AskWindowStore, keyOf, shownIndex } from "./ask-window-store";
+import { useAskKeys } from "./use-ask-keys";
 
 /** How far an arrow key scrolls a card taller than the window. */
 const SCROLL_STEP_PX = 56;

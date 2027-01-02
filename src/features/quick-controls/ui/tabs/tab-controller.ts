@@ -6,7 +6,7 @@ import type { SettingsTab } from "../../../../settings/panels/settings-tabs";
 import type { DelegationFeed } from "../delegations/delegation-feed";
 import type { PageView } from "../page-view";
 import type { QuickControlsOptions } from "../quick-controls";
-import type { Scope } from "./tab-scope";
+import type { Scope } from "./use-tab-scope";
 
 export interface TabController extends PageView {
   /** The scope the tab states beside its title: its first group's. */

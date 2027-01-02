@@ -35,7 +35,7 @@ export type EndpointsStorage = PersistedStorage<EndpointOverrides>;
 
 interface EndpointFieldBase {
   key: keyof EndpointOverrides;
-  /** Per-service reset group (the reset in features/quick-controls/ui/sections/endpoint-fields/endpoint-form.ts); omitted = not reset by any button. */
+  /** Per-service reset group (the reset in features/quick-controls/ui/sections/endpoint-fields/use-field-form.ts); omitted = not reset by any button. */
   resetGroup?: string;
 }
 

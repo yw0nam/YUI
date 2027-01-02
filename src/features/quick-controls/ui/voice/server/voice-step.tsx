@@ -18,7 +18,8 @@ import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { FISH_KEY_URL } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
-import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
+import { PasteKeyRow } from "../../sections/key-entry/paste-key-row";
+import { usePasteKey } from "../../sections/key-entry/use-paste-key";
 import { turnOnVoice } from "./voice-turn-on";
 import "./voice-step.css";
 

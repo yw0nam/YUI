@@ -6,15 +6,8 @@ import { fileURLToPath } from "node:url";
 // places, and the later sheet wins on equal specificity with no error anywhere; a new block that
 // reuses an existing name inherits rules written for another surface.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-// Declared in two sheets today; delete an entry when the block gets one owner.
-const KNOWN = new Set([
-  ".yui-hist__foot",
-  ".yui-mon__badge",
-  ".yui-spk__badge",
-  ".yui-spk__body",
-  ".yui-spk__name",
-  ".yui-vrm__badge",
-]);
+// Every bare class selector has one stylesheet owner.
+const KNOWN = new Set([]);
 
 function cssFiles(dir) {
   const out = [];

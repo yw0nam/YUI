@@ -139,6 +139,10 @@
 .yui-hist__foot {
   margin: 0;
   padding: 0.625rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  color: var(--yui-text-mute);
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {

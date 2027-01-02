@@ -1,6 +1,7 @@
 /** The scope line beside the selected tab's title. */
 
-import { type Scope, scopeLineText, useTabScope } from "./tab-scope";
+import { scopeLineText } from "./tab-scope";
+import { type Scope, useTabScope } from "./use-tab-scope";
 
 interface TabScopeLineProps {
   scope: Scope;

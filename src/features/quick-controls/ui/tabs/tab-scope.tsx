@@ -1,24 +1,17 @@
 /** Gives a tab's groups its scope and the edited character's name. */
 
-import { createContext, type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import { t } from "../../../../ui/i18n";
 import type { EditedPreset } from "../preset/edited-preset";
-import { useEditedName } from "../preset/preset-scope";
-
-/** A tab or group applies to the edited character only, or to every character. */
-export type Scope = "character" | "all";
+import { useEditedName } from "../preset/use-edited-name";
+import { type Scope, TabScopeContext } from "./use-tab-scope";
 
 interface ScopeSource {
   edited: EditedPreset;
   agentSettings?: Pick<ReturnType<typeof createAgentSettings>, "current" | "subscribe">;
   getPersona?: () => PersonaConfig | undefined;
-}
-
-export interface TabScopeValue {
-  tabScope: Scope;
-  name?: string;
 }
 
 interface NamedScopeProps {
@@ -31,12 +24,6 @@ interface TabScopeProviderProps {
   tabScope: Scope;
   preset?: ScopeSource;
   children: ReactNode;
-}
-
-const TabScopeContext = createContext<TabScopeValue>({ tabScope: "all" });
-
-export function useTabScope(): TabScopeValue {
-  return useContext(TabScopeContext);
 }
 
 export function scopeLineText(scope: Scope, name: string | undefined): string | null {
