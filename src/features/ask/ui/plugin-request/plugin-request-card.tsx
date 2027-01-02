@@ -18,6 +18,7 @@ import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { PluginCause } from "../../../../ui/notices/plugin-cause";
 import { RiskLine } from "../card/risk-line";
+import { whyLine } from "../settings-request/change-lines";
 import { FoldToggle } from "./fold-toggle";
 import { PluginFacts } from "./plugin-facts";
 
@@ -166,6 +167,7 @@ function PluginForm({
   onDecision(decision: PluginRequestDecision): void;
 }) {
   const { secrets } = frame.plugin;
+  const why = whyLine(frame.why);
   const fields = useRef(new Map<string, HTMLInputElement>());
   const [filled, setFilled] = useState<ReadonlySet<string>>(new Set());
   const deny = useRef<HTMLButtonElement>(null);
@@ -196,6 +198,7 @@ function PluginForm({
     <>
       {frame.kind !== "remove" && <RiskLine text={t("plugin_request.risk")} />}
       <PluginFacts frame={frame} />
+      {why && <p className="yui-settings-card__why">{why}</p>}
       {frame.kind !== "remove" && secrets.length > 0 && (
         <div className="yui-plugin-card__keys">
           {secrets.map((secret) => (
