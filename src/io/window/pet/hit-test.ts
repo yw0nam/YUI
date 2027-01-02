@@ -125,12 +125,23 @@ export function createTauriHitTestWindow(): HitTestWindow {
   };
 }
 
+// One chain per webview: controller and standalone writes share the same native flag.
+let ignoreChain = Promise.resolve();
+
+function enqueueIgnore(target: HitTestWindow | null, ignore: boolean): void {
+  ignoreChain = ignoreChain.then(async () => {
+    try {
+      await target?.setIgnoreCursorEvents(ignore);
+    } catch (err) {
+      log.warn("set_ignore_failed", { ignore, error: String(err) });
+    }
+  });
+}
+
 /** Sets the window's ignore-cursor-events flag once when no hit-test controller is running. */
 export function setWindowIgnoreCursorEvents(ignore: boolean): void {
   if (!isTauri()) return;
-  void createTauriHitTestWindow()
-    .setIgnoreCursorEvents(ignore)
-    .catch((err) => log.warn("set_ignore_failed", { ignore, error: String(err) }));
+  enqueueIgnore(createTauriHitTestWindow(), ignore);
 }
 
 export function createHitTestController(opts: HitTestOptions): HitTestController {
@@ -162,7 +173,6 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   // Every caller that asked for passthrough; the window holds it while any of them does.
   const passthroughHolders = new Set<symbol>();
   let unsubscribe: (() => void) | null = null;
-  let ignoreChain = Promise.resolve();
 
   function margin(): number {
     return opts.getConfig().hysteresis_margin_px;
@@ -173,13 +183,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
     if (ignore === next) return;
     ignore = next;
     const target = win;
-    ignoreChain = ignoreChain.then(async () => {
-      try {
-        await target?.setIgnoreCursorEvents(next);
-      } catch (err) {
-        log.warn("set_ignore_failed", { ignore: next, error: String(err) });
-      }
-    });
+    enqueueIgnore(target, next);
   }
 
   function release(): void {

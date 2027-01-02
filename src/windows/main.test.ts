@@ -229,7 +229,28 @@ it("takes clicks while the graphics card shows and lets them through after it is
   h.stageRendererError = new Error("WebGL context creation failed");
   await bootToErrorCard();
 
-  expect(h.clickThrough).toEqual([false]);
+  await vi.waitFor(() => expect(h.clickThrough).toEqual([false]));
   document.querySelector<HTMLButtonElement>(".yui-boot-error__dismiss")!.click();
-  expect(h.clickThrough).toEqual([false, true]);
+  await vi.waitFor(() => expect(h.clickThrough).toEqual([false, true]));
+});
+
+it("takes clicks while the config boot-failure card shows and hides the status label when dismissed", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  await bootToErrorCard();
+
+  await vi.waitFor(() => expect(h.clickThrough).toEqual([false]));
+  expect(document.querySelector(".yui-status")).not.toBeNull();
+  document.querySelector<HTMLButtonElement>(".yui-boot-error__dismiss")!.click();
+  await vi.waitFor(() => expect(h.clickThrough).toEqual([false, true]));
+  expect(document.querySelector(".yui-status")).toBeNull();
+});
+
+it("removes the config boot-failure card on window teardown without enabling click-through", async () => {
+  await bootToErrorCard();
+
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  window.dispatchEvent(new Event("beforeunload"));
+  await vi.waitFor(() => expect(document.querySelector("#app .yui-boot-error")).toBeNull());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(h.clickThrough).toEqual([]);
 });

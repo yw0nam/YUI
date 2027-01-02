@@ -42,6 +42,7 @@ import { wireAvatarSelection } from "../app/settings/wire-avatar";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "../app/settings/wire-config";
 import { wantsPortrait, wirePortrait } from "../app/settings/wire-portrait";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
+import { showPetBootError } from "../app/stage/show-pet-boot-error";
 import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
@@ -68,7 +69,6 @@ import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
-import { setWindowIgnoreCursorEvents } from "../io/window/pet/hit-test";
 import { createLogger, initLogger } from "../logger";
 import {
   createClickThroughSettings,
@@ -80,7 +80,6 @@ import { windowLabel } from "../settings/preset/pet-windows";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
-import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
@@ -166,12 +165,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   } catch (err) {
     if (isDisposed()) return { dispose };
     log.error("renderer_init_failed", { error: String(err) });
-    showBootError(root, err, register, {
-      cause: "graphics",
-      onDismiss: () => setWindowIgnoreCursorEvents(true),
-    });
-    // The OS click-through flag outlives a reload or crash, and no hit test runs on this path.
-    setWindowIgnoreCursorEvents(false);
+    showPetBootError({ root, err, register, cause: "graphics" });
     return { dispose };
   }
   const { renderer, ambient, lockWheelZoom } = stageRenderer;
@@ -374,6 +368,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   // Config-driven load: configs/*.json → validated AppConfig. endpoints/motions etc
   // consumed during dispatcher·tts wiring. VRM displayed via avatar.vrm_url.
+  const configuredDisposers = createDisposers();
+  register(configuredDisposers.dispose);
   try {
     const cfg = await config.load();
     ambient.setConfig(cfg.avatar.liveliness);
@@ -448,16 +444,14 @@ async function bootstrap(): Promise<BootstrapHandle> {
       getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
-    handles = configured;
-    register(configured.dispose);
+    configuredDisposers.register(configured.dispose);
     if (isDisposed()) return { dispose };
-    help.bindInteraction(configured.noteInteraction);
-    sessionReset.bindGreeting(configured.greetLocal);
     webSocket.bind({
       vocabulary: configured.vocabulary.vocabulary,
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
+    configuredDisposers.register(webSocket.unbind);
     // The Threads chip mounts after the signal chips and before the delegation chip.
     wirePetThreads({
       threads,
@@ -473,7 +467,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       renderer,
       settings: settingsStores,
       config,
-      register,
+      register: configuredDisposers.register,
     });
     wirePetWebSocket({
       bound,
@@ -487,14 +481,14 @@ async function bootstrap(): Promise<BootstrapHandle> {
       settings: settingsStores,
       releaseNotice,
       openSettings,
-      register,
+      register: configuredDisposers.register,
     });
     wireChipColumn({
       root: surfaces.el,
       column: surfaces.chipColumn,
       statusLabelEl: statusLabel.el,
       dominantHand: settingsStores.dominantHandSettings,
-      register,
+      register: configuredDisposers.register,
     });
     if (import.meta.env.DEV) {
       try {
@@ -513,12 +507,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
           sitDown: () => configured.sitter.sitDown(null),
         });
       } catch (err) {
-        configured.dispose();
-        throw err;
+        log.error("dev_globals_failed", { error: String(err) });
       }
       if (isDisposed()) return { dispose };
     }
-    register(
+    configuredDisposers.register(
       wireConfigReload({
         config,
         renderer,
@@ -531,17 +524,39 @@ async function bootstrap(): Promise<BootstrapHandle> {
         log,
       }),
     );
-    const configWatch = wireConfigWatch({ config, log, register });
+    const configWatch = wireConfigWatch({
+      config,
+      log,
+      register: configuredDisposers.register,
+    });
+    handles = configured;
+    help.bindInteraction(configured.noteInteraction);
+    sessionReset.bindGreeting(configured.greetLocal);
     // DEV-only: polling watcher runs — edits to configs/*.json reflected immediately.
     if (import.meta.env.DEV) {
-      configWatch.startDev();
+      try {
+        configWatch.startDev();
+      } catch (err) {
+        log.error("config_watch_failed", { error: String(err) });
+      }
     }
     log.info("bootstrap_ready");
   } catch (err) {
+    handles = null;
+    try {
+      configuredDisposers.dispose();
+    } catch (cleanupErr) {
+      log.error("configured_cleanup_failed", { error: String(cleanupErr) });
+    }
     if (isDisposed()) return { dispose };
     log.error("config_or_vrm_load_failed", { error: String(err) });
     // The boot error card names the cause, ConfigError or VRM.
-    if (!isDisposed()) showBootError(root, err, register);
+    showPetBootError({
+      root,
+      err,
+      register,
+      onDismiss: () => statusLabel.dispose(),
+    });
   }
   return { dispose };
 }
