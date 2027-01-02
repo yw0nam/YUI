@@ -79,8 +79,9 @@ function build(
       normalize(el.querySelector(".yui-disclosure-row__head .yui-row__label")?.textContent) ===
       "Signals from other programs",
   );
-  row?.querySelector("summary")?.click();
-  const port = () => row?.querySelector<HTMLInputElement>("#yui-agent-port") ?? null;
+  if (!row) throw new Error("Signals from other programs row not found");
+  row.querySelector("summary")?.click();
+  const port = () => row.querySelector<HTMLInputElement>("#yui-agent-port");
   return {
     panel,
     row,
@@ -93,7 +94,7 @@ function build(
 }
 
 function typeAndBlur(input: HTMLInputElement | null, value: string) {
-  if (!input) return;
+  if (!input) throw new Error("agent port input not found");
   act(() => input.focus());
   fireEvent.change(input, { target: { value } });
   act(() => input.blur());
@@ -106,8 +107,7 @@ describe("Signals from other programs", () => {
       (el) =>
         normalize(el.querySelector(".yui-tabgroup__title")?.textContent) === "When she speaks up",
     );
-    expect(group).toBeDefined();
-    if (!group) return;
+    if (!group) throw new Error("When she speaks up group not found");
     const switches = [
       ...group.querySelectorAll<HTMLButtonElement>(
         ":scope > .yui-group > .yui-disclosure-row > .yui-disclosure-row__switch [role=switch]",
@@ -136,15 +136,15 @@ describe("Signals from other programs", () => {
 
   it("keeps the port editable and the thread turns held while signals are off", () => {
     const { row, port } = build();
-    expect(row?.querySelector(".yui-agentnotify-switch")?.getAttribute("aria-checked")).toBe(
+    expect(row.querySelector(".yui-agentnotify-switch")?.getAttribute("aria-checked")).toBe(
       "false",
     );
     expect(port()?.disabled).toBe(false);
     const turns = [
-      ...(row?.querySelectorAll<HTMLButtonElement>(".yui-threadturns-seg .yui-seg__btn") ?? []),
+      ...row.querySelectorAll<HTMLButtonElement>(".yui-threadturns-seg .yui-seg__btn"),
     ];
     expect(turns.map((b) => b.disabled)).toEqual([true, true, true]);
-    expect(normalize(row?.textContent)).toContain(
+    expect(normalize(row.textContent)).toContain(
       "Turn on Signals from other programs to use this.",
     );
   });
@@ -156,11 +156,11 @@ describe("Signals from other programs", () => {
     const { row, agentNotifySettings } = build({ boundId });
     const suffix = boundId ? `/presets/${boundId}/signals` : "/signals";
 
-    expect(row?.querySelector("#yui-ingress-url")?.textContent).toBe(
+    expect(row.querySelector("#yui-ingress-url")?.textContent).toBe(
       `http://127.0.0.1:8770${suffix}`,
     );
     act(() => agentNotifySettings.setPort(9100));
-    expect(row?.querySelector("#yui-ingress-url")?.textContent).toBe(
+    expect(row.querySelector("#yui-ingress-url")?.textContent).toBe(
       `http://127.0.0.1:9100${suffix}`,
     );
   });
@@ -193,8 +193,7 @@ describe("Signals from other programs", () => {
     const { port, agentNotifySettings } = build();
     const input = port();
 
-    expect(input).not.toBeNull();
-    if (!input) return;
+    if (!input) throw new Error("agent port input not found");
     act(() => input.focus());
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(agentNotifySettings.get().port).toBe(8771);

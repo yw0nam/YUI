@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../ui/character-menu.css", () => ({}));
-
 import type { ScreenRect } from "../../../contract";
 import type { CharacterMenu } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";

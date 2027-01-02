@@ -75,17 +75,21 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("../logger", () => ({
-  initLogger: async () => {},
-  createLogger: () => ({
-    debug() {},
-    info() {},
-    warn() {},
-    error(msg: string, meta?: unknown) {
-      h.errors.push(meta === undefined ? msg : `${msg} ${String(meta)}`);
-    },
-  }),
-}));
+vi.mock(
+  "../logger",
+  () =>
+    ({
+      initLogger: async () => {},
+      createLogger: () => ({
+        debug() {},
+        info() {},
+        warn() {},
+        error(msg: string, meta?: unknown) {
+          h.errors.push(meta === undefined ? msg : `${msg} ${String(meta)}`);
+        },
+      }),
+    }) satisfies Partial<typeof import("../logger")>,
+);
 
 // WebGL: the stage stays out of jsdom.
 vi.mock("../app/stage/stage-renderer", () => ({

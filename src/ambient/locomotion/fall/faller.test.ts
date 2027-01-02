@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 const { log } = vi.hoisted(() => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock("../../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";

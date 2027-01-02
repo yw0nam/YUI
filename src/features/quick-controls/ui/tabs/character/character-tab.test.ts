@@ -26,7 +26,10 @@ import {
 const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock("../../../../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../../../logger")>,
+);
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -258,8 +261,8 @@ describe("createQuickControls — the Character tab", () => {
     act(() => {
       advanced().open = true;
     });
-    const row = topRows(advanced()).find((r) => nameOf(r) === "Dominant hand")!;
-    expect(row).toBeDefined();
+    const row = topRows(advanced()).find((r) => nameOf(r) === "Dominant hand");
+    if (!row) throw new Error("Dominant hand row not found");
     expect(dominantHandSettings.get().hand).toBe("right");
     fireEvent.click(within(row).getByRole("radio", { name: "Left" }));
     expect(dominantHandSettings.get().hand).toBe("left");

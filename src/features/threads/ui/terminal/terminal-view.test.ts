@@ -78,7 +78,6 @@ vi.mock("@xterm/addon-fit", () => ({
     dispose() {}
   },
 }));
-vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
 
 import { setLocale } from "../../../../ui/i18n";
 import { createTerminalView } from "./terminal-view";

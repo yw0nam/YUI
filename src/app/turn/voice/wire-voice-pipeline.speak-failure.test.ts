@@ -28,9 +28,13 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../io/voice/tts/audio-player", () => ({
-  createWebAudioSink: mocks.createWebAudioSink,
-}));
+vi.mock(
+  "../../../io/voice/tts/audio-player",
+  () =>
+    ({ createWebAudioSink: mocks.createWebAudioSink }) satisfies Partial<
+      typeof import("../../../io/voice/tts/audio-player")
+    >,
+);
 
 import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";

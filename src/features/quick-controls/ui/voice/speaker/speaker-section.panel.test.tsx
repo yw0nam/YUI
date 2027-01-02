@@ -144,7 +144,7 @@ describe("createQuickControls — speaker section", () => {
     return qc;
   }
 
-  // microtask flush — also declared in qc-vrm-section.test.ts; each split file needs its own copy.
+  // microtask flush — also declared in vrm.test.tsx; each split file needs its own copy.
   const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
   // ── Speaker section (PR-B B3) ───────────────────────────────────────────────

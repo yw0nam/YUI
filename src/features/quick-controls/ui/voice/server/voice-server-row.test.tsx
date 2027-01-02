@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * qc-voice-server.test.tsx — the Voice page's Voice server section in the panel: turning voice on
+ * voice-server-row.test.tsx — the Voice page's Voice server section in the panel: turning voice on
  * before any chat server, the set state and its server line, the TTS provider select, and the TTS
  * drafts the panel's teardown lands.
  */
@@ -27,6 +27,7 @@ const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
 describe("createQuickControls — the Voice server section", () => {
   let mount: HTMLElement;
+  const mounted: ReturnType<typeof createQuickControls>[] = [];
 
   beforeEach(() => {
     vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
@@ -40,9 +41,19 @@ describe("createQuickControls — the Voice server section", () => {
   });
 
   afterEach(() => {
+    act(() => {
+      while (mounted.length > 0) mounted.pop()?.dispose();
+    });
     document.body.innerHTML = "";
     vi.restoreAllMocks();
   });
+
+  /** Dispose a panel mid-test and keep afterEach from disposing it again. */
+  function disposeNow(qc: ReturnType<typeof createQuickControls>) {
+    const index = mounted.indexOf(qc);
+    if (index >= 0) mounted.splice(index, 1);
+    act(() => qc.dispose());
+  }
 
   function build(
     set?: (args: ReturnType<typeof defaultQcArgs>) => void,
@@ -64,6 +75,7 @@ describe("createQuickControls — the Voice server section", () => {
       getFetch: async () => async () => new Response('{"items":[]}', { status: 200 }),
       ...extra,
     });
+    mounted.push(qc);
     qc.open({ page: "voice" });
     const voice = qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
     const shown = (selector: string) =>
@@ -102,8 +114,6 @@ describe("createQuickControls — the Voice server section", () => {
 
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
     expect(s.qc.selectedTab()).toBe("connection");
-
-    s.qc.dispose();
   });
 
   it("drops the voice-is-on line once the server it turned on is reset, and a server set by hand gets its server line", async () => {
@@ -122,7 +132,6 @@ describe("createQuickControls — the Voice server section", () => {
 
     expect(s.shown(".yui-voice-server__is-on")).toEqual([]);
     expect(s.voice.querySelector(".yui-voice-server .yui-chat-status")).not.toBeNull();
-    s.qc.dispose();
   });
 
   it("a set voice server shows its name and connected state at rest, and opens its fields in place", () => {
@@ -142,17 +151,15 @@ describe("createQuickControls — the Voice server section", () => {
 
     expect(hand.open).toBe(true);
     expect(hand.querySelector("#yui-ep-tts_base_url")).not.toBeNull();
-
-    s.qc.dispose();
   });
 
   it.each([
-    ["the panel's teardown", (qc: ReturnType<typeof build>["qc"]) => act(() => qc.dispose())],
+    ["the panel's teardown", (qc: ReturnType<typeof build>["qc"]) => disposeNow(qc)],
     [
       "Escape",
       () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
     ],
-  ])("%s lands a typed TTS field and a typed TTS key", (trigger, close) => {
+  ])("%s lands a typed TTS field and a typed TTS key", (_trigger, close) => {
     const s = build(undefined, { onCloseWindow: vi.fn() });
     const url = s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_base_url");
     expect(url).not.toBeNull();
@@ -165,8 +172,6 @@ describe("createQuickControls — the Voice server section", () => {
 
     expect(s.args.endpointsSettings.get().tts_base_url).toBe("http://127.0.0.1:8088");
     expect(s.args.ttsKeySettings.get().apiKey).toBe("tts-key-5521");
-    // Escape leaves the panel mounted; release its document listener.
-    if (trigger === "Escape") act(() => s.qc.dispose());
   });
 
   it("the server line under the set server shows Could not reach with Reconnect, and clicking it checks again", async () => {
@@ -186,7 +191,6 @@ describe("createQuickControls — the Voice server section", () => {
     await settle();
 
     expect(checkTtsServer).toHaveBeenCalledTimes(2);
-    s.qc.dispose();
   });
 
   it("a refused key's line offers Change key, which opens Set it by hand and focuses the TTS key", async () => {
@@ -208,7 +212,6 @@ describe("createQuickControls — the Voice server section", () => {
     expect(hand.open).toBe(true);
     expect(document.activeElement?.id).toBe("yui-ttskey-input");
     expect(checkTtsServer).toHaveBeenCalledTimes(1);
-    s.qc.dispose();
   });
 
   it("offers the registered TTS providers above a model field", async () => {
@@ -224,7 +227,6 @@ describe("createQuickControls — the Voice server section", () => {
       "Style-Bert-VITS2",
     ]);
     expect(s.voice.querySelector("#yui-ep-tts_model")).not.toBeNull();
-    s.qc.dispose();
   });
 
   it.each([
@@ -247,7 +249,6 @@ describe("createQuickControls — the Voice server section", () => {
     });
     expect(s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_base_url")!.value).toBe(url);
     expect(s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_model")!.value).toBe(model);
-    s.qc.dispose();
   });
 
   it("the provider select shows the override, else the bundled default", () => {
@@ -263,6 +264,5 @@ describe("createQuickControls — the Voice server section", () => {
 
     act(() => s.args.endpointsSettings.set({ tts_provider: "irodori" }));
     expect(select.textContent).toBe("Irodori");
-    s.qc.dispose();
   });
 });

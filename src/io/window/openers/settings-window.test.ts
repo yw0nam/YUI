@@ -40,7 +40,10 @@ const { getByLabel, invoke, windows, setTitle, log } = vi.hoisted(() => {
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setTitle }) }));
-vi.mock("../../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 import {
   createSettingsWindowOpener,

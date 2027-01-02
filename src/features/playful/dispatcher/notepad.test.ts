@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createNotepadReaction } from "./notepad";
 
 const warn = vi.hoisted(() => vi.fn<(msg: string, ...args: unknown[]) => void>());
-vi.mock("../../../logger", () => ({
-  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() }),
-}));
+vi.mock(
+  "../../../logger",
+  () =>
+    ({
+      createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() }),
+    }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 type Deferred = { resolve: () => void; reject: (error: Error) => void };
 

@@ -5,10 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../logger", () => ({
-  initLogger: async () => {},
-  createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
-}));
+vi.mock(
+  "../logger",
+  () =>
+    ({
+      initLogger: async () => {},
+      createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
+    }) satisfies Partial<typeof import("../logger")>,
+);
 
 // Each test boots a fresh settings-main; i18n is imported after the reset so a test drives the instance settings-main holds.
 beforeEach(() => {

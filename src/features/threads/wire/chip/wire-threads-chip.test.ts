@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TerminalSnapshot, ThreadsSnapshot } from "../../../../contract";
 import type { ThreadsClient } from "../../../../io/threads/threads-client";
 
-vi.mock("../../ui/chip/threads-chip.css", () => ({}));
 const h = vi.hoisted(() => {
   const windows = new Set<string>();
   return {

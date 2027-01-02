@@ -10,10 +10,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("../surfaces/surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";

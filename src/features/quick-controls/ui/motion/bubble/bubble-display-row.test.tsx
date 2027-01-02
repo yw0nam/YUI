@@ -31,8 +31,7 @@ it("choosing a Bubble display mode updates the store and logs bubble_display_cha
   const voiceOnly = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
     (radio) => radio.textContent === "Voice only",
   );
-  expect(voiceOnly).toBeDefined();
-  if (!voiceOnly) return;
+  if (!voiceOnly) throw new Error("Voice only radio not found");
   act(() => voiceOnly.click());
 
   expect(store.get().mode).toBe("voice_only");

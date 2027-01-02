@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * qc-voice-tuning.test.tsx — the Voice page's Voice tuning section through the panel: the active
+ * tuning-section.test.tsx — the Voice page's Voice tuning section through the panel: the active
  * provider's rows and values, the reset, the slider and steps commits, and the provider switch.
  */
 

@@ -1,12 +1,12 @@
 /**
- * mouth-lipsync.test.ts — stateful amplitude mouth driver.
+ * mouth-lipsync.test.ts — stateful amplitude mouth driver and expression describe helper.
  *
- * Pins easing, missing-expression handling, stopping, and the
- * observable applied weight against a fake expressionManager.
+ * Pins easing, missing-expression handling, stopping, and the observable applied weight against
+ * a fake expressionManager, plus what describeExpressions reports for an expressionMap.
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { createMouthLipsync } from "./mouth-lipsync";
+import { createMouthLipsync, describeExpressions } from "./mouth-lipsync";
 
 function createExpressionManager(hasMouth = true) {
   return {
@@ -76,5 +76,36 @@ describe("createMouthLipsync — target and easing", () => {
 
     expect(em.setValue).toHaveBeenLastCalledWith("aa", expect.closeTo(0.2381, 4));
     expect(mouth.openValue()).toBeCloseTo(0.2381, 4);
+  });
+});
+
+describe("describeExpressions — with expressionMap containing 'aa'", () => {
+  it("returns all expression names and hasMouth:true", () => {
+    const em = { expressionMap: { aa: {}, blink: {}, happy: {} } };
+    const result = describeExpressions(em);
+    expect(result.expressions).toEqual(expect.arrayContaining(["aa", "blink", "happy"]));
+    expect(result.expressions).toHaveLength(3);
+    expect(result.hasMouth).toBe(true);
+  });
+});
+
+describe("describeExpressions — expressionMap without 'aa'", () => {
+  it("returns hasMouth:false", () => {
+    const em = { expressionMap: { a: {}, i: {} } };
+    const result = describeExpressions(em);
+    expect(result.expressions).toEqual(expect.arrayContaining(["a", "i"]));
+    expect(result.hasMouth).toBe(false);
+  });
+});
+
+describe("describeExpressions — null/undefined input", () => {
+  it.each<[string, Parameters<typeof describeExpressions>[0]]>([
+    ["null", null],
+    ["undefined", undefined],
+    ["an absent expressionMap", {}],
+  ])("returns empty expressions and hasMouth:false for %s", (_label, input) => {
+    const result = describeExpressions(input);
+    expect(result.expressions).toEqual([]);
+    expect(result.hasMouth).toBe(false);
   });
 });

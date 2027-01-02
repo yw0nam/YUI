@@ -10,89 +10,55 @@ import { describe, expect, it } from "vitest";
 import { createEmojiStripper } from "./strip-emoji";
 
 describe("createEmojiStripper — basic removal", () => {
-  it("removes a single trailing emoji from a Korean phrase", () => {
+  it.each([
+    ["removes a single trailing emoji from a Korean phrase", "잘 왔어 ✨", "잘 왔어 "],
+    ["removes a mid-string emoji", "hello 😠 world", "hello  world"],
+    ["removes a leading emoji", "💤 내일 봐", " 내일 봐"],
+    ["returns the string unchanged when there are no emoji", "plain text 123", "plain text 123"],
+    ["returns an empty string unchanged (no crash, no whitespace added)", "", ""],
+  ])("%s", (_name, input, expected) => {
     const s = createEmojiStripper();
-    expect(s.push("잘 왔어 ✨")).toBe("잘 왔어 ");
-  });
-
-  it("removes a mid-string emoji", () => {
-    const s = createEmojiStripper();
-    expect(s.push("hello 😠 world")).toBe("hello  world");
-  });
-
-  it("removes a leading emoji", () => {
-    const s = createEmojiStripper();
-    expect(s.push("💤 내일 봐")).toBe(" 내일 봐");
-  });
-
-  it("returns the string unchanged when there are no emoji", () => {
-    const s = createEmojiStripper();
-    expect(s.push("plain text 123")).toBe("plain text 123");
-  });
-
-  it("returns an empty string unchanged (no crash, no whitespace added)", () => {
-    const s = createEmojiStripper();
-    expect(s.push("")).toBe("");
+    expect(s.push(input)).toBe(expected);
   });
 });
 
 describe("createEmojiStripper — preserved characters", () => {
-  it("preserves Korean characters", () => {
+  // U+2026 ellipsis, U+2014 em dash, U+2018/U+2019 smart single, U+201C/U+201D smart double
+  const punctuation = "…—‘’“”";
+  it.each([
+    ["preserves Korean characters", "안녕하세요", "안녕하세요"],
+    ["preserves Latin text", "Hello World", "Hello World"],
+    [
+      "preserves ordinary punctuation including ellipsis, em dash, smart quotes",
+      punctuation,
+      punctuation,
+    ],
+    ["preserves math and currency symbols", "$100 + €50 = ¥15000", "$100 + €50 = ¥15000"],
+    ["preserves digits and whitespace", "  42  ", "  42  "],
+  ])("%s", (_name, input, expected) => {
     const s = createEmojiStripper();
-    expect(s.push("안녕하세요")).toBe("안녕하세요");
-  });
-
-  it("preserves Latin text", () => {
-    const s = createEmojiStripper();
-    expect(s.push("Hello World")).toBe("Hello World");
-  });
-
-  it("preserves ordinary punctuation including ellipsis, em dash, smart quotes", () => {
-    const s = createEmojiStripper();
-    // U+2026 ellipsis, U+2014 em dash, U+2018/U+2019 smart single, U+201C/U+201D smart double
-    const text = "…—‘’“”";
-    expect(s.push(text)).toBe(text);
-  });
-
-  it("preserves math and currency symbols", () => {
-    const s = createEmojiStripper();
-    expect(s.push("$100 + €50 = ¥15000")).toBe("$100 + €50 = ¥15000");
-  });
-
-  it("preserves digits and whitespace", () => {
-    const s = createEmojiStripper();
-    expect(s.push("  42  ")).toBe("  42  ");
+    expect(s.push(input)).toBe(expected);
   });
 });
 
 describe("createEmojiStripper — complex emoji sequences removed", () => {
-  it("removes a ZWJ family sequence (👨‍👩‍👧)", () => {
-    const s = createEmojiStripper();
+  it.each([
     // ZWJ sequence: man ZWJ woman ZWJ girl — all should be stripped
-    expect(s.push("family: 👨‍👩‍👧")).toBe("family: ");
-  });
-
-  it("removes VS16 variation selector (text → emoji)", () => {
-    const s = createEmojiStripper();
+    ["removes a ZWJ family sequence (👨‍👩‍👧)", "family: 👨‍👩‍👧", "family: "],
     // U+2764 + U+FE0F = red heart emoji variant
-    expect(s.push("love❤️")).toBe("love");
-  });
-
-  it("removes skin-tone modified emoji (👋🏽)", () => {
-    const s = createEmojiStripper();
-    expect(s.push("wave 👋🏽")).toBe("wave ");
-  });
-
-  it("removes regional indicator flag sequence (🇰🇷)", () => {
-    const s = createEmojiStripper();
+    ["removes VS16 variation selector (text → emoji)", "love❤️", "love"],
+    ["removes skin-tone modified emoji (👋🏽)", "wave 👋🏽", "wave "],
     // 🇰🇷 = U+1F1F0 U+1F1F7 (regional indicator K + R)
-    expect(s.push("flag 🇰🇷")).toBe("flag ");
-  });
-
-  it("removes keycap modifiers (VS16, U+20E3) but preserves the ASCII base (#️⃣ → #)", () => {
-    const s = createEmojiStripper();
+    ["removes regional indicator flag sequence (🇰🇷)", "flag 🇰🇷", "flag "],
     // # + VS16 + combining enclosing keycap U+20E3: modifiers removed, base kept
-    expect(s.push("key #️⃣ pressed")).toBe("key # pressed");
+    [
+      "removes keycap modifiers (VS16, U+20E3) but preserves the ASCII base (#️⃣ → #)",
+      "key #️⃣ pressed",
+      "key # pressed",
+    ],
+  ])("%s", (_name, input, expected) => {
+    const s = createEmojiStripper();
+    expect(s.push(input)).toBe(expected);
   });
 
   it("removes keycap modifiers but preserves digit base (1️⃣ → 1)", () => {

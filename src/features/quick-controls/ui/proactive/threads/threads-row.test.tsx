@@ -59,10 +59,11 @@ function build(
       normalize(el.querySelector(".yui-disclosure-row__head .yui-row__label")?.textContent) ===
       "Sit on Threads when they pile up",
   );
-  if (options.open !== false) row?.querySelector("summary")?.click();
-  const value = () => normalize(row?.querySelector(".yui-disclosure-row__value")?.textContent);
+  if (!row) throw new Error("Sit on Threads when they pile up row not found");
+  if (options.open !== false) row.querySelector("summary")?.click();
+  const value = () => normalize(row.querySelector(".yui-disclosure-row__value")?.textContent);
   const cells = (selector: string) => [
-    ...(row?.querySelectorAll<HTMLButtonElement>(`${selector} .yui-seg__btn`) ?? []),
+    ...row.querySelectorAll<HTMLButtonElement>(`${selector} .yui-seg__btn`),
   ];
   return {
     panel,
@@ -76,8 +77,6 @@ function build(
 
 it("shows the thresholds as its value at rest and flips the switch without opening", () => {
   const { row, value, threadReactionsSettings } = build({ open: false });
-  expect(row).toBeDefined();
-  if (!row) return;
   expect(value()).toBe("3 · 10 min");
   const sw = row.querySelector<HTMLButtonElement>('[role="switch"]');
   expect(sw?.getAttribute("aria-checked")).toBe("true");
@@ -93,8 +92,9 @@ it("sets the waiting Threads count from its segment, also while Thread reactions
   });
   const countCells = cells(".yui-reaction-thresholds-count-seg");
   expect(countCells.map((cell) => cell.textContent)).toEqual(["Off", "2", "3", "5"]);
-  if (!countCells[3]) return;
-  fireEvent.click(countCells[3]);
+  const five = countCells[3];
+  if (!five) throw new Error("threads count '5' cell not found");
+  fireEvent.click(five);
 
   expect(threadReactionThresholdsSettings.get()).toEqual({ count: 5, wait_min: 10 });
   expect(countCells.map((cell) => cell.getAttribute("aria-checked"))).toEqual([
@@ -114,7 +114,7 @@ it("summarises the value when only one threshold is on or both are off", () => {
   expect(value()).toBe("Off");
   const waitCells = cells(".yui-reaction-thresholds-wait-seg");
   const thirty = waitCells.find((cell) => cell.textContent === "30 min");
-  expect(thirty).toBeDefined();
+  expect(thirty?.textContent).toBe("30 min");
   fireEvent.click(thirty!);
   expect(threadReactionThresholdsSettings.get()).toEqual({ count: 0, wait_min: 30 });
   expect(value()).toBe("30 min");

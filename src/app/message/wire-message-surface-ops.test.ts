@@ -24,7 +24,10 @@ import { wireMessageSurfaceOps } from "./wire-message-surface-ops";
 const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock("../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../logger")>,
+);
 
 const LIMITS = guardrailsFixture().attachments;
 const COMMANDS = [{ name: "status", description: "Info", args: "" }];

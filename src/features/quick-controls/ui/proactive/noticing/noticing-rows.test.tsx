@@ -397,7 +397,7 @@ describe("Remembers what I'm doing — what is sent", () => {
     const deleteRegion = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")].find(
       (el) => el.textContent === "Deleted the last hour",
     );
-    expect(deleteRegion).toBeDefined();
+    expect(liveTexts()).toContain("Deleted the last hour");
 
     const timing = inside(open("Timing", row.el));
     const input = timing.field(PIC_INTERVAL);
@@ -976,7 +976,6 @@ describe("Remembers what I'm doing — the record, the clock and the live region
 
     await bringUp(reason);
     const holder = regions().find((el) => (el.textContent ?? "").includes(message));
-    expect(holder).toBeDefined();
     expect(before).toContain(holder);
   });
 });

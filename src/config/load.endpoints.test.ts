@@ -1,5 +1,5 @@
 /**
- * load-endpoints.test.ts — unit tests for loadConfig endpoints.* section.
+ * load.endpoints.test.ts — unit tests for loadConfig endpoints.* section.
  */
 
 import { describe, expect, it } from "vitest";
