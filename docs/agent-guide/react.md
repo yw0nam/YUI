@@ -62,7 +62,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 8. Refs and handles
 
 - `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
-- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx` (`TabsHandle`).
+- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/use-tabs.ts` (`TabsHandle`).
 - Type the prop as `Ref<T>`, not `RefObject<T | null>`. The `child-handle` concept rule rejects the `{ current: null }` literal and a `RefObject<…Handle>` or `RefObject<…Commit>` prop.
 
 ## 9. Styling
@@ -92,6 +92,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 12. Existing code
 
 - Code written before these rules is fixed when its file is next touched:
+  - props typed inline: `src/features/quick-controls/ui/sections/status-line/status-line.tsx`
+  - hook files without the `use-` prefix: `src/features/ask/ui/window/ask-window-height.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`
   - abbreviated class names such as `yui-plg-*`: `src/features/quick-controls/ui/plugins/plugin-parts.tsx` (`yui-plg-chev`)
 - The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
