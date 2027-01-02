@@ -25,6 +25,7 @@ import {
   createTauriHitTestWindow,
   decideTransition,
   type HitTestState,
+  setWindowIgnoreCursorEvents,
 } from "./hit-test";
 
 // ─── decideTransition (hysteresis + debounce state machine) ──────────────────────
@@ -584,5 +585,62 @@ describe("createTauriHitTestWindow — routes setIgnoreCursorEvents through set_
     const w = createTauriHitTestWindow();
     await w.setIgnoreCursorEvents(false);
     expect(invoke).toHaveBeenCalledWith("set_click_through", { ignore: false });
+  });
+});
+
+describe("set_click_through — one FIFO chain for controller and standalone writes", () => {
+  beforeEach(() => {
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+  });
+  afterEach(() => {
+    delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    vi.mocked(invoke).mockReset();
+  });
+
+  it("waits for an in-flight write before starting the next one", async () => {
+    const recorded: boolean[] = [];
+    let resolveFirst: (() => void) | undefined;
+    vi.mocked(invoke).mockImplementation((_command, args) => {
+      const ignore = (args as { ignore: boolean }).ignore;
+      recorded.push(ignore);
+      if (recorded.length === 1) {
+        return new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve();
+    });
+    const controller = createHitTestController({
+      cursor: fakeCursor(),
+      moveTarget: new EventTarget(),
+      isOverInteractive: () => false,
+      getConfig: () => cfg,
+    });
+    controller.setPassthrough(true);
+    controller.start();
+    controller.stop();
+    setWindowIgnoreCursorEvents(true);
+
+    try {
+      await vi.waitFor(() => expect(recorded).toEqual([true]));
+      await flushIpc();
+      expect(recorded).toEqual([true]);
+    } finally {
+      resolveFirst?.();
+    }
+    await vi.waitFor(() => expect(recorded).toEqual([true, false, true]));
+  });
+
+  it("keeps writing after an earlier write rejects", async () => {
+    const recorded: boolean[] = [];
+    vi.mocked(invoke).mockImplementation((_command, args) => {
+      const ignore = (args as { ignore: boolean }).ignore;
+      recorded.push(ignore);
+      if (recorded.length === 1) return Promise.reject(new Error("ipc failed"));
+      return Promise.resolve();
+    });
+    setWindowIgnoreCursorEvents(true);
+    setWindowIgnoreCursorEvents(false);
+    await vi.waitFor(() => expect(recorded).toEqual([true, false]));
   });
 });

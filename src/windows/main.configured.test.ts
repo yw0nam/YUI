@@ -15,6 +15,10 @@ const h = vi.hoisted(() => {
   const errors: string[] = [];
   const requests: Array<{ url: string; method: string; body: string | null }> = [];
   const shortcutRegistrations: string[] = [];
+  /** Every `set_click_through` invoke's `ignore` argument. */
+  const clickThrough: boolean[] = [];
+  /** When set, the chip column's ResizeObserver throws while observing the status label. */
+  const failure = { postBootstrapWiring: false };
 
   const currentWindow = {
     setTheme: async () => {},
@@ -32,10 +36,13 @@ const h = vi.hoisted(() => {
     listen: async () => () => {},
   };
 
-  const invoke = async (command: string) => {
+  const invoke = async (command: string, args?: { ignore?: boolean }) => {
     switch (command) {
       case "local_access_all_commands":
         return { revision: 0, folders: [], commands: [], all_commands: [] };
+      case "set_click_through":
+        clickThrough.push(args!.ignore!);
+        return undefined;
       default:
         return undefined;
     }
@@ -50,12 +57,16 @@ const h = vi.hoisted(() => {
     errors.length = 0;
     requests.length = 0;
     shortcutRegistrations.length = 0;
+    clickThrough.length = 0;
+    failure.postBootstrapWiring = false;
   };
 
   return {
     errors,
     requests,
     shortcutRegistrations,
+    clickThrough,
+    failure,
     currentWindow,
     currentWebviewWindow,
     invoke,
@@ -152,7 +163,11 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      observe() {}
+      observe(el?: Element) {
+        if (h.failure.postBootstrapWiring && el?.classList.contains("yui-status")) {
+          throw new Error("resize observer failed");
+        }
+      }
       unobserve() {}
       disconnect() {}
     },
@@ -522,4 +537,15 @@ it("shows the bubble's name plate while a second character is open", async () =>
   await bootToReady();
 
   expect(plateState()).toBe("");
+});
+
+it("tears down configured wiring and shows the boot-failure card when a post-bootstrap step throws", async () => {
+  stubDesktop({});
+  h.failure.postBootstrapWiring = true;
+
+  await import("./main");
+  await vi.waitFor(() => expect(document.querySelector("#app .yui-boot-error")).not.toBeNull());
+
+  await vi.waitFor(() => expect(h.clickThrough).toEqual([false, false]));
+  expect(document.querySelector(".yui-threadchip")).toBeNull();
 });
