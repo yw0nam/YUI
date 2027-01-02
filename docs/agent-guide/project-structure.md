@@ -496,7 +496,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
     yui-own-time/                    # Backend-agnostic skill: regular time for the character's own interests, and the letters she writes
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
-  mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)
   docs/                              # Design source of truth
     agent-guide/architecture/        # Architecture map of the client
       map.js                         # Modules, their parts, exchanges, and flows of src/ and src-tauri/src
@@ -544,7 +543,6 @@ Biome checks the import order among the layers, and `pnpm slices:check` (`script
 - Remove the moved folders from `stay` in `scripts/ci/feature-slices.json`.
 - In `docs/agent-guide/architecture/map.js`, update `paths` and `wiring` strings (part ids stay) and claim `index.ts` in the slice's wiring part, then `pnpm map:fmt`.
 - Update the `- **Surface:**` path in `DESIGN.md`.
-- Update `<link href="../../src/…">` lines in `mocks/`.
 - Move a VRT test's `__screenshots__/` folder with it.
 - Edit `scripts/ci/concept-rules.json` baseline paths and `scripts/ci/logger-namespace.mjs` `KNOWN` paths of moved files; the PR then needs the `rule-change` label.
 - Update `src/…` paths in `docs/`.

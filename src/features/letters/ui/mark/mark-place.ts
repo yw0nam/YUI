@@ -1,6 +1,6 @@
 /** Pure placement of the letter mark beside her hips in pet-window px. */
 
-/** 106 px from her midline on the 423 px standing figure in mocks/character-window/letters.html. */
+/** 106 px from her midline on a 423 px standing figure. */
 const OFFSET_FRAC = 0.25;
 
 interface MarkPlaceInput {
