@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
+import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  hoverTip,
+  keyboardFocus,
+  shownTip,
+} from "../../../../ui/controls/tooltip/tip-test-helpers";
 import { type ArtifactWindowView, createArtifactWindowView } from "./artifact-window-view";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -31,6 +37,7 @@ afterEach(() => {
     while (views.length) views.pop()?.dispose();
   });
   document.body.innerHTML = "";
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -272,5 +279,49 @@ describe("createArtifactWindowView", () => {
       await Promise.resolve();
     });
     expect(writeText).toHaveBeenCalledWith("Late\nmore");
+  });
+
+  it("tips the close button through the shared tooltip, dismisses it on Escape before closing, and closes it on view.close", () => {
+    vi.useFakeTimers();
+    const { mount, view } = mountView();
+    const onClose = vi.fn();
+    view.onClose(onClose);
+
+    act(() => {
+      view.show({
+        id: "t1",
+        title: "Tip test",
+        kind: "text",
+        content: "hello",
+        shownAt: 1000,
+        updated: false,
+        version: 1,
+        generation: 1,
+        name: "Haneul",
+        links: [],
+      });
+    });
+
+    const closeBtn = mount.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
+    expect(closeBtn.hasAttribute("title")).toBe(false);
+
+    keyboardFocus(closeBtn);
+    expect(shownTip()).toBe("Close");
+    expect(closeBtn.getAttribute("aria-describedby")).toBe("yui-hint-tip");
+
+    act(() => {
+      fireEvent.keyDown(closeBtn, { key: "Escape" });
+      vi.advanceTimersByTime(1);
+    });
+    expect(shownTip()).toBeUndefined();
+    expect(onClose).not.toHaveBeenCalled();
+
+    hoverTip(closeBtn);
+    act(() => vi.advanceTimersByTime(150));
+    expect(shownTip()).toBe("Close");
+
+    act(() => view.close(1));
+    act(() => vi.advanceTimersByTime(1));
+    expect(shownTip()).toBeUndefined();
   });
 });
