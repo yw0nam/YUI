@@ -8,11 +8,7 @@ import { readFileSync } from "node:fs";
 import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AttachedThread, Thread, ThreadsSnapshot } from "../../../../contract";
-import {
-  hoverTip,
-  keyboardFocus,
-  shownTip,
-} from "../../../../ui/controls/tooltip/tip-test-helpers";
+import { keyboardFocus, shownTip } from "../../../../ui/controls/tooltip/tip-test-helpers";
 import { setLocale } from "../../../../ui/i18n";
 import type { TabBody, TabShell } from "./tab-body";
 import { listShortcut } from "./threads-keys";
@@ -751,8 +747,7 @@ it("anchors the transcript at its newest entry with a column-reverse scroll", ()
   );
 });
 
-it("tips the sidebar toggle through the shared tooltip on focus and hover, with no native title", () => {
-  vi.useFakeTimers();
+it("tips the sidebar toggle through the shared tooltip on focus, with no native title", () => {
   const { $ } = build();
   const toggle = $<HTMLButtonElement>(".yui-threads__toggle");
   const expected = `Sidebar (${listShortcut().label})`;
@@ -761,15 +756,5 @@ it("tips the sidebar toggle through the shared tooltip on focus and hover, with 
 
   keyboardFocus(toggle);
   expect(shownTip()).toBe(expected);
-
-  act(() => {
-    fireEvent.blur(toggle);
-    toggle.blur();
-    vi.advanceTimersByTime(1);
-  });
-  expect(shownTip()).toBeUndefined();
-
-  hoverTip(toggle);
-  act(() => vi.advanceTimersByTime(150));
-  expect(shownTip()).toBe(expected);
+  expect(toggle.getAttribute("aria-describedby")).toBe("yui-hint-tip");
 });

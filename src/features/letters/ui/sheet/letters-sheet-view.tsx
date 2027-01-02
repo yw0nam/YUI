@@ -229,6 +229,11 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
 
   const showBack = mode === "past" || mode === "pastone";
   const showPastButton = past.length > 0 && !confirm;
+  const backLabel = t("letters.back");
+  const closeLabel = t("letters.close");
+  const newerLabel = t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria");
+  const olderLabel = t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria");
+  const readOnLabel = t("letters.read_on");
 
   const throwControls = confirm ? (
     <>
@@ -278,13 +283,13 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
               <div className="yui-card-window__titles">
                 <div className="yui-card-window__title-row">
                   {showBack && (
-                    <Tip text={t("letters.back")}>
+                    <Tip text={backLabel}>
                       <Button
                         variant="quiet"
                         size="sm"
                         iconOnly
                         className="yui-letters__back"
-                        aria-label={t("letters.back")}
+                        aria-label={backLabel}
                         onClick={mode === "pastone" ? actions.onShowPast : actions.onBackFromPast}
                       >
                         <Glyph attrs={ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
@@ -292,13 +297,13 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                     </Tip>
                   )}
                   <div className="yui-card-window__title">{title}</div>
-                  <Tip text={t("letters.close")}>
+                  <Tip text={closeLabel}>
                     <Button
                       variant="quiet"
                       size="sm"
                       iconOnly
                       className="yui-letters__close"
-                      aria-label={t("letters.close")}
+                      aria-label={closeLabel}
                       onClick={actions.onClose}
                     >
                       <Glyph attrs={ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
@@ -324,7 +329,7 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                       <span className="yui-card-window__count" aria-live="polite">
                         {`${openIndex + 1}/${open.length}`}
                       </span>
-                      <Tip text={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}>
+                      <Tip text={newerLabel}>
                         <Button
                           variant="quiet"
                           size="sm"
@@ -335,9 +340,7 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                             hasNewerUnread && "is-dot",
                           )}
                           aria-disabled={atNewest || undefined}
-                          aria-label={t(
-                            hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria",
-                          )}
+                          aria-label={newerLabel}
                           onClick={() => {
                             if (!atNewest) actions.onPage(-1);
                           }}
@@ -345,7 +348,7 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                           <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
                         </Button>
                       </Tip>
-                      <Tip text={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}>
+                      <Tip text={olderLabel}>
                         <Button
                           variant="quiet"
                           size="sm"
@@ -356,9 +359,7 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                             hasOlderUnread && "is-dot",
                           )}
                           aria-disabled={atOldest || undefined}
-                          aria-label={t(
-                            hasOlderUnread ? "letters.older_unread" : "letters.older_aria",
-                          )}
+                          aria-label={olderLabel}
                           onClick={() => {
                             if (!atOldest) actions.onPage(1);
                           }}
@@ -448,12 +449,12 @@ export function LettersSheetView({ store, tooltip, face, actions }: LettersSheet
                 !scrollState.hasMore && "is-at-end",
               )}
             >
-              <Tip text={t("letters.read_on")}>
+              <Tip text={readOnLabel}>
                 <Button
                   variant="quiet"
                   size="sm"
                   iconOnly
-                  aria-label={t("letters.read_on")}
+                  aria-label={readOnLabel}
                   onClick={handleReadOn}
                 >
                   <Glyph attrs={ICON_ATTRS} paths={CHEVRON_DOWN_PATHS} />

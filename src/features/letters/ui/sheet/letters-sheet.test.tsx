@@ -329,17 +329,13 @@ describe("createLettersSheet", () => {
       keyboardFocus(btn);
       act(() => vi.advanceTimersByTime(1));
       expect(shownTip()).toBe(label);
+      act(() => {
+        fireEvent.keyDown(btn, { key: "Escape" });
+        vi.advanceTimersByTime(1);
+      });
+      expect(shownTip()).toBeUndefined();
+      expect(close).not.toHaveBeenCalled();
     }
-
-    keyboardFocus(closeBtn);
-    act(() => vi.advanceTimersByTime(1));
-    expect(shownTip()).toBe("Close");
-    act(() => {
-      fireEvent.keyDown(closeBtn, { key: "Escape" });
-      vi.advanceTimersByTime(1);
-    });
-    expect(shownTip()).toBeUndefined();
-    expect(close).not.toHaveBeenCalled();
 
     fireEvent.click(within(host).getByRole("button", { name: "Past letters" }));
     const backBtn = within(host).getByRole("button", { name: "Back" });

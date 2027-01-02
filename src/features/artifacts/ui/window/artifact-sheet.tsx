@@ -131,6 +131,7 @@ export function ArtifactSheet({
         : t("artifact_window.copy");
   const copyTextLabel =
     copyState === "failed" ? t("artifact_window.copy_failed") : t("artifact_window.copy");
+  const closeLabel = t("artifact_window.close");
 
   return (
     <TooltipHost handle={tooltip}>
@@ -185,11 +186,11 @@ export function ArtifactSheet({
                   </span>
                   <span>{copyTextLabel}</span>
                 </Button>
-                <Tip text={t("artifact_window.close")}>
+                <Tip text={closeLabel}>
                   <Button
                     variant="quiet"
                     iconOnly
-                    aria-label={t("artifact_window.close")}
+                    aria-label={closeLabel}
                     onClick={() => onClose(payload.generation)}
                   >
                     <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
