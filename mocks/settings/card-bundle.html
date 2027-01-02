@@ -84,7 +84,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
   <header style="display:grid;gap:8px">
     <span class="mute">mocks/settings · #1937</span>
     <h1>프리셋을 파일 하나로 내보내고 가져오기</h1>
-    <p class="lede">설정 › 페르소나 › 카드 섹션입니다. 버튼을 눌러 흐름을 따라가 보세요. 왼쪽에서 VRM 라이선스와 음성 상태를 바꾸면 내보내기 내용이 달라집니다. 버튼 배치는 L1, PNG 카드는 바로 저장(P1)으로 정했습니다(2026-11-09). 다른 선택지는 비교용으로 남겨 둡니다.</p>
+    <p class="lede">설정 › 페르소나 › 카드 섹션입니다. 버튼을 눌러 흐름을 따라가 보세요. 왼쪽에서 VRM 라이선스와 음성 상태를 바꾸면 내보내기 내용이 달라집니다. 버튼 배치는 L1로 정했습니다(2026-11-09). L2는 비교용으로 남겨 둡니다.</p>
   </header>
   <div class="layout">
     <aside class="side">
@@ -164,8 +164,8 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const state = { mode: "after", lic: "cc", voice: "clip", layout: "L1", xp: null, imported: 0 };
-  try { Object.assign(state, JSON.parse(localStorage.getItem("yui-mock-bundle") || "{}"), { xp: null, imported: 0 }); } catch (e) {}
+  const state = { mode: "after", lic: "cc", voice: "clip", layout: "L1", xp: false, imported: 0 };
+  try { Object.assign(state, JSON.parse(localStorage.getItem("yui-mock-bundle") || "{}"), { xp: false, imported: 0 }); } catch (e) {}
   const LIC = {
     cc: { st: "in", label: "넣음", sub: "Yui_AUT0154" },
     v1true: { st: "in", label: "넣음", sub: "Yui_AUT0154" },
@@ -184,7 +184,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
       return;
     }
     const imp = linkBtn("가져오기…", () => { $("pickFile").hidden = false; closeXp(); });
-    const exY = linkBtn("프리셋 내보내기 (.yui)", () => openXp("yui"));
+    const exY = linkBtn("프리셋 내보내기 (.yui)", openXp);
     const exP = linkBtn("카드만 내보내기 (PNG)…", () => { closeXp(); done("exportDone", "저장했어요"); });
     if (state.layout === "L1") {
       host.append(el("div", { class: "yui-row yui-row--action yui-card__io" }, imp, exY, exP),
@@ -196,9 +196,9 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
     }
   }
   function done(id, text) { const p = $(id); p.textContent = text; p.hidden = false; }
-  function closeXp() { state.xp = null; $("xp").hidden = true; }
-  function openXp(kind) {
-    state.xp = kind; $("xp").hidden = false; $("exportDone").hidden = true; $("pickFile").hidden = true;
+  function closeXp() { state.xp = false; $("xp").hidden = true; }
+  function openXp() {
+    state.xp = true; $("xp").hidden = false; $("exportDone").hidden = true; $("pickFile").hidden = true;
     renderXp();
   }
   function rowOf(label, st, stText, sub, subCls) {
@@ -207,21 +207,15 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
   function renderXp() {
     if (!state.xp) return;
     const rows = $("xpRows"); rows.replaceChildren();
-    if (state.xp === "png") {
-      $("xpTitle").textContent = "PNG 카드에 넣을 것";
-      rows.append(rowOf("카드", "in", "넣음", "Yui · 대기 대사 포함"), rowOf("썸네일 그림", "in", "넣음", "카드를 담는 그림"));
-    } else {
-      $("xpTitle").textContent = "프리셋 파일에 넣을 것";
-      const L = LIC[state.lic];
-      rows.append(rowOf("카드", "in", "넣음", "Yui"), rowOf("썸네일", "in", "넣음", ""), rowOf("VRM", L.st, L.label, L.sub, L.cls),
-        state.voice === "clip" ? rowOf("음성", "in", "넣음", "받는 사람이 자기 TTS에 다시 등록해요") : rowOf("음성", "out", "빠짐", "로컬 클립이 없는 음성이에요", "danger"));
-    }
+    $("xpTitle").textContent = "프리셋 파일에 넣을 것";
+    const L = LIC[state.lic];
+    rows.append(rowOf("카드", "in", "넣음", "Yui"), rowOf("썸네일", "in", "넣음", ""), rowOf("VRM", L.st, L.label, L.sub, L.cls),
+      state.voice === "clip" ? rowOf("음성", "in", "넣음", "받는 사람이 자기 TTS에 다시 등록해요") : rowOf("음성", "out", "빠짐", "로컬 클립이 없는 음성이에요", "danger"));
   }
   $("xpPng").addEventListener("click", () => { closeXp(); done("exportDone", "저장했어요"); });
   $("xpCancel").addEventListener("click", closeXp);
   $("xpGo").addEventListener("click", () => {
-    const kind = state.xp; closeXp();
-    if (kind === "png") { done("exportDone", "저장했어요"); return; }
+    closeXp();
     const vrmIn = LIC[state.lic].st !== "out";
     done("exportDone", vrmIn ? "저장했어요" : "저장했어요 · VRM은 빠졌어요");
   });

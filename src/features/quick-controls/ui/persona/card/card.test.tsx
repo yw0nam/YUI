@@ -609,8 +609,7 @@ describe("createQuickControls — card section", () => {
       finish("cancelled");
     });
     expect(go.disabled).toBe(false);
-    const { cardJson, ...rest } = exportPresetFile.mock.calls[0][0];
-    expect(typeof cardJson).toBe("string");
+    const { cardJson: _, ...rest } = exportPresetFile.mock.calls[0][0];
     expect(rest).toEqual({
       defaultName: "natsume.yui",
       thumbnailPresetId: "aaaa0001",

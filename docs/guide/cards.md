@@ -20,7 +20,7 @@ A card holds her persona: her name, who she is, how she talks, and how a convers
     - **Reset to default** returns the character to the default card.
     - With **Send personality to the agent** off, the backend gets only the expression instructions.
 3. **Export…** in the **Character file** row lists what the [character file](#character-file) carries.
-4. In that panel, **Export card only (PNG)…** writes the card into the character's photo and opens the save dialog for the PNG card, without opening a list. It is disabled without a photo.
+4. In that panel, **Export card only (PNG)…** writes only the card into the character's photo and opens the save dialog for the PNG card. It is disabled without a photo.
     - Both exports write the card as `chara_card_v2`, named after the character. Fields that only V3 knows stay under `extensions`, and import keeps them.
     - Filler phrases and their emotions travel in `extensions.yui.filler` on export and import.
 
