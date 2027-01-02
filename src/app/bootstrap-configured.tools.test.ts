@@ -151,7 +151,10 @@ it.each([
   ).rejects.toThrow("stop after tool composition");
   const tools = vi.mocked(wireTurnCore).mock.calls[0]?.[2].windowTools ?? [];
   expect(tools.map((tool) => tool.name)).toEqual(names);
-  expect(vi.mocked(wireTurnCore).mock.calls[0]?.[2].contextProviders.reader).toBeDefined();
+  expect(vi.mocked(wireTurnCore).mock.calls[0]?.[2].contextProviders.reader).toEqual({
+    core: expect.any(Function),
+    read: expect.any(Function),
+  });
 });
 
 it("sends the tools again when a plugin or the noticing settings change", async () => {

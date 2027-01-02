@@ -32,9 +32,13 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../io/voice/tts/audio-player", () => ({
-  createWebAudioSink: mocks.createWebAudioSink,
-}));
+vi.mock(
+  "../../../io/voice/tts/audio-player",
+  () =>
+    ({ createWebAudioSink: mocks.createWebAudioSink }) satisfies Partial<
+      typeof import("../../../io/voice/tts/audio-player")
+    >,
+);
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";

@@ -6,9 +6,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../surfaces/surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-
 import { setLocale } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";

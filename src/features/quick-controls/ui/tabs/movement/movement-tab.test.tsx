@@ -63,12 +63,15 @@ function restRows(root: HTMLElement): string[] {
   return out;
 }
 
-const disclosureByLabel = (root: HTMLElement, label: string): HTMLElement | undefined =>
-  [...root.querySelectorAll<HTMLElement>(".yui-disclosure-row")].find(
+const disclosureByLabel = (root: HTMLElement, label: string): HTMLElement => {
+  const row = [...root.querySelectorAll<HTMLElement>(".yui-disclosure-row")].find(
     (row) =>
       normalize(row.querySelector(".yui-disclosure-row__head .yui-row__label")?.textContent) ===
       label,
   );
+  if (!row) throw new Error(`disclosure row not found: ${label}`);
+  return row;
+};
 
 const summaryOf = (row: HTMLElement | undefined): HTMLElement | undefined =>
   row?.querySelector<HTMLElement>("summary") ?? undefined;
@@ -79,15 +82,24 @@ const detailsOf = (row: HTMLElement | undefined): HTMLDetailsElement | undefined
 const disclosureValue = (row: HTMLElement | undefined): string =>
   normalize(row?.querySelector(".yui-disclosure-row__value")?.textContent);
 
-const cell = (root: ParentNode, name: string): HTMLButtonElement | undefined =>
-  [...root.querySelectorAll<HTMLButtonElement>(".yui-seg__btn")].find(
+const cell = (root: ParentNode, name: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll<HTMLButtonElement>(".yui-seg__btn")].find(
     (b) => normalize(b.textContent) === name,
   );
+  if (!found) throw new Error(`segment not found: ${name}`);
+  return found;
+};
 
 const switchByLabel = (root: ParentNode, label: string): HTMLButtonElement | undefined =>
   [...root.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(
     (b) => b.getAttribute("aria-label") === label,
   );
+
+const requireSwitch = (root: ParentNode, label: string): HTMLButtonElement => {
+  const sw = switchByLabel(root, label);
+  if (!sw) throw new Error(`switch not found: ${label}`);
+  return sw;
+};
 
 async function settle(): Promise<void> {
   await act(async () => {
@@ -184,15 +196,15 @@ describe("createQuickControls — Movement tab", () => {
 
   it("flips each plain switch row without opening anything", () => {
     const { panel, advanced, gazeSettings, climbSettings, fallSettings } = buildMovement();
-    const gaze = switchByLabel(panel, "Follow cursor");
-    const climb = switchByLabel(panel, "Sit on windows");
-    const fall = switchByLabel(panel, "Fall when let go");
-    const presentation = switchByLabel(panel, "Hide while presenting");
+    const gaze = requireSwitch(panel, "Follow cursor");
+    const climb = requireSwitch(panel, "Sit on windows");
+    const fall = requireSwitch(panel, "Fall when let go");
+    const presentation = requireSwitch(panel, "Hide while presenting");
     expect(advanced.open).toBe(false);
     for (const sw of [gaze, climb, fall, presentation]) {
-      expect(sw?.getAttribute("aria-checked")).toBe("true");
-      fireEvent.click(sw!);
-      expect(sw?.getAttribute("aria-checked")).toBe("false");
+      expect(sw.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(sw);
+      expect(sw.getAttribute("aria-checked")).toBe("false");
     }
     expect(gazeSettings.get().enabled).toBe(false);
     expect(climbSettings.get().enabled).toBe(false);
@@ -212,14 +224,11 @@ describe("createQuickControls — Movement tab", () => {
   it("opens Let her act up in place, adds an excluded app, and shows the count on the closed row", async () => {
     const { panel, advanced } = buildMovement();
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     expect(disclosureValue(row)).toBe("None");
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
     const input = row.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]');
-    expect(input).not.toBeNull();
-    if (!input) return;
+    if (!input) throw new Error("Excluded app name input not found");
     await settle();
     expect(
       [...row.querySelectorAll(".yui-excluded-apps__chip")].map((c) => normalize(c.textContent)),
@@ -237,12 +246,10 @@ describe("createQuickControls — Movement tab", () => {
   it("dims Mouth tape but not the excluded-apps list, which noticing shares, while Let her act up is off", () => {
     const { panel, advanced, qc, playfulReactionsSettings } = buildMovement();
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     const list = row.querySelector<HTMLElement>(".yui-excluded-apps");
-    const sw = switchByLabel(row, "Let her act up");
-    fireEvent.click(sw!);
+    const sw = requireSwitch(row, "Let her act up");
+    fireEvent.click(sw);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
     expect(list?.classList.contains("is-dim")).toBe(false);
     expect(
@@ -252,24 +259,23 @@ describe("createQuickControls — Movement tab", () => {
     fireEvent.click(advanced.querySelector("summary")!);
     const tapeGroup = qc.el.querySelector<HTMLElement>(".yui-mouth-tape-group");
     expect(tapeGroup?.classList.contains("is-dim")).toBe(true);
-    const tape = switchByLabel(panel, "Tape her mouth when muted");
-    expect(tape?.disabled).toBe(false);
+    const tape = requireSwitch(panel, "Tape her mouth when muted");
+    expect(tape.disabled).toBe(false);
   });
 
   it("shows the bubble display row with three choices and changes the mode on click", () => {
     const { panel, bubbleDisplaySettings } = buildMovement();
     const row = panel.querySelector<HTMLElement>(".yui-bubble-display");
-    expect(row).not.toBeNull();
-    if (!row) return;
+    if (!row) throw new Error("bubble display row not found");
     expect(normalize(row.querySelector(".yui-row__label")?.textContent)).toBe("After she speaks");
     expect([...row.querySelectorAll(".yui-seg__btn")].map((b) => normalize(b.textContent))).toEqual(
       ["Recede", "Keep until dismissed", "Voice only"],
     );
-    expect(cell(row, "Recede")?.getAttribute("aria-checked")).toBe("true");
+    expect(cell(row, "Recede").getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(cell(row, "Voice only")!);
+    fireEvent.click(cell(row, "Voice only"));
     expect(bubbleDisplaySettings.get().mode).toBe("voice_only");
-    expect(cell(row, "Voice only")?.getAttribute("aria-checked")).toBe("true");
+    expect(cell(row, "Voice only").getAttribute("aria-checked")).toBe("true");
   });
 
   it("counts the Advanced rows and opens Expression and motion and Don't disturb", () => {
@@ -321,11 +327,9 @@ describe("createQuickControls — Movement tab", () => {
     const { panel, advanced } = buildMovement();
     const openHelp = async (title: string): Promise<string> => {
       const help = panel.querySelector<HTMLButtonElement>(`[aria-label="About ${title}"]`);
-      expect(help).not.toBeNull();
-      if (help) {
-        fireEvent.click(help);
-        await settle();
-      }
+      if (!help) throw new Error(`help button not found: ${title}`);
+      fireEvent.click(help);
+      await settle();
       const text = normalize(
         document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent,
       );
@@ -351,11 +355,9 @@ describe("createQuickControls — Movement tab", () => {
   it("names presentations in the When alone help only where that row shows", async () => {
     const { panel } = buildMovement({ windows: false });
     const help = panel.querySelector<HTMLButtonElement>('[aria-label="About When alone"]');
-    expect(help).not.toBeNull();
-    if (help) {
-      fireEvent.click(help);
-      await settle();
-    }
+    if (!help) throw new Error("When alone help button not found");
+    fireEvent.click(help);
+    await settle();
     const text = normalize(
       document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent,
     );
@@ -403,15 +405,11 @@ describe("createQuickControls — Movement tab", () => {
       windowMovePermission,
     });
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     await settle();
 
     expect(windowMovePermission.request).not.toHaveBeenCalled();
-    const sw = switchByLabel(row, "Push other apps' windows");
-    expect(sw).toBeDefined();
-    if (!sw) return;
+    const sw = requireSwitch(row, "Push other apps' windows");
     expect(sw.getAttribute("aria-checked")).toBe("false");
 
     sw.focus();
@@ -435,7 +433,7 @@ describe("createQuickControls — Movement tab", () => {
     fireEvent.click(summaryOf(row)!);
     await settle();
 
-    fireEvent.click(switchByLabel(row!, "Push other apps' windows")!);
+    fireEvent.click(requireSwitch(row, "Push other apps' windows"));
     window.dispatchEvent(new Event("focus"));
     await settle();
 
@@ -451,12 +449,10 @@ describe("createQuickControls — Movement tab", () => {
     };
     const { panel } = buildMovement({ windows: false, windowMovePermission });
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
 
-    const sw = switchByLabel(row, "Push other apps' windows");
-    fireEvent.click(sw!);
+    const sw = requireSwitch(row, "Push other apps' windows");
+    fireEvent.click(sw);
     await settle();
 
     expect(disclosureValue(row)).toBe("Needs attention");
@@ -464,16 +460,14 @@ describe("createQuickControls — Movement tab", () => {
       "Not allowed by macOS",
     );
     const help = row.querySelector<HTMLButtonElement>('[aria-label="About Not allowed by macOS"]');
-    expect(help).not.toBeNull();
-    if (help) {
-      fireEvent.click(help);
-      await settle();
-      expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(
-        "Turn YUI on under Accessibility. If it is already on, remove it from the list and add it again.",
-      );
-      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-      await settle();
-    }
+    if (!help) throw new Error("Not allowed by macOS help button not found");
+    fireEvent.click(help);
+    await settle();
+    expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(
+      "Turn YUI on under Accessibility. If it is already on, remove it from the list and add it again.",
+    );
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await settle();
 
     // Focusing while still denied re-reads without asking again.
     window.dispatchEvent(new Event("focus"));
@@ -486,7 +480,7 @@ describe("createQuickControls — Movement tab", () => {
     await settle();
     expect(disclosureValue(row)).toBe("None");
     expect(row.querySelector('[role="alert"]')).toBeNull();
-    expect(sw?.getAttribute("aria-checked")).toBe("true");
+    expect(sw.getAttribute("aria-checked")).toBe("true");
   });
 
   it("opens System Settings when the trouble line link is clicked", async () => {
@@ -501,16 +495,13 @@ describe("createQuickControls — Movement tab", () => {
       windowMovePermission,
     });
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     await settle();
 
     const link = [...row.querySelectorAll<HTMLButtonElement>("button")].find(
       (b) => normalize(b.textContent) === "Open System Settings",
     );
-    expect(link).toBeDefined();
-    if (!link) return;
+    if (!link) throw new Error("Open System Settings link not found");
 
     fireEvent.click(link);
     expect(windowMovePermission.openSettings).toHaveBeenCalledTimes(1);
@@ -530,16 +521,14 @@ describe("createQuickControls — Movement tab", () => {
       windowMovePermission,
     });
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     await settle();
 
     expect(disclosureValue(row)).toBe("Needs attention");
     expect(row.querySelector('[role="alert"]')).not.toBeNull();
 
-    const sw = switchByLabel(row, "Push other apps' windows");
-    fireEvent.click(sw!);
+    const sw = requireSwitch(row, "Push other apps' windows");
+    fireEvent.click(sw);
     await settle();
 
     expect(windowPushOtherAppsSettings.get().enabled).toBe(false);
@@ -560,15 +549,12 @@ describe("createQuickControls — Movement tab", () => {
   ] as const)("shows the switch help for windows=%s", async (windows, expected) => {
     const { panel } = buildMovement({ windows });
     const row = disclosureByLabel(panel, "Let her act up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
 
     const help = row.querySelector<HTMLButtonElement>(
       '[aria-label="About Push other apps\' windows"]',
     );
-    expect(help).not.toBeNull();
-    if (!help) return;
+    if (!help) throw new Error("Push other apps' windows help button not found");
 
     fireEvent.click(help);
     await settle();

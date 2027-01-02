@@ -113,12 +113,15 @@ function restRows(root: HTMLElement): string[] {
   return out;
 }
 
-const disclosureByLabel = (root: HTMLElement, label: string): HTMLElement | undefined =>
-  [...root.querySelectorAll<HTMLElement>(".yui-disclosure-row")].find(
+const disclosureByLabel = (root: HTMLElement, label: string): HTMLElement => {
+  const row = [...root.querySelectorAll<HTMLElement>(".yui-disclosure-row")].find(
     (row) =>
       normalize(row.querySelector(".yui-disclosure-row__head .yui-row__label")?.textContent) ===
       label,
   );
+  if (!row) throw new Error(`disclosure row not found: ${label}`);
+  return row;
+};
 
 const summaryOf = (row: HTMLElement | undefined): HTMLElement | undefined =>
   row?.querySelector<HTMLElement>("summary") ?? undefined;
@@ -132,15 +135,21 @@ const disclosureValue = (row: HTMLElement | undefined): string =>
 const switchOf = (row: HTMLElement | undefined): HTMLButtonElement | undefined =>
   row?.querySelector<HTMLButtonElement>('[role="switch"]') ?? undefined;
 
-const button = (root: ParentNode, name: string): HTMLButtonElement | undefined =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+const button = (root: ParentNode, name: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll<HTMLButtonElement>("button")].find(
     (b) => normalize(b.textContent) === name || b.getAttribute("aria-label") === name,
   );
+  if (!found) throw new Error(`button not found: ${name}`);
+  return found;
+};
 
-const cell = (root: ParentNode, name: string): HTMLButtonElement | undefined =>
-  [...root.querySelectorAll<HTMLButtonElement>(".yui-seg__btn")].find(
+const cell = (root: ParentNode, name: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll<HTMLButtonElement>(".yui-seg__btn")].find(
     (b) => normalize(b.textContent) === name,
   );
+  if (!found) throw new Error(`segment not found: ${name}`);
+  return found;
+};
 
 async function settle(): Promise<void> {
   await act(async () => {
@@ -251,24 +260,21 @@ describe("createQuickControls — Talk first tab", () => {
   it("writes the base pace from its segment under the group heading", () => {
     expect(panel().querySelector(".yui-tabgroup > .yui-base-pace-seg")).not.toBeNull();
     const more = cell(panel(), "More");
-    expect(more).toBeDefined();
-    if (!more) return;
     fireEvent.click(more);
     expect(basePaceSettings.get()).toEqual({ pace: "high" });
-    expect(cell(panel(), "More")?.getAttribute("aria-checked")).toBe("true");
+    expect(cell(panel(), "More").getAttribute("aria-checked")).toBe("true");
   });
 
   it("opens the day row in place with the span editor and redraws the strip on a changed span", () => {
     const row = panel().querySelector<HTMLElement>(".yui-day-row");
-    expect(row).not.toBeNull();
-    if (!row) return;
+    if (!row) throw new Error("day row not found");
     expect(detailsOf(row)?.open).toBe(false);
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
     const spans = row.querySelectorAll<HTMLElement>(".yui-hours__span");
     expect(spans).toHaveLength(3);
     const reset = button(row, "Reset to default");
-    expect(reset?.hidden).toBe(true);
+    expect(reset.hidden).toBe(true);
 
     fireEvent.change(spans[0]!.querySelectorAll<HTMLInputElement>(".yui-time-input")[1]!, {
       target: { value: "18:00" },
@@ -281,13 +287,11 @@ describe("createQuickControls — Talk first tab", () => {
     expect(
       [...panel().querySelectorAll<HTMLElement>(".yui-day__run")].map((el) => el.textContent),
     ).toEqual(["More", "Normal", "Less", "Normal", "More"]);
-    expect(button(row, "Reset to default")?.hidden).toBe(false);
+    expect(button(row, "Reset to default").hidden).toBe(false);
   });
 
   it("opens Greetings in place with its entries and moved notes; the switch flips without opening", () => {
     const row = disclosureByLabel(panel(), "Greetings");
-    expect(row).toBeDefined();
-    if (!row) return;
     const sw = switchOf(row);
     expect(sw?.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(sw!);
@@ -315,8 +319,6 @@ describe("createQuickControls — Talk first tab", () => {
 
   it("opens Quiet for a while in place; a check-in added updates the value on the closed row", () => {
     const row = disclosureByLabel(panel(), "Quiet for a while");
-    expect(row).toBeDefined();
-    if (!row) return;
     const sw = switchOf(row);
     expect(sw?.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(sw!);
@@ -329,8 +331,8 @@ describe("createQuickControls — Talk first tab", () => {
     expect(detailsOf(row)?.open).toBe(true);
     const body = row.querySelector(".yui-disclosure-row__body")!;
     expect(body.querySelectorAll("[data-testid='cue-row']")).toHaveLength(3);
-    expect(button(body, "Add check-in")).toBeDefined();
-    fireEvent.click(button(body, "Add check-in")!);
+    expect(button(body, "Add check-in").textContent).toBe("Add check-in");
+    fireEvent.click(button(body, "Add check-in"));
     expect(proactiveSettings.get().entries).toHaveLength(4);
     expect(disclosureValue(row)).toBe("5 · 10 · 30 · 10 min");
     act(() => {
@@ -342,8 +344,6 @@ describe("createQuickControls — Talk first tab", () => {
 
   it("opens Screen changes in place with the three renaming knobs and commits an edit", () => {
     const row = disclosureByLabel(panel(), "On app switches and long stretches");
-    expect(row).toBeDefined();
-    if (!row) return;
     expect(disclosureValue(row)).toBe("");
     fireEvent.click(summaryOf(row)!);
     const labels = [...row.querySelectorAll(".yui-disclosure-row__body .yui-row__label")].map(
@@ -364,8 +364,6 @@ describe("createQuickControls — Talk first tab", () => {
 
   it("opens Thread reactions in place; a threshold change shows on the closed row", () => {
     const row = disclosureByLabel(panel(), "Sit on Threads when they pile up");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
     const countSeg = row.querySelector<HTMLElement>(".yui-reaction-thresholds-count-seg");
@@ -376,8 +374,6 @@ describe("createQuickControls — Talk first tab", () => {
       ),
     ).toEqual(["Off", "2", "3", "5"]);
     const five = cell(countSeg!, "5");
-    expect(five).toBeDefined();
-    if (!five) return;
     fireEvent.click(five);
     expect(threadReactionThresholdsSettings.get()).toEqual({ count: 5, wait_min: 10 });
     expect(disclosureValue(row)).toBe("5 · 10 min");
@@ -389,8 +385,6 @@ describe("createQuickControls — Talk first tab", () => {
     });
     fireEvent.click(advanced().querySelector("summary")!);
     const row = disclosureByLabel(panel(), "Signals from other programs");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
     expect(row.querySelector<HTMLInputElement>("#yui-agent-port")?.value).toBe("8770");
@@ -398,18 +392,14 @@ describe("createQuickControls — Talk first tab", () => {
       "http://127.0.0.1:8770/signals",
     );
     const copy = button(row, "Copy");
-    expect(copy).toBeDefined();
-    act(() => copy?.click());
+    expect(copy.textContent).toBe("Copy");
+    act(() => copy.click());
     expect(clipboard.writes).toEqual(["http://127.0.0.1:8770/signals"]);
 
     const turns = disclosureByLabel(row, "Tell her about Threads");
-    expect(turns).toBeDefined();
-    if (!turns) return;
     expect(disclosureValue(turns)).toBe("Off");
     fireEvent.click(summaryOf(turns)!);
     const notable = cell(turns, "When it needs you or fails");
-    expect(notable).toBeDefined();
-    if (!notable) return;
     fireEvent.click(notable);
     expect(threadTurnsSettings.get().level).toBe("notable");
     expect(disclosureValue(turns)).toBe("When it needs you or fails");
@@ -418,12 +408,8 @@ describe("createQuickControls — Talk first tab", () => {
   it("disables Thread turns with its reason while signals from other programs are off", () => {
     fireEvent.click(advanced().querySelector("summary")!);
     const row = disclosureByLabel(panel(), "Signals from other programs");
-    expect(row).toBeDefined();
-    if (!row) return;
     fireEvent.click(summaryOf(row)!);
     const turns = disclosureByLabel(row, "Tell her about Threads");
-    expect(turns).toBeDefined();
-    if (!turns) return;
     fireEvent.click(summaryOf(turns)!);
     const cells = [
       ...(turns.querySelectorAll<HTMLButtonElement>(".yui-threadturns-seg .yui-seg__btn") ?? []),
@@ -443,15 +429,12 @@ describe("createQuickControls — Talk first tab", () => {
   it("shows the restart hint only after the port or presence changes", () => {
     fireEvent.click(advanced().querySelector("summary")!);
     const signals = disclosureByLabel(panel(), "Signals from other programs");
-    expect(signals).toBeDefined();
-    if (!signals) return;
     fireEvent.click(summaryOf(signals)!);
     expect(normalize(signals.textContent)).not.toContain("Restart the app to apply this change");
     const presenceRow = panel()
       .querySelector<HTMLInputElement>("#yui-presence")
       ?.closest<HTMLElement>(".yui-row");
-    expect(presenceRow).toBeTruthy();
-    if (!presenceRow) return;
+    if (!presenceRow) throw new Error("presence row not found");
     expect(normalize(presenceRow.textContent)).not.toContain(
       "Restart the app to apply this change",
     );
@@ -476,17 +459,13 @@ describe("createQuickControls — Talk first tab", () => {
   it("opens Workflows in place, shows None at rest, a saved entry as the value, and the URL error row", () => {
     fireEvent.click(advanced().querySelector("summary")!);
     const row = disclosureByLabel(panel(), "Workflows");
-    expect(row).toBeDefined();
-    if (!row) return;
     expect(disclosureValue(row)).toBe("None");
     fireEvent.click(summaryOf(row)!);
     const open = button(row, "Add workflow");
-    expect(open).toBeDefined();
-    if (!open) return;
+    expect(open.textContent).toBe("Add workflow");
     fireEvent.click(open);
     const url = row.querySelector<HTMLInputElement>("#yui-wf-url");
-    expect(url).not.toBeNull();
-    if (!url) return;
+    if (!url) throw new Error("workflow URL input not found");
     fireEvent.change(url, { target: { value: "not-a-url" } });
     expect(url.closest(".yui-row")?.classList.contains("is-invalid")).toBe(true);
     expect(normalize(row.querySelector(".yui-input-row__error")?.textContent)).toBe(
@@ -535,11 +514,9 @@ describe("createQuickControls — Talk first tab", () => {
   it("moves the cut sentences into the group help and the greeting row", async () => {
     const openHelp = async (title: string): Promise<string> => {
       const help = panel().querySelector<HTMLButtonElement>(`[aria-label="About ${title}"]`);
-      expect(help).not.toBeNull();
-      if (help) {
-        fireEvent.click(help);
-        await settle();
-      }
+      if (!help) throw new Error(`help button not found: ${title}`);
+      fireEvent.click(help);
+      await settle();
       const text = normalize(
         document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent,
       );

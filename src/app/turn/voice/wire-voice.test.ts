@@ -18,10 +18,20 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../io/voice/tts/audio-player", () => ({
-  createWebAudioSink: mocks.createWebAudioSink,
-}));
-vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
+vi.mock(
+  "../../../io/voice/tts/audio-player",
+  () =>
+    ({ createWebAudioSink: mocks.createWebAudioSink }) satisfies Partial<
+      typeof import("../../../io/voice/tts/audio-player")
+    >,
+);
+vi.mock(
+  "../../../io/voice/stt-vad",
+  () =>
+    ({ createSttVad: mocks.createSttVad }) satisfies Partial<
+      typeof import("../../../io/voice/stt-vad")
+    >,
+);
 
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";

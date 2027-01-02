@@ -9,10 +9,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("../surfaces/surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";

@@ -12,11 +12,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OsEventListen } from "../../window/tauri-listen";
 import { createInbox } from "./create-inbox";
 
-vi.mock("../../window/tauri-listen", () => ({
-  resolveTauriListen: vi.fn(async () => {
-    throw new Error("resolver unavailable");
-  }),
-}));
+vi.mock(
+  "../../window/tauri-listen",
+  () =>
+    ({
+      resolveTauriListen: vi.fn(async () => {
+        throw new Error("resolver unavailable");
+      }),
+    }) satisfies Partial<typeof import("../../window/tauri-listen")>,
+);
 
 const windowState = vi.hoisted(() => ({ label: "main" }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({

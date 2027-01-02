@@ -6,8 +6,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./status-label.css", () => ({}));
-
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";

@@ -9,8 +9,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./delegation-chip.css", () => ({}));
-
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { WebSocketClientState } from "../../io/chat/websocket/websocket-client";
 import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";

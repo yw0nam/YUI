@@ -6,10 +6,14 @@ import { createSettingsBridge } from "../io/bridge/settings-bridge";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../logger", () => ({
-  initLogger: async () => {},
-  createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
-}));
+vi.mock(
+  "../logger",
+  () =>
+    ({
+      initLogger: async () => {},
+      createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
+    }) satisfies Partial<typeof import("../logger")>,
+);
 // WebGL: the preview reports two clips ready instead of loading a VRM.
 const { mountMotionPreview } = vi.hoisted(() => ({
   mountMotionPreview:

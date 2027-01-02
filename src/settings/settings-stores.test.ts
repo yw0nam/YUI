@@ -148,7 +148,6 @@ describe("createSettingsStores", () => {
     localStorage.clear();
     const store = createSettingsStores().stepAsidePresentationsSettings;
 
-    expect(store).toBeDefined();
     expect(store.get()).toEqual({ enabled: true });
     store.setEnabled(false);
     expect(localStorage.getItem("yui.step-aside-presentations")).toBe(

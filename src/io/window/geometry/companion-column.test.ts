@@ -16,16 +16,26 @@ const win = vi.hoisted(() => ({
 }));
 const warn = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../logger", () => ({ createLogger: () => ({ warn }) }));
+vi.mock(
+  "../../../logger",
+  () =>
+    ({
+      createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() }),
+    }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
 }));
-vi.mock("../../../tauri-env", () => ({
-  isTauri: () => true,
-  isMacOS: () => true,
-  isWindows: () => false,
-}));
+vi.mock(
+  "../../../tauri-env",
+  () =>
+    ({
+      isTauri: () => true,
+      isMacOS: () => true,
+      isWindows: () => false,
+    }) satisfies Partial<typeof import("../../../tauri-env")>,
+);
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => win,
   availableMonitors: async () => [],

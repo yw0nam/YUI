@@ -9,10 +9,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("./surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { setLocale } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "./interactive-overlay";

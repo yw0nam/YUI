@@ -4,19 +4,31 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const sink = vi.hoisted(() => ({ playing: [] as (() => void)[] }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
-vi.mock("../../io/voice/tts/audio-player", () => ({
-  // A clip plays until the test ends it.
-  createWebAudioSink: () => ({
-    play: (_wav: ArrayBuffer, _onAmplitude: unknown, onStart?: (durationMs: number) => void) => {
-      onStart?.(1_000);
-      return new Promise<void>((resolve) => sink.playing.push(resolve));
-    },
-    stop: () => {},
-  }),
-}));
-vi.mock("../../io/voice/stt-vad", () => ({
-  createSttVad: () => ({ start: async () => {}, stop: () => {}, dispose: async () => {} }),
-}));
+vi.mock(
+  "../../io/voice/tts/audio-player",
+  () =>
+    ({
+      // A clip plays until the test ends it.
+      createWebAudioSink: () => ({
+        play: (
+          _wav: ArrayBuffer,
+          _onAmplitude: unknown,
+          onStart?: (durationMs: number) => void,
+        ) => {
+          onStart?.(1_000);
+          return new Promise<void>((resolve) => sink.playing.push(resolve));
+        },
+        stop: () => {},
+      }),
+    }) satisfies Partial<typeof import("../../io/voice/tts/audio-player")>,
+);
+vi.mock(
+  "../../io/voice/stt-vad",
+  () =>
+    ({
+      createSttVad: () => ({ start: async () => {}, stop: () => {}, dispose: async () => {} }),
+    }) satisfies Partial<typeof import("../../io/voice/stt-vad")>,
+);
 
 import { wireGotIt } from "../../features/reminders";
 import { setLocale } from "../../ui/i18n";

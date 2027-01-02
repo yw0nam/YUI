@@ -313,10 +313,10 @@ it("supports dual paging between cards and questions while keeping hidden on ina
   expect(w.count()).toBe("1/2");
   expect(w.prompt()).toBe("질문");
   expect(titles().map((el) => el.hidden)).toEqual([false, true]);
-  expect(w.screen.getByText("질문 1/2")).toBeTruthy();
+  expect(w.screen.getByText("질문 1/2").textContent).toBe("질문 1/2");
 
   w.click(w.button("질문 2"));
-  expect(w.screen.getByText("질문 2/2")).toBeTruthy();
+  expect(w.screen.getByText("질문 2/2").textContent).toBe("질문 2/2");
 
   w.click(w.button(NEXT));
   expect(w.count()).toBe("2/2");

@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("./character-menu.css", () => ({}));
-
 import type { MenuState } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";
 import { createCharacterMenu, MENU_PILLS } from "./character-menu";

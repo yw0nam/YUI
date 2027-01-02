@@ -74,6 +74,7 @@ describe("wireDispatcher", () => {
       | undefined;
     const previousTurn = { callFailed: vi.fn() };
     const quotedTurn = { admitted: vi.fn(), failed: vi.fn() };
+    const reader = { core: () => ({}) as never, read: async () => ({}) as never };
     const busyUnsubscribe = vi.fn();
     const showVoiceError = vi.fn();
     const showInputError = vi.fn();
@@ -172,9 +173,7 @@ describe("wireDispatcher", () => {
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       screenshotSettings: {} as never,
       screenCapturer: {} as never,
-      contextProviders: {
-        reader: { core: () => ({}) as never, read: async () => ({}) as never },
-      },
+      contextProviders: { reader },
       voice: { speakFailure: vi.fn() } as never,
       turnLog: {} as never,
       previousTurn: previousTurn as never,
@@ -203,6 +202,7 @@ describe("wireDispatcher", () => {
       guardrailsOverrideDisposer,
       previousTurn,
       quotedTurn,
+      reader,
       showVoiceError,
       showInputError,
       turnNotice,
@@ -286,10 +286,10 @@ describe("wireDispatcher", () => {
   });
 
   it("hands the backend caller the window's StateSnapshot reader", () => {
-    setup();
+    const { reader } = setup();
     const { contextProviders } = mocks.createBackendCaller.mock.calls.at(-1)![0];
 
-    expect(contextProviders.reader).toBeDefined();
+    expect(contextProviders.reader).toBe(reader);
     expect(contextProviders).not.toHaveProperty("getRest");
   });
 

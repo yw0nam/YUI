@@ -38,9 +38,13 @@ vi.mock("../../../../tauri-env", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../tauri-env")>()),
   isTauri: () => true,
 }));
-vi.mock("../../../../logger", () => ({
-  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
-}));
+vi.mock(
+  "../../../../logger",
+  () =>
+    ({
+      createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+    }) satisfies Partial<typeof import("../../../../logger")>,
+);
 
 let lifecycle = createDisposers();
 
