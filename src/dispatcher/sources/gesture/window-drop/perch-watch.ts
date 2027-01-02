@@ -23,7 +23,7 @@ import { createLogger } from "../../../../logger";
 import type { EventBus } from "../../../core/event-bus";
 import type { PerchFollow } from "./perch-follow";
 
-const log = createLogger("window-drop");
+const log = createLogger("perch-watch");
 
 /** The renderer surface the window-drop modules need: the perch pin and its state. */
 export interface PerchProbeSource {

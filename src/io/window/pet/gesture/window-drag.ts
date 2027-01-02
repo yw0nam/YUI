@@ -17,7 +17,7 @@ import { exceedsPressTravel } from "../../../stage/press-travel";
 import { attachClickGesture, type PatGesture } from "./click-gesture";
 import { attachOrbitGesture } from "./orbit-gesture";
 
-const log = createLogger("drag");
+const log = createLogger("window-drag");
 
 // Set when the threshold promotes a press to a native drag; the drop source consumes it on the
 // release event, so only the window that was dragged saves its position.
@@ -92,16 +92,7 @@ export async function initDrag(
     };
   }
 
-  // ── threshold gesture detector ─────────────────────────────────────────────
-  // A primary press arms; a move past PRESS_TRAVEL_PX promotes it to a drag,
-  // firing onDragStart + the OS-native drag once. The shared click detector
-  // handles a press-release below the threshold.
-  //
-  // On Windows the OS modal move loop swallows the webview pointerup, so
-  // onPointerEnd never fires and callers stay suspended. We subscribe to the
-  // reliable window_drop_release Tauri event as a fallback drag-end signal.
-  // An `ended` guard ensures onDragEnd fires exactly once per gesture regardless
-  // of which path (pointerup/pointercancel or window_drop_release) arrives first.
+  // Windows' modal move loop swallows pointerup, so window_drop_release is the fallback drag end; ended fires onDragEnd once.
   let startX = 0;
   let startY = 0;
   let started = false;

@@ -17,7 +17,7 @@ import { getLocale, subscribe as subscribeLocale, t } from "../ui/i18n";
 import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 
-const log = createLogger("devtools-bootstrap");
+const log = createLogger("devtools-main");
 
 async function bootstrap(): Promise<void> {
   excludeOwnOriginFromCorsFetch();

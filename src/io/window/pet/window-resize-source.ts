@@ -18,7 +18,7 @@ import { createLogger } from "../../../logger";
 import type { ReadFootprint } from "../geometry/footprint";
 import type { ScreenWindow } from "../geometry/screen-geometry";
 
-const log = createLogger("window-resize");
+const log = createLogger("window-resize-source");
 
 /** Per-notch scale step (wheel up = ×step, wheel down = ÷step). */
 export const RESIZE_STEP = 1.06;
@@ -39,11 +39,7 @@ export function stepFactor(deltaY: number): number {
   return deltaY < 0 ? RESIZE_STEP : 1 / RESIZE_STEP;
 }
 
-/**
- * Next window bounds for a scale step, aspect kept within [MIN_LOGICAL, MAX_LOGICAL], with `feet` (default
- * bottom centre) held at the same screen point; null for a no-op step. A peek pin drifts her x by its offset × (1 − f).
- * The bounds are whole points, because macOS rounds a fractional frame's bottom edge and height up (#2422).
- */
+/** Scale-step bounds with `feet` fixed; whole points because macOS rounds a fractional frame's bottom edge and height up. */
 export function nextBounds(
   pos: { x: number; y: number },
   size: { width: number; height: number },

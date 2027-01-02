@@ -223,15 +223,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     return fillerCache.synth(input, signal, opts);
   };
 
-  // Warms the failure lines into fillerCache ahead of ever needing them — a network_stall/drop
-  // is exactly the moment a live TTS round-trip is least welcome. Fire-and-forget: a skip/error
-  // here just means that phrase synthesizes live instead, same as any other uncached filler text.
-  //
-  // Guarded twice: a no-op when the sentence set hasn't changed since the last prewarm (so a
-  // settings notify that doesn't touch timeout/unreachable costs nothing), and debounced so a
-  // burst of edits (typing in the settings textarea) synthesizes once, not once per keystroke.
-  // The very first prewarm (at wire time) skips the debounce — a failure line should already be
-  // cached at startup, not still waiting out a timer nothing has edited yet.
+  // Prewarms failure lines fire-and-forget; the first run skips the debounce, and an unchanged key is a no-op.
   const PREWARM_DEBOUNCE_MS = 2000;
   let lastPrewarmedKey: string | undefined;
   let prewarmTimer: ReturnType<typeof setTimeout> | undefined;

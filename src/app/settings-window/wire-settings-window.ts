@@ -64,7 +64,7 @@ import { editTargetUrl } from "./edit-target-url";
 import { opensOnConnection, takeRequestedPage, wireSettingsPage } from "./wire-settings-page";
 import { wireVoiceMirror } from "./wire-voice-mirror";
 
-const log = createLogger("settings-bootstrap");
+const log = createLogger("wire-settings-window");
 
 /** Wires the settings window into `app`: stores, cross-window sync, and the re-mounting quick controls. */
 export async function wireSettingsWindow(deps: {

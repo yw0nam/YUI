@@ -59,7 +59,7 @@ import { withPlateState } from "../ui/message/plate-state";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { createSurfaces } from "../ui/surfaces/surfaces";
 
-const log = createLogger("message-bootstrap");
+const log = createLogger("message-main");
 
 async function bootstrap(): Promise<void> {
   excludeOwnOriginFromCorsFetch();

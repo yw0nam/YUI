@@ -16,7 +16,7 @@ import {
 } from "../../settings/panels/window-geometry-settings";
 import { isTauri } from "../../tauri-env";
 
-const log = createLogger("window-geometry");
+const log = createLogger("wire-window-geometry");
 
 /** The hooks the producers call: a resize's applied bounds and an OS drag release. */
 export interface WindowGeometryHooks {

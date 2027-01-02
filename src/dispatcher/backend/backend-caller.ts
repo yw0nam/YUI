@@ -1,26 +1,4 @@
-/**
- * Backend caller — B1–B5 call sequence.
- *
- * Sends tier2 events to backend judgment. Backend side of the firing≠judgment boundary:
- * Speech decision is based solely on whether speech_text is empty (no separate flag: silence = empty speech_text).
- *
- *  B1 package_context — Assemble InputContext (user_text + env.timestamp + env.timezone).
- *  B2 POST — io/chat-client.streamChat(config, req, { fetch, apiKey }). SSE owned by chat-client
- *     — not parsed directly here. In-flight abort via AbortSignal. idle-gap watchdog
- *     (PRE_SPEECH_TIMEOUT_MS while the last event wasn't speech, SPEECH_IDLE_TIMEOUT_MS once it
- *     was, resetting on each event) aborts stalled calls — normal turns with long thinking/tool
- *     rounds/streaming are not killed.
- *  B3 parse — chat-client's `completed` event already assembled ControlEnvelope.
- *     No completed received → parse_error.
- *  B4 speech gate — speak only when speech_text is not empty. Empty text = silence,
- *     no separate flag. emotion/motion rendered regardless of silence.
- *  B5 dispatch_to_renderer — when per-beat cue streamed, TTS pipeline applies
- *     emotion/motion audio-timed (express→turnOutput.cue), otherwise at completed, and only for an
- *     envelope that carries one of the two channels: renderer.applyDirective(envelope).
- *     speech_text→turnOutput.speak + tool_status→turnFeed (flowed to TTS/UI in app/turn/wire-dispatcher.ts).
- *
- * Silent drop classification: parse_error(WARN) / network_drop(WARN) / network_stall(WARN, idle timeout).
- */
+/** Sends a turn to backend judgment and settles its outcome; an empty speech_text means silence. */
 
 import { type ClientContext, type EndpointsConfig, isWebSocketApi } from "../../contract";
 import {
@@ -90,12 +68,7 @@ interface BackendCallerDeps extends WebSocketCallDeps, SettleDeps, StreamAttempt
 }
 
 export interface BackendCaller {
-  /**
-   * Execute B1–B5 for one admitted turn. In-flight aborted if externalSignal aborts.
-   * Never throws — failures expressed as a TurnOutcome failure value (dispatcher branches).
-   * A stream error carrying an HTTP status invokes onErrorDetail with {status, bare server
-   * message}, and a WebSocket turn's error frame with {message}, before the failure outcome resolves.
-   */
+  /** Runs one admitted turn without throwing; stream errors with a status reach onErrorDetail before the failure outcome resolves. */
   call(
     turn: Turn,
     externalSignal?: AbortSignal,
@@ -185,7 +158,6 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       ) {
         startThinking();
       }
-      // B1
       const { ctx, clientContext, overheard } = await buildContext(env, {
         ...deps.contextProviders,
         onScreenshotError: (error) => log.warn("screenshot.failed", { error: String(error) }),
@@ -232,7 +204,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       }
       log.debug("backend_call", { event_name: env.event_name, seq_id: env.seq_id });
 
-      // B2: After resolving fetch/apiKey, streamChat. Pass externalSignal as-is (delegate abort).
+      // Resolves fetch/apiKey, then streams with the caller's signal as the abort delegate.
       let apiKey: string | undefined;
       let fetchImpl: typeof globalThis.fetch | undefined;
       try {

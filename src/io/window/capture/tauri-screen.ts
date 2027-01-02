@@ -17,7 +17,7 @@ import {
 } from "./screen-source-provider";
 import type { ScreenCaptureResult } from "./screenshot-context";
 
-const log = createLogger("screen");
+const log = createLogger("tauri-screen");
 
 // ─── DTO types ────────────────────────────────────────────────────────────────
 

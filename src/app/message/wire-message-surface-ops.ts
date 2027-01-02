@@ -9,7 +9,7 @@ import type { DraftSurfaces } from "../../ui/surfaces/surfaces";
 import { createMessageInputPort } from "./message-input-port";
 import type { MirroredName } from "./mirrored-name";
 
-const log = createLogger("message-bootstrap");
+const log = createLogger("wire-message-surface-ops");
 
 /** Draws each surface op the pet window sends onto this window's surfaces, and takes the character's name it sends. */
 export function wireMessageSurfaceOps({

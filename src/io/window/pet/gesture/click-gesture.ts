@@ -5,7 +5,7 @@
 import { createLogger } from "../../../../logger";
 import { exceedsPressTravel } from "../../../stage/press-travel";
 
-const log = createLogger("drag");
+const log = createLogger("click-gesture");
 
 /**
  * Press-and-hold branch of the click gesture: a primary press that lands on the pat
