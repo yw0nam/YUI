@@ -129,7 +129,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
 
   /** A live break-off holds her speech already, so only her body has to be free; otherwise her speech must be clear too. */
   function readyNow(): boolean {
-    return breakOff !== null ? deps.isInTurnBodyFree() : deps.isInTurnReactionFree();
+    return breakOff !== null
+      ? deps.isInTurnBodyFree()
+      : deps.isInTurnReactionFree() && !(deps.hasOpenUtterance?.() ?? false);
   }
 
   function sayWhenShown(): void {

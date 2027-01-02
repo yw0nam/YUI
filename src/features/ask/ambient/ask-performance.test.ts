@@ -269,6 +269,9 @@ function setup(
     setSpeechOwed: (next: boolean) => {
       owed = next;
     },
+    setOpenUtterance: (next: boolean) => {
+      openUtterance = next;
+    },
     resolveSide: () => releaseSide?.(),
     performance,
   };
@@ -667,6 +670,19 @@ it("speaks no ask line when her reply starts before the window shows", async () 
   await vi.advanceTimersByTimeAsync(0);
   // Her reply starts between the point and the window.
   setSpeechOwed(true);
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.length;
+  shown(true);
+
+  expect(ops.slice(atSend)).toEqual(["tail right"]);
+  performance.dispose();
+});
+
+it("speaks no ask line when a partial utterance opens before the window shows", async () => {
+  const { ops, shown, setOpenUtterance, performance } = setup("right");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  setOpenUtterance(true);
   await vi.advanceTimersByTimeAsync(1100);
   const atSend = ops.length;
   shown(true);
