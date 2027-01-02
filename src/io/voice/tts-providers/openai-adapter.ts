@@ -1,9 +1,9 @@
-/** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
+/** OpenAI-compatible speech servers: the /v1/audio/speech endpoint with voice ids pasted per URL. */
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
-import type { EmotionId, VoiceSchema } from "../../../contract";
-import { checkServer, type ServerCheck, type ServerFailure } from "../../http/server-check";
-import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import type { VoiceSchema } from "../../../contract";
+import { checkServer, type ServerCheck } from "../../http/server-check";
+import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   type TtsParamsSpec,
@@ -11,48 +11,18 @@ import {
   TtsProviderAdapter,
 } from "./tts-provider-adapter";
 
-/** OpenAI's built-in voices; `tts-1` models speak only some of them. */
-const OPENAI_VOICES = [
-  "alloy",
-  "ash",
-  "ballad",
-  "coral",
-  "echo",
-  "fable",
-  "nova",
-  "onyx",
-  "sage",
-  "shimmer",
-  "verse",
-  "marin",
-  "cedar",
-];
-
 export class OpenAiAdapter extends TtsProviderAdapter {
-  readonly displayName = "OpenAI";
-  readonly defaultUrl = "https://api.openai.com";
-  readonly defaultModel = "gpt-4o-mini-tts";
+  readonly displayName = "OpenAI-compatible";
+  readonly defaultUrl = "";
+  readonly defaultModel = "tts-1";
   readonly paramsSpec: TtsParamsSpec = {
     type: "object",
     properties: {
       speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
     },
   };
-  protected readonly emotionVoices: Record<EmotionId, Record<string, unknown>> = {
-    neutral: { instructions: "Use an even, matter-of-fact delivery." },
-    happy: { instructions: "Speak with bright warmth." },
-    angry: { instructions: "Speak with clipped irritation." },
-    sad: { instructions: "Speak softly with subdued energy." },
-    relaxed: { instructions: "Speak evenly and unhurriedly." },
-    surprised: { instructions: "Start with a brief, startled rise." },
-    thinking: { instructions: "Sound as though weighing your words." },
-    curious: { instructions: "Use a lightly questioning lilt." },
-    sleepy: { instructions: "Speak quietly with drowsy cadence." },
-    embarrassed: { instructions: "Speak softly and a little hesitantly." },
-  };
 
-  protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
-    if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
+  protected voiceSchema(): VoiceSchema {
     return {
       type: "object",
       properties: {
@@ -95,15 +65,11 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     } catch {
       return undefined;
     }
-    if (url.origin === this.defaultUrl) return undefined;
     return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
-  async listVoices(
-    conn: VoicesRequestOptions,
-  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
-    if (this.voiceIdEndpoint(conn.baseUrl) !== undefined) return { kind: "ok", voices: [] };
-    return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
+  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] }> {
+    return { kind: "ok", voices: [] };
   }
 
   checkHealth(server: {

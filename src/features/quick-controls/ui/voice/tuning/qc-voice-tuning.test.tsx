@@ -105,8 +105,8 @@ describe("createQuickControls — the Voice tuning section", () => {
     ],
     [
       "openai",
-      "OpenAI",
-      "OpenAI's settings. Each provider keeps its own.",
+      "OpenAI-compatible",
+      "OpenAI-compatible's settings. Each provider keeps its own.",
       ["Speed"],
       ["1.0"],
       null,

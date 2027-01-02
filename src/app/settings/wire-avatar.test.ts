@@ -39,7 +39,6 @@ const { pickVoiceFile, removeOrphanImport, removeUserVoiceMock, takeDroppedVoice
 
 import type { AppConfig } from "../../config/load";
 import type { EndpointsConfig } from "../../contract";
-import { createTtsProvider } from "../../io/voice/tts/tts-synth";
 import { FishAdapter } from "../../io/voice/tts-providers/fish-adapter";
 import { IrodoriAdapter } from "../../io/voice/tts-providers/irodori-adapter";
 import { TTS_ADAPTERS } from "../../io/voice/tts-providers/tts-adapters";
@@ -866,28 +865,7 @@ describe("wireSpeakerSelection — openai", () => {
     upsertVoice.mockReset().mockResolvedValue(undefined);
   });
 
-  it("lists the built-in voices and makes synthesis ready without a voices request", async () => {
-    const { refreshVoiceList, speakerSelection } = speaker({
-      getEndpoints: () => OPENAI,
-      log: noopLog,
-      broadcastSettings: () => {},
-    });
-
-    await refreshVoiceList();
-
-    expect(listVoices).not.toHaveBeenCalled();
-    expect(speakerSelection.list()).toHaveLength(13);
-    const provider = createTtsProvider({
-      getEndpoints: () => OPENAI,
-      getActiveSpeaker: () => speakerSelection.getActive(),
-      getServerVoiceSchema: () => undefined,
-      selectFetch: async () => undefined,
-    });
-    expect(provider.isReady()).toBe(true);
-    speakerSelection.dispose();
-  });
-
-  it("hides user imports under openai, so the synth speaks a built-in voice, and shows them again on irodori", async () => {
+  it("hides user imports under openai and shows them again on irodori", async () => {
     const IRODORI: EndpointsConfig = {
       ...OPENAI,
       tts_provider: "irodori",
@@ -911,21 +889,7 @@ describe("wireSpeakerSelection — openai", () => {
     await refreshVoiceList();
 
     const ids = speakerSelection.list().map((o) => o.id);
-    expect(ids).toHaveLength(13);
-    expect(ids).not.toContain("myvoice");
-    const fetchMock = vi.fn(
-      async (_url: string, _init: RequestInit) =>
-        ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }) as Response,
-    );
-    const provider = createTtsProvider({
-      getEndpoints: () => eps,
-      getActiveSpeaker: () => speakerSelection.getActive(),
-      getServerVoiceSchema: () => undefined,
-      selectFetch: async () => fetchMock as unknown as typeof fetch,
-    });
-    await provider.synth("hi");
-    const voice = JSON.parse(fetchMock.mock.calls[0][1].body as string).voice;
-    expect(ids).toContain(voice);
+    expect(ids).toEqual([]);
 
     eps = IRODORI;
     await refreshVoiceList();

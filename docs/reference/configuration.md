@@ -96,7 +96,7 @@ The card rows work the same way: their fields stay in place, disabled, with a re
 | `stt_language` | unset | `language` sent to the STT server, an ISO-639-1 code such as `ja`; omitted when unset or `auto`, and the server detects the language |
 | `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, `fish`, `qwen3-tts`, or `style-bert-vits2` |
 | `tts_base_url` | unset | TTS server root without `/v1` |
-| `tts_model` | `irodori-tts` | The request's `model` field for Irodori, OpenAI and Qwen3-TTS, the `model` header for Fish, or the model folder name for Style-Bert-VITS2 |
+| `tts_model` | `irodori-tts` | The request's `model` field for Irodori, OpenAI-compatible and Qwen3-TTS, the `model` header for Fish, or the model folder name for Style-Bert-VITS2 |
 | `tts_speaker` | unset | Voice id the client starts with when the server lists it, until another is picked in the panel |
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests. If omitted, YUI uses `1`. |
@@ -119,7 +119,7 @@ The values are per character in `yui.tts-params`, copied when a character is mad
 | Style-Bert-VITS2 | `style_weight` | `style_weight` | number | 0–20 | 1.0 |
 | Style-Bert-VITS2 | `length` | `length` | number | 0.1–2.0 | 1.0 |
 | Qwen3-TTS Base | `speed` | `speed` | number | 0.25–4.0 | 1.0 |
-| OpenAI | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
+| OpenAI-compatible | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
 
 ### Irodori
 
@@ -142,19 +142,21 @@ Voices live in the server's `voices/` directory. The panel uploads imported refe
 
 If the server does not list the voice that a local clip was imported under, the voice list refresh uploads that clip again.
 
-### OpenAI
+### OpenAI-compatible
 
-1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
-3. Paste the key into the **TTS API key** field.
+The `openai` provider is any server that answers `POST /v1/audio/speech`. Picking it clears the server URL and sets the model `tts-1`. Set the server's own URL and model, for vLLM-Omni, openedai-speech, Kokoro-FastAPI, or another compatible server. Enter a key only if the server asks for one.
 
-At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
+An empty URL in Settings falls back to `tts_base_url` in `configs/endpoints.json`, which the shipped file leaves unset.
 
-For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice tab](../guide/voice.md#use-an-openai-compatible-tts-server). The list starts empty there, and YUI sends the selected ID as a string in `voice` and remembers the list and the character's pick for that URL.
+```json
+"tts_provider": "openai",
+"tts_base_url": "<server-url>",
+"tts_model": "<server-model>"
+```
+
+[Enter the server's voice IDs on the Voice tab](../guide/voice.md#use-an-openai-compatible-tts-server). The list starts empty, and YUI sends the selected ID as a string in `voice` and remembers the list and the character's pick for that URL.
 
 Importing and re-uploading voices is off for this provider; a pasted voice ID is removed from the local list only. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
-
-The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, and `shimmer`.
 
 ### Style-Bert-VITS2
 

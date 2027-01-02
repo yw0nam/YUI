@@ -218,7 +218,7 @@ describe("createQuickControls — the Voice server section", () => {
     expect(select.disabled).toBe(false);
     expect(await optionNames(select)).toEqual([
       "Irodori",
-      "OpenAI",
+      "OpenAI-compatible",
       "Fish Audio",
       "Qwen3-TTS",
       "Style-Bert-VITS2",
@@ -231,7 +231,7 @@ describe("createQuickControls — the Voice server section", () => {
     ["Style-Bert-VITS2", "style-bert-vits2", "http://localhost:5000", "jvnv-F1-jp"],
     ["Qwen3-TTS", "qwen3-tts", "http://localhost:8091", "Qwen/Qwen3-TTS-12Hz-0.6B-Base"],
     ["Fish Audio", "fish", "https://api.fish.audio", "s2.1-pro-free"],
-    ["OpenAI", "openai", "https://api.openai.com", "gpt-4o-mini-tts"],
+    ["OpenAI-compatible", "openai", "", "tts-1"],
   ])("selecting %s writes the provider, its URL and default model in one store write", async (name, provider, url, model) => {
     const s = build();
     const writes = vi.fn();
@@ -259,7 +259,7 @@ describe("createQuickControls — the Voice server section", () => {
     });
     const s = build(undefined, { getEndpointDefaults: () => defaults });
     const select = s.voice.querySelector<HTMLElement>("#yui-svc-tts-provider")!;
-    expect(select.textContent).toBe("OpenAI");
+    expect(select.textContent).toBe("OpenAI-compatible");
 
     act(() => s.args.endpointsSettings.set({ tts_provider: "irodori" }));
     expect(select.textContent).toBe("Irodori");

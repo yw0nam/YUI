@@ -84,7 +84,7 @@
 - **YUIは体です。** デスクトップで起きたことに気づいて頭脳に伝え、返ってきた答えに表情と声としぐさをつけます。モデルは同梱せず、返事も作りません。
 - **エージェントが頭脳です。** [OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)なら、記憶とペルソナを持ち、バックグラウンドで作業し、自分から話しかけることもできます。おすすめの構成です。
 - **モデルサーバーだけでも動きます。** OpenAI互換のエンドポイントならチャットができ、モデルがツールを呼び出せば表情もつきます([バックエンドをつなぐ](docs/guide/connect-a-backend.md))。
-- **声は自由に選べます。** 音声はIrodori、OpenAI、Fish Audio、Qwen3-TTS、Style-Bert-VITS2、音声認識はOpenAI互換の文字起こしサーバーに対応しています([音声の入力と出力](docs/guide/voice.md))。
+- **声は自由に選べます。** 音声はIrodori、OpenAI互換サーバー、Fish Audio、Qwen3-TTS、Style-Bert-VITS2、音声認識はOpenAI互換の文字起こしサーバーに対応しています([音声の入力と出力](docs/guide/voice.md))。
 - **頭脳は誰でも作れます。** エージェントの開発者向けに[WebSocketの仕様](docs/guide/write-a-backend.md)を公開しています。
 
 ## プライバシー

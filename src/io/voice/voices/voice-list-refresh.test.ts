@@ -470,46 +470,7 @@ describe("createVoiceListRefresh — voice schema", () => {
 });
 
 describe("createVoiceListRefresh — openai", () => {
-  it("lists the built-in voices without a request and re-uploads no local clip", async () => {
-    const reuploadUserVoice = vi.fn();
-    const store = fakeStore([
-      {
-        id: "myvoice",
-        label: "My Voice",
-        ref_url: "asset://x/clip.mp3",
-        source: "user",
-        provider: "irodori",
-      },
-    ]);
-    const refresh = createVoiceListRefresh({
-      getEndpoints: () => ({ tts_base_url: "https://api.openai.com", tts_provider: "openai" }),
-      speakerSelection: store,
-      reuploadUserVoice,
-      log: noopLog,
-    });
-
-    await refresh();
-
-    expect(fetchVoices).not.toHaveBeenCalled();
-    expect(store._manifest().available.map((o: SpeakerOption) => o.id)).toEqual([
-      "alloy",
-      "ash",
-      "ballad",
-      "coral",
-      "echo",
-      "fable",
-      "nova",
-      "onyx",
-      "sage",
-      "shimmer",
-      "verse",
-      "marin",
-      "cedar",
-    ]);
-    expect(reuploadUserVoice).not.toHaveBeenCalled();
-  });
-
-  it("scopes a custom OpenAI-compatible URL to its own empty voice list", async () => {
+  it("scopes an OpenAI-compatible URL to its own empty voice list", async () => {
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
@@ -528,50 +489,6 @@ describe("createVoiceListRefresh — openai", () => {
       endpoint: "http://127.0.0.1:12393",
     });
     expect(store._manifest()).toEqual({ available: [], defaultValue: "" });
-  });
-
-  it("keeps the official built-ins after a pasted id at a custom URL", async () => {
-    const store = createSpeakerSelection({ defaultValue: "" });
-    let endpoints = {
-      tts_base_url: "https://api.openai.com",
-      tts_provider: "openai" as const,
-    };
-    const refresh = createVoiceListRefresh({
-      getEndpoints: () => endpoints,
-      speakerSelection: store,
-      log: noopLog,
-    });
-
-    await refresh();
-    const seen: string[] = [];
-    const unsubscribe = store.subscribe((active) => seen.push(active.id));
-
-    endpoints = { tts_base_url: "http://127.0.0.1:12393", tts_provider: "openai" };
-    await refresh();
-    expect(store.getActiveId()).toBe("");
-    expect(seen).not.toContain("alloy");
-
-    store.addUserOption({ id: "alloy", label: "alloy", ref_url: "", source: "user" });
-    expect(store.list().map((o) => o.id)).toEqual(["alloy"]);
-
-    endpoints = { tts_base_url: "https://api.openai.com", tts_provider: "openai" };
-    await refresh();
-    expect(store.list().map((o) => o.id)).toEqual([
-      "alloy",
-      "ash",
-      "ballad",
-      "coral",
-      "echo",
-      "fable",
-      "nova",
-      "onyx",
-      "sage",
-      "shimmer",
-      "verse",
-      "marin",
-      "cedar",
-    ]);
-    unsubscribe();
   });
 });
 
@@ -651,19 +568,21 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
 
 describe("createVoiceListRefresh — provider switch", () => {
   it("clears the previous provider's voices when the new provider's list fails", async () => {
-    let provider: "irodori" | "openai" = "openai";
+    let provider: "irodori" | "fish" = "irodori";
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
-        tts_base_url: provider === "openai" ? "https://api.openai.com" : "http://a",
+        tts_base_url: provider === "irodori" ? "http://a" : "https://api.fish.audio",
         tts_provider: provider,
       }),
       speakerSelection: store,
       log: noopLog,
     });
+    fetchVoices.mockResolvedValueOnce(voiceList("natsume"));
     await refresh();
+    expect(store._manifest().available.map((o: SpeakerOption) => o.id)).toEqual(["natsume"]);
 
-    provider = "irodori";
+    provider = "fish";
     fetchVoices.mockRejectedValue(new Error("server unreachable"));
     await refresh();
 

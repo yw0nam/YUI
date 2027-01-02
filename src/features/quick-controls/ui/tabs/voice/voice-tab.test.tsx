@@ -393,7 +393,7 @@ describe("a changed value shows on the closed row", () => {
       }),
     );
     expect(voice.querySelector(".yui-voice-server .yui-disclosure-row__value")?.textContent).toBe(
-      "OpenAI",
+      "OpenAI-compatible",
     );
   });
 });

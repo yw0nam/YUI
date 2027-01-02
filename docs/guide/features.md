@@ -46,7 +46,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Things to do | A list beside the text input for Focus together, a morning briefing, a reminder 5 min before a meeting, and Free time for her own interests |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in, or Push to talk: hold a shortcut in any app while you speak |
-| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2 ([voice direction](tts-emotion/)) |
+| Voice output | Sentence-by-sentence TTS on Irodori, an OpenAI-compatible server, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2 ([voice direction](tts-emotion/)) |
 | Answering in writing | While her voice cannot speak, she wears tape on her mouth and holds a Notepad, and her reply shows on a paper bubble. **Tape her mouth when muted** on **Movement** turns it off |
 | Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |

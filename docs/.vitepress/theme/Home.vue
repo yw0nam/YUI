@@ -215,7 +215,7 @@ onMounted(() => {
           <div>
             <b>TTS provider</b>
             <span
-              >Irodori, OpenAI, Fish Audio, Qwen3-TTS, or
+              >Irodori, OpenAI-compatible, Fish Audio, Qwen3-TTS, or
               Style-Bert-VITS2.</span
             >
           </div>

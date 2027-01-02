@@ -32,7 +32,6 @@ The line under a connection says whether that server answers. **Reconnect** chec
 
 ## Tips
 
-- The same OpenAI key goes into the **Key** field here and into the **TTS API key** under **Voice server** on **Voice**, so one key gives chat and voice.
 - Chat Completions needs a model that calls tools, because YUI always declares its expression tool.
 - **Thinking depth** sets how deeply the model thinks before it answers. A WebSocket backend decides this itself.
 

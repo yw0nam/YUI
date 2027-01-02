@@ -804,8 +804,10 @@ describe("TtsProviderAdapter.voiceSpec", () => {
     expect(spec?.id).toMatch(/^[0-9a-f]+$/);
   });
 
-  it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
-    expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  it("OpenAI-compatible declares the instructions schema for tts-1", () => {
+    expect(
+      Object.keys(TTS_ADAPTERS.openai.voiceSpec({ model: "tts-1" })?.schema.properties ?? {}),
+    ).toEqual(["instructions"]);
   });
 });
 
@@ -813,13 +815,7 @@ describe("TtsProviderAdapter.voiceForEmotion", () => {
   it.each([
     ["its tags", "irodori", {}, { tags: "surprised, startled" }],
     ["its direction", "fish", {}, { direction: "surprised" }],
-    [
-      "its instructions",
-      "openai",
-      { model: "gpt-4o-mini-tts" },
-      { instructions: "Start with a brief, startled rise." },
-    ],
-    ["nothing on tts-1", "openai", { model: "tts-1" }, undefined],
+    ["nothing", "openai", { model: "gpt-4o-mini-tts" }, undefined],
     [
       "the style its model has",
       "style-bert-vits2",

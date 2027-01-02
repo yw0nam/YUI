@@ -4,7 +4,7 @@ description: "Add a text-to-speech provider to YUI: the adapter class, its voice
 
 # Add a TTS provider
 
-A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio, Qwen3-TTS and Style-Bert-VITS2, each a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
+A TTS provider is one adapter class. YUI ships Irodori, an OpenAI-compatible server, Fish Audio, Qwen3-TTS and Style-Bert-VITS2, each a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
 
 Everything that differs by provider lives in its subclass: the speech request, the voice schema, the health check, the display name, the default URL and model, and the voice operations, which call the vendor's HTTP module in `src/io/voice/voices/`. Code that needs one of them asks the adapter.
 
@@ -51,7 +51,7 @@ export class VoxAdapter extends TtsProviderAdapter {
 }
 ```
 
-Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voice/tts-providers/openai-adapter.ts) for a hosted provider with a built-in voice list, and `fish-adapter.ts` for one that keeps the model in a header.
+Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voice/tts-providers/openai-adapter.ts) for a provider with no voice list of its own, and `fish-adapter.ts` for one that keeps the model in a header.
 
 ## 3. Carry its parameters
 
@@ -63,7 +63,7 @@ The **{provider} tuning** group under **Advanced** on **Voice** (`src/features/q
 
 `voiceSchema({ model?, serverVoiceSchema? })` returns the `VoiceSchema` the provider and model accept, or `null` when they take no per-sentence direction. The base method returns `serverVoiceSchema`, the schema the voice list refresh stored for the live provider and model, or `null` when none is stored.
 
-A provider whose schema is fixed overrides `voiceSchema`, as Irodori, Fish and OpenAI do. Style-Bert-VITS2 does not override it: its schema comes from the server.
+A provider whose schema is fixed overrides `voiceSchema`, as Irodori, Fish and OpenAI-compatible do. Style-Bert-VITS2 does not override it: its schema comes from the server.
 
 The voice list refresh stores the `voiceSchema` from `listVoices` in `voiceSchemaStore` (`src/io/voice/voices/voice-schema-store.ts`), keyed by `voiceSchemaScopeKey`. Synthesis reads the stored schema for the live scope as `serverVoiceSchema`.
 
@@ -84,7 +84,7 @@ Optional members:
 - `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does). A provider with `requiresConsentId` gets an explicit upload form, and its re-upload stays off. Replacing a reference then requires a new import with its recording ID.
 - `removeVoice` deletes a voice.
 - Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does. By default it returns `true` whenever `voiceIdEndpoint(baseUrl)` returns an endpoint, so a local server that scopes picks per endpoint without pasted IDs overrides it to `false` (as `qwen3-tts-adapter.ts` and `style-bert-vits2-adapter.ts` do).
-- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI does at a custom URL.
+- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI-compatible does.
 - Set `voicesByModel` to `true` when changing the model changes the speaker list. The selected speaker still belongs to the endpoint.
 - `checkHealth` answers through `checkServer` in `src/io/http/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
@@ -100,7 +100,7 @@ No Tauri capability changes: the app's fetch permission (`cors-fetch:default` in
 
 The tests live in `src/io/voice/tts-providers/tts-provider-adapter.test.ts`. Add a `describe` block for the provider and call `TTS_ADAPTERS.<id>.synthesize` over a fake `fetch`. Assert the URL, the headers and the parsed JSON body, as the Irodori and Fish blocks do.
 
-Add one row to the `voiceSpec` table: the provider, its snapshot (`{ model, serverVoiceSchema }`), and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as OpenAI's `tts-1` does.
+Add one row to the `voiceSpec` table: the provider, its snapshot (`{ model, serverVoiceSchema }`), and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as Qwen3-TTS does.
 
 The public seams for the schema are `voiceSpec`, `TTS_ADAPTERS.<id>.synthesize` (a `serverVoiceSchema` on the target), `createVoiceSchemaStore()` with `createVoiceListRefresh({ voiceSchemaStore })`, `wireVocabulary({ voiceSchemaStore })`, and `createTtsProvider({ getServerVoiceSchema })`. Test through these, not the internals.
 

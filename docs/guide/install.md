@@ -67,7 +67,7 @@ Otherwise, collect what the user has. Every URL starts with `http://` or `https:
   - `websocket`: the backend agent keeps the history and can speak first through the [WebSocket transport](../reference/websocket-transport.md), as OpenClaw and Hermes Agent do. One persistent WebSocket carries both directions.
   - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint. This is the shipped `configs/endpoints.json` default.
 - For Qwen3-TTS Base, see [Add a Qwen3-TTS reference voice](voice.md#add-a-qwen3-tts-reference-voice).
-- TTS: `tts_provider` is `irodori`, `openai`, `fish`, `qwen3-tts`, or `style-bert-vits2`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
+- TTS: `tts_provider` is `irodori`, `openai`, `fish`, `qwen3-tts`, or `style-bert-vits2`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori and `https://api.fish.audio` for Fish Audio; `openai` is any OpenAI-compatible server, with no default URL, so enter the server's own. `tts_model` is `irodori-tts`, or `s2.1-pro-free` for Fish Audio; for `openai`, set `tts_model` to your server's own (openedai-speech serves `tts-1`).
 - STT: `stt_base_url` has `/v1`: `http://localhost:5517/v1`.
 
 Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. A WebSocket agent's key is entered on the **Connection** tab and never written here. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.

@@ -11,7 +11,7 @@ Speech out and speech in are two separate services. Both are optional.
 ## Speak
 
 1. On **Voice**, turn on **Speak replies aloud** under **{name}'s voice**.
-2. Open **Advanced**, then the **Voice server** row under **Speech synthesis**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
+2. Open **Advanced**, then the **Voice server** row under **Speech synthesis**. Pick a **Provider**: Irodori, OpenAI-compatible, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
 3. Open the **Voice** row under **{name}'s voice** and pick a voice from its list. **Preview** plays a sample for a voice with a reference clip.
 
 ### Voice during a Focus
@@ -33,9 +33,9 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 ### Use an OpenAI-compatible TTS server
 
-1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI** as the **Provider**.
-2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the **TTS model** your server expects, such as `qwen3-tts`.
-3. Under the **Voice** row's list, paste a voice ID such as `ono_anna` into the **Paste a voice id** field and press **Enter** to save and select it. A custom URL starts with an empty list, and YUI keeps each URL's list and the character's pick for it.
+1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI-compatible** as the **Provider**.
+2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`; the field starts empty. Set the **TTS model** your server expects (it starts at `tts-1`, the model openedai-speech serves). Clear or replace the **TTS API key**: YUI sends the saved key to the server at this URL.
+3. Under the **Voice** row's list, paste a voice ID such as `ono_anna` into the **Paste a voice id** field and press **Enter** to save and select it. The list starts empty, and YUI keeps each URL's list and the character's pick for it.
 4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "Another provider or server already uses this voice ID".
 
 ### Add a Qwen3-TTS reference voice
@@ -55,7 +55,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 Once a voice server is set, **Advanced** holds a **{provider} tuning** group with one row for each setting of the active provider. Speed sets how fast she speaks, Variation how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
 
-Fish Audio has Speed, Variation and Top P. Irodori has Speed and Steps. OpenAI and Qwen3-TTS have Speed alone. Style-Bert-VITS2 has Style weight and Length.
+Fish Audio has Speed, Variation and Top P. Irodori has Speed and Steps. OpenAI-compatible and Qwen3-TTS have Speed alone. Style-Bert-VITS2 has Style weight and Length.
 
 A row shows the character's stored value or the provider's default. **Reset to default** appears beside the title once a value differs from its default, and returns every row of the active provider to its default. Each provider keeps its own values, and each character keeps its own. A change applies from her next sentence.
 
@@ -108,7 +108,7 @@ Hold a shortcut while you speak and let go to send, from any app. Use it with **
 | Provider | Kind | Needs |
 | --- | --- | --- |
 | Irodori | TTS | An Irodori TTS server that serves a v5 checkpoint on port 8088, and the model `irodori-tts` |
-| OpenAI | TTS | An OpenAI key, and the model `gpt-4o-mini-tts` |
+| OpenAI-compatible | TTS | Your server's URL and model, and the voice IDs it accepts |
 | Fish Audio | TTS | A Fish Audio key, and the model `s2.1-pro-free` |
 | Style-Bert-VITS2 | TTS | A running FastAPI server with a model and a speaker |
 | Qwen3-TTS | TTS | vLLM-Omni serving a Qwen3-TTS Base checkpoint and an uploaded reference voice |
@@ -117,7 +117,7 @@ Hold a shortcut while you speak and let go to send, from any app. Use it with **
 ## Tips
 
 - Irodori serves Japanese only, so ask your backend to answer in Japanese.
-- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import is disabled for the OpenAI provider; a pasted voice ID can be deleted.
+- The OpenAI-compatible provider lists no voices of its own; paste the IDs your server accepts. Import is disabled for it; a pasted voice ID can be deleted.
 - A voice from Fish Audio's public library works when you paste its voice id or page URL under the list.
 
 ## Go deeper

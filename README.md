@@ -84,7 +84,7 @@ The [feature list](docs/guide/features.md) has every item, and [What's new](docs
 - **YUI is the body.** It notices what happens on your desktop, passes it to the brain, and gives the answer a face, a voice and a gesture. It ships no model and writes no replies.
 - **Your agent is the brain.** [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) bring memory, a persona, background work and turns they start on their own. This is the setup we recommend.
 - **A plain model server works too.** Any OpenAI-compatible endpoint gives you chat, and expressions when the model calls tools ([Connect a backend](docs/guide/connect-a-backend.md)).
-- **Her voice is yours to pick.** Irodori, OpenAI, Fish Audio, Qwen3-TTS and Style-Bert-VITS2 speak for her, and any OpenAI-compatible transcription server listens ([Voice in and out](docs/guide/voice.md)).
+- **Her voice is yours to pick.** Irodori, an OpenAI-compatible server, Fish Audio, Qwen3-TTS and Style-Bert-VITS2 speak for her, and any OpenAI-compatible transcription server listens ([Voice in and out](docs/guide/voice.md)).
 - **Anyone can write a brain.** The [WebSocket contract](docs/guide/write-a-backend.md) is documented for agent authors.
 
 ## Privacy
