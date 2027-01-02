@@ -29,16 +29,7 @@ import type {
 } from "../../../io/chat/websocket/websocket-frames";
 import type { Logger } from "../../../logger";
 
-/**
- * Routes an open WebSocket client into the client: a `render` frame plays as a turn and closes the
- * live reasoning cycle, a `speech` frame plays into the utterance its turn's `render` closes, a
- * `reasoning` frame appends to the cycle, a `tool_status` frame names the tool to the turn's own
- * waiter and, unless the client shows that tool's status from its own run, to the chip, a
- * `tool_call` runs with a signal that its turn's cut, the socket leaving `ready`, a reset, or
- * disposal aborts, an `error` frame hands its text to the turn's waiter, a `turn_end` frame's
- * usage feeds the session readout, and a `delegations` frame replaces the tracked list. The socket
- * is created and connected by the host, which owns its lifetime.
- */
+/** Routes the socket's frames into turns, tool calls, reasoning, errors, usage and delegations. */
 export function wireWebSocketTransport(deps: {
   socket: {
     onRender(cb: (frame: RenderFrame) => void): () => void;
@@ -82,10 +73,13 @@ export function wireWebSocketTransport(deps: {
   // Local-status calls currently running, so a cut or lost connection retires their owner too.
   const activeCallTurns = new Map<string, string>();
 
-  /** Whether a frame of this turn plays; one of a cut, held or waiting turn is logged and dropped. */
-  function admitFrame(event: string, turnId: string, extra?: Record<string, unknown>): boolean {
-    const admission = deps.webSocketTurns.admit(turnId);
-    if (admission === "play") return true;
+  /** Logs a dropped frame, counting the stopped turns a cut carries. */
+  function logDropped(
+    event: string,
+    admission: string,
+    turnId: string,
+    extra?: Record<string, unknown>,
+  ): void {
     deps.log.debug(
       event,
       admission === "cut"
@@ -97,26 +91,14 @@ export function wireWebSocketTransport(deps: {
           }
         : { turn_id: turnId, ...extra, dropped: admission },
     );
-    return false;
   }
 
-  /** Logs a tool_status frame dropped for a cut or suspended turn. */
-  function logDroppedToolStatus(
-    admission: "cut" | "suspended",
-    turnId: string,
-    extra?: Record<string, unknown>,
-  ): void {
-    deps.log.debug(
-      "websocket.tool_status",
-      admission === "cut"
-        ? {
-            turn_id: turnId,
-            ...extra,
-            dropped: "cut_turn",
-            stopped_count: deps.webSocketTurns.cutCount(),
-          }
-        : { turn_id: turnId, ...extra, dropped: "suspended" },
-    );
+  /** Whether a frame of this turn plays; one of a cut, held or waiting turn is logged and dropped. */
+  function admitFrame(event: string, turnId: string, extra?: Record<string, unknown>): boolean {
+    const admission = deps.webSocketTurns.admit(turnId);
+    if (admission === "play") return true;
+    logDropped(event, admission, turnId, extra);
+    return false;
   }
 
   const renderTurn = createRenderTurn({
@@ -151,6 +133,11 @@ export function wireWebSocketTransport(deps: {
     },
     log: deps.log,
   });
+  function clearActive(): void {
+    deps.webSocketTurns.clearHeld();
+    activeCallTurns.clear();
+    toolCalls.abort();
+  }
   const unsubscribes = [
     deps.socket.onToolCall((frame) => toolCalls.handle(frame)),
     deps.socket.onRender((frame) => {
@@ -180,7 +167,9 @@ export function wireWebSocketTransport(deps: {
       // still resets while she is away.
       const admission = deps.webSocketTurns.admitToolStatus(frame.turn_id);
       if (admission !== "play") {
-        logDroppedToolStatus(admission, frame.turn_id, { tool_id: frame.tool_id });
+        logDropped("websocket.tool_status", admission, frame.turn_id, {
+          tool_id: frame.tool_id,
+        });
         if (admission === "suspended" && deps.webSocketTurns.isOpened(frame.turn_id))
           deps.webSocketTurns.toolStatus(frame.turn_id, frame.state, frame.tool_id);
         return;
@@ -221,9 +210,7 @@ export function wireWebSocketTransport(deps: {
     }),
     deps.socket.onReset(() => {
       deps.turnFeed.sourceLost("websocket");
-      deps.webSocketTurns.clearHeld();
-      activeCallTurns.clear();
-      toolCalls.abort();
+      clearActive();
     }),
     deps.socket.onDelegations((items) => {
       // The history reaches storage before the live list's bridge emit tells the settings window to reload.
@@ -242,16 +229,12 @@ export function wireWebSocketTransport(deps: {
       // Whatever the socket still held — a live cycle, a running tool — dies with the connection.
       deps.turnFeed.sourceLost("websocket");
       renderTurn.close();
-      deps.webSocketTurns.clearHeld();
-      activeCallTurns.clear();
-      toolCalls.abort();
+      clearActive();
     }),
   ];
   return () => {
     for (const off of unsubscribes) off();
-    deps.webSocketTurns.clearHeld();
-    activeCallTurns.clear();
-    toolCalls.abort();
+    clearActive();
     deps.turnFeed.sourceLost("websocket");
     renderTurn.dispose();
   };

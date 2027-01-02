@@ -7,7 +7,7 @@ import { createArtifactBridge } from "../../io/bridge/artifact-bridge";
 import { createShowArtifactTool } from "../../io/show-artifact-tool";
 import { createArtifactWindowController } from "../../io/window/artifact-window";
 import { createArtifactChip } from "../../ui/chip/artifact-chip";
-import { createArtifactOffer } from "../offer/artifact-offer";
+import { createArtifactOffer } from "../../ui/offer/artifact-offer";
 import {
   type ArtifactAvoidTarget,
   artifactRectBesidePet,

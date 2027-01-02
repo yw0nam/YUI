@@ -425,6 +425,21 @@ it("leaves the notebook as it is after no answer, and tells it in the menu alone
   expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
 });
 
+it("clears the pending quota timer when its window tears down", async () => {
+  const w = world();
+  await w.ready();
+  w.decisionHealthSettings.set({
+    kind: "used_up",
+    resetsAt: new Date(NOW + 3_600_000).toISOString(),
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(vi.getTimerCount()).toBe(1);
+
+  teardowns.pop()?.();
+
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("drops the used-up notice when the day's requests start again", () => {
   const w = world();
   const redraws = vi.fn();

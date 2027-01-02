@@ -63,6 +63,7 @@ afterEach(() => {
     for (const s of mounted.splice(0)) s.dispose();
   });
   document.body.replaceChildren();
+  vi.unstubAllGlobals();
 });
 
 describe("createLettersSheet", () => {
@@ -264,6 +265,26 @@ describe("createLettersSheet", () => {
       mustWrite(store, { id: open.id, text: "Open want, rewritten." }, 3000);
     });
     expect(document.activeElement).toBe(closeBtn);
+  });
+
+  it.each([
+    [true, "auto"],
+    [false, "smooth"],
+  ] as const)("Read on scrolls with %s reduced motion using behavior %s", (reduced, behavior) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)" && reduced,
+    }));
+    const { store, host, sheet } = setup();
+    mustWrite(store, { text: "A letter long enough to read on." }, 1000);
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
+    const body = host.querySelector<HTMLElement>(".yui-letters__body");
+    if (!body) throw new Error("letter body not rendered");
+    const scrollBy = vi.fn<(options?: ScrollToOptions) => void>();
+    body.scrollBy = scrollBy as unknown as typeof body.scrollBy;
+
+    fireEvent.click(within(host).getByRole("button", { name: "Read on" }));
+
+    expect(scrollBy.mock.calls.map(([options]) => options?.behavior)).toEqual([behavior]);
   });
 
   it("mounts her face element in the card head when provided", () => {

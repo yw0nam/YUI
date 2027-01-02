@@ -213,6 +213,14 @@ export function wireLocomotion(deps: {
   });
   register(faller.dispose);
 
+  const cancel = (by?: "hold"): void => {
+    walker.cancel();
+    faller.cancel(by);
+    climberRef?.cancel();
+    percherRef?.cancel();
+    sitter.cancel();
+  };
+
   const windowSources = wireWindowSources({
     bound: deps.bound,
     bus,
@@ -228,11 +236,7 @@ export function wireLocomotion(deps: {
     noteAvatarMoved: () => dispatcher.noteAvatarMoved(),
     noteAgentMove: () => {
       renderer.cutArmchair();
-      walker.cancel();
-      faller.cancel();
-      climberRef?.cancel();
-      percherRef?.cancel();
-      sitter.cancel();
+      cancel();
       const holdsLetGo = holds.abort("agent");
       // A cancelled climb or stroll may still be unparking its travel.
       return Promise.all([holdsLetGo, travelFrame.abort()]).then(moverTakesOver);
@@ -302,14 +306,6 @@ export function wireLocomotion(deps: {
   climber.setEnabled(climbSettings.get().enabled);
   register(climbSettings.subscribe((state) => climber.setEnabled(state.enabled)));
   register(climber.dispose);
-
-  const cancel = (by?: "hold"): void => {
-    walker.cancel();
-    faller.cancel(by);
-    climber.cancel();
-    percher.cancel();
-    sitter.cancel();
-  };
 
   return {
     walker,
