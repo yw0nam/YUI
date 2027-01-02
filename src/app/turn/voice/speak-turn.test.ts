@@ -29,6 +29,7 @@ function createFakes() {
       speech.outstanding = false;
     }),
     hasOutstandingSpeech: vi.fn(() => speech.outstanding),
+    hasOpenUtterance: vi.fn(() => false),
     breakOff: vi.fn<SpeechPlayback["breakOff"]>(() => ({
       held: Promise.resolve("cut"),
       cut: Promise.resolve(),

@@ -1,7 +1,10 @@
 /** The Ask window page's state: its pages, the shown one, and where its entrance stands; each write renders at once. */
 
 import { flushSync } from "react-dom";
-import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  askFrameKey,
+} from "../../../../io/chat/tools/run/settings-request-frame";
 
 export interface AskWindowState {
   /** The pages drawn, oldest first; they stay through the exit. */
@@ -25,7 +28,7 @@ export interface AskWindowStore {
   subscribe(cb: () => void): () => void;
   current(): AskWindowState;
   /** Shows these frames under `name`; none plays the exit with the last cards still drawn. */
-  set(frames: AskWindowFrame[], name: string): void;
+  set(frames: AskWindowFrame[], name: string, focusKey?: string): void;
   /** Shows the page `step` away from the shown one; false when there is none. */
   go(step: number): boolean;
   /** Draws the entrance's start at once, lets `reflow` lay it out, then plays the entrance from `side`. */
@@ -35,8 +38,7 @@ export interface AskWindowStore {
 }
 
 /** A page's key: its kind and its id. */
-export const keyOf = (frame: AskWindowFrame): string =>
-  frame.type === "ask" ? `ask:${frame.ask.ask_id}` : `${frame.type}:${frame.request_id}`;
+export const keyOf = askFrameKey;
 
 /** The index of the shown page, or -1. */
 export const shownIndex = (state: AskWindowState): number =>
@@ -67,7 +69,7 @@ export function createAskWindowStore(): AskWindowStore {
       return () => subscribers.delete(cb);
     },
     current: () => state,
-    set(frames, name) {
+    set(frames, name, focusKey) {
       if (frames.length === 0) {
         write({ leaving: true, entered: false, instant: false });
         return;
@@ -84,6 +86,7 @@ export function createAskWindowStore(): AskWindowStore {
           before.slice(0, Math.max(at, 0)).reverse().find(survives) ??
           keys[0];
       }
+      if (focusKey !== undefined && keys.includes(focusKey)) shown = focusKey;
       write({ frames, name, shown, hidden: false, leaving: false });
     },
     go(step) {

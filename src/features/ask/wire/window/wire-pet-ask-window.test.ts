@@ -76,3 +76,81 @@ it("tells her performance that the user hid the window", () => {
 
   expect([hide.mock.calls.length, performance.windowHidden.mock.calls.length]).toEqual([1, 1]);
 });
+
+it("passes the shown page and its revision to her performance", () => {
+  setLocale("en");
+  let onOp: (op: AskOp) => void = () => {};
+  const performance = {
+    cardsChanged: vi.fn(),
+    windowHidden: vi.fn(),
+    cardShown: vi.fn(),
+    retryOpen: vi.fn(),
+  };
+  const asks = wirePetAskWindow({
+    surfaces: { setAsks: vi.fn(), askChipSlot: document.createElement("div") },
+    bridge: {
+      onOp: (cb) => {
+        onOp = cb;
+        return () => {};
+      },
+    },
+    window: {
+      send: vi.fn(),
+      show: vi.fn(),
+      hide: vi.fn(),
+      resize: vi.fn(),
+      isOpen: () => false,
+      side: () => "right",
+      onShown: () => () => {},
+    },
+    name: () => "Rin",
+  });
+  asks.setPerformance(performance);
+
+  onOp({ op: "shown", key: "ask:a1", revision: 7 });
+
+  expect(performance.cardShown).toHaveBeenCalledExactlyOnceWith("ask:a1", 7);
+  asks.dispose();
+});
+
+it("retries a failed open through her performance when the Ask chip is clicked", () => {
+  setLocale("en");
+  const mount = document.createElement("div");
+  document.body.append(mount);
+  const shownListeners = new Set<(shown: boolean) => void>();
+  const performance = {
+    cardsChanged: vi.fn(),
+    windowHidden: vi.fn(),
+    cardShown: vi.fn(),
+    retryOpen: vi.fn(),
+  };
+  const send = vi.fn();
+  const asks = wirePetAskWindow({
+    surfaces: { setAsks: vi.fn(), askChipSlot: mount },
+    bridge: { onOp: () => () => {} },
+    window: {
+      send,
+      show: vi.fn(),
+      hide: vi.fn(),
+      resize: vi.fn(),
+      isOpen: () => false,
+      side: () => "right",
+      onShown: (cb) => {
+        shownListeners.add(cb);
+        return () => shownListeners.delete(cb);
+      },
+    },
+    name: () => "Rin",
+  });
+  asks.setPerformance(performance);
+  asks.put({ answer: () => true }, card("a1"));
+  for (const cb of shownListeners) cb(false);
+  const chip = mount.querySelector<HTMLButtonElement>("button");
+  expect(chip?.hidden).toBe(false);
+
+  chip?.click();
+
+  expect([performance.retryOpen.mock.calls.length, send.mock.calls.length]).toEqual([1, 0]);
+  asks.dispose();
+  mount.remove();
+});

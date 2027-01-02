@@ -4,6 +4,7 @@ import type { FillerPool } from "../../../config/validators/filler";
 import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import {
   type AskWindowFrame,
+  askFrameKey,
   takesAnswer,
 } from "../../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
@@ -11,6 +12,7 @@ import { createShuffleBag, type ShuffleBag } from "../../../io/voice/filler/shuf
 import type { SpeechBreakOff, SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { Renderer } from "../../../renderer";
 import type { AskWindowController } from "../io/window/ask-window";
+import { askSpokenText } from "./ask-spoken-text";
 
 /** The spec's open delay after the cue, owner-picked from the mock as her hand reaches the point; not a measured clip time. */
 const POINT_MS = 1100;
@@ -57,6 +59,8 @@ export interface AskPerformanceDeps {
   isInTurnReactionFree(): boolean;
   /** Whether she still owes speech, which a break-off holds. */
   hasOutstandingSpeech(): boolean;
+  /** Whether an utterance is open between its first delta and its end. */
+  hasOpenUtterance?(): boolean;
 }
 
 export interface AskPerformance {
@@ -64,6 +68,10 @@ export interface AskPerformance {
   cardsChanged(frames: AskWindowFrame[]): void;
   /** The user hid the Ask window (나중에). */
   windowHidden(): void;
+  /** The page reports the card it shows and the send revision it shows it for. */
+  cardShown(key: string, revision: number): void;
+  /** Reopens the Ask window from the failed-open chip. */
+  retryOpen(): void;
   dispose(): void;
 }
 
@@ -79,7 +87,11 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   /** From an answerable card until none is left: the filler stays paused. */
   let performing = false;
   let shown = false;
-  let pendingLine: "allow" | "choose" | undefined;
+  let pendingSpeech = false;
+  /** The revision of the last frames sent; only a page confirmation of this revision speaks. */
+  let sentRevision = 0;
+  /** The card key the page confirmed it shows, and the revision that confirmation answers. */
+  let confirmed: { key: string; revision: number } | null = null;
   /** The guide plays and keeps its last frame. */
   let pointing = false;
   /** From begin() until the filler resumes, which a hidden window does before the cards empty. */
@@ -93,14 +105,20 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   let offDrop: (() => void) | undefined;
   let disposed = false;
 
-  function send(): void {
-    deps.window.send({ frames, name: deps.name() });
+  function send(focusKey?: string): void {
+    const revision = ++sentRevision;
+    deps.window.send({
+      frames,
+      name: deps.name(),
+      revision,
+      ...(focusKey === undefined ? {} : { focusKey }),
+    });
   }
 
   /** Stops a staging that may not run now; `sendWindow` opens it with no point when no caller is opening it. */
   function bailOutForBusy(sendWindow: boolean): void {
     opening = false;
-    pendingLine = undefined;
+    pendingSpeech = false;
     endBreakOff();
     if (sendWindow && !deps.window.isOpen()) send();
   }
@@ -115,14 +133,24 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   }
 
   function sayWhenShown(): void {
-    if (!shown || !pendingLine) return;
+    if (!shown || !pendingSpeech || confirmed === null || confirmed.revision !== sentRevision)
+      return;
     if (!readyNow()) {
       bailOutForBusy(false);
       return;
     }
+    const card = frames.find((frame) => askFrameKey(frame) === confirmed?.key);
+    if (!card || !takesAnswer(card)) return;
     const live = breakOff;
-    const tier = TIERS[pendingLine][live ? "breaking" : "plain"];
-    pendingLine = undefined;
+    pendingSpeech = false;
+    const resolved = askSpokenText(card);
+    if (resolved.kind === "silent") return;
+    if (resolved.kind === "words") {
+      if (live) void live.say(resolved.text);
+      else deps.speech.speakAside(resolved.text);
+      return;
+    }
+    const tier = TIERS[card.type !== "ask" ? "allow" : "choose"][live ? "breaking" : "plain"];
     const line = drawLine(tier);
     if (line === undefined) return;
     if (live) void live.say(line, tier);
@@ -141,6 +169,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     if (on) sayWhenShown();
     else {
       cancelOpen();
+      pendingSpeech = false;
       // A window that goes without showing its line ends the hold, and her queue plays on.
       endBreakOff();
     }
@@ -154,18 +183,18 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       bailOutForBusy(true);
       return;
     }
-    const allow = card.type !== "ask";
+    const focusKey = askFrameKey(card);
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
     if (!readyNow()) {
       bailOutForBusy(true);
       return;
     }
+    pendingSpeech = true;
     const noPoint = rested ? rested !== "floor" : !(deps.isStrolling() || deps.isStanding());
-    pendingLine = allow ? "allow" : "choose";
     if (noPoint) {
       opening = false;
-      if (!deps.window.isOpen()) send();
+      send(focusKey);
       sayWhenShown();
       return;
     }
@@ -176,12 +205,14 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     pointing = true;
     if (deps.window.isOpen()) {
       opening = false;
+      send(focusKey);
       sayWhenShown();
       return;
     }
     openTimer = setTimeout(() => {
       cancelOpen();
-      send();
+      const current = frames.find(takesAnswer);
+      send(current ? askFrameKey(current) : focusKey);
     }, POINT_MS);
     deps.window.prepare();
   }
@@ -238,7 +269,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   function stopWaiting(): void {
     run++;
     cancelOpen();
-    pendingLine = undefined;
+    pendingSpeech = false;
     offDrop?.();
     offDrop = undefined;
   }
@@ -254,7 +285,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       bailOutForBusy(false);
       return;
     }
-    if (deps.hasOutstandingSpeech()) {
+    if (deps.hasOutstandingSpeech() || (deps.hasOpenUtterance?.() ?? false)) {
       hold(token);
       return;
     }
@@ -276,6 +307,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       const waiting = next.some(takesAnswer);
       if (performing && !waiting) release();
       if (next.length === 0) {
+        confirmed = null;
         deps.window.close();
         return;
       }
@@ -288,8 +320,31 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       endPoint();
       resumeFiller();
     },
+    cardShown(key, revision) {
+      if (disposed) return;
+      confirmed = { key, revision };
+      sayWhenShown();
+    },
+    retryOpen() {
+      if (disposed) return;
+      const first = frames.find(takesAnswer);
+      if (!first) return;
+      confirmed = null;
+      if (!readyNow()) {
+        bailOutForBusy(true);
+        return;
+      }
+      if (!performing) {
+        performing = true;
+        fillerPaused = true;
+        deps.filler.pause();
+      }
+      pendingSpeech = true;
+      send(askFrameKey(first));
+    },
     dispose() {
       disposed = true;
+      confirmed = null;
       stopWaiting();
       endBreakOff();
       offShown();
