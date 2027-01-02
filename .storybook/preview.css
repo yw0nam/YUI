@@ -1,0 +1,195 @@
+/* Storybook preview frame overrides (never bundled into YUI). */
+
+html,
+body {
+  min-height: 100%;
+  overflow: auto;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+
+.sb-yui-canvas {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+
+.sb-yui-canvas[data-surface="floating"] {
+  background:
+    radial-gradient(circle at 18% 16%, oklch(0.88 0.04 58 / 0.55), transparent 55%),
+    radial-gradient(circle at 82% 84%, oklch(0.82 0.05 18 / 0.35), transparent 58%),
+    var(--yui-stage-bg);
+}
+
+:root[data-theme="hearth"] .sb-yui-canvas[data-surface="floating"] {
+  background:
+    radial-gradient(circle at 18% 16%, oklch(0.32 0.05 312 / 0.75), transparent 55%),
+    radial-gradient(circle at 82% 84%, oklch(0.28 0.06 355 / 0.45), transparent 58%),
+    oklch(0.18 0.028 303);
+}
+
+.sb-yui-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  box-shadow: var(--yui-float);
+}
+
+.sb-yui-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+}
+
+.sb-yui-settings-card {
+  width: 460px;
+  max-width: 100%;
+  padding: 12px 16px 16px;
+}
+
+.sb-yui-artifact-frame {
+  width: 420px;
+  height: 460px;
+}
+
+.sb-yui-artifact-frame[data-tall="true"] {
+  height: 560px;
+}
+
+/* Multi-window companion stage: 600x600 pet window + 12px companion gap + companion window slot. */
+.sb-companion-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.sb-companion-stage__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sb-companion-stage__pet {
+  width: 600px;
+  height: 600px;
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--yui-radius-group);
+  border: 1.5px dashed var(--yui-edge-strong);
+  background: oklch(0.988 0.007 53 / 0.16);
+  color: var(--yui-text);
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+}
+
+:root[data-theme="hearth"] .sb-companion-stage__pet {
+  background: oklch(0.278 0.042 305 / 0.34);
+}
+
+.sb-companion-stage__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 10px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+}
+
+.sb-companion-stage__silhouette {
+  width: 148px;
+  height: 296px;
+  border-radius: 74px 74px 28px 28px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-scrim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.sb-companion-stage__pet-name {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.sb-companion-stage__pet-note {
+  max-width: 38ch;
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  line-height: 1.5;
+  color: var(--yui-text-dim);
+}
+
+.sb-companion-stage__gap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  position: relative;
+  align-self: stretch;
+}
+
+.sb-companion-stage__gap-label {
+  position: absolute;
+  top: 12px;
+  padding: 2px 6px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+  color: var(--yui-on-accent);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sb-companion-stage__companion {
+  flex: none;
+  position: relative;
+  border-radius: var(--yui-radius-group);
+  outline: 1px dashed var(--yui-edge-strong);
+}
+
+.sb-companion-stage__companion > .sb-companion-stage__badge {
+  top: -32px;
+  left: 0;
+}
+
+.sb-companion-stage__limits {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.5;
+}

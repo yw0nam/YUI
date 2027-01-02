@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": [".storybook", "stories", "src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

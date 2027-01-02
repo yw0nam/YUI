@@ -58,3 +58,6 @@ map.base.js
 src/**/__screenshots__/**/*.png
 !src/**/__screenshots__/**/*-webkit-linux.png
 .vitest-attachments/
+
+# Storybook static build output
+storybook-static/
