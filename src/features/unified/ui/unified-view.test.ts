@@ -9,9 +9,6 @@ import type { PresetEntry } from "../../../settings/preset/active-preset";
 import { setLocale } from "../../../ui/i18n";
 import { createUnifiedView } from "./unified-view";
 
-vi.mock("../../../ui/surfaces/surfaces.css", () => ({}));
-vi.mock("./unified-window.css", () => ({}));
-
 const T = 1_789_365_900_000;
 
 let transcripts: Record<string, ChatHistoryEntry[]>;

@@ -253,7 +253,6 @@ describe("Why she speaks up", () => {
     const limit = regions().find((el) =>
       el.textContent?.includes("You can have up to 30 reasons."),
     );
-    expect(limit).toBeDefined();
     expect(before).toContain(limit);
     expect(row.button("Add a reason")?.disabled).toBe(true);
   });

@@ -173,10 +173,10 @@ function openRow(voice: HTMLElement, label: string): HTMLDetailsElement {
   const row = [...voice.querySelectorAll<HTMLElement>(".yui-disclosure-row")].find(
     (el) => el.querySelector(".yui-disclosure-row__head .yui-row__label")?.textContent === label,
   );
-  expect(row, `row ${label}`).toBeTruthy();
-  const details = row!.querySelector("details")!;
+  if (!row) throw new Error(`voice row missing: ${label}`);
+  const details = row.querySelector("details")!;
   act(() => {
-    fireEvent.click(row!.querySelector("summary")!);
+    fireEvent.click(row.querySelector("summary")!);
   });
   return details;
 }
@@ -429,8 +429,8 @@ describe("state rows", () => {
     const { voice } = mount({ sttUrl: "", pttShortcut: "Ctrl+Space" });
     const link = [
       ...voice.querySelectorAll<HTMLButtonElement>(".yui-push-to-talk__footer button"),
-    ].find((button) => button.textContent === "Go to STT server URL")!;
-    expect(link).toBeTruthy();
+    ].find((button) => button.textContent === "Go to STT server URL");
+    if (!link) throw new Error("STT server link missing");
     const stt = voice.querySelector<HTMLDetailsElement>(".yui-stt-row details");
     expect(stt).not.toBeNull();
     const advanced = voice.querySelector<HTMLDetailsElement>("details.yui-tabadvanced__fold");

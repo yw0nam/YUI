@@ -167,7 +167,7 @@ describe("createLocalAccessSection", () => {
     expect(host.textContent).toContain(
       "Allowed for this session only. Quitting YUI clears them all.",
     );
-    expect(takeBackAllOf(host)).toBeDefined();
+    expect(takeBackAllOf(host)?.disabled).toBe(false);
 
     const summary = rendered.map((row) => ({
       id: row.dataset.accessId,

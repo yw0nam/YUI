@@ -3,19 +3,31 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
-vi.mock("../../io/voice/tts/audio-player", () => ({
-  // A clip that starts and is still playing when the test ends.
-  createWebAudioSink: () => ({
-    play: (_wav: ArrayBuffer, _onAmplitude: unknown, onStart?: (durationMs: number) => void) => {
-      onStart?.(1_000);
-      return new Promise<void>(() => {});
-    },
-    stop: () => {},
-  }),
-}));
-vi.mock("../../io/voice/stt-vad", () => ({
-  createSttVad: () => ({ start: async () => {}, stop: () => {}, dispose: async () => {} }),
-}));
+vi.mock(
+  "../../io/voice/tts/audio-player",
+  () =>
+    ({
+      // A clip that starts and is still playing when the test ends.
+      createWebAudioSink: () => ({
+        play: (
+          _wav: ArrayBuffer,
+          _onAmplitude: unknown,
+          onStart?: (durationMs: number) => void,
+        ) => {
+          onStart?.(1_000);
+          return new Promise<void>(() => {});
+        },
+        stop: () => {},
+      }),
+    }) satisfies Partial<typeof import("../../io/voice/tts/audio-player")>,
+);
+vi.mock(
+  "../../io/voice/stt-vad",
+  () =>
+    ({
+      createSttVad: () => ({ start: async () => {}, stop: () => {}, dispose: async () => {} }),
+    }) satisfies Partial<typeof import("../../io/voice/stt-vad")>,
+);
 
 import { closePetWindows, type Outcome, petWindow } from "./test-helpers";
 

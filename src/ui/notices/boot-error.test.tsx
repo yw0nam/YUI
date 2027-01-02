@@ -11,8 +11,6 @@
 import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./boot-error.css", () => ({}));
-
 import { ConfigError } from "../../config/validators/shared";
 import { setLocale, t } from "../i18n";
 import { type BootErrorOptions, bootErrorContent, showBootError } from "./boot-error";

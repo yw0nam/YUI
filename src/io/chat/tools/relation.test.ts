@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock("../../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 import type { RateOutcome } from "../../../settings/relations/relations-store";
 import { createRateRelationTool } from "./relation";

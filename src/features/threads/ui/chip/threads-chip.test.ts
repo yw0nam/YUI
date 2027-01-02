@@ -3,8 +3,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./threads-chip.css", () => ({}));
-
 import type { Thread } from "../../../../contract";
 import { createDelegationChipSettings } from "../../../../settings/panels/delegation-chip-settings";
 import { setLocale } from "../../../../ui/i18n";

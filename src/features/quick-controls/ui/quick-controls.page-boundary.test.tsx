@@ -22,7 +22,10 @@ import { defaultQcArgs, fakePlugins } from "./test-helpers";
 const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock("../../../logger", () => ({ createLogger: () => log }));
+vi.mock(
+  "../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../logger")>,
+);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

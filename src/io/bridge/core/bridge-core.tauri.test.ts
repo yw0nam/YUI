@@ -6,8 +6,14 @@ const { log, tauriEmit } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   tauriEmit: vi.fn(async (_name: string, _payload?: unknown) => {}),
 }));
-vi.mock("../../../logger", () => ({ createLogger: () => log }));
-vi.mock("../../../tauri-env", () => ({ isTauri: () => true }));
+vi.mock(
+  "../../../logger",
+  () => ({ createLogger: () => log }) satisfies Partial<typeof import("../../../logger")>,
+);
+vi.mock(
+  "../../../tauri-env",
+  () => ({ isTauri: () => true }) satisfies Partial<typeof import("../../../tauri-env")>,
+);
 vi.mock("@tauri-apps/api/event", () => ({ emit: tauriEmit }));
 
 import { createBridgeCore } from "./bridge-core";

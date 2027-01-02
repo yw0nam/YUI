@@ -23,13 +23,19 @@ const mocks = vi.hoisted(() => {
   return {
     sink,
     fetchImpl,
-    createWebAudioSink: vi.fn(() => sink),
+    createWebAudioSink: vi.fn<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >(() => sink),
   };
 });
 
-vi.mock("../../../io/voice/tts/audio-player", () => ({
-  createWebAudioSink: mocks.createWebAudioSink,
-}));
+vi.mock(
+  "../../../io/voice/tts/audio-player",
+  () =>
+    ({ createWebAudioSink: mocks.createWebAudioSink }) satisfies Partial<
+      typeof import("../../../io/voice/tts/audio-player")
+    >,
+);
 
 import type { FillerConfig, FillerPool, FillerTier } from "../../../config/validators/filler";
 import type { ExpressArgs } from "../../../contract";

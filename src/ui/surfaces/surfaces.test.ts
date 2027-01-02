@@ -9,10 +9,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("./surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { setLocale } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "./interactive-overlay";
@@ -625,8 +621,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       expect(host.form).toBe(mount.querySelector(".yui-input"));
       expect(host.button).toBe(mount.querySelector(".yui-input__leading"));
       host.focusField();
@@ -641,8 +636,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       const seen: boolean[] = [];
       host.onBusyChange((busy) => seen.push(busy));
       expect(host.isBusy()).toBe(false);
@@ -661,8 +655,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
       const opened: number[] = [];
       host.onCommandListOpen(() => opened.push(1));
@@ -678,11 +671,9 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       const list = mount.querySelector<HTMLElement>(".yui-cmd-list");
-      expect(list).not.toBeNull();
-      if (!list) return;
+      if (!list) throw new Error("command list not found");
       s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
       type(mount, "/");
       expect(list.hidden).toBe(false);
@@ -698,8 +689,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       host.setOpen(true);
       expect(asideOf(mount)).toEqual({ aside: true, inert: true });
       host.setOpen(false);
@@ -714,8 +704,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
       type(mount, "/");
       await flushMutations();
@@ -737,8 +726,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
       host.setOpen(true);
       expect(asideOf(mount)).toEqual({ aside: true, inert: true });
@@ -760,8 +748,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       s.summonInput();
       const closed = vi.fn();
       host.onInputClose(closed);
@@ -777,8 +764,7 @@ describe("Things to do — the leading button's popover host", () => {
     const { s, mount } = makeSurfacesWithLeading();
     try {
       const host = s.popover;
-      expect(host).not.toBeNull();
-      if (!host) return;
+      if (!host) throw new Error("popover host missing");
       const pop = document.createElement("div");
       pop.className = "yui-things-pop is-open";
       mount.appendChild(pop);
@@ -786,8 +772,7 @@ describe("Things to do — the leading button's popover host", () => {
       host.onInputClose(closed);
       s.summonInput();
       const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field");
-      expect(field).not.toBeNull();
-      if (!field) return;
+      if (!field) throw new Error("input field not found");
       field.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
       );

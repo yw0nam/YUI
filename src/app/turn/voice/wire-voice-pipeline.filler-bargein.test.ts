@@ -32,18 +32,30 @@ const mocks = vi.hoisted(() => {
     fetchImpl,
     captured,
     sttVad,
-    createWebAudioSink: vi.fn(() => sink),
-    createSttVad: vi.fn((options: unknown) => {
+    createWebAudioSink: vi.fn<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >(() => sink),
+    createSttVad: vi.fn<typeof import("../../../io/voice/stt-vad").createSttVad>((options) => {
       captured.sttVad = options;
       return sttVad;
     }),
   };
 });
 
-vi.mock("../../../io/voice/tts/audio-player", () => ({
-  createWebAudioSink: mocks.createWebAudioSink,
-}));
-vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
+vi.mock(
+  "../../../io/voice/tts/audio-player",
+  () =>
+    ({ createWebAudioSink: mocks.createWebAudioSink }) satisfies Partial<
+      typeof import("../../../io/voice/tts/audio-player")
+    >,
+);
+vi.mock(
+  "../../../io/voice/stt-vad",
+  () =>
+    ({ createSttVad: mocks.createSttVad }) satisfies Partial<
+      typeof import("../../../io/voice/stt-vad")
+    >,
+);
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import type { SttVadOptions } from "../../../io/voice/stt-vad";
